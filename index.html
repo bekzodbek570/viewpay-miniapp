@@ -2,91 +2,210 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ViewPay</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
-.logo{font-size:27px;font-weight:bold;color:#55e6a5}
-.card{background:#1d2b40;padding:22px;border-radius:18px;margin-bottom:18px}
-.small{color:#aab8ca;font-size:14px}
-.balance{font-size:34px;font-weight:bold;margin:12px 0}
-h2{font-size:20px;margin-top:25px}
-.task{background:#1d2b40;padding:17px;border-radius:15px;margin:12px 0}
-.task button{background:#55e6a5;color:#102030;border:0;padding:12px 18px;border-radius:10px;font-weight:bold;margin-top:12px}
-nav{display:flex;justify-content:space-around;background:#1d2b40;padding:17px;border-radius:15px;margin-top:25px}
-nav span{font-size:13px;color:#55e6a5}
-button{cursor:pointer}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ViewPay</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+    .logo { font-size: 28px; font-weight: bold; color: #55e6a5; }
+    .card, .task {
+      background: #1d2b40;
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .small { color: #aab8ca; font-size: 14px; }
+    .balance { font-size: 36px; font-weight: bold; margin: 12px 0; }
+    h2 { font-size: 21px; margin-top: 28px; }
+    button {
+      background: #55e6a5;
+      color: #102030;
+      border: 0;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    nav {
+      display: flex;
+      justify-content: space-around;
+      background: #1d2b40;
+      padding: 16px 5px;
+      border-radius: 14px;
+      margin-top: 25px;
+    }
+    nav button {
+      background: transparent;
+      color: #55e6a5;
+      padding: 8px;
+      margin: 0;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 0;
+      font-size: 16px;
+    }
+    .back { background: #33445c; color: white; }
+  </style>
 </head>
 <body>
+
 <header>
-<div class="logo">ViewPay</div>
-<div>👤 Profil</div>
+  <div class="logo">ViewPay</div>
+  <div id="profileName">👤 Profil</div>
 </header>
 
-<div class="card">
-<div class="small">Mening balansim</div>
-<div class="balance" id="balance">$0.00</div>
-<div class="small">ViewPay hisobingizga xush kelibsiz!</div>
-</div>
+<section id="home" class="page active">
+  <div class="card">
+    <div class="small">Mening balansim</div>
+    <div class="balance" id="balance">$0.00</div>
+    <div class="small">ViewPay hisobingizga xush kelibsiz!</div>
+  </div>
 
-<h2>🎯 Topshiriqlar</h2>
+  <h2>🎯 Topshiriqlar</h2>
 
-<div class="task">
-<strong>📝 So‘rovnomada qatnashing</strong>
-<p class="small">So‘rovnomani to‘ldiring va fikringizni bildiring.</p>
-<button onclick="demo()">Topshiriqni ko‘rish</button>
-</div>
+  <div class="task">
+    <strong>📝 So‘rovnomada qatnashing</strong>
+    <p class="small">So‘rovnomani to‘ldiring va fikringizni bildiring.</p>
+    <button onclick="openPage('survey')">Topshiriqni ko‘rish</button>
+  </div>
 
-<div class="task">
-<strong>📱 Ilovani sinab ko‘ring</strong>
-<p class="small">Ilova haqida fikr-mulohaza bildiring.</p>
-<button onclick="demo()">Topshiriqni ko‘rish</button>
-</div>
+  <div class="task">
+    <strong>📱 Ilovani sinab ko‘ring</strong>
+    <p class="small">Ilova haqidagi fikr-mulohazangizni yuboring.</p>
+    <button onclick="openPage('feedback')">Topshiriqni ko‘rish</button>
+  </div>
 
-<div class="task">
-<strong>💰 Reklama kampaniyalari</strong>
-<p class="small">Reklama beruvchilar takliflarini ko‘ring.</p>
-<button onclick="demo()">Ko‘rish</button>
-</div>
+  <div class="task">
+    <strong>💰 Reklama kampaniyalari</strong>
+    <p class="small">Reklama beruvchilar takliflarini ko‘ring.</p>
+    <button onclick="openPage('campaigns')">Ko‘rish</button>
+  </div>
+</section>
+
+<section id="survey" class="page">
+  <h2>📝 So‘rovnoma</h2>
+  <div class="task">
+    <p>ViewPay haqida fikringiz qanday?</p>
+    <textarea id="surveyAnswer" placeholder="Fikringizni yozing..."></textarea>
+    <button onclick="sendSurvey()">Yuborish</button>
+    <button class="back" onclick="openPage('home')">Orqaga</button>
+  </div>
+</section>
+
+<section id="feedback" class="page">
+  <h2>📱 Ilova haqida fikr</h2>
+  <div class="task">
+    <p class="small">ViewPay ilovasini qanday yaxshilashimiz mumkin?</p>
+    <textarea id="feedbackAnswer" placeholder="Taklifingizni yozing..."></textarea>
+    <button onclick="sendFeedback()">Yuborish</button>
+    <button class="back" onclick="openPage('home')">Orqaga</button>
+  </div>
+</section>
+
+<section id="campaigns" class="page">
+  <h2>💰 Reklama kampaniyalari</h2>
+  <div class="task">
+    Hozircha faol reklama kampaniyalari yo‘q.
+    <p class="small">Reklama beruvchilar qo‘shilgach, takliflar shu yerda ko‘rinadi.</p>
+    <button class="back" onclick="openPage('home')">Orqaga</button>
+  </div>
+</section>
+
+<section id="profile" class="page">
+  <h2>👤 Profilim</h2>
+  <div class="task">
+    <p id="userName">Foydalanuvchi</p>
+    <p class="small">Telegram orqali ulangan hisob</p>
+    <button class="back" onclick="openPage('home')">Orqaga</button>
+  </div>
+</section>
 
 <nav>
-<span>🏠 Bosh sahifa</span>
-<span>🎯 Topshiriqlar</span>
-<span>👤 Profil</span>
+  <button onclick="openPage('home')">🏠 Bosh sahifa</button>
+  <button onclick="openPage('survey')">🎯 Topshiriqlar</button>
+  <button onclick="openPage('profile')">👤 Profil</button>
 </nav>
 
 <script>
-const tg=window.Telegram.WebApp;
+const tg = window.Telegram.WebApp;
 tg.ready();
 tg.expand();
 
-function demo(){
-alert("Bu hozircha demo. Haqiqiy topshiriqlar keyingi bosqichda ulanadi."); {
+function openPage(pageId) {
+  document.querySelectorAll('.page').forEach(page => {
+    page.classList.remove('active');
+  });
+  document.getElementById(pageId).classList.add('active');
 }
+
+function sendSurvey() {
+  const answer = document.getElementById('surveyAnswer').value.trim();
+  if (!answer) {
+    tg.showAlert('Iltimos, fikringizni yozing.');
+    return;
+  }
+  tg.showAlert('Rahmat! Javobingiz demo holatida qabul qilindi.');
+  document.getElementById('surveyAnswer').value = '';
+}
+
+function sendFeedback() {
+  const answer = document.getElementById('feedbackAnswer').value.trim();
+  if (!answer) {
+    tg.showAlert('Iltimos, taklifingizni yozing.');
+    return;
+  }
+  tg.showAlert('Rahmat! Fikringiz demo holatida qabul qilindi.');
+  document.getElementById('feedbackAnswer').value = '';
+}
+
+const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+if (user) {
+  const name = user.first_name || user.username || 'Foydalanuvchi';
+  document.getElementById('profileName').textContent = '👤 ' + name;
+  document.getElementById('userName').textContent = name;
+}
+
 if (tg.initData) {
-  fetch("/api/me", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      initData: tg.initData
-    })
+  fetch('/api/me', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: tg.initData })
   })
-  .then(res => res.json())
+  .then(response => {
+    if (!response.ok) throw new Error('Server xatosi');
+    return response.json();
+  })
   .then(data => {
     if (data.user) {
-      document.getElementById("balance").textContent =
-        "$" + Number(data.user.balance || 0).toFixed(2);
+      document.getElementById('balance').textContent =
+        '$' + Number(data.user.balance || 0).toFixed(2);
     }
   })
-  .catch(err => console.error(err));
+  .catch(error => console.error(error));
 }
 </script>
+
 </body>
 </html>
