@@ -1,213 +1,80 @@
 
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ViewPay</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#090914;color:white;font-family:Arial,sans-serif;padding:17px 15px 100px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
-.logo{font-size:26px;font-weight:900;color:#a78bfa}
-.avatar{background:#27213d;border-radius:50%;padding:12px}
-.card{background:linear-gradient(140deg,#21183e,#15152c);border:1px solid #38305c;border-radius:20px;padding:19px;margin-bottom:15px}
-.small{font-size:12px;color:#aaa6c5}
-.balance{font-size:36px;font-weight:bold;margin:12px 0}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-h2{font-size:19px;margin:22px 0 12px}
-h3{font-size:16px;margin:0 0 10px}
-button{border:0;border-radius:13px;padding:13px;background:#8b5cf6;color:white;font-weight:bold;font-size:14px}
-button:active{transform:scale(.97)}
-.primary{width:100%;background:linear-gradient(90deg,#7c3aed,#a855f7);padding:16px}
-.play{width:88px;height:88px;border-radius:50%;font-size:35px;background:linear-gradient(135deg,#a855f7,#6d28d9);box-shadow:0 0 30px #8b5cf677}
-.center{text-align:center}
-.stat{background:#201a37;border-radius:14px;padding:13px;flex:1}
-.stat strong{font-size:20px;display:block;margin-top:7px}
-.page{display:none}
-.page.active{display:block}
-nav{position:fixed;bottom:0;left:0;right:0;background:#151326;border-top:1px solid #30284b;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom));z-index:5}
-nav button{background:transparent;color:#aaa6c5;padding:7px 5px;font-size:11px}
-nav button.active{color:#c4a7ff}
-.country{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #30284b}
-input{width:100%;padding:14px;border:1px solid #42365f;border-radius:12px;background:#17142a;color:white;margin:10px 0}
-.back{background:#30284b;margin-top:12px}
-</style>
-</head>
-<body>
+<section id="settings" class="page">
+  <h2>⚙️ Sozlamalar</h2>
 
-<header>
- <div class="logo">✦ ViewPay</div>
- <div class="avatar" id="profileName">👤 Profil</div>
-</header>
-
-<section id="home" class="page active">
- <div class="card">
-  <div class="small">💰 MENING BALANSIM</div>
-  <div class="balance" id="balance">$0.00</div>
-  <div class="row">
-   <span class="small">ViewPay hisobingiz</span>
-   <span class="small">● Faol</span>
+  <div class="card">
+    <h3>🌐 Tilni tanlash</h3>
+    <select id="language" onchange="changeLanguage(this.value)">
+      <option value="uz">🇺🇿 O‘zbekcha</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="kk">🇰🇿 Қазақша</option>
+      <option value="tr">🇹🇷 Türkçe</option>
+      <option value="tg">🇹🇯 Тоҷикӣ</option>
+    </select>
   </div>
- </div>
 
- <div class="row">
-  <div class="stat"><span class="small">Bugungi daromad</span><strong id="today">$0.00</strong></div>
-  <div class="stat"><span class="small">Tomosha vaqti</span><strong id="watch">0 min</strong></div>
- </div>
+  <div class="card">
+    <h3>🎨 Dizayn</h3>
+    <p class="muted">ViewPay qora-binafsha rang uslubida ishlaydi.</p>
+    <button class="primary full">💜 VidePay uslubi</button>
+  </div>
 
- <h2>📈 Daromad statistikasi</h2>
- <div class="card"><canvas id="chart" height="150"></canvas></div>
-
- <div class="card center">
-  <h3>🎬 Video tomosha qilish</h3>
-  <p class="small">Tasdiqlangan reklamalarni ko‘ring</p>
-  <button class="play" onclick="openPage('videos')">▶</button>
-  <p class="small">Videolarni boshlash</p>
- </div>
-
- <div class="card">
-  <h3>👥 Do‘stlaringizni taklif qiling</h3>
-  <p class="small">Do‘stlaringizni taklif qiling va bonus oling.</p>
-  <button class="primary" onclick="invite()">Taklif havolasini ulashish</button>
- </div>
-
- <h2>🌍 Davlatlar statistikasi</h2>
- <div class="card">
-  <div class="row"><b>Tomoshabinlar xaritasi</b><span>🌐</span></div>
-  <p class="small">Davlatlar bo‘yicha statistika hali serverga ulanmagan.</p>
-  <div class="country"><span>🇪🇺 Yevropa</span><span>—</span></div>
-  <div class="country"><span>🇺🇿 O‘zbekiston</span><span>—</span></div>
-  <div class="country"><span>🇷🇺 Rossiya</span><span>—</span></div>
-  <div class="country"><span>🇰🇿 Qozog‘iston</span><span>—</span></div>
- </div>
+  <div class="card">
+    <h3>🔔 Bildirishnomalar</h3>
+    <label><input type="checkbox" checked> Bonuslar haqida xabar</label>
+    <label><input type="checkbox" checked> Yangi reklamalar</label>
+  </div>
 </section>
 
-<section id="bonus" class="page">
- <h2>🎁 Bonuslar</h2>
- <div class="card">
-  <h3>Do‘st taklif qilish</h3>
-  <p class="small">Do‘stingiz ro‘yxatdan o‘tib, shartlarni bajarsa bonus olishingiz mumkin.</p>
-  <button class="primary" onclick="invite()">Do‘stni taklif qilish</button>
- </div>
- <div class="card">
-  <h3>🏆 Bonus tarixi</h3>
-  <p class="small">Hozircha bonus operatsiyalari yo‘q.</p>
- </div>
+<section id="profile" class="page">
+  <h2>👤 Mening profilim</h2>
+  <div class="card">
+    <div class="avatar" id="profileAvatar">V</div>
+    <h3 id="profileUsername">Foydalanuvchi</h3>
+    <p class="muted">Telegram ID: <span id="telegramId">—</span></p>
+    <p>💰 Balans: <strong id="profileBalance">$0.00</strong></p>
+  </div>
+  <button class="primary full" onclick="openPage('settings')">⚙️ Sozlamalar</button>
 </section>
 
-<section id="withdraw" class="page">
- <h2>💳 Pul yechish</h2>
- <div class="card">
-  <p class="small">Mavjud balans</p>
-  <div class="balance" id="withdrawBalance">$0.00</div>
-  <p class="small">Pul yechish usullari keyin ulanadi.</p>
-  <button class="primary" onclick="notify('Pul yechish hali ulanmagan.')">Pul yechish</button>
- </div>
-</section>
-
-<section id="history" class="page">
- <h2>🕘 Operatsiyalar tarixi</h2>
- <div class="card"><p class="small">Hozircha operatsiyalar yo‘q.</p></div>
-</section>
-
-<section id="videos" class="page">
- <h2>🎬 Reklama videolari</h2>
- <div class="card">
-  <p class="small">Faqat admin tasdiqlagan videolar ko‘rsatiladi.</p>
-  <div id="videoArea" class="small">Hozircha tasdiqlangan video yo‘q.</div>
-  <button class="back" onclick="openPage('home')">Orqaga</button>
- </div>
-</section>
-
-<nav>
- <button class="active" data-page="home" onclick="openPage('home')">🏠<br>Главная</button>
- <button data-page="bonus" onclick="openPage('bonus')">🎁<br>Бонус</button>
- <button data-page="withdraw" onclick="openPage('withdraw')">💳<br>Вывести</button>
- <button data-page="history" onclick="openPage('history')">🕘<br>История</button>
-</nav>
+<style>
+#settings select{
+  width:100%;padding:14px;background:#21183e;
+  color:white;border:1px solid #594477;border-radius:12px;
+}
+#settings label{display:block;padding:10px 0;color:#ddd}
+#settings input{width:auto}
+#profileAvatar{margin:auto;width:65px;height:65px}
+#profile .card{text-align:center}
+</style>
 
 <script>
-const tg=window.Telegram?.WebApp;
-if(tg){
- tg.ready();
- tg.expand();
- const user=tg.initDataUnsafe?.user;
- if(user){
-  document.getElementById('profileName').textContent=
-   '👤 '+(user.first_name||user.username||'Profil');
- }
+function changeLanguage(lang){
+  const names={
+    uz:"O‘zbekcha tanlandi",
+    ru:"Выбран русский язык",
+    en:"English selected",
+    kk:"Қазақ тілі таңдалды",
+    tr:"Türkçe seçildi",
+    tg:"Забони тоҷикӣ интихоб шуд"
+  };
+  localStorage.setItem("viewpay_language",lang);
+  notify(names[lang]);
 }
 
-function openPage(id){
- document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>{
-  b.classList.toggle('active',b.dataset.page===id);
- });
- window.scrollTo(0,0);
-}
-
-function notify(message){
- if(tg) tg.showAlert(message);
- else alert(message);
-}
-
-function invite(){
- const link=tg?.initDataUnsafe?.user?.id
-  ? 'https://t.me/ViewPayUzBot?start='+tg.initDataUnsafe.user.id
-  : 'https://t.me/ViewPayUzBot';
- if(tg?.openTelegramLink){
-  tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link));
- }else{
-  navigator.clipboard?.writeText(link);
-  notify('Taklif havolasi: '+link);
- }
-}
-
-if(tg?.initData){
- fetch('/api/me',{
-  method:'POST',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({initData:tg.initData})
- })
- .then(r=>r.json())
- .then(data=>{
-  if(data.user){
-   const amount=Number(data.user.balance||0);
-   document.getElementById('balance').textContent='$'+amount.toFixed(2);
-   document.getElementById('withdrawBalance').textContent='$'+amount.toFixed(2);
+(function(){
+  const u=window.Telegram?.WebApp?.initDataUnsafe?.user;
+  if(u){
+    document.getElementById("profileUsername").textContent=
+      u.first_name||u.username||"Foydalanuvchi";
+    document.getElementById("telegramId").textContent=u.id;
+    document.getElementById("profileAvatar").textContent=
+      (u.first_name||"V").charAt(0);
   }
- })
- .catch(()=>{});
-}
-
-const chartCanvas=document.getElementById('chart');
-if(chartCanvas && window.Chart){
- new Chart(chartCanvas,{
-  type:'line',
-  data:{
-   labels:['Du','Se','Cho','Pa','Ju','Sha','Ya'],
-   datasets:[{
-    label:'Daromad',
-    data:[0,0,0,0,0,0,0],
-    borderColor:'#a78bfa',
-    backgroundColor:'rgba(167,139,250,.15)',
-    fill:true,
-    tension:.4
-   }]
-  },
-  options:{
-   plugins:{legend:{display:false}},
-   scales:{
-    x:{ticks:{color:'#aaa'},grid:{display:false}},
-    y:{ticks:{color:'#aaa'},grid:{color:'#30284b'}}
-   }
-  }
- });
-}
+  const lang=localStorage.getItem("viewpay_language")||"uz";
+  document.getElementById("language").value=lang;
+})();
 </script>
 </body>
 </html>
