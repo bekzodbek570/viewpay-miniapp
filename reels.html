@@ -1,1 +1,80 @@
 
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViewPay Reels</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090611;color:white;font-family:Arial,sans-serif}
+header{position:fixed;top:0;left:0;right:0;padding:18px;background:#090611cc;z-index:5;display:flex;justify-content:space-between}
+.logo{font-size:23px;font-weight:bold;color:#c084fc}
+.tabs{display:flex;gap:18px}
+.tabs span:last-child{color:#c084fc}
+.feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory}
+.video{height:100dvh;scroll-snap-align:start;position:relative;background:linear-gradient(160deg,#321052,#10091d 65%,#090611);display:flex;align-items:center;justify-content:center}
+.message{text-align:center;padding:25px;max-width:330px}
+.play{font-size:48px;color:#d8a5ff}
+.message h2{font-size:25px}
+.message p{color:#c9bad8;line-height:1.5}
+.actions{position:absolute;right:15px;bottom:120px;display:grid;gap:22px;text-align:center}
+.actions button{width:48px;height:48px;border:0;border-radius:50%;background:#30203f;color:white;font-size:25px}
+.actions small{display:block;margin-top:5px}
+.caption{position:absolute;left:17px;bottom:105px}
+.caption p{color:#ddd;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#100b1b;padding:13px;display:flex;justify-content:space-around}
+nav a{color:#d8a5ff;text-decoration:none;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ViewPay</div>
+<div class="tabs"><span>Following</span><span>For You</span></div>
+</header>
+
+<main class="feed">
+<section class="video">
+<div class="message">
+<div class="play">▶</div>
+<h2>ViewPay Reels</h2>
+<p>Qisqa videolar lentasi.</p>
+<p>Videolar bu yerda vertikal ko‘rinishda chiqadi. Keyingi videoga o‘tish uchun yuqoriga suring.</p>
+</div>
+<div class="actions">
+<div><button onclick="like(this)">♡</button><small>Like</small></div>
+<div><button onclick="comment()">▢</button><small>Izoh</small></div>
+<div><button onclick="share()">↗</button><small>Ulashish</small></div>
+</div>
+<div class="caption">
+<b>@ViewPay</b>
+<p>ViewPay Reels — yangi videolar bo‘limi</p>
+</div>
+</section>
+</main>
+
+<nav>
+<a href="index.html">⌂ Asosiy</a>
+<a href="reels.html">▶ Reels</a>
+<a href="index.html#bonus">Bonus</a>
+<a href="index.html#profile">Profil</a>
+</nav>
+
+<script>
+function like(button){
+button.textContent=button.textContent==="♡"?"♥":"♡";
+}
+function comment(){
+alert("Izohlar bo‘limi tez orada qo‘shiladi.");
+}
+function share(){
+if(navigator.share){
+navigator.share({title:"ViewPay Reels",url:location.href});
+}else{
+alert("Ulashish hozircha mavjud emas.");
+}
+}
+</script>
+</body>
+</html>
+
