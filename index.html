@@ -1,1 +1,73 @@
 
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ViewPay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:27px;font-weight:bold;color:#55e6a5}
+.card{background:#1d2b40;padding:22px;border-radius:18px;margin-bottom:18px}
+.small{color:#aab8ca;font-size:14px}
+.balance{font-size:34px;font-weight:bold;margin:12px 0}
+h2{font-size:20px;margin-top:25px}
+.task{background:#1d2b40;padding:17px;border-radius:15px;margin:12px 0}
+.task button{background:#55e6a5;color:#102030;border:0;padding:12px 18px;border-radius:10px;font-weight:bold;margin-top:12px}
+nav{display:flex;justify-content:space-around;background:#1d2b40;padding:17px;border-radius:15px;margin-top:25px}
+nav span{font-size:13px;color:#55e6a5}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ViewPay</div>
+<div>👤 Profil</div>
+</header>
+
+<div class="card">
+<div class="small">Mening balansim</div>
+<div class="balance" id="balance">$0.00</div>
+<div class="small">ViewPay hisobingizga xush kelibsiz!</div>
+</div>
+
+<h2>🎯 Topshiriqlar</h2>
+
+<div class="task">
+<strong>📝 So‘rovnomada qatnashing</strong>
+<p class="small">So‘rovnomani to‘ldiring va fikringizni bildiring.</p>
+<button onclick="demo()">Topshiriqni ko‘rish</button>
+</div>
+
+<div class="task">
+<strong>📱 Ilovani sinab ko‘ring</strong>
+<p class="small">Ilova haqida fikr-mulohaza bildiring.</p>
+<button onclick="demo()">Topshiriqni ko‘rish</button>
+</div>
+
+<div class="task">
+<strong>💰 Reklama kampaniyalari</strong>
+<p class="small">Reklama beruvchilar takliflarini ko‘ring.</p>
+<button onclick="demo()">Ko‘rish</button>
+</div>
+
+<nav>
+<span>🏠 Bosh sahifa</span>
+<span>🎯 Topshiriqlar</span>
+<span>👤 Profil</span>
+</nav>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+function demo(){
+alert("Bu hozircha demo. Haqiqiy topshiriqlar keyingi bosqichda ulanadi.");
+}
+</script>
+</body>
+</html>
