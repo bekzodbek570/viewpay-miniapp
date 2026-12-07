@@ -8,7 +8,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090611;color:white;font-family:Arial,sans-serif;padding:20px}
+body{margin:0;background:#090611;color:white;font-family:Arial,sans-serif;padding:20px 20px 110px}
 header{text-align:center;padding:25px 0}
 .logo{font-size:34px;font-weight:bold;color:#c084fc}
 .sub{color:#aaa;margin-top:8px}
@@ -16,15 +16,13 @@ header{text-align:center;padding:25px 0}
 button{width:100%;padding:17px;border:0;border-radius:14px;font-size:17px;font-weight:bold;margin:9px 0;cursor:pointer}
 .primary{background:linear-gradient(100deg,#9333ea,#c084fc);color:white}
 .secondary{background:#302044;color:white;border:1px solid #7546a0}
-.page{display:none}
-.page.active{display:block}
-h2{color:#d8b4fe}
-p{color:#c9bdd8;line-height:1.5}
-nav{position:fixed;bottom:0;left:0;right:0;background:#130d20;padding:12px;display:flex;justify-content:space-around}
-nav button{width:auto;background:none;color:#d8b4fe;font-size:13px;margin:0;padding:8px}
-body{padding-bottom:85px}
-select{width:100%;padding:13px;background:#21183e;color:white;border:1px solid #594477;border-radius:12px}
+.page{display:none}.page.active{display:block}
+h2{color:#d8b4fe}p{color:#c9bdd8;line-height:1.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:#130d20;padding:12px 5px 18px;display:flex;justify-content:space-around;z-index:10}
+nav button{width:auto;background:none;color:#d8b4fe;font-size:13px;margin:0;padding:10px 5px}
+select{width:100%;padding:14px;background:#21183e;color:white;border:1px solid #594477;border-radius:12px;font-size:16px}
 .avatar{margin:auto;width:65px;height:65px;border-radius:50%;background:#9333ea;display:grid;place-items:center;font-size:25px}
+label{color:#ddd}
 </style>
 </head>
 <body>
@@ -32,40 +30,39 @@ select{width:100%;padding:13px;background:#21183e;color:white;border:1px solid #
 <section id="home" class="page active">
 <header>
 <div class="logo">💜 ViewPay</div>
-<div class="sub">Xush kelibsiz!</div>
+<div class="sub" data-i18n="welcome">Xush kelibsiz!</div>
 </header>
-
 <div class="card">
-<h2>ViewPay xizmatlari</h2>
-<button class="primary" onclick="openPage('earn')">💰 Pul ishlash</button>
-<button class="secondary" onclick="openPage('reels')">▶️ Instagram Reels</button>
+<h2 data-i18n="services">ViewPay xizmatlari</h2>
+<button class="primary" onclick="openPage('earn')" data-i18n="earn">💰 Pul ishlash</button>
+<button class="secondary" onclick="openPage('reels')" data-i18n="reels">▶️ Instagram Reels</button>
 </div>
-<p style="text-align:center">Reels videolarini tomosha qilish bepul.</p>
+<p style="text-align:center" data-i18n="free">Reels videolarini tomosha qilish bepul.</p>
 </section>
 
 <section id="earn" class="page">
-<h2>💰 Pul ishlash</h2>
+<h2 data-i18n="earn">💰 Pul ishlash</h2>
 <div class="card">
-<p>Pul ishlash bo‘limi.</p>
-<p>Reklama tomosha qilish va daromad hisoblash tizimi hali ulanmagan.</p>
+<p data-i18n="earnTitle">Pul ishlash bo‘limi.</p>
+<p data-i18n="earnInfo">Reklama tomosha qilish va daromad hisoblash tizimi hali ulanmagan.</p>
 </div>
-<button class="secondary" onclick="openPage('home')">⬅️ Orqaga</button>
+<button class="secondary" onclick="openPage('home')" data-i18n="back">⬅️ Orqaga</button>
 </section>
 
 <section id="reels" class="page">
-<h2>▶️ ViewPay Reels</h2>
+<h2 data-i18n="reelsTitle">▶️ ViewPay Reels</h2>
 <div class="card">
-<p>Qisqa videolar lentasi.</p>
-<p>Videolarni ko‘rish uchun Reels sahifasini oching.</p>
-<button class="primary" onclick="location.href='reels.html'">Reels'ni ochish ▶️</button>
+<p data-i18n="shortVideos">Qisqa videolar lentasi.</p>
+<p data-i18n="videoInfo">Videolarni ko‘rish uchun Reels sahifasini oching.</p>
+<button class="primary" onclick="location.href='reels.html'" data-i18n="openReels">Reels'ni ochish ▶️</button>
 </div>
-<button class="secondary" onclick="openPage('home')">⬅️ Orqaga</button>
+<button class="secondary" onclick="openPage('home')" data-i18n="back">⬅️ Orqaga</button>
 </section>
 
 <section id="settings" class="page">
-<h2>⚙️ Sozlamalar</h2>
+<h2 data-i18n="settings">⚙️ Sozlamalar</h2>
 <div class="card">
-<h3>🌐 Tilni tanlash</h3>
+<h3 data-i18n="chooseLanguage">🌐 Tilni tanlash</h3>
 <select id="language" onchange="changeLanguage(this.value)">
 <option value="uz">🇺🇿 O‘zbekcha</option>
 <option value="ru">🇷🇺 Русский</option>
@@ -76,49 +73,122 @@ select{width:100%;padding:13px;background:#21183e;color:white;border:1px solid #
 </select>
 </div>
 <div class="card">
-<h3>🔔 Bildirishnomalar</h3>
-<label><input type="checkbox" checked> Bonuslar haqida xabar</label><br><br>
-<label><input type="checkbox" checked> Yangi reklamalar</label>
+<h3 data-i18n="notifications">🔔 Bildirishnomalar</h3>
+<label><input type="checkbox" checked> <span data-i18n="bonusNotice">Bonuslar haqida xabar</span></label><br><br>
+<label><input type="checkbox" checked> <span data-i18n="adNotice">Yangi reklamalar</span></label>
 </div>
 </section>
 
 <section id="profile" class="page">
-<h2>👤 Mening profilim</h2>
+<h2 data-i18n="profile">👤 Mening profilim</h2>
 <div class="card" style="text-align:center">
 <div class="avatar" id="profileAvatar">V</div>
 <h3 id="profileUsername">Foydalanuvchi</h3>
 <p>Telegram ID: <span id="telegramId">—</span></p>
-<p>💰 Balans: <strong id="profileBalance">$0.00</strong></p>
+<p>💰 <span data-i18n="balance">Balans</span>: <strong id="profileBalance">$0.00</strong></p>
 </div>
 </section>
 
 <nav>
-<button onclick="openPage('home')">🏠 Asosiy</button>
-<button onclick="openPage('earn')">💰 Pul ishlash</button>
-<button onclick="openPage('reels')">▶️ Reels</button>
-<button onclick="openPage('profile')">👤 Profil</button>
-<button onclick="openPage('settings')">⚙️</button>
+<button onclick="openPage('home')" data-i18n="home">🏠 Asosiy</button>
+<button onclick="openPage('earn')" data-i18n="earnNav">💰 Pul ishlash</button>
+<button onclick="openPage('reels')" data-i18n="reelsNav">▶️ Reels</button>
+<button onclick="openPage('profile')" data-i18n="profileNav">👤 Profil</button>
+<button onclick="openPage('settings')" data-i18n="settingsNav">⚙️</button>
 </nav>
 
 <script>
-function openPage(id){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-window.scrollTo(0,0);
+const translations={
+uz:{
+welcome:"Xush kelibsiz!",services:"ViewPay xizmatlari",earn:"💰 Pul ishlash",earnNav:"💰 Pul ishlash",
+reels:"▶️ Instagram Reels",free:"Reels videolarini tomosha qilish bepul.",
+earnTitle:"Pul ishlash bo‘limi.",earnInfo:"Reklama tomosha qilish va daromad hisoblash tizimi hali ulanmagan.",
+back:"⬅️ Orqaga",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Qisqa videolar lentasi.",
+videoInfo:"Videolarni ko‘rish uchun Reels sahifasini oching.",openReels:"Reels'ni ochish ▶️",
+settings:"⚙️ Sozlamalar",chooseLanguage:"🌐 Tilni tanlash",notifications:"🔔 Bildirishnomalar",
+bonusNotice:"Bonuslar haqida xabar",adNotice:"Yangi reklamalar",profile:"👤 Mening profilim",
+balance:"Balans",home:"🏠 Asosiy",reelsNav:"▶️ Reels",profileNav:"👤 Profil",settingsNav:"⚙️"
+},
+ru:{
+welcome:"Добро пожаловать!",services:"Сервисы ViewPay",earn:"💰 Заработать",earnNav:"💰 Заработать",
+reels:"▶️ Instagram Reels",free:"Просмотр Reels бесплатный.",
+earnTitle:"Раздел заработка.",earnInfo:"Система просмотра рекламы и начисления дохода пока не подключена.",
+back:"⬅️ Назад",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Лента коротких видео.",
+videoInfo:"Откройте страницу Reels для просмотра видео.",openReels:"Открыть Reels ▶️",
+settings:"⚙️ Настройки",chooseLanguage:"🌐 Выберите язык",notifications:"🔔 Уведомления",
+bonusNotice:"Уведомления о бонусах",adNotice:"Новые объявления",profile:"👤 Мой профиль",
+balance:"Баланс",home:"🏠 Главная",reelsNav:"▶️ Reels",profileNav:"👤 Профиль",settingsNav:"⚙️"
+},
+en:{
+welcome:"Welcome!",services:"ViewPay Services",earn:"💰 Earn Money",earnNav:"💰 Earn",
+reels:"▶️ Instagram Reels",free:"Watching Reels videos is free.",
+earnTitle:"Earning section.",earnInfo:"The ad watching and earnings system is not connected yet.",
+back:"⬅️ Back",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Short video feed.",
+videoInfo:"Open the Reels page to watch videos.",openReels:"Open Reels ▶️",
+settings:"⚙️ Settings",chooseLanguage:"🌐 Choose language",notifications:"🔔 Notifications",
+bonusNotice:"Bonus notifications",adNotice:"New advertisements",profile:"👤 My Profile",
+balance:"Balance",home:"🏠 Home",reelsNav:"▶️ Reels",profileNav:"👤 Profile",settingsNav:"⚙️"
+},
+kk:{
+welcome:"Қош келдіңіз!",services:"ViewPay қызметтері",earn:"💰 Ақша табу",earnNav:"💰 Ақша табу",
+reels:"▶️ Instagram Reels",free:"Reels видеоларын көру тегін.",
+earnTitle:"Ақша табу бөлімі.",earnInfo:"Жарнаманы көру және табысты есептеу жүйесі әлі қосылмаған.",
+back:"⬅️ Артқа",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Қысқа видеолар лентасы.",
+videoInfo:"Видео көру үшін Reels бетін ашыңыз.",openReels:"Reels ашу ▶️",
+settings:"⚙️ Баптаулар",chooseLanguage:"🌐 Тілді таңдау",notifications:"🔔 Хабарландырулар",
+bonusNotice:"Бонустар туралы хабар",adNotice:"Жаңа жарнамалар",profile:"👤 Менің профилім",
+balance:"Баланс",home:"🏠 Басты бет",reelsNav:"▶️ Reels",profileNav:"👤 Профиль",settingsNav:"⚙️"
+},
+tr:{
+welcome:"Hoş geldiniz!",services:"ViewPay Hizmetleri",earn:"💰 Para kazan",earnNav:"💰 Para kazan",
+reels:"▶️ Instagram Reels",free:"Reels videolarını izlemek ücretsizdir.",
+earnTitle:"Para kazanma bölümü.",earnInfo:"Reklam izleme ve kazanç sistemi henüz bağlanmadı.",
+back:"⬅️ Geri",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Kısa video akışı.",
+videoInfo:"Videoları izlemek için Reels sayfasını açın.",openReels:"Reels'i aç ▶️",
+settings:"⚙️ Ayarlar",chooseLanguage:"🌐 Dil seçin",notifications:"🔔 Bildirimler",
+bonusNotice:"Bonus bildirimleri",adNotice:"Yeni reklamlar",profile:"👤 Profilim",
+balance:"Bakiye",home:"🏠 Ana sayfa",reelsNav:"▶️ Reels",profileNav:"👤 Profil",settingsNav:"⚙️"
+},
+tg:{
+welcome:"Хуш омадед!",services:"Хизматрасониҳои ViewPay",earn:"💰 Пул кор кардан",earnNav:"💰 Пул кор кардан",
+reels:"▶️ Instagram Reels",free:"Тамошои видеоҳои Reels ройгон аст.",
+earnTitle:"Бахши пулкоркунӣ.",earnInfo:"Системаи тамошои реклама ва ҳисоб кардани даромад ҳанӯз пайваст нашудааст.",
+back:"⬅️ Бозгашт",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Навори видеоҳои кӯтоҳ.",
+videoInfo:"Барои тамошои видео саҳифаи Reels-ро кушоед.",openReels:"Кушодани Reels ▶️",
+settings:"⚙️ Танзимот",chooseLanguage:"🌐 Интихоби забон",notifications:"🔔 Огоҳиномаҳо",
+bonusNotice:"Огоҳӣ дар бораи бонусҳо",adNotice:"Эълонҳои нав",profile:"👤 Профили ман",
+balance:"Тавозун",home:"🏠 Асосӣ",reelsNav:"▶️ Reels",profileNav:"👤 Профил",settingsNav:"⚙️"
 }
+};
+
 function changeLanguage(lang){
-localStorage.setItem('viewpay_language',lang);
-alert('Til tanlandi: '+lang);
+if(!translations[lang])lang="uz";
+localStorage.setItem("viewpay_language",lang);
+applyLanguage(lang);
+}
+function applyLanguage(lang){
+const t=translations[lang]||translations.uz;
+document.documentElement.lang=lang;
+document.querySelectorAll("[data-i18n]").forEach(el=>{
+const key=el.dataset.i18n;
+if(t[key])el.textContent=t[key];
+});
+document.getElementById("language").value=lang;
+}
+function openPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+window.scrollTo(0,0);
 }
 (function(){
 const u=window.Telegram?.WebApp?.initDataUnsafe?.user;
 if(u){
-document.getElementById('profileUsername').textContent=u.first_name||u.username||'Foydalanuvchi';
-document.getElementById('telegramId').textContent=u.id;
-document.getElementById('profileAvatar').textContent=(u.first_name||'V').charAt(0);
+document.getElementById("profileUsername").textContent=u.first_name||u.username||"Foydalanuvchi";
+document.getElementById("telegramId").textContent=u.id;
+document.getElementById("profileAvatar").textContent=(u.first_name||"V").charAt(0);
 }
-document.getElementById('language').value=localStorage.getItem('viewpay_language')||'uz';
-if(window.Telegram?.WebApp) window.Telegram.WebApp.ready();
+applyLanguage(localStorage.getItem("viewpay_language")||"uz");
+if(window.Telegram?.WebApp)window.Telegram.WebApp.ready();
 })();
 </script>
 </body>
