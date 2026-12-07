@@ -3,192 +3,210 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ViewPay</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#101827;color:white;font-family:Arial,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
-.logo{font-size:29px;font-weight:bold;color:#55e6a5}
-.card,.task{background:#1d2b40;padding:20px;border-radius:16px;margin-bottom:16px}
-.small{color:#aab8ca;font-size:14px;line-height:1.5}
+body{margin:0;background:#090914;color:white;font-family:Arial,sans-serif;padding:17px 15px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.logo{font-size:26px;font-weight:900;color:#a78bfa}
+.avatar{background:#27213d;border-radius:50%;padding:12px}
+.card{background:linear-gradient(140deg,#21183e,#15152c);border:1px solid #38305c;border-radius:20px;padding:19px;margin-bottom:15px}
+.small{font-size:12px;color:#aaa6c5}
 .balance{font-size:36px;font-weight:bold;margin:12px 0}
-h2{font-size:22px;margin-top:26px}
-button{background:#55e6a5;color:#102030;border:0;padding:14px 18px;border-radius:10px;font-size:15px;font-weight:bold;margin-top:10px;cursor:pointer}
-.back{background:#33445c;color:white}
-input,textarea{width:100%;padding:14px;margin-top:12px;border-radius:9px;border:0;font-size:16px}
-textarea{min-height:100px}
-nav{display:flex;justify-content:space-around;gap:5px;background:#1d2b40;padding:12px 4px;border-radius:14px;margin-top:25px}
-nav button{background:transparent;color:#55e6a5;padding:8px 4px;margin:0;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2{font-size:19px;margin:22px 0 12px}
+h3{font-size:16px;margin:0 0 10px}
+button{border:0;border-radius:13px;padding:13px;background:#8b5cf6;color:white;font-weight:bold;font-size:14px}
+button:active{transform:scale(.97)}
+.primary{width:100%;background:linear-gradient(90deg,#7c3aed,#a855f7);padding:16px}
+.play{width:88px;height:88px;border-radius:50%;font-size:35px;background:linear-gradient(135deg,#a855f7,#6d28d9);box-shadow:0 0 30px #8b5cf677}
+.center{text-align:center}
+.stat{background:#201a37;border-radius:14px;padding:13px;flex:1}
+.stat strong{font-size:20px;display:block;margin-top:7px}
 .page{display:none}
 .page.active{display:block}
-.video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151326;border-top:1px solid #30284b;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:#aaa6c5;padding:7px 5px;font-size:11px}
+nav button.active{color:#c4a7ff}
+.country{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #30284b}
+input{width:100%;padding:14px;border:1px solid #42365f;border-radius:12px;background:#17142a;color:white;margin:10px 0}
+.back{background:#30284b;margin-top:12px}
 </style>
 </head>
 <body>
 
 <header>
- <div class="logo">ViewPay</div>
- <div id="profileName">👤 Profil</div>
+ <div class="logo">✦ ViewPay</div>
+ <div class="avatar" id="profileName">👤 Profil</div>
 </header>
 
 <section id="home" class="page active">
  <div class="card">
-  <div class="small">Mening balansim</div>
+  <div class="small">💰 MENING BALANSIM</div>
   <div class="balance" id="balance">$0.00</div>
-  <div class="small">ViewPay hisobingizga xush kelibsiz!</div>
+  <div class="row">
+   <span class="small">ViewPay hisobingiz</span>
+   <span class="small">● Faol</span>
+  </div>
  </div>
 
- <h2>🎯 Topshiriqlar</h2>
-
- <div class="task">
-  <strong>📝 So‘rovnomada qatnashing</strong>
-  <p class="small">Fikringizni biz bilan baham ko‘ring.</p>
-  <button onclick="openPage('survey')">Topshiriqni ko‘rish</button>
+ <div class="row">
+  <div class="stat"><span class="small">Bugungi daromad</span><strong id="today">$0.00</strong></div>
+  <div class="stat"><span class="small">Tomosha vaqti</span><strong id="watch">0 min</strong></div>
  </div>
 
- <div class="task">
-  <strong>📱 Ilovani sinab ko‘ring</strong>
-  <p class="small">ViewPay haqida fikr bildiring.</p>
-  <button onclick="openPage('feedback')">Topshiriqni ko‘rish</button>
+ <h2>📈 Daromad statistikasi</h2>
+ <div class="card"><canvas id="chart" height="150"></canvas></div>
+
+ <div class="card center">
+  <h3>🎬 Video tomosha qilish</h3>
+  <p class="small">Tasdiqlangan reklamalarni ko‘ring</p>
+  <button class="play" onclick="openPage('videos')">▶</button>
+  <p class="small">Videolarni boshlash</p>
  </div>
 
- <div class="task">
-  <strong>🎬 YouTube videolari</strong>
-  <p class="small">Homiylik videolarini ko‘ring.</p>
-  <button onclick="openPage('campaigns')">Videolarni ko‘rish</button>
+ <div class="card">
+  <h3>👥 Do‘stlaringizni taklif qiling</h3>
+  <p class="small">Do‘stlaringizni taklif qiling va bonus oling.</p>
+  <button class="primary" onclick="invite()">Taklif havolasini ulashish</button>
  </div>
-</section>
 
-<section id="survey" class="page">
- <h2>📝 So‘rovnoma</h2>
- <div class="task">
-  <p>ViewPay haqida fikringiz qanday?</p>
-  <textarea id="surveyAnswer" placeholder="Fikringizni yozing..."></textarea>
-  <button onclick="sendSurvey()">Yuborish</button>
-  <button class="back" onclick="openPage('home')">Orqaga</button>
- </div>
-</section>
-
-<section id="feedback" class="page">
- <h2>📱 Fikr bildirish</h2>
- <div class="task">
-  <p class="small">Ilovani qanday yaxshilashimiz mumkin?</p>
-  <textarea id="feedbackAnswer" placeholder="Taklifingizni yozing..."></textarea>
-  <button onclick="sendFeedback()">Yuborish</button>
-  <button class="back" onclick="openPage('home')">Orqaga</button>
+ <h2>🌍 Davlatlar statistikasi</h2>
+ <div class="card">
+  <div class="row"><b>Tomoshabinlar xaritasi</b><span>🌐</span></div>
+  <p class="small">Davlatlar bo‘yicha statistika hali serverga ulanmagan.</p>
+  <div class="country"><span>🇪🇺 Yevropa</span><span>—</span></div>
+  <div class="country"><span>🇺🇿 O‘zbekiston</span><span>—</span></div>
+  <div class="country"><span>🇷🇺 Rossiya</span><span>—</span></div>
+  <div class="country"><span>🇰🇿 Qozog‘iston</span><span>—</span></div>
  </div>
 </section>
 
-<section id="campaigns" class="page">
- <h2>🎬 YouTube videolari</h2>
- <div class="task">
-  <strong>Homiylik videosini ochish</strong>
-  <p class="small">YouTube video havolasini kiriting.</p>
-  <input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
-  <button onclick="openVideo()">Videoni ko‘rish</button>
-  <div id="videoArea"></div>
-  <button class="back" onclick="openPage('home')">Orqaga</button>
+<section id="bonus" class="page">
+ <h2>🎁 Bonuslar</h2>
+ <div class="card">
+  <h3>Do‘st taklif qilish</h3>
+  <p class="small">Do‘stingiz ro‘yxatdan o‘tib, shartlarni bajarsa bonus olishingiz mumkin.</p>
+  <button class="primary" onclick="invite()">Do‘stni taklif qilish</button>
  </div>
- <p class="small">Hozircha bu demo. Haqiqiy reklama kampaniyalari hali ulanmagan.</p>
+ <div class="card">
+  <h3>🏆 Bonus tarixi</h3>
+  <p class="small">Hozircha bonus operatsiyalari yo‘q.</p>
+ </div>
 </section>
 
-<section id="profile" class="page">
- <h2>👤 Profilim</h2>
- <div class="task">
-  <p id="userName">Foydalanuvchi</p>
-  <p class="small">Telegram orqali ulangan hisob</p>
+<section id="withdraw" class="page">
+ <h2>💳 Pul yechish</h2>
+ <div class="card">
+  <p class="small">Mavjud balans</p>
+  <div class="balance" id="withdrawBalance">$0.00</div>
+  <p class="small">Pul yechish usullari keyin ulanadi.</p>
+  <button class="primary" onclick="notify('Pul yechish hali ulanmagan.')">Pul yechish</button>
+ </div>
+</section>
+
+<section id="history" class="page">
+ <h2>🕘 Operatsiyalar tarixi</h2>
+ <div class="card"><p class="small">Hozircha operatsiyalar yo‘q.</p></div>
+</section>
+
+<section id="videos" class="page">
+ <h2>🎬 Reklama videolari</h2>
+ <div class="card">
+  <p class="small">Faqat admin tasdiqlagan videolar ko‘rsatiladi.</p>
+  <div id="videoArea" class="small">Hozircha tasdiqlangan video yo‘q.</div>
   <button class="back" onclick="openPage('home')">Orqaga</button>
  </div>
 </section>
 
 <nav>
- <button onclick="openPage('home')">🏠 Bosh sahifa</button>
- <button onclick="openPage('survey')">🎯 Topshiriqlar</button>
- <button onclick="openPage('profile')">👤 Profil</button>
+ <button class="active" data-page="home" onclick="openPage('home')">🏠<br>Главная</button>
+ <button data-page="bonus" onclick="openPage('bonus')">🎁<br>Бонус</button>
+ <button data-page="withdraw" onclick="openPage('withdraw')">💳<br>Вывести</button>
+ <button data-page="history" onclick="openPage('history')">🕘<br>История</button>
 </nav>
 
 <script>
-const tg=window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+const tg=window.Telegram?.WebApp;
+if(tg){
+ tg.ready();
+ tg.expand();
+ const user=tg.initDataUnsafe?.user;
+ if(user){
+  document.getElementById('profileName').textContent=
+   '👤 '+(user.first_name||user.username||'Profil');
+ }
+}
 
 function openPage(id){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>{
+  b.classList.toggle('active',b.dataset.page===id);
+ });
  window.scrollTo(0,0);
 }
 
 function notify(message){
- if(tg.showAlert) tg.showAlert(message);
+ if(tg) tg.showAlert(message);
  else alert(message);
 }
 
-function sendSurvey(){
- const answer=document.getElementById('surveyAnswer').value.trim();
- if(!answer){notify('Fikringizni yozing.');return;}
- notify('Rahmat! Javobingiz demo holatida qabul qilindi.');
- document.getElementById('surveyAnswer').value='';
-}
-
-function sendFeedback(){
- const answer=document.getElementById('feedbackAnswer').value.trim();
- if(!answer){notify('Taklifingizni yozing.');return;}
- notify('Rahmat! Fikringiz demo holatida qabul qilindi.');
- document.getElementById('feedbackAnswer').value='';
-}
-
-function openVideo(){
- const value=document.getElementById('youtubeUrl').value.trim();
- let videoId='';
-
- try{
-  const url=new URL(value);
-  if(url.hostname==='youtu.be'){
-   videoId=url.pathname.slice(1).split('/')[0];
-  }else if(url.hostname==='youtube.com'||url.hostname.endsWith('.youtube.com')){
-   if(url.pathname==='/watch') videoId=url.searchParams.get('v')||'';
-   else if(url.pathname.startsWith('/embed/')) videoId=url.pathname.split('/')[2]||'';
-   else if(url.pathname.startsWith('/shorts/')) videoId=url.pathname.split('/')[2]||'';
-  }
- }catch(e){}
-
- if(!/^[a-zA-Z0-9_-]{11}$/.test(videoId)){
-  notify('To‘g‘ri YouTube video havolasini kiriting.');
-  return;
+function invite(){
+ const link=tg?.initDataUnsafe?.user?.id
+  ? 'https://t.me/ViewPayUzBot?start='+tg.initDataUnsafe.user.id
+  : 'https://t.me/ViewPayUzBot';
+ if(tg?.openTelegramLink){
+  tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link));
+ }else{
+  navigator.clipboard?.writeText(link);
+  notify('Taklif havolasi: '+link);
  }
-
- document.getElementById('videoArea').innerHTML=
-  '<iframe class="video" src="https://www.youtube-nocookie.com/embed/'+
-  videoId+
-  '" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
 }
 
-const user=tg.initDataUnsafe&&tg.initDataUnsafe.user;
-if(user){
- const name=user.first_name||user.username||'Foydalanuvchi';
- document.getElementById('profileName').textContent='👤 '+name;
- document.getElementById('userName').textContent=name;
-}
-
-if(tg.initData){
+if(tg?.initData){
  fetch('/api/me',{
   method:'POST',
   headers:{'Content-Type':'application/json'},
   body:JSON.stringify({initData:tg.initData})
  })
- .then(response=>{
-  if(!response.ok) throw new Error('Server xatosi');
-  return response.json();
- })
+ .then(r=>r.json())
  .then(data=>{
   if(data.user){
-   document.getElementById('balance').textContent=
-    '$'+Number(data.user.balance||0).toFixed(2);
+   const amount=Number(data.user.balance||0);
+   document.getElementById('balance').textContent='$'+amount.toFixed(2);
+   document.getElementById('withdrawBalance').textContent='$'+amount.toFixed(2);
   }
  })
- .catch(error=>console.error(error));
+ .catch(()=>{});
+}
+
+const chartCanvas=document.getElementById('chart');
+if(chartCanvas && window.Chart){
+ new Chart(chartCanvas,{
+  type:'line',
+  data:{
+   labels:['Du','Se','Cho','Pa','Ju','Sha','Ya'],
+   datasets:[{
+    label:'Daromad',
+    data:[0,0,0,0,0,0,0],
+    borderColor:'#a78bfa',
+    backgroundColor:'rgba(167,139,250,.15)',
+    fill:true,
+    tension:.4
+   }]
+  },
+  options:{
+   plugins:{legend:{display:false}},
+   scales:{
+    x:{ticks:{color:'#aaa'},grid:{display:false}},
+    y:{ticks:{color:'#aaa'},grid:{color:'#30284b'}}
+   }
+  }
+ });
 }
 </script>
 </body>
