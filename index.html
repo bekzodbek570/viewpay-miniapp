@@ -2,210 +2,194 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ViewPay</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #101827;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 25px;
-    }
-    .logo { font-size: 28px; font-weight: bold; color: #55e6a5; }
-    .card, .task {
-      background: #1d2b40;
-      padding: 20px;
-      border-radius: 16px;
-      margin-bottom: 16px;
-    }
-    .small { color: #aab8ca; font-size: 14px; }
-    .balance { font-size: 36px; font-weight: bold; margin: 12px 0; }
-    h2 { font-size: 21px; margin-top: 28px; }
-    button {
-      background: #55e6a5;
-      color: #102030;
-      border: 0;
-      padding: 14px 18px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: bold;
-      margin-top: 10px;
-      cursor: pointer;
-    }
-    nav {
-      display: flex;
-      justify-content: space-around;
-      background: #1d2b40;
-      padding: 16px 5px;
-      border-radius: 14px;
-      margin-top: 25px;
-    }
-    nav button {
-      background: transparent;
-      color: #55e6a5;
-      padding: 8px;
-      margin: 0;
-    }
-    .page { display: none; }
-    .page.active { display: block; }
-    input, textarea {
-      width: 100%;
-      padding: 12px;
-      margin-top: 10px;
-      border-radius: 8px;
-      border: 0;
-      font-size: 16px;
-    }
-    .back { background: #33445c; color: white; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViewPay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#101827;color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:29px;font-weight:bold;color:#55e6a5}
+.card,.task{background:#1d2b40;padding:20px;border-radius:16px;margin-bottom:16px}
+.small{color:#aab8ca;font-size:14px;line-height:1.5}
+.balance{font-size:36px;font-weight:bold;margin:12px 0}
+h2{font-size:22px;margin-top:26px}
+button{background:#55e6a5;color:#102030;border:0;padding:14px 18px;border-radius:10px;font-size:15px;font-weight:bold;margin-top:10px;cursor:pointer}
+.back{background:#33445c;color:white}
+input,textarea{width:100%;padding:14px;margin-top:12px;border-radius:9px;border:0;font-size:16px}
+textarea{min-height:100px}
+nav{display:flex;justify-content:space-around;gap:5px;background:#1d2b40;padding:12px 4px;border-radius:14px;margin-top:25px}
+nav button{background:transparent;color:#55e6a5;padding:8px 4px;margin:0;font-size:13px}
+.page{display:none}
+.page.active{display:block}
+.video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:15px}
+</style>
 </head>
 <body>
 
 <header>
-  <div class="logo">ViewPay</div>
-  <div id="profileName">👤 Profil</div>
+ <div class="logo">ViewPay</div>
+ <div id="profileName">👤 Profil</div>
 </header>
 
 <section id="home" class="page active">
-  <div class="card">
-    <div class="small">Mening balansim</div>
-    <div class="balance" id="balance">$0.00</div>
-    <div class="small">ViewPay hisobingizga xush kelibsiz!</div>
-  </div>
+ <div class="card">
+  <div class="small">Mening balansim</div>
+  <div class="balance" id="balance">$0.00</div>
+  <div class="small">ViewPay hisobingizga xush kelibsiz!</div>
+ </div>
 
-  <h2>🎯 Topshiriqlar</h2>
+ <h2>🎯 Topshiriqlar</h2>
 
-  <div class="task">
-    <strong>📝 So‘rovnomada qatnashing</strong>
-    <p class="small">So‘rovnomani to‘ldiring va fikringizni bildiring.</p>
-    <button onclick="openPage('survey')">Topshiriqni ko‘rish</button>
-  </div>
+ <div class="task">
+  <strong>📝 So‘rovnomada qatnashing</strong>
+  <p class="small">Fikringizni biz bilan baham ko‘ring.</p>
+  <button onclick="openPage('survey')">Topshiriqni ko‘rish</button>
+ </div>
 
-  <div class="task">
-    <strong>📱 Ilovani sinab ko‘ring</strong>
-    <p class="small">Ilova haqidagi fikr-mulohazangizni yuboring.</p>
-    <button onclick="openPage('feedback')">Topshiriqni ko‘rish</button>
-  </div>
+ <div class="task">
+  <strong>📱 Ilovani sinab ko‘ring</strong>
+  <p class="small">ViewPay haqida fikr bildiring.</p>
+  <button onclick="openPage('feedback')">Topshiriqni ko‘rish</button>
+ </div>
 
-  <div class="task">
-    <strong>💰 Reklama kampaniyalari</strong>
-    <p class="small">Reklama beruvchilar takliflarini ko‘ring.</p>
-    <button onclick="openPage('campaigns')">Ko‘rish</button>
-  </div>
+ <div class="task">
+  <strong>🎬 YouTube videolari</strong>
+  <p class="small">Homiylik videolarini ko‘ring.</p>
+  <button onclick="openPage('campaigns')">Videolarni ko‘rish</button>
+ </div>
 </section>
 
 <section id="survey" class="page">
-  <h2>📝 So‘rovnoma</h2>
-  <div class="task">
-    <p>ViewPay haqida fikringiz qanday?</p>
-    <textarea id="surveyAnswer" placeholder="Fikringizni yozing..."></textarea>
-    <button onclick="sendSurvey()">Yuborish</button>
-    <button class="back" onclick="openPage('home')">Orqaga</button>
-  </div>
+ <h2>📝 So‘rovnoma</h2>
+ <div class="task">
+  <p>ViewPay haqida fikringiz qanday?</p>
+  <textarea id="surveyAnswer" placeholder="Fikringizni yozing..."></textarea>
+  <button onclick="sendSurvey()">Yuborish</button>
+  <button class="back" onclick="openPage('home')">Orqaga</button>
+ </div>
 </section>
 
 <section id="feedback" class="page">
-  <h2>📱 Ilova haqida fikr</h2>
-  <div class="task">
-    <p class="small">ViewPay ilovasini qanday yaxshilashimiz mumkin?</p>
-    <textarea id="feedbackAnswer" placeholder="Taklifingizni yozing..."></textarea>
-    <button onclick="sendFeedback()">Yuborish</button>
-    <button class="back" onclick="openPage('home')">Orqaga</button>
-  </div>
+ <h2>📱 Fikr bildirish</h2>
+ <div class="task">
+  <p class="small">Ilovani qanday yaxshilashimiz mumkin?</p>
+  <textarea id="feedbackAnswer" placeholder="Taklifingizni yozing..."></textarea>
+  <button onclick="sendFeedback()">Yuborish</button>
+  <button class="back" onclick="openPage('home')">Orqaga</button>
+ </div>
 </section>
 
 <section id="campaigns" class="page">
-  <h2>💰 Reklama kampaniyalari</h2>
-  <div class="task">
-    Hozircha faol reklama kampaniyalari yo‘q.
-    <p class="small">Reklama beruvchilar qo‘shilgach, takliflar shu yerda ko‘rinadi.</p>
-    <button class="back" onclick="openPage('home')">Orqaga</button>
-  </div>
+ <h2>🎬 YouTube videolari</h2>
+ <div class="task">
+  <strong>Homiylik videosini ochish</strong>
+  <p class="small">YouTube video havolasini kiriting.</p>
+  <input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+  <button onclick="openVideo()">Videoni ko‘rish</button>
+  <div id="videoArea"></div>
+  <button class="back" onclick="openPage('home')">Orqaga</button>
+ </div>
+ <p class="small">Hozircha bu demo. Haqiqiy reklama kampaniyalari hali ulanmagan.</p>
 </section>
 
 <section id="profile" class="page">
-  <h2>👤 Profilim</h2>
-  <div class="task">
-    <p id="userName">Foydalanuvchi</p>
-    <p class="small">Telegram orqali ulangan hisob</p>
-    <button class="back" onclick="openPage('home')">Orqaga</button>
-  </div>
+ <h2>👤 Profilim</h2>
+ <div class="task">
+  <p id="userName">Foydalanuvchi</p>
+  <p class="small">Telegram orqali ulangan hisob</p>
+  <button class="back" onclick="openPage('home')">Orqaga</button>
+ </div>
 </section>
 
 <nav>
-  <button onclick="openPage('home')">🏠 Bosh sahifa</button>
-  <button onclick="openPage('survey')">🎯 Topshiriqlar</button>
-  <button onclick="openPage('profile')">👤 Profil</button>
+ <button onclick="openPage('home')">🏠 Bosh sahifa</button>
+ <button onclick="openPage('survey')">🎯 Topshiriqlar</button>
+ <button onclick="openPage('profile')">👤 Profil</button>
 </nav>
 
 <script>
-const tg = window.Telegram.WebApp;
+const tg=window.Telegram.WebApp;
 tg.ready();
 tg.expand();
 
-function openPage(pageId) {
-  document.querySelectorAll('.page').forEach(page => {
-    page.classList.remove('active');
-  });
-  document.getElementById(pageId).classList.add('active');
+function openPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ window.scrollTo(0,0);
 }
 
-function sendSurvey() {
-  const answer = document.getElementById('surveyAnswer').value.trim();
-  if (!answer) {
-    tg.showAlert('Iltimos, fikringizni yozing.');
-    return;
+function notify(message){
+ if(tg.showAlert) tg.showAlert(message);
+ else alert(message);
+}
+
+function sendSurvey(){
+ const answer=document.getElementById('surveyAnswer').value.trim();
+ if(!answer){notify('Fikringizni yozing.');return;}
+ notify('Rahmat! Javobingiz demo holatida qabul qilindi.');
+ document.getElementById('surveyAnswer').value='';
+}
+
+function sendFeedback(){
+ const answer=document.getElementById('feedbackAnswer').value.trim();
+ if(!answer){notify('Taklifingizni yozing.');return;}
+ notify('Rahmat! Fikringiz demo holatida qabul qilindi.');
+ document.getElementById('feedbackAnswer').value='';
+}
+
+function openVideo(){
+ const value=document.getElementById('youtubeUrl').value.trim();
+ let videoId='';
+
+ try{
+  const url=new URL(value);
+  if(url.hostname==='youtu.be'){
+   videoId=url.pathname.slice(1).split('/')[0];
+  }else if(url.hostname==='youtube.com'||url.hostname.endsWith('.youtube.com')){
+   if(url.pathname==='/watch') videoId=url.searchParams.get('v')||'';
+   else if(url.pathname.startsWith('/embed/')) videoId=url.pathname.split('/')[2]||'';
+   else if(url.pathname.startsWith('/shorts/')) videoId=url.pathname.split('/')[2]||'';
   }
-  tg.showAlert('Rahmat! Javobingiz demo holatida qabul qilindi.');
-  document.getElementById('surveyAnswer').value = '';
+ }catch(e){}
+
+ if(!/^[a-zA-Z0-9_-]{11}$/.test(videoId)){
+  notify('To‘g‘ri YouTube video havolasini kiriting.');
+  return;
+ }
+
+ document.getElementById('videoArea').innerHTML=
+  '<iframe class="video" src="https://www.youtube-nocookie.com/embed/'+
+  videoId+
+  '" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
 }
 
-function sendFeedback() {
-  const answer = document.getElementById('feedbackAnswer').value.trim();
-  if (!answer) {
-    tg.showAlert('Iltimos, taklifingizni yozing.');
-    return;
+const user=tg.initDataUnsafe&&tg.initDataUnsafe.user;
+if(user){
+ const name=user.first_name||user.username||'Foydalanuvchi';
+ document.getElementById('profileName').textContent='👤 '+name;
+ document.getElementById('userName').textContent=name;
+}
+
+if(tg.initData){
+ fetch('/api/me',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({initData:tg.initData})
+ })
+ .then(response=>{
+  if(!response.ok) throw new Error('Server xatosi');
+  return response.json();
+ })
+ .then(data=>{
+  if(data.user){
+   document.getElementById('balance').textContent=
+    '$'+Number(data.user.balance||0).toFixed(2);
   }
-  tg.showAlert('Rahmat! Fikringiz demo holatida qabul qilindi.');
-  document.getElementById('feedbackAnswer').value = '';
-}
-
-const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-if (user) {
-  const name = user.first_name || user.username || 'Foydalanuvchi';
-  document.getElementById('profileName').textContent = '👤 ' + name;
-  document.getElementById('userName').textContent = name;
-}
-
-if (tg.initData) {
-  fetch('/api/me', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ initData: tg.initData })
-  })
-  .then(response => {
-    if (!response.ok) throw new Error('Server xatosi');
-    return response.json();
-  })
-  .then(data => {
-    if (data.user) {
-      document.getElementById('balance').textContent =
-        '$' + Number(data.user.balance || 0).toFixed(2);
-    }
-  })
-  .catch(error => console.error(error));
+ })
+ .catch(error=>console.error(error));
 }
 </script>
-
 </body>
 </html>
