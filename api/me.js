@@ -1,4 +1,3 @@
-
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -8,7 +7,6 @@ export default async function handler(req, res) {
   }
 
   const { initData } = req.body || {};
-
   if (!initData || !process.env.TELEGRAM_BOT_TOKEN) {
     return res.status(400).json({ error: "Ma'lumot yetishmaydi" });
   }
@@ -27,12 +25,16 @@ export default async function handler(req, res) {
     .update(process.env.TELEGRAM_BOT_TOKEN)
     .digest();
 
-  const calculatedHash = crypto
+  const calculated = crypto
     .createHmac("sha256", secret)
     .update(dataCheckString)
     .digest("hex");
 
-  if (!hash || hash !== calculatedHash) {
+  const received = Buffer.from(hash || "", "hex");
+  const expected = Buffer.from(calculated, "hex");
+
+  if (!hash || received.length !== expected.length ||
+      !crypto.timingSafeEqual(received, expected)) {
     return res.status(403).json({ error: "Telegram tekshiruvi xato" });
   }
 
@@ -41,10 +43,29 @@ export default async function handler(req, res) {
     return res.status(403).json({ error: "Ma'lumot eskirgan" });
   }
 
-  const user = JSON.parse(params.get("user") || "{}");
+  let user;
+  try {
+    user = JSON.parse(params.get("user") || "{}");
+  } catch {
+    return res.status(400).json({ error: "Foydalanuvchi ma'lumoti xato" });
+  }
 
   if (!user.id) {
     return res.status(400).json({ error: "Foydalanuvchi topilmadi" });
+  }
+
+  const countryCode =
+    String(req.headers["x-vercel-ip-country"] || "").toUpperCase() || null;
+
+  let countryName = null;
+  if (countryCode) {
+    try {
+      countryName = new Intl.DisplayNames(
+        ["uz"], { type: "region" }
+      ).of(countryCode) || countryCode;
+    } catch {
+      countryName = countryCode;
+    }
   }
 
   const supabase = createClient(
@@ -56,14 +77,17 @@ export default async function handler(req, res) {
     .from("users")
     .upsert({
       telegram_id: user.id,
-      username: user.username || null
+      username: user.username || null,
+      country_code: countryCode,
+      country_name: countryName
     }, { onConflict: "telegram_id" })
-    .select("telegram_id, username, balance")
+    .select("telegram_id, username, balance, country_code, country_name")
     .single();
 
   if (error) {
+    console.error(error);
     return res.status(500).json({ error: "Ma'lumot saqlanmadi" });
   }
 
-  return res.status(200).json({ user: data });
+  return res.status(200).json(data);
 }
