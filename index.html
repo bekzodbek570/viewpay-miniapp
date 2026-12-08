@@ -78,8 +78,9 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </section>
 
 <section class="page" id="videos">
- <div class="section-title">▶️ Video qidiruv <small>YouTube</small></div>
- <div class="muted">YouTube videolarini qidiring. Ko‘rish uchun rasmiy YouTube player ochiladi.</div>
+ <div class="section-title">▶️ Video qidiruv <small>ICHKI MP4 PLEER</small></div>
+ <div class="muted">Ochiq litsenziyali MP4 videolarni qidiring va ViewPay ichida tomosha qiling. YouTube’ga yo‘naltirish yo‘q.</div>
+ <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:12px 0"></div>
  <div class="row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoResults" class="empty">Qidiruv so‘zini kiriting.</div>
 </section>
@@ -231,13 +232,54 @@ async function loadUser(){
  }catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}
 }
 async function searchVideos(){
- const q=document.getElementById("videoQuery").value.trim();if(!q)return toast("Video nomini yozing");
- const box=document.getElementById("videoResults");box.textContent="Qidirilmoqda...";
+ const q=document.getElementById("videoQuery").value.trim();
+ if(!q)return toast("Video nomini yozing");
+ const box=document.getElementById("videoResults");
+ box.className="empty";box.textContent="Ochiq litsenziyali MP4 videolar qidirilmoqda...";
  try{
-  const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Qidiruv xatosi");
-  renderVideos(d.items||d.videos||[],box);
- }catch(e){box.textContent=e.message||"Video topilmadi"}
+  const safe=q.replace(/[^\p{L}\p{N}\s]/gu," ").trim();
+  const query='('+safe+') AND mediatype:movies';
+  const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent(query)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=18&page=1&output=json";
+  const response=await fetch(api);
+  if(!response.ok)throw new Error("Video qidiruv xizmati javob bermadi");
+  const data=await response.json();
+  const docs=data.response?.docs||[];
+  box.innerHTML="";let found=0;
+  for(const item of docs){
+   try{
+    const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));
+    if(!mr.ok)continue;
+    const meta=await mr.json();
+    const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();
+    if(!/(creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd|creativecommons.org)/.test(rights))continue;
+    const files=meta.files||[];
+    const file=files.find(f=>/\.mp4$/i.test(f.name||"")&&Number(f.size||0)>50000);
+    if(!file)continue;
+    const title=item.title||meta.metadata?.title||"Video";
+    const creator=Array.isArray(item.creator)?item.creator.join(", "):(item.creator||meta.metadata?.creator||"Internet Archive");
+    const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");
+    const card=document.createElement("div");card.className="video-card";
+    const info=document.createElement("div");info.className="info";
+    const heading=document.createElement("b");heading.textContent=title;
+    const small=document.createElement("small");small.textContent=creator+" · MP4 · ochiq litsenziya";
+    const button=document.createElement("button");button.className="btn";button.textContent="▶ Saytda ko‘rish";
+    button.onclick=()=>openDirectVideo(url,title);
+    info.append(heading,small,button);card.append(info);box.append(card);found++;
+   }catch(_){/* Bitta natija xatosi qolgan natijalarni to‘xtatmasin */}
+  }
+  if(!found){box.className="empty";box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";}
+ }catch(error){box.className="empty";box.textContent="Video qidirishda xatolik: "+(error.message||"internetni tekshiring");}
+}
+function openDirectVideo(url,title){
+ const player=document.getElementById("videoPlayer");
+ player.style.display="block";player.innerHTML="";
+ const heading=document.createElement("h3");heading.textContent=title||"Video";heading.style.margin="4px 4px 10px";
+ const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=url;
+ video.style.width="100%";video.style.aspectRatio="16 / 9";video.style.background="#000";video.style.borderRadius="14px";video.style.display="block";
+ const note=document.createElement("div");note.className="muted";note.style.margin="8px 4px 2px";note.textContent="ViewPay ichki MP4 pleeri";
+ video.addEventListener("error",()=>{note.textContent="Bu MP4 ijro etilmadi. Boshqa videoni tanlang.";});
+ player.append(heading,video,note);player.scrollIntoView({behavior:"smooth",block:"start"});
+ video.play().catch(()=>{});
 }
 async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");
