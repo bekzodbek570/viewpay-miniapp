@@ -1,113 +1,361 @@
 
-import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#050817">
+<title>ViewPay Ultra</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/globe.gl"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050817;color:white;font-family:Arial,sans-serif;padding-bottom:85px}
+header{padding:17px;background:#0b1530;border-bottom:1px solid #6842c8;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:#19eaff}
+.page{display:none;padding:14px;max-width:700px;margin:auto}
+.page.active{display:block}
+.panel{background:#101d3c;border:1px solid #5145a7;border-radius:16px;padding:15px;margin:12px 0}
+h2{font-size:18px}
+small,.muted{color:#aab8d5}
+input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #43527c;background:#07132b;color:white;margin:7px 0}
+button{border:0;border-radius:10px;padding:12px;background:linear-gradient(100deg,#7135db,#087de5);color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:#080f25;border-top:1px solid #5145a7;display:grid;grid-template-columns:repeat(6,1fr);padding:7px 0}
+nav button{background:transparent;padding:7px 1px;font-size:10px}
+nav span{display:block;font-size:20px;margin-bottom:4px}
+#globeViz{height:300px;width:100%}
+.balance{font-size:30px;font-weight:bold;color:#19eaff;text-align:center;padding:20px}
+.item{padding:12px;border-bottom:1px solid #34436b}
+.result{padding:12px;background:#17274a;border-radius:12px;margin:8px 0}
+.toast{position:fixed;bottom:90px;left:10%;width:80%;background:#26385e;padding:12px;border-radius:10px;text-align:center;display:none}
+</style>
+</head>
+<body>
 
-const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID || "8728511614";
+<header>
+ <div class="logo">ViewPay Ultra</div>
+ <div id="status">● Ulanmoqda</div>
+</header>
 
-const EUROPE = new Set([
-  "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ","DK","EE","FI",
-  "FR","DE","GR","HU","IS","IE","IT","XK","LV","LI","LT","LU","MT",
-  "MD","MC","ME","NL","MK","NO","PL","PT","RO","RU","SM","RS","SK",
-  "SI","ES","SE","CH","UA","GB","VA"
-]);
+<section class="page active" id="home">
+ <h2 id="welcome">Xush kelibsiz!</h2>
+ <div class="panel">
+  <div id="globeViz"></div>
+  <div class="muted" id="country">Mamlakat aniqlanmoqda...</div>
+ </div>
+ <div class="panel">
+  <div class="item">👥 Online: <b id="online">—</b></div>
+  <div class="item">🌍 Jami foydalanuvchilar: <b id="users">—</b></div>
+  <div class="item">💰 Hamyon: <b id="homeBalance">0 so‘m</b></div>
+ </div>
+</section>
 
-const ASIA = new Set([
-  "AF","AM","AZ","BH","BD","BT","BN","KH","CN","GE","IN","ID","IR",
-  "IQ","IL","JP","JO","KZ","KW","KG","LA","LB","MY","MV","MN","MM",
-  "NP","KP","KR","LK","SY","TW","TJ","TH","TL","TR","TM","AE","UZ",
-  "VN","YE"
-]);
+<section class="page" id="videos">
+ <h2>▶️ Video qidirish</h2>
+ <input id="videoQuery" placeholder="Video nomini yozing">
+ <button onclick="searchVideos()">Qidirish</button>
+ <div id="videoResults"></div>
+ <div id="videoPlayer"></div>
+</section>
 
-function verifyTelegram(initData, token) {
-  const params = new URLSearchParams(initData || "");
-  const hash = params.get("hash");
-  params.delete("hash");
-  if (!hash) return null;
+<section class="page" id="ai">
+ <h2>✨ AI markaz</h2>
+ <textarea id="aiPrompt" placeholder="Savolingizni yozing..."></textarea>
+ <button onclick="askAI()">AI ga yuborish</button>
+ <div id="aiResult" class="panel"></div>
+</section>
 
-  const check = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("\n");
+<section class="page" id="music">
+ <h2>🎵 ViewPay Music</h2>
+ <input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi nomi">
+ <button onclick="searchMusic()">Musiqa qidirish</button>
+ <div id="musicResults"></div>
+ <div id="musicPlayer" class="panel"></div>
+</section>
 
-  const secret = crypto.createHmac("sha256", "WebAppData")
-    .update(token).digest();
+<section class="page" id="wallet">
+ <h2>💳 Mening hamyonim</h2>
+ <div class="panel">
+  <small>UMUMIY BALANS</small>
+  <div class="balance" id="walletBalance">0 so‘m</div>
+ </div>
+ <div class="panel">
+  <h3>💸 Pul yechish</h3>
+  <p class="muted">Minimal pul yechish: 500 000 so‘m</p>
+  <input id="withdrawAmount" type="number" placeholder="Summa">
+  <input id="withdrawDetails" placeholder="Karta yoki to‘lov rekviziti">
+  <button onclick="withdraw()">So‘rov yuborish</button>
+ </div>
+</section>
 
-  const calculated = crypto.createHmac("sha256", secret)
-    .update(check).digest("hex");
+<section class="page" id="profile">
+ <h2>👤 Profilim</h2>
+ <div class="panel">
+  <h3 id="profileName">Foydalanuvchi</h3>
+  <p id="profileUsername">@username</p>
+  <p>Telegram ID: <b id="profileId">—</b></p>
+  <p>Balans: <b id="profileBalance">0 so‘m</b></p>
+  <button onclick="go('referral')">👥 Referallarim</button>
+ </div>
+</section>
 
-  const a = Buffer.from(hash, "hex");
-  const b = Buffer.from(calculated, "hex");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+<section class="page" id="referral">
+ <h2>👥 Referal tizimi</h2>
+ <div class="panel">
+  <p>Do‘stlaringizni taklif qiling!</p>
+  <h2>Har bir yangi referal uchun 1 000 so‘m</h2>
+  <input id="refLink" readonly>
+  <button onclick="copyReferral()">Havolani nusxalash</button>
+  <p>Taklif qilinganlar: <b id="refCount">0</b></p>
+  <p>Referaldan daromad: <b id="refEarnings">0 so‘m</b></p>
+ </div>
+</section>
 
-  const authDate = Number(params.get("auth_date"));
-  const now = Date.now() / 1000;
-  if (!authDate || now - authDate > 86400 || authDate > now + 60) return null;
+<div class="toast" id="toast"></div>
 
-  try {
-    return JSON.parse(params.get("user") || "{}");
-  } catch {
-    return null;
-  }
+<nav>
+ <button onclick="go('home')"><span>🌍</span>Bosh sahifa</button>
+ <button onclick="go('videos')"><span>▶️</span>Video</button>
+ <button onclick="go('ai')"><span>✨</span>AI</button>
+ <button onclick="go('music')"><span>🎵</span>Musiqa</button>
+ <button onclick="go('wallet')"><span>💳</span>Hamyon</button>
+ <button onclick="go('profile')"><span>👤</span>Profil</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let currentUser=null;
+
+function go(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id)?.classList.add('active');
+ window.scrollTo(0,0);
 }
 
-function getTier(code) {
-  if (EUROPE.has(code)) return 1;
-  if (ASIA.has(code)) return 2;
-  return 3;
+function toast(msg){
+ const el=document.getElementById('toast');
+ el.textContent=msg;
+ el.style.display='block';
+ setTimeout(()=>el.style.display='none',3000);
 }
 
-function getCountryName(code) {
-  if (!code) return null;
-  try {
-    return new Intl.DisplayNames(["uz"], { type: "region" }).of(code) || code;
-  } catch {
-    return code;
-  }
+function money(n){
+ return Number(n||0).toLocaleString('uz-UZ')+' so‘m';
 }
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "POST kerak" });
-  }
+async function loadUser(){
+ if(!tg?.initData){
+  document.getElementById('status').textContent='● Telegram kerak';
+  document.getElementById('country').textContent='Mini App orqali kiring';
+  return;
+ }
 
-  const { TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
-  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
-    return res.status(500).json({ error: "Server sozlamalari yetishmaydi" });
-  }
-
-  const user = verifyTelegram(req.body?.initData, TELEGRAM_BOT_TOKEN);
-  if (!user?.id) {
-    return res.status(403).json({ error: "Telegram tekshiruvi xato" });
-  }
-
-  const countryCode = String(req.headers["x-vercel-ip-country"] || "").toUpperCase() || null;
-  const countryName = getCountryName(countryCode);
-  const tier = countryCode ? getTier(countryCode) : null;
-
-  const db = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
-
-  const { data, error } = await db
-    .from("users")
-    .upsert({
-      telegram_id: user.id,
-      username: user.username || null,
-      country_code: countryCode,
-      country_name: countryName,
-      tier
-    }, { onConflict: "telegram_id" })
-    .select("telegram_id,username,balance,country_code,country_name,tier,referrals_count,referral_earnings")
-    .single();
-
-  if (error) {
-    console.error("me.js:", error);
-    return res.status(500).json({ error: "Foydalanuvchi ma'lumoti olinmadi" });
-  }
-
-  return res.status(200).json({
-    ...data,
-    balance_uzs: Number(data.balance || 0),
-    referrals_count: Number(data.referrals_count || 0),
-    referral_earnings: Number(data.referral_earnings || 0),
-    admin: String(user.id) === String(ADMIN_ID)
+ try{
+  const r=await fetch('/api/me',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({initData:tg.initData})
   });
+
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Foydalanuvchini yuklab bo‘lmadi');
+
+  currentUser=d;
+  const u=tg.initDataUnsafe?.user||{};
+  const balance=money(d.balance_uzs??d.balance);
+
+  document.getElementById('welcome').textContent='Xush kelibsiz, '+(u.first_name||'foydalanuvchi')+'!';
+  document.getElementById('profileName').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'Foydalanuvchi';
+  document.getElementById('profileUsername').textContent=d.username?'@'+d.username:'';
+  document.getElementById('profileId').textContent=d.telegram_id||u.id||'—';
+  document.getElementById('country').textContent=d.country_name||d.country_code||'Aniqlanmadi';
+
+  ['homeBalance','walletBalance','profileBalance'].forEach(id=>{
+   document.getElementById(id).textContent=balance;
+  });
+
+  document.getElementById('refLink').value='https://t.me/ViewPayUzBot?start='+(d.telegram_id||u.id);
+  document.getElementById('refCount').textContent=d.referrals_count||0;
+  document.getElementById('refEarnings').textContent=money(d.referral_earnings||0);
+  document.getElementById('status').textContent='● Ulandi';
+ }catch(e){
+  document.getElementById('status').textContent='● Xatolik';
+  toast(e.message);
+ }
 }
+
+async function searchMusic(){
+ const q=document.getElementById('musicQuery').value.trim();
+ if(!q)return toast('Musiqa nomini yozing');
+
+ const box=document.getElementById('musicResults');
+ box.textContent='Qidirilmoqda...';
+
+ try{
+  const r=await fetch('/api/music?q='+encodeURIComponent(q));
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Musiqa API xatosi');
+
+  box.innerHTML='';
+  if(!d.items?.length){box.textContent='Musiqa topilmadi';return}
+
+  d.items.forEach(item=>{
+   const div=document.createElement('div');
+   div.className='result';
+   const title=document.createElement('b');
+   title.textContent=item.title||'Musiqa';
+   const btn=document.createElement('button');
+   btn.textContent='▶ Tinglash';
+   btn.onclick=()=>playMusic(item.link,title.textContent);
+   div.append(title,document.createElement('br'),btn);
+   box.append(div);
+  });
+ }catch(e){box.textContent='Xato: '+e.message}
+}
+
+function playMusic(url,title){
+ const box=document.getElementById('musicPlayer');
+ box.innerHTML='';
+ const h=document.createElement('h3');
+ h.textContent=title;
+ const audio=document.createElement('audio');
+ audio.controls=true;
+ audio.src=url;
+ audio.style.width='100%';
+ box.append(h,audio);
+ audio.play().catch(()=>toast('Tinglash uchun Play tugmasini bosing'));
+}
+
+async function searchVideos(){
+ const q=document.getElementById('videoQuery').value.trim();
+ if(!q)return toast('Video nomini yozing');
+
+ const box=document.getElementById('videoResults');
+ box.textContent='Video qidirilmoqda...';
+
+ try{
+  const url='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q+' AND mediatype:movies')+'&fl[]=identifier&fl[]=title&rows=10&output=json';
+  const r=await fetch(url);
+  const d=await r.json();
+  box.innerHTML='';
+
+  for(const item of d.response?.docs||[]){
+   const div=document.createElement('div');
+   div.className='result';
+   const title=document.createElement('b');
+   title.textContent=item.title||'Video';
+   const btn=document.createElement('button');
+   btn.textContent='▶ Ochish';
+   btn.onclick=()=>openVideo(item.identifier,title.textContent);
+   div.append(title,document.createElement('br'),btn);
+   box.append(div);
+  }
+  if(!box.children.length)box.textContent='Video topilmadi';
+ }catch(e){box.textContent='Qidiruvda xatolik'}
+}
+
+async function openVideo(id,title){
+ try{
+  const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(id));
+  const d=await r.json();
+  const file=d.files?.find(x=>/\.mp4$/i.test(x.name||''));
+  if(!file)return toast('MP4 video topilmadi');
+
+  const box=document.getElementById('videoPlayer');
+  box.innerHTML='';
+  const h=document.createElement('h3');h.textContent=title;
+  const v=document.createElement('video');
+  v.controls=true;v.playsInline=true;v.style.width='100%';
+  v.src='https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(file.name);
+  box.append(h,v);
+  v.play().catch(()=>{});
+ }catch(e){toast('Video ochilmadi')}
+}
+
+async function askAI(){
+ const prompt=document.getElementById('aiPrompt').value.trim();
+ if(!prompt)return toast('Savol yozing');
+
+ const box=document.getElementById('aiResult');
+ box.textContent='AI javob tayyorlamoqda...';
+
+ try{
+  const r=await fetch('/api/ai',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({prompt,initData:tg?.initData})
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'AI xatosi');
+  box.textContent=d.answer||d.text||'Javob kelmadi';
+ }catch(e){box.textContent='AI xatosi: '+e.message}
+}
+
+async function withdraw(){
+ const amount=Number(document.getElementById('withdrawAmount').value);
+ const details=document.getElementById('withdrawDetails').value.trim();
+
+ if(amount<500000)return toast('Minimal yechish 500 000 so‘m');
+ if(!details)return toast('To‘lov rekvizitini kiriting');
+
+ try{
+  const r=await fetch('/api/withdraw',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({initData:tg?.initData,amount,details})
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'So‘rov yuborilmadi');
+  toast('Pul yechish so‘rovi yuborildi');
+  await loadUser();
+ }catch(e){toast(e.message)}
+}
+
+function copyReferral(){
+ const value=document.getElementById('refLink').value;
+ if(!value)return toast('Havola hali tayyor emas');
+ if(navigator.clipboard?.writeText){
+  navigator.clipboard.writeText(value).then(()=>toast('Havola nusxalandi')).catch(()=>toast(value));
+ }else toast(value);
+}
+
+function initGlobe(){
+ const host=document.getElementById('globeViz');
+ if(typeof Globe!=='function')return;
+ try{
+  Globe()(host)
+   .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+   .backgroundColor('rgba(0,0,0,0)')
+   .showAtmosphere(true)
+   .atmosphereColor('#19eaff')
+   .atmosphereAltitude(.2)
+   .pointsData([{lat:41.3,lng:69.2,size:.5,color:'#19eaff'}])
+   .pointLat('lat').pointLng('lng')
+   .pointAltitude(.08).pointRadius('size')
+   .pointColor('color');
+ }catch(e){host.textContent='3D globus yuklanmadi'}
+}
+
+async function refreshOnline(){
+ if(!tg?.initData)return;
+ try{
+  const r=await fetch('/api/online',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({initData:tg.initData,user:tg.initDataUnsafe?.user||{}})
+  });
+  const d=await r.json();
+  if(r.ok&&d.users)document.getElementById('online').textContent=d.users.length;
+ }catch(e){}
+}
+
+initGlobe();
+loadUser().then(refreshOnline);
+setInterval(refreshOnline,25000);
+</script>
+</body>
+</html>
