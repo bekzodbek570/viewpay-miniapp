@@ -235,12 +235,34 @@ async function loadUser(){
 }
 async function searchVideos(){
  const q=document.getElementById("videoQuery").value.trim();if(!q)return toast("Video nomini yozing");
- const box=document.getElementById("videoResults");box.textContent="Qidirilmoqda...";
+ const box=document.getElementById("videoResults");box.className="empty";box.textContent="MP4 videolar qidirilmoqda...";
  try{
-  const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Qidiruv xatosi");
-  renderVideos(d.items||d.videos||[],box);
- }catch(e){box.textContent=e.message||"Video topilmadi"}
+  const query='('+q.replace(/[\\+\\-!(){}\[\]^"~*?:\\/]/g," ")+') AND mediatype:movies';
+  const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent(query)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=25&page=1&output=json";
+  const r=await fetch(api);if(!r.ok)throw new Error("Video qidiruv xizmati javob bermadi");
+  const d=await r.json();const docs=d.response?.docs||[];box.innerHTML="";let found=0;
+  for(const item of docs){
+   try{
+    const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));if(!mr.ok)continue;
+    const meta=await mr.json();
+    const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();
+    if(rights && !/creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd|by\//.test(rights))continue;
+    const files=meta.files||[];
+    const f=files.find(x=>/\.(mp4|webm)$/i.test(x.name||"") && Number(x.size||0)>50000 && !/\.(torrent|ogv)$/i.test(x.name||""));
+    if(!f)continue;
+    const title=item.title||meta.metadata?.title||"Video";
+    const creator=Array.isArray(item.creator)?item.creator.join(", "):(item.creator||meta.metadata?.creator||"Internet Archive");
+    const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");
+    const card=document.createElement("div");card.className="video-card";
+    const info=document.createElement("div");info.className="info";
+    const b=document.createElement("b");b.textContent=title;
+    const small=document.createElement("small");small.textContent=creator+" · "+f.format;
+    const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Saytda ko‘rish";btn.onclick=()=>openDirectVideo(url,title);
+    info.append(b,small,btn);card.append(info);box.append(card);found++;
+   }catch(e){}
+  }
+  if(!found)box.textContent="Mos ochiq MP4 video topilmadi. Boshqa nom bilan qidiring.";
+ }catch(e){box.textContent="Video qidirishda xatolik. Internetni tekshirib qayta urinib ko‘ring."}
 }
 async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");
@@ -288,33 +310,15 @@ function playMp3(song){
  wrap.append(title,artist,audio,note);player.appendChild(wrap);player.scrollIntoView({behavior:"smooth",block:"nearest"});
  audio.play().catch(()=>toast("Ijro etish uchun ▶ tugmasini bosing"));
 }
-function renderVideos(items,box,music=false){
- box.innerHTML="";
- if(!items.length){box.textContent="Natija topilmadi.";return}
- items.forEach(v=>{
-  const id=v.id?.videoId||v.videoId||v.id;
-  const title=v.snippet?.title||v.title||"YouTube video";
-  const channel=v.snippet?.channelTitle||v.channelTitle||"YouTube";
-  const image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";
-  const card=document.createElement("div");card.className="video-card";
-  card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">▶ Saytda ko‘rish</button></div>`;
-  card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;
-  card.querySelector("button").onclick=()=>openVideo(id,title);box.appendChild(card);
- });
-}
-function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function openVideo(id,title){
- if(!id)return toast("Video havolasi topilmadi");
- const player=document.getElementById("videoPlayer");
- player.style.display="block";player.innerHTML="";
+function openDirectVideo(url,title){
+ const player=document.getElementById("videoPlayer");player.style.display="block";player.innerHTML="";
  const heading=document.createElement("h3");heading.textContent=title||"Video";heading.style.margin="4px 4px 10px";
- const frame=document.createElement("iframe");
- frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0";
- frame.title=title||"Video player";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
- frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";
- frame.style.width="100%";frame.style.aspectRatio="16 / 9";frame.style.border="0";frame.style.borderRadius="14px";
- const note=document.createElement("div");note.className="muted";note.style.margin="8px 4px 2px";note.textContent="Video ViewPay ichidagi pleerda ochildi. Ayrim videolarda egasi tashqi joyda ijro etishni cheklagan bo‘lishi mumkin.";
- player.append(heading,frame,note);player.scrollIntoView({behavior:"smooth",block:"start"});
+ const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=url;
+ video.style.width="100%";video.style.aspectRatio="16 / 9";video.style.background="#000";video.style.borderRadius="14px";video.style.display="block";
+ const note=document.createElement("div");note.className="muted";note.style.margin="8px 4px 2px";note.textContent="ViewPay video pleeri · MP4";
+ video.addEventListener("error",()=>{note.textContent="Bu MP4 faylni ijro etib bo‘lmadi. Boshqa videoni tanlang."});
+ player.append(heading,video,note);player.scrollIntoView({behavior:"smooth",block:"start"});
+ video.play().catch(()=>{});
 }
 
 function copyReferral(){
