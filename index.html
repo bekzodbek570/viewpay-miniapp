@@ -101,15 +101,11 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </section>
 
 <section class="page" id="music">
- <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Internetdan bepul va ochiq litsenziyali MP3 qo‘shiqlarni qidiring</div></div>
- <div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Google’da qidirish</button></div>
+ <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Qo‘shiqni shu yerning o‘zida qidiring va tinglang</div></div>
+ <div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
  <div class="panel" style="padding:14px;margin-top:12px">
-  <b>MP3 havolasini qo‘yib tinglash</b>
-  <p class="muted">Google natijasidan to‘g‘ridan-to‘g‘ri .mp3 audio manzilini nusxalab shu yerga qo‘ying. Qo‘shiq ViewPay ichida ijro etiladi.</p>
-  <input id="directMp3Url" type="url" placeholder="https://sayt.uz/audio/qo‘shiq.mp3">
-  <button class="btn" style="margin-top:8px;width:100%" onclick="playDirectMp3()">▶ MP3’ni ijro etish</button>
  </div>
- <div id="musicResults" class="empty">Qo‘shiq yoki ijrochi nomini yozib Google’da qidiring.</div>
+ <div id="musicResults" class="empty">Masalan: Ummon, Benom yoki qo‘shiq nomini yozing.</div>
  <div id="musicPlayer" style="display:none;margin-top:12px" class="panel"></div>
 </section>
 
@@ -247,14 +243,30 @@ async function searchVideos(){
 }
 async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");
- const box=document.getElementById("musicResults");
- const googleUrl="https://www.google.com/search?q="+encodeURIComponent('"'+q+'" (mp3 OR audio)');
- box.innerHTML="";
- const msg=document.createElement("p");msg.className="muted";msg.textContent="Google qidiruv natijalari yangi oynada ochildi. Google sahifasidagi natijalar avtomatik MP3 fayl emas; ijro uchun bevosita .mp3 manzil kerak.";
- const link=document.createElement("a");link.href=googleUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Google natijalarini ochish";link.className="btn";link.style.display="inline-block";link.style.textDecoration="none";
- box.append(msg,link);
- window.open(googleUrl,"_blank","noopener");
+ const box=document.getElementById("musicResults");box.className="empty";box.textContent="MP3 qidirilmoqda...";
+ try{
+  const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent('('+q.replace(/[\\+\-!(){}\[\]^"~*?:\\/]/g," ")+' ) AND mediatype:audio')+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=20&page=1&output=json";
+  const r=await fetch(api);if(!r.ok)throw new Error("Qidiruv xizmati javob bermadi");
+  const d=await r.json();const docs=d.response?.docs||[];box.innerHTML="";
+  let found=0;
+  for(const item of docs){
+   try{
+    const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));if(!mr.ok)continue;
+    const meta=await mr.json();const license=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();
+    if(license && !/creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd|by\//.test(license))continue;
+    const files=meta.files||[];const f=files.find(x=>/\.mp3$/i.test(x.name||"") && Number(x.size||0)>10000);if(!f)continue;
+    const card=document.createElement("div");card.className="music-card";
+    const info=document.createElement("div");info.className="info";
+    const title=document.createElement("b");title.textContent=item.title||meta.metadata?.title||"Nomsiz audio";
+    const artist=document.createElement("small");artist.textContent=Array.isArray(item.creator)?item.creator.join(", "):(item.creator||meta.metadata?.creator||"Internet Archive audio");
+    const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";btn.onclick=()=>playMp3({title:title.textContent,artist:artist.textContent,url:"https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+f.name});
+    info.append(title,artist,btn);card.append(info);box.append(card);found++;
+   }catch(e){}
+  }
+  if(!found)box.textContent="Mos MP3 topilmadi. Boshqa yozilish yoki qo‘shiq nomi bilan urinib ko‘ring.";
+ }catch(e){box.textContent="Qidiruvda xatolik. Internetni tekshirib qayta urinib ko‘ring."}
 }
+
 function playDirectMp3(){
  const raw=document.getElementById("directMp3Url").value.trim();
  if(!raw)return toast("MP3 havolasini kiriting");
