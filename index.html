@@ -78,8 +78,9 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </section>
 
 <section class="page" id="videos">
- <div class="section-title">▶️ Video qidiruv <small>YouTube</small></div>
- <div class="muted">YouTube videolarini qidiring. Ko‘rish uchun rasmiy YouTube player ochiladi.</div>
+ <div class="section-title">▶️ Video qidiruv <small>ICHKI PLEER</small></div>
+ <div class="muted">Klip, multfilm va kinolarni qidiring. Mavjud bo‘lsa, video shu sahifaning ichida ochiladi.</div>
+ <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:12px 0"></div>
  <div class="row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoResults" class="empty">Qidiruv so‘zini kiriting.</div>
 </section>
@@ -296,7 +297,7 @@ function renderVideos(items,box,music=false){
   const channel=v.snippet?.channelTitle||v.channelTitle||"YouTube";
   const image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";
   const card=document.createElement("div");card.className="video-card";
-  card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">YouTube’da ko‘rish</button></div>`;
+  card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">▶ Saytda ko‘rish</button></div>`;
   card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;
   card.querySelector("button").onclick=()=>openVideo(id,title);box.appendChild(card);
  });
@@ -304,9 +305,18 @@ function renderVideos(items,box,music=false){
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openVideo(id,title){
  if(!id)return toast("Video havolasi topilmadi");
- const url="https://www.youtube.com/watch?v="+encodeURIComponent(id);
- if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank");
+ const player=document.getElementById("videoPlayer");
+ player.style.display="block";player.innerHTML="";
+ const heading=document.createElement("h3");heading.textContent=title||"Video";heading.style.margin="4px 4px 10px";
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0";
+ frame.title=title||"Video player";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+ frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";
+ frame.style.width="100%";frame.style.aspectRatio="16 / 9";frame.style.border="0";frame.style.borderRadius="14px";
+ const note=document.createElement("div");note.className="muted";note.style.margin="8px 4px 2px";note.textContent="Video ViewPay ichidagi pleerda ochildi. Ayrim videolarda egasi tashqi joyda ijro etishni cheklagan bo‘lishi mumkin.";
+ player.append(heading,frame,note);player.scrollIntoView({behavior:"smooth",block:"start"});
 }
+
 function copyReferral(){
  const v=document.getElementById("refLink").value;
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(v).then(()=>toast("Havola nusxalandi")).catch(()=>toast(v));
