@@ -6,7 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#f4f6fc">
 <title>ViewPay</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script async src="https://www.instagram.com/embed.js"></script>
 
 <style>
 :root {
@@ -146,10 +148,7 @@ body {
   align-items:center;
   margin:25px 2px 13px;
 }
-.section-head h2 {
-  font-size:18px;
-  margin:0;
-}
+.section-head h2 {font-size:18px;margin:0}
 .small-link {
   color:var(--blue);
   font-size:13px;
@@ -274,6 +273,45 @@ body {
   font-size:13px;
 }
 .rowline:last-child {border:0}
+.profile-button {
+  width:100%;
+  border:0;
+  border-radius:14px;
+  background:white;
+  padding:16px;
+  margin-bottom:10px;
+  text-align:left;
+  font-size:14px;
+  font-weight:700;
+  color:var(--ink);
+  box-shadow:0 5px 16px #243b6808;
+  cursor:pointer;
+}
+.profile-button span {
+  margin-right:10px;
+  font-size:19px;
+}
+.language-select {
+  width:100%;
+  padding:13px;
+  border:1px solid #e5eaf4;
+  border-radius:12px;
+  background:white;
+  color:var(--ink);
+  margin:8px 0 14px;
+}
+.reel-box {
+  background:white;
+  border-radius:18px;
+  padding:10px;
+  overflow:hidden;
+}
+.instagram-media {
+  min-width:0 !important;
+  width:100% !important;
+  max-width:540px !important;
+  margin:0 auto !important;
+}
 .empty {
   padding:32px 16px;
   text-align:center;
@@ -339,7 +377,6 @@ nav button.active {color:var(--blue)}
 
 <!-- BOSH SAHIFA -->
 <main id="home" class="page active">
-
   <p class="welcome">Xush kelibsiz 👋</p>
   <h1 class="name" id="welcomeName">Foydalanuvchi</h1>
 
@@ -430,16 +467,23 @@ nav button.active {color:var(--blue)}
   </div>
 </main>
 
-<!-- REELS -->
+<!-- INSTAGRAM REELS -->
 <main id="reels" class="page">
-  <div class="section-head"><h2>▶️ ViewPay Reels</h2></div>
-  <div class="panel">
-    <div class="empty">
-      <div style="font-size:45px">🎞️</div>
-      <h3>Qisqa videolar</h3>
-      Reels videolari tez orada shu yerda paydo bo‘ladi.
-    </div>
+  <div class="section-head">
+    <h2>▶️ ViewPay Reels</h2>
   </div>
+
+  <div class="reel-box">
+    <blockquote
+      class="instagram-media"
+      data-instgrm-permalink="https://www.instagram.com/reel/Dc3zxLLIus9/"
+      data-instgrm-version="14">
+    </blockquote>
+  </div>
+
+  <p class="muted" style="text-align:center;margin-top:14px">
+    Instagram videosi. Ko‘rish uchun videoni bosing.
+  </p>
 </main>
 
 <!-- TAKLIF -->
@@ -476,6 +520,7 @@ nav button.active {color:var(--blue)}
 <!-- PROFIL -->
 <main id="profile" class="page">
   <div class="section-head"><h2>👤 Mening profilim</h2></div>
+
   <div class="panel">
     <div class="profile-row">
       <div class="avatar">👤</div>
@@ -484,19 +529,37 @@ nav button.active {color:var(--blue)}
         <p class="muted" id="profileUsername">Telegram foydalanuvchisi</p>
       </div>
     </div>
+
     <div class="rowline">
-      <span>Telegram ID</span><b id="profileId">—</b>
+      <span>Telegram ID</span>
+      <b id="profileId">—</b>
     </div>
     <div class="rowline">
-      <span>Davlat</span><b id="profileCountry">Aniqlanmagan</b>
-    </div>
-    <div class="rowline">
-      <span>Tier</span><b id="profileTier">—</b>
-    </div>
-    <div class="rowline">
-      <span>Balans</span><b id="profileBalance">$0.00</b>
+      <span>Balans</span>
+      <b id="profileBalance">$0.00</b>
     </div>
   </div>
+
+  <div class="panel">
+    <h3>🌐 Tilni tanlang</h3>
+    <select class="language-select" id="languageSelect" onchange="changeLanguage()">
+      <option value="uz">🇺🇿 O‘zbekcha</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="en">🇬🇧 English</option>
+    </select>
+  </div>
+
+  <button class="profile-button" id="adminButton" style="display:none" onclick="openAdmin()">
+    <span>🛡️</span> Admin paneli
+  </button>
+
+  <button class="profile-button" onclick="contactAdmin()">
+    <span>💬</span> Admin bilan bog‘lanish
+  </button>
+
+  <button class="profile-button" onclick="aboutBot()">
+    <span>ℹ️</span> Bot haqida
+  </button>
 </main>
 
 </div>
@@ -524,10 +587,12 @@ nav button.active {color:var(--blue)}
 
 <script>
 const tg = window.Telegram?.WebApp;
+const ADMIN_ID = 8728511614;
 
 if (tg) {
   tg.ready();
   tg.expand();
+
   try {
     tg.setHeaderColor('#f4f6fc');
     tg.setBackgroundColor('#f4f6fc');
@@ -546,6 +611,14 @@ function go(id) {
   });
 
   window.scrollTo(0,0);
+
+  if (id === 'reels') {
+    setTimeout(() => {
+      if (window.instgrm?.Embeds) {
+        window.instgrm.Embeds.process();
+      }
+    }, 500);
+  }
 }
 
 function toast(message) {
@@ -593,6 +666,34 @@ function shareInvite() {
   }
 }
 
+function changeLanguage() {
+  const lang = document.getElementById('languageSelect').value;
+  const names = {
+    uz:'O‘zbekcha tanlandi',
+    ru:'Выбран русский язык',
+    en:'English selected'
+  };
+  toast(names[lang]);
+}
+
+function openAdmin() {
+  toast('Admin paneli keyingi bosqichda ulanadi');
+}
+
+function contactAdmin() {
+  const url = 'tg://user?id=' + ADMIN_ID;
+
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink(url);
+  } else {
+    window.open('https://t.me/', '_blank');
+  }
+}
+
+function aboutBot() {
+  toast('ViewPay — vazifalar va videolar orqali daromad platformasi');
+}
+
 async function init() {
   if (!user) {
     document.getElementById('welcomeName').textContent =
@@ -613,6 +714,10 @@ async function init() {
 
   document.getElementById('profileId').textContent = user.id;
   document.getElementById('inviteId').textContent = user.id;
+
+  if (Number(user.id) === ADMIN_ID) {
+    document.getElementById('adminButton').style.display = 'block';
+  }
 
   try {
     const response = await fetch('/api/me', {
@@ -645,15 +750,9 @@ async function init() {
     document.getElementById('countryName').textContent = country;
     document.getElementById('tier').textContent = tierText;
 
-    document.getElementById('profileCountry').textContent =
-      countryFlag(code) + ' ' + country;
-
-    document.getElementById('profileTier').textContent = tierText;
-
   } catch(error) {
     console.error(error);
-    document.getElementById('countryName').textContent =
-      'Aniqlanmadi';
+    document.getElementById('countryName').textContent = 'Aniqlanmadi';
     document.getElementById('tier').textContent = 'Tier —';
     toast('Ma’lumot yuklanmadi. Serverni tekshiring.');
   }
