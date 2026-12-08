@@ -226,9 +226,6 @@ async function loadUser(){
   document.getElementById("profileId").textContent=data.telegram_id||u.id||"—";
   document.getElementById("headerStatus").textContent="● Ulandi";
   document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");
-  if(data.admin||String(data.telegram_id)===ADMIN_ID){
-   const b=document.createElement("button");b.dataset.page="admin";b.innerHTML="<span>🛡</span>Admin";b.onclick=()=>go("admin");document.querySelector("nav").appendChild(b);
-  }
  }catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}
 }
 let aiHistory=[];
