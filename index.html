@@ -205,33 +205,102 @@ function setCountry(data){
   const pin=document.getElementById("pin");
   // Equirectangular approximation: marker placement is illustrative, not a precise 3D projection.
   const x=(info.lon+180)/360*100,y=(90-info.lat)/180*100;
-  pin.style.left=x+"%";pin.style.top=y+"%";pin.classList.add("show");
+  pin.style.left=Math.max(8,Math.min(92,x))+"%";
+  pin.style.top=Math.max(12,Math.min(88,y))+"%";
+  pin.classList.add("show");
   document.getElementById("globe").style.backgroundPosition=x+"% 50%";
  }else document.getElementById("pin").classList.remove("show");
 }
 async function loadUser(){
- if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
+ const countryEl=document.getElementById("country");
+ const statusEl=document.getElementById("headerStatus");
+
+ if(!tg?.initData){
+   countryEl.textContent="Telegram orqali kiring";
+   statusEl.textContent="● Telegram kerak";
+   document.getElementById("region").textContent="Telegram Mini App";
+   return;
+ }
+
+ statusEl.textContent="● Tekshirilmoqda";
+ countryEl.textContent="Mamlakat aniqlanmoqda...";
+
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),15000);
+
  try{
-  const res=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});
-  const data=await res.json();
-  if(!res.ok){document.getElementById("country").textContent=data.error||"Tekshiruv xatosi";document.getElementById("headerStatus").textContent="● Xatolik";toast(data.message||data.error||"Server xatosi");return}
-  currentUser=data;
-  const u=tg.initDataUnsafe?.user||{};
-  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||data.username||"foydalanuvchi")+"!";
-  setCountry(data);
-  const bal=money(data.balance_uzs??data.balance??0);
-  ["homeBalance","walletBalance","profileBalance"].forEach(id=>document.getElementById(id).textContent=bal);
-  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";
-  document.getElementById("profileUsername").textContent=data.username?"@"+data.username:"Telegram foydalanuvchisi";
-  document.getElementById("profileCountry").textContent=data.country_name||data.country_code||"—";
-  document.getElementById("profileTier").textContent=data.tier?"Tier "+data.tier:"—";
-  document.getElementById("profileId").textContent=data.telegram_id||u.id||"—";
-  document.getElementById("headerStatus").textContent="● Ulandi";
-  document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");
-  if(data.admin||String(data.telegram_id)===ADMIN_ID){
-   const b=document.createElement("button");b.dataset.page="admin";b.innerHTML="<span>🛡</span>Admin";b.onclick=()=>go("admin");document.querySelector("nav").appendChild(b);
-  }
- }catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}
+   const response=await fetch("/api/me",{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({initData:tg.initData}),
+     signal:controller.signal,
+     cache:"no-store"
+   });
+
+   let data={};
+   try{ data=await response.json(); }catch(_){}
+
+   if(!response.ok){
+     const message=data.message||data.error||("Server xatosi: "+response.status);
+     countryEl.textContent=data.blocked?"VPN/Proxy aniqlandi":message;
+     document.getElementById("region").textContent="Aniqlanmadi";
+     statusEl.textContent="● Xatolik";
+     toast(message);
+     return;
+   }
+
+   if(!data || (!data.telegram_id && !data.country_code)){
+     throw new Error("Serverdan noto‘g‘ri javob keldi");
+   }
+
+   currentUser=data;
+   const u=tg.initDataUnsafe?.user||{};
+   document.getElementById("welcome").textContent=
+     "Xush kelibsiz, "+(u.first_name||data.username||"foydalanuvchi")+"!";
+
+   setCountry(data);
+
+   const balance=money(data.balance_uzs??data.balance??0);
+   ["homeBalance","walletBalance","profileBalance"].forEach(id=>{
+     const el=document.getElementById(id);
+     if(el) el.textContent=balance;
+   });
+
+   document.getElementById("profileName").textContent=
+     [u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";
+   document.getElementById("profileUsername").textContent=
+     data.username?"@"+data.username:"Telegram foydalanuvchisi";
+   document.getElementById("profileCountry").textContent=
+     data.country_name||data.country_code||"Aniqlanmadi";
+   document.getElementById("profileTier").textContent=
+     data.tier?"Tier "+data.tier:"—";
+   document.getElementById("profileId").textContent=
+     data.telegram_id||u.id||"—";
+   document.getElementById("refLink").value=
+     "https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");
+
+   statusEl.textContent="● Ulandi";
+
+   if(data.admin||String(data.telegram_id)===ADMIN_ID){
+     if(!document.querySelector('[data-page="admin"]')){
+       const button=document.createElement("button");
+       button.dataset.page="admin";
+       button.innerHTML="<span>🛡</span>Admin";
+       button.onclick=()=>go("admin");
+       document.querySelector("nav").appendChild(button);
+     }
+   }
+ }catch(error){
+   const message=error.name==="AbortError"
+     ?"Server 15 soniyada javob bermadi. Vercel Functions loglarini tekshirish kerak."
+     :"Server bilan aloqa yo‘q: "+(error.message||"noma’lum xato");
+   countryEl.textContent=error.name==="AbortError"?"Server javobi kechikmoqda":"Aniqlanmadi";
+   document.getElementById("region").textContent="Server bilan aloqa yo‘q";
+   statusEl.textContent="● Offline";
+   toast(message);
+ }finally{
+   clearTimeout(timeout);
+ }
 }
 async function searchVideos(){
  const q=document.getElementById("videoQuery").value.trim();if(!q)return toast("Video nomini yozing");
