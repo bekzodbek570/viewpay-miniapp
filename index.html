@@ -1,195 +1,21 @@
-
 <!DOCTYPE html>
-<html lang="uz">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ViewPay</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ViewPay</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#090611;color:white;font-family:Arial,sans-serif;padding:20px 20px 110px}
-header{text-align:center;padding:25px 0}
-.logo{font-size:34px;font-weight:bold;color:#c084fc}
-.sub{color:#aaa;margin-top:8px}
-.card{background:#1b1230;border:1px solid #493267;border-radius:18px;padding:20px;margin:15px 0}
-button{width:100%;padding:17px;border:0;border-radius:14px;font-size:17px;font-weight:bold;margin:9px 0;cursor:pointer}
-.primary{background:linear-gradient(100deg,#9333ea,#c084fc);color:white}
-.secondary{background:#302044;color:white;border:1px solid #7546a0}
-.page{display:none}.page.active{display:block}
-h2{color:#d8b4fe}p{color:#c9bdd8;line-height:1.5}
-nav{position:fixed;bottom:0;left:0;right:0;background:#130d20;padding:12px 5px 18px;display:flex;justify-content:space-around;z-index:10}
-nav button{width:auto;background:none;color:#d8b4fe;font-size:13px;margin:0;padding:10px 5px}
-select{width:100%;padding:14px;background:#21183e;color:white;border:1px solid #594477;border-radius:12px;font-size:16px}
-.avatar{margin:auto;width:65px;height:65px;border-radius:50%;background:#9333ea;display:grid;place-items:center;font-size:25px}
-label{color:#ddd}
-</style>
-</head>
-<body>
-
-<section id="home" class="page active">
-<header>
-<div class="logo">💜 ViewPay</div>
-<div class="sub" data-i18n="welcome">Xush kelibsiz!</div>
-</header>
-<div class="card">
-<h2 data-i18n="services">ViewPay xizmatlari</h2>
-<button class="primary" onclick="openPage('earn')" data-i18n="earn">💰 Pul ishlash</button>
-<button class="secondary" onclick="openPage('reels')" data-i18n="reels">▶️ Instagram Reels</button>
-</div>
-<p style="text-align:center" data-i18n="free">Reels videolarini tomosha qilish bepul.</p>
-</section>
-
-<section id="earn" class="page">
-<h2 data-i18n="earn">💰 Pul ishlash</h2>
-<div class="card">
-<p data-i18n="earnTitle">Pul ishlash bo‘limi.</p>
-<p data-i18n="earnInfo">Reklama tomosha qilish va daromad hisoblash tizimi hali ulanmagan.</p>
-</div>
-<button class="secondary" onclick="openPage('home')" data-i18n="back">⬅️ Orqaga</button>
-</section>
-
-<section id="reels" class="page">
-<h2 data-i18n="reelsTitle">▶️ ViewPay Reels</h2>
-<div class="card">
-<p data-i18n="shortVideos">Qisqa videolar lentasi.</p>
-<p data-i18n="videoInfo">Videolarni ko‘rish uchun Reels sahifasini oching.</p>
-<button class="primary" onclick="location.href='reels.html'" data-i18n="openReels">Reels'ni ochish ▶️</button>
-</div>
-<button class="secondary" onclick="openPage('home')" data-i18n="back">⬅️ Orqaga</button>
-</section>
-
-<section id="settings" class="page">
-<h2 data-i18n="settings">⚙️ Sozlamalar</h2>
-<div class="card">
-<h3 data-i18n="chooseLanguage">🌐 Tilni tanlash</h3>
-<select id="language" onchange="changeLanguage(this.value)">
-<option value="uz">🇺🇿 O‘zbekcha</option>
-<option value="ru">🇷🇺 Русский</option>
-<option value="en">🇬🇧 English</option>
-<option value="kk">🇰🇿 Қазақша</option>
-<option value="tr">🇹🇷 Türkçe</option>
-<option value="tg">🇹🇯 Тоҷикӣ</option>
-</select>
-</div>
-<div class="card">
-<h3 data-i18n="notifications">🔔 Bildirishnomalar</h3>
-<label><input type="checkbox" checked> <span data-i18n="bonusNotice">Bonuslar haqida xabar</span></label><br><br>
-<label><input type="checkbox" checked> <span data-i18n="adNotice">Yangi reklamalar</span></label>
-</div>
-</section>
-
-<section id="profile" class="page">
-<h2 data-i18n="profile">👤 Mening profilim</h2>
-<div class="card" style="text-align:center">
-<div class="avatar" id="profileAvatar">V</div>
-<h3 id="profileUsername">Foydalanuvchi</h3>
-<p>Telegram ID: <span id="telegramId">—</span></p>
-<p>💰 <span data-i18n="balance">Balans</span>: <strong id="profileBalance">$0.00</strong></p>
-</div>
-</section>
-
-<nav>
-<button onclick="openPage('home')" data-i18n="home">🏠 Asosiy</button>
-<button onclick="openPage('earn')" data-i18n="earnNav">💰 Pul ishlash</button>
-<button onclick="openPage('reels')" data-i18n="reelsNav">▶️ Reels</button>
-<button onclick="openPage('profile')" data-i18n="profileNav">👤 Profil</button>
-<button onclick="openPage('settings')" data-i18n="settingsNav">⚙️</button>
-</nav>
-
+*{box-sizing:border-box}body{margin:0;background:#f3f4f8;color:#171923;font-family:Arial;padding:0 0 85px}.page{display:none;padding:16px 18px}.page.active{display:block}header{padding:20px 18px}.top{display:flex;justify-content:space-between;align-items:center}.logo{font-size:27px;font-weight:800;color:#087bea}.sub,p{color:#7b8290}.card{background:white;border-radius:22px;padding:18px;margin:13px 0;box-shadow:0 5px 20px #1928460d}button{border:0;border-radius:15px;padding:15px;font-weight:700;font-size:15px;cursor:pointer}.primary{background:#087bea;color:white}.secondary{background:#eaf3ff;color:#087bea}.iconbtn{background:white;color:#087bea;border-radius:50%;width:48px;height:48px;font-size:21px}.avatar{width:55px;height:55px;border-radius:50%;background:#26bda9;color:white;display:grid;place-items:center;font-size:22px;font-weight:bold}.user{display:flex;align-items:center;gap:12px}.grow{flex:1}.pill{display:inline-block;background:#e7f8ef;color:#26965a;border-radius:20px;padding:6px 10px;font-size:12px}.balance{text-align:center;padding:20px}.balance strong{display:block;font-size:42px;margin:8px}.quickgrid,.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.quick{background:#f6f8fc;border-radius:16px;padding:12px 3px;text-align:center;font-size:12px;font-weight:bold}.quick b{display:grid;place-items:center;margin:auto auto 7px;width:43px;height:43px;border-radius:50%;background:#e8f2ff;color:#087bea;font-size:22px}.stats{grid-template-columns:1fr 1fr}.stat{background:#f5f7fb;border-radius:16px;padding:14px}.stat span{font-size:12px;color:#7b8290}.stat strong{display:block;font-size:22px;margin-top:7px;overflow-wrap:anywhere}nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;box-shadow:0 -4px 20px #0000000d;padding:8px 4px max(10px,env(safe-area-inset-bottom))}nav button{flex:1;background:white;color:#687080;font-size:11px;padding:8px 1px}nav button.active{background:#edf4ff;color:#087bea}select{width:100%;padding:14px;border:1px solid #e5e9f1;border-radius:12px;background:#f7f8fc}.adminHead{background:linear-gradient(115deg,#0758ca,#19a4ef);border-radius:22px;color:white;padding:20px}.adminHead h2{color:white}.admin-user{padding:13px 0;border-bottom:1px solid #eee}.muted{font-size:12px;color:#858b98}.adminOnly{display:none;width:100%;margin-top:12px}
+</style></head><body>
+<section id="home" class="page active"><header><div class="top"><div><div class="logo">💙 ViewPay</div><div class="sub">Xush kelibsiz!</div></div><button class="iconbtn" onclick="page('settings')">⚙</button></div></header>
+<div class="card"><div class="user"><div class="avatar" id="homeAvatar">V</div><div class="grow"><b id="homeName">Foydalanuvchi</b><div class="pill">● Faol</div></div></div><div class="balance">Balans<strong id="homeBalance">$0.00</strong><span class="pill">ViewPay member</span></div><div class="quickgrid"><div class="quick" onclick="page('earn')"><b>＄</b>Pul ishlash</div><div class="quick" onclick="page('reels')"><b>▶</b>Instagram Reels</div><div class="quick" onclick="page('profile')"><b>♙</b>Profil</div></div></div><p style="text-align:center">Reels videolarini tomosha qilish bepul.</p></section>
+<section id="earn" class="page"><h2>💰 Pul ishlash</h2><div class="card"><h3>Pul ishlash bo‘limi</h3><p>Reklama topshiriqlari hali ulanmagan.</p></div><button class="secondary" onclick="page('home')">Orqaga</button></section>
+<section id="reels" class="page"><h2>▶️ ViewPay Reels</h2><div class="card"><p>Videolarni tomosha qilish bepul.</p><button class="primary" onclick="location.href='reels.html'">Reels'ni ochish</button></div></section>
+<section id="profile" class="page"><h2>Mening profilim</h2><div class="card" style="text-align:center"><div class="avatar" id="profileAvatar" style="margin:auto">V</div><h3 id="profileName">Foydalanuvchi</h3><p>Telegram ID: <span id="telegramId">—</span></p><p>Balans: <b id="profileBalance">$0.00</b></p><button id="adminEntry" class="primary adminOnly" onclick="page('admin')">👑 Ultra Admin</button></div></section>
+<section id="settings" class="page"><h2>⚙ Sozlamalar</h2><div class="card"><h3>Tilni tanlash</h3><select id="language" onchange="localStorage.setItem('viewpay_language',this.value)"><option value="uz">🇺🇿 O‘zbekcha</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option><option value="kk">🇰🇿 Қазақша</option><option value="tr">🇹🇷 Türkçe</option><option value="tg">🇹🇯 Тоҷикӣ</option></select></div></section>
+<section id="admin" class="page"><div class="adminHead"><div class="muted" style="color:#e8f5ff">VIEWPAY • PRIVATE ADMIN</div><h2>👑 ViewPay Ultra</h2><div id="adminName">Administrator</div><small>ADMIN ID: 8728511614</small></div><div class="card"><b>Platforma statistikasi</b><div class="stats" style="margin-top:14px"><div class="stat"><span>Foydalanuvchilar</span><strong id="totalUsers">—</strong></div><div class="stat"><span>Umumiy balans</span><strong id="totalBalance">—</strong></div></div><button class="primary" style="width:100%;margin-top:14px" onclick="loadAdmin()">↻ Yangilash</button><p id="adminStatus" class="muted">Ma'lumot yuklanmagan.</p></div><div class="card"><h3>👥 Foydalanuvchilar</h3><div id="userList">Ro‘yxat yuklanmagan.</div></div></section>
+<nav><button class="active" data-p="home" onclick="page('home')">⌂<br>Asosiy</button><button data-p="earn" onclick="page('earn')">＄<br>Pul</button><button data-p="reels" onclick="page('reels')">▶<br>Reels</button><button data-p="profile" onclick="page('profile')">♙<br>Profil</button></nav>
 <script>
-const translations={
-uz:{
-welcome:"Xush kelibsiz!",services:"ViewPay xizmatlari",earn:"💰 Pul ishlash",earnNav:"💰 Pul ishlash",
-reels:"▶️ Instagram Reels",free:"Reels videolarini tomosha qilish bepul.",
-earnTitle:"Pul ishlash bo‘limi.",earnInfo:"Reklama tomosha qilish va daromad hisoblash tizimi hali ulanmagan.",
-back:"⬅️ Orqaga",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Qisqa videolar lentasi.",
-videoInfo:"Videolarni ko‘rish uchun Reels sahifasini oching.",openReels:"Reels'ni ochish ▶️",
-settings:"⚙️ Sozlamalar",chooseLanguage:"🌐 Tilni tanlash",notifications:"🔔 Bildirishnomalar",
-bonusNotice:"Bonuslar haqida xabar",adNotice:"Yangi reklamalar",profile:"👤 Mening profilim",
-balance:"Balans",home:"🏠 Asosiy",reelsNav:"▶️ Reels",profileNav:"👤 Profil",settingsNav:"⚙️"
-},
-ru:{
-welcome:"Добро пожаловать!",services:"Сервисы ViewPay",earn:"💰 Заработать",earnNav:"💰 Заработать",
-reels:"▶️ Instagram Reels",free:"Просмотр Reels бесплатный.",
-earnTitle:"Раздел заработка.",earnInfo:"Система просмотра рекламы и начисления дохода пока не подключена.",
-back:"⬅️ Назад",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Лента коротких видео.",
-videoInfo:"Откройте страницу Reels для просмотра видео.",openReels:"Открыть Reels ▶️",
-settings:"⚙️ Настройки",chooseLanguage:"🌐 Выберите язык",notifications:"🔔 Уведомления",
-bonusNotice:"Уведомления о бонусах",adNotice:"Новые объявления",profile:"👤 Мой профиль",
-balance:"Баланс",home:"🏠 Главная",reelsNav:"▶️ Reels",profileNav:"👤 Профиль",settingsNav:"⚙️"
-},
-en:{
-welcome:"Welcome!",services:"ViewPay Services",earn:"💰 Earn Money",earnNav:"💰 Earn",
-reels:"▶️ Instagram Reels",free:"Watching Reels videos is free.",
-earnTitle:"Earning section.",earnInfo:"The ad watching and earnings system is not connected yet.",
-back:"⬅️ Back",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Short video feed.",
-videoInfo:"Open the Reels page to watch videos.",openReels:"Open Reels ▶️",
-settings:"⚙️ Settings",chooseLanguage:"🌐 Choose language",notifications:"🔔 Notifications",
-bonusNotice:"Bonus notifications",adNotice:"New advertisements",profile:"👤 My Profile",
-balance:"Balance",home:"🏠 Home",reelsNav:"▶️ Reels",profileNav:"👤 Profile",settingsNav:"⚙️"
-},
-kk:{
-welcome:"Қош келдіңіз!",services:"ViewPay қызметтері",earn:"💰 Ақша табу",earnNav:"💰 Ақша табу",
-reels:"▶️ Instagram Reels",free:"Reels видеоларын көру тегін.",
-earnTitle:"Ақша табу бөлімі.",earnInfo:"Жарнаманы көру және табысты есептеу жүйесі әлі қосылмаған.",
-back:"⬅️ Артқа",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Қысқа видеолар лентасы.",
-videoInfo:"Видео көру үшін Reels бетін ашыңыз.",openReels:"Reels ашу ▶️",
-settings:"⚙️ Баптаулар",chooseLanguage:"🌐 Тілді таңдау",notifications:"🔔 Хабарландырулар",
-bonusNotice:"Бонустар туралы хабар",adNotice:"Жаңа жарнамалар",profile:"👤 Менің профилім",
-balance:"Баланс",home:"🏠 Басты бет",reelsNav:"▶️ Reels",profileNav:"👤 Профиль",settingsNav:"⚙️"
-},
-tr:{
-welcome:"Hoş geldiniz!",services:"ViewPay Hizmetleri",earn:"💰 Para kazan",earnNav:"💰 Para kazan",
-reels:"▶️ Instagram Reels",free:"Reels videolarını izlemek ücretsizdir.",
-earnTitle:"Para kazanma bölümü.",earnInfo:"Reklam izleme ve kazanç sistemi henüz bağlanmadı.",
-back:"⬅️ Geri",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Kısa video akışı.",
-videoInfo:"Videoları izlemek için Reels sayfasını açın.",openReels:"Reels'i aç ▶️",
-settings:"⚙️ Ayarlar",chooseLanguage:"🌐 Dil seçin",notifications:"🔔 Bildirimler",
-bonusNotice:"Bonus bildirimleri",adNotice:"Yeni reklamlar",profile:"👤 Profilim",
-balance:"Bakiye",home:"🏠 Ana sayfa",reelsNav:"▶️ Reels",profileNav:"👤 Profil",settingsNav:"⚙️"
-},
-tg:{
-welcome:"Хуш омадед!",services:"Хизматрасониҳои ViewPay",earn:"💰 Пул кор кардан",earnNav:"💰 Пул кор кардан",
-reels:"▶️ Instagram Reels",free:"Тамошои видеоҳои Reels ройгон аст.",
-earnTitle:"Бахши пулкоркунӣ.",earnInfo:"Системаи тамошои реклама ва ҳисоб кардани даромад ҳанӯз пайваст нашудааст.",
-back:"⬅️ Бозгашт",reelsTitle:"▶️ ViewPay Reels",shortVideos:"Навори видеоҳои кӯтоҳ.",
-videoInfo:"Барои тамошои видео саҳифаи Reels-ро кушоед.",openReels:"Кушодани Reels ▶️",
-settings:"⚙️ Танзимот",chooseLanguage:"🌐 Интихоби забон",notifications:"🔔 Огоҳиномаҳо",
-bonusNotice:"Огоҳӣ дар бораи бонусҳо",adNotice:"Эълонҳои нав",profile:"👤 Профили ман",
-balance:"Тавозун",home:"🏠 Асосӣ",reelsNav:"▶️ Reels",profileNav:"👤 Профил",settingsNav:"⚙️"
-}
-};
-
-function changeLanguage(lang){
-if(!translations[lang])lang="uz";
-localStorage.setItem("viewpay_language",lang);
-applyLanguage(lang);
-}
-function applyLanguage(lang){
-const t=translations[lang]||translations.uz;
-document.documentElement.lang=lang;
-document.querySelectorAll("[data-i18n]").forEach(el=>{
-const key=el.dataset.i18n;
-if(t[key])el.textContent=t[key];
-});
-document.getElementById("language").value=lang;
-}
-function openPage(id){
-document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-document.getElementById(id).classList.add("active");
-window.scrollTo(0,0);
-}
-(function(){
-const u=window.Telegram?.WebApp?.initDataUnsafe?.user;
-if(u){
-document.getElementById("profileUsername").textContent=u.first_name||u.username||"Foydalanuvchi";
-document.getElementById("telegramId").textContent=u.id;
-document.getElementById("profileAvatar").textContent=(u.first_name||"V").charAt(0);
-}
-applyLanguage(localStorage.getItem("viewpay_language")||"uz");
-if(window.Telegram?.WebApp)window.Telegram.WebApp.ready();
-})();
-</script>
-</body>
-</html>
+const tg=window.Telegram?.WebApp,u=tg?.initDataUnsafe?.user,ADMIN="8728511614";
+function page(id){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.p===id));if(id==='admin')loadAdmin();window.scrollTo(0,0)}
+function money(n){return '$'+Number(n||0).toFixed(2)}
+async function init(){if(!u)return;let name=u.first_name||u.username||'Foydalanuvchi';['homeName','profileName','adminName'].forEach(id=>document.getElementById(id).textContent=name);['homeAvatar','profileAvatar'].forEach(id=>document.getElementById(id).textContent=name[0].toUpperCase());document.getElementById('telegramId').textContent=u.id;if(String(u.id)===ADMIN)document.getElementById('adminEntry').style.display='block';try{let r=await fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});let j=await r.json();if(r.ok&&j.user){homeBalance.textContent=profileBalance.textContent=money(j.user.balance)}}catch(e){console.log(e)}}
+async function loadAdmin(){let s=document.getElementById('adminStatus'),list=document.getElementById('userList');if(!u||String(u.id)!==ADMIN){s.textContent='Ruxsat yo‘q';return}s.textContent='Yuklanmoqda...';try{let r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});let j=await r.json();if(!r.ok)throw Error(j.error||'Server xatosi');document.getElementById('totalUsers').textContent=j.totalUsers??0;document.getElementById('totalBalance').textContent=money(j.totalBalance);list.innerHTML='';(j.users||[]).forEach(x=>{let row=document.createElement('div');row.className='admin-user';let b=document.createElement('b');b.textContent=x.username?'@'+x.username:'Telegram foydalanuvchi';let p=document.createElement('div');p.className='muted';p.textContent='ID: '+x.telegram_id+' • Balans: '+money(x.balance);row.append(b,p);list.append(row)});if(!j.users?.length)list.textContent='Hozircha foydalanuvchilar yo‘q.';s.textContent='Ma’lumotlar yangilandi.'}catch(e){s.textContent=e.message}}
+if(tg){tg.ready();tg.expand()}init();
+</script></body></html>
