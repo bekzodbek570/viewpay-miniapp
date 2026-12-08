@@ -82,10 +82,16 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </section>
 
 <section class="page" id="music">
- <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Internetdagi bepul, litsenziyali MP3 musiqalar</div></div>
- <div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
- <div id="musicResults" class="empty">Musiqa nomini kiriting.</div>
- <div id="musicPlayer" style="display:none;margin-top:12px" class="panel"></div>
+ <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Yandex Music — rasmiy trek pleeri</div></div>
+ <div class="panel" style="padding:14px;margin-top:12px">
+  <div class="muted">1. Yandex Music'dan qo‘shiqni qidiring va trekni oching.</div>
+  <div class="row"><input id="ymSearch" placeholder="Qo‘shiq yoki ijrochi nomi"><button class="btn" onclick="searchYandexMusic()">Qidirish</button></div>
+  <div class="muted" style="margin:5px 0 12px">2. Trek menyusidan Ulashish → HTML-kod ni tanlang. HTML ichidagi music.yandex.ru/iframe/ bilan boshlanadigan manzilni nusxalang.</div>
+  <input id="ymEmbedUrl" placeholder="https://music.yandex.ru/iframe/#track/...">
+  <button class="btn" onclick="loadYandexTrack()">ViewPay ichida ijro etish</button>
+ </div>
+ <div id="ymPlayer" style="display:none;margin-top:12px" class="panel"></div>
+ <div class="muted" style="margin-top:10px">Eslatma: ijro va obuna cheklovlari Yandex Music tomonidan belgilanadi.</div>
 </section>
 
 <section class="page" id="wallet">
@@ -298,55 +304,27 @@ function openDirectVideo(url,title){
  player.append(heading,video,note);player.scrollIntoView({behavior:"smooth",block:"start"});
  video.play().catch(()=>{});
 }
-let musicTracks=[];
-let currentMusicIndex=-1;
-async function searchMusic(){
- const q=document.getElementById("musicQuery").value.trim();
- if(!q)return toast("Musiqa nomini yozing");
- const box=document.getElementById("musicResults");
- box.innerHTML='<div class="empty">Internetdan MP3 musiqalar qidirilmoqda...</div>';
- try{
-  const url="https://api.jamendo.com/v3.0/tracks/?client_id=709fa152&format=json&limit=25&search="+encodeURIComponent(q)+"&audioformat=mp32&include=licenses";
-  const r=await fetch(url);
-  if(!r.ok)throw new Error("Musiqa katalogiga ulanib bo‘lmadi");
-  const d=await r.json();
-  musicTracks=(d.results||[]).filter(t=>t.audio);
-  renderMusicTracks();
- }catch(e){
-  box.innerHTML='<div class="empty">Xatolik: '+String(e.message||"noma’lum xato")+'</div>';
+function searchYandexMusic(){
+ const q=document.getElementById("ymSearch").value.trim();
+ if(!q)return toast("Qo‘shiq nomini yozing");
+ const url="https://music.yandex.ru/search?text="+encodeURIComponent(q);
+ if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank");
+}
+function loadYandexTrack(){
+ const raw=document.getElementById("ymEmbedUrl").value.trim();
+ if(!raw)return toast("Yandex iframe manzilini kiriting");
+ let u;
+ try{u=new URL(raw)}catch(e){return toast("Havola noto‘g‘ri")}
+ if(u.hostname!=="music.yandex.ru"||!u.pathname.startsWith("/iframe/")){
+  return toast("Yandex Music HTML-kodidagi iframe manzilini kiriting");
  }
-}
-function renderMusicTracks(){
- const box=document.getElementById("musicResults");box.innerHTML="";
- if(!musicTracks.length){box.innerHTML='<div class="empty">Bu nom bo‘yicha MP3 topilmadi.</div>';return}
- musicTracks.forEach((t,i)=>{
-  const card=document.createElement("div");card.className="music-card";
-  const img=document.createElement("img");img.src=t.album_image||"";img.alt="";
-  const info=document.createElement("div");info.className="info";
-  const title=document.createElement("b");title.textContent=t.name||"Nomsiz trek";
-  const artist=document.createElement("small");artist.textContent=(t.artist_name||"Noma’lum ijrochi")+" · "+formatDuration(t.duration);
-  const play=document.createElement("button");play.className="btn";play.textContent="▶";
-  play.onclick=()=>playMusicTrack(i);
-  info.append(title,artist);card.append(img,info,play);box.append(card);
- });
-}
-function formatDuration(seconds){
- const n=Number(seconds)||0;return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
-}
-function playMusicTrack(index){
- const t=musicTracks[index];if(!t||!t.audio)return toast("MP3 manzili topilmadi");
- currentMusicIndex=index;
- const player=document.getElementById("musicPlayer");player.style.display="block";player.innerHTML="";
- const title=document.createElement("div");title.style.cssText="padding:12px;font-weight:800";title.textContent="🎵 "+t.name+" — "+t.artist_name;
- const audio=document.createElement("audio");audio.controls=true;audio.autoplay=true;audio.preload="none";audio.src=t.audio;
- audio.style.cssText="width:100%;display:block;padding:8px";
- const license=document.createElement("div");license.className="muted";license.style.cssText="padding:8px 12px";
- license.textContent="Manba: Jamendo · Litsenziya: "+(t.license_ccname||"Creative Commons")+". Tijoriy foydalanishdan oldin trek litsenziyasini tekshiring.";
- const next=document.createElement("button");next.className="btn secondary";next.style.margin="8px 12px";next.textContent="Keyingi ▶";
- next.onclick=()=>playMusicTrack((currentMusicIndex+1)%musicTracks.length);
- player.append(title,audio,license,next);
- player.scrollIntoView({behavior:"smooth",block:"center"});
- audio.play().catch(()=>{});
+ const box=document.getElementById("ymPlayer");box.innerHTML="";box.style.display="block";
+ const frame=document.createElement("iframe");
+ frame.src=u.href;frame.title="Yandex Music player";
+ frame.allow="autoplay; encrypted-media";
+ frame.style.cssText="width:100%;height:180px;border:0;border-radius:12px;display:block";
+ box.appendChild(frame);
+ box.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function renderVideos(items,box,music=false){
  box.innerHTML="";
