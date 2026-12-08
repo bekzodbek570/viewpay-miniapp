@@ -3,155 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050b20">
+<meta name="theme-color" content="#050817">
 <title>ViewPay Ultra</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#050b1b;--panel:#101d38;--panel2:#142448;--line:#263b65;--cyan:#25d9ff;--purple:#985cff;--muted:#9db0d2;--white:#f7f9ff;--green:#32d69a;--red:#ff547e}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#142b5a 0,#071128 45%,#030714 100%);color:var(--white);font-family:Arial,Helvetica,sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
-button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}
-header{height:60px;position:sticky;top:0;z-index:10;background:#071127ed;border-bottom:1px solid var(--line);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:space-between;padding:0 16px}
-.brand{font-size:22px;font-weight:900;letter-spacing:-.7px}.brand span{color:var(--cyan);text-shadow:0 0 15px #25d9ff88}
-.header-right{font-size:11px;color:var(--green)}
-.page{display:none;max-width:680px;margin:auto;padding:14px}.page.active{display:block}
-h1,h2,h3,p{margin-top:0}.welcome{text-align:center;font-size:21px;font-weight:900;margin:12px 0 5px}.sub{text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
-.panel,.card,.stat,.task,.video-card,.music-card{background:linear-gradient(145deg,#142447,#0b1530);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 25px #0003}
-.globe-box{height:340px;position:relative;display:block;overflow:hidden;border:1px solid #294577;border-radius:24px;background:radial-gradient(circle,#12346c,#07132e 62%,#050b20);margin-top:18px;box-shadow:0 0 36px #087ec533,inset 0 0 35px #087ec522}
-#globeViz{width:100%;height:100%;min-height:300px}
-.globe-actions{display:flex;justify-content:center;gap:8px;margin-top:8px}
-.globe-actions button{border:1px solid #2872a9;background:#102b50;border-radius:11px;padding:8px 12px;font-size:11px;font-weight:700}
-.globe-address{font-size:10px;color:var(--muted);margin-top:4px}
-.location{margin-top:14px;padding:15px;border:1px solid #344b7e;border-radius:17px;background:linear-gradient(140deg,#14264a,#0b1530);display:flex;align-items:center;gap:12px}
-.flag{font-size:34px}.location small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.location strong{font-size:16px}
-.tier{margin-left:auto;background:#6735c7;padding:8px 11px;border-radius:11px;font-size:11px;font-weight:900;white-space:nowrap}.tier.t1{background:#087e5b}.tier.t2{background:#175cba}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.stat{padding:13px}.stat small{display:block;color:var(--muted);font-size:10px}.stat b{display:block;font-size:18px;margin-top:6px}
-.section-title{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:20px 2px 10px}.section-title small{color:var(--cyan);font-size:10px}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:13px}.quick button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 3px;font-size:10px;font-weight:700}.quick i{display:block;font-style:normal;font-size:22px;margin-bottom:5px}
-.banner{margin-top:13px;padding:16px;border-radius:18px;background:linear-gradient(115deg,#073cae,#0789f5);display:flex;align-items:center;justify-content:space-between}.banner h3{font-size:17px;margin:0 0 5px}.banner p{font-size:11px;color:#dbeaff;margin:0}.banner button{background:white;color:#0869d9;border:0;border-radius:12px;padding:9px 13px;font-weight:800}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.card h3{font-size:13px;margin-bottom:8px}.muted{color:var(--muted);font-size:11px;line-height:1.5}
-.btn{border:0;border-radius:12px;background:linear-gradient(100deg,#0879ed,#14b8e9);padding:11px 14px;font-weight:800;color:white}.btn.secondary{background:#26385e;border:1px solid #3b5180}.btn.purple{background:linear-gradient(100deg,#6336c7,#a34cff)}.btn:disabled{opacity:.5;cursor:not-allowed}
-input,textarea{width:100%;border:1px solid #34496f;border-radius:12px;background:#08142b;color:white;padding:12px;outline:none;margin:6px 0 10px}input::placeholder,textarea::placeholder{color:#778bad}
-.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
-nav{position:fixed;bottom:0;left:0;right:0;height:72px;padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,1fr);background:#071127f5;border-top:1px solid var(--line);z-index:20;backdrop-filter:blur(15px)}
-nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weight:700;padding:5px 1px}nav button span{display:block;font-size:20px;margin-bottom:4px}nav button.active{color:var(--cyan);text-shadow:0 0 12px #25d9ff88}
+:root{--bg:#050817;--panel:#0c1530;--line:#5140a0;--cyan:#19eaff;--purple:#a42dff;--pink:#ff35d2;--muted:#aab8d5;--green:#32e49a}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;color:#f7f8ff;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(ellipse at 50% -10%,#1b2b69 0,#090f2b 43%,#030612 100%);padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
+header{height:58px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#050a1df2;border-bottom:1px solid #5542a6;backdrop-filter:blur(14px)}
+.brand{font-size:23px;font-weight:900;letter-spacing:-.7px;text-shadow:0 0 15px #923cff}.brand span{color:var(--cyan);text-shadow:0 0 14px #19eaff}
+.header-actions{display:flex;align-items:center;gap:12px}.header-actions button{background:#101a3c;border:1px solid #5442a6;border-radius:50%;width:39px;height:39px;font-size:18px}.premium{border-radius:20px!important;width:auto!important;padding:0 12px;color:#ffe36d!important;font-size:12px!important;font-weight:800}
+.page{display:none;max-width:760px;margin:auto;padding:12px}.page.active{display:block}
+.welcome{text-align:center;font-size:23px;font-weight:900;margin:9px 0 4px;text-shadow:0 0 14px #b334ff}.sub{text-align:center;color:#b9c5e1;font-size:12px;line-height:1.45;margin-bottom:12px}
+.hero{position:relative;margin:0 auto;border:1px solid #7048e8;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#183b8e 0,#091638 55%,#03091c 100%);box-shadow:0 0 22px #633cff88,inset 0 0 35px #0e91ff44}
+#globeViz{height:370px;width:100%}
+.hero-stat{position:absolute;z-index:3;left:9px;top:12px;width:126px;padding:8px 10px;border:1px solid #6950d9;border-radius:15px;background:#07132be8;box-shadow:0 0 14px #633cff66;backdrop-filter:blur(8px)}
+.hero-stat .item{padding:7px 0;border-bottom:1px solid #29365d}.hero-stat .item:last-child{border:0}.hero-stat small{display:block;color:#c0c9e2;font-size:9px;line-height:1.25}.hero-stat b{display:block;font-size:15px;margin-top:3px}
+.hero-country{position:absolute;z-index:3;right:8px;top:13px;max-width:158px;padding:9px;border:1px solid #ad4dff;border-radius:15px;background:#101338ed;box-shadow:0 0 18px #a42dff88;display:flex;align-items:center;gap:7px}
+.hero-country .flag{font-size:25px}.hero-country strong{font-size:12px;display:block}.hero-country small{display:block;color:#c7c7e9;font-size:9px;margin:3px 0}.tier{display:inline-block;background:linear-gradient(100deg,#7233db,#bd2cff);padding:4px 8px;border-radius:9px;font-size:10px;font-weight:900}.tier.t1{background:linear-gradient(100deg,#00a957,#00d88a)}.tier.t2{background:linear-gradient(100deg,#1855d9,#9b37ff)}
+.welcome-banner{margin:13px 0;padding:11px 8px;text-align:center;font-size:16px;font-weight:900;border:1px solid #b23cff;border-radius:14px;background:linear-gradient(90deg,#35116e,#111c55,#35116e);box-shadow:0 0 17px #9b36ff77;text-shadow:0 0 12px #ff42e7}
+.block{padding:12px;margin-top:11px;border:1px solid #5744a9;border-radius:17px;background:linear-gradient(145deg,#101c43,#080e25);box-shadow:0 0 14px #5736bb38}
+.block-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;margin-bottom:10px}.block-head .accent{color:var(--cyan)}.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.online-row{display:flex;gap:9px;overflow-x:auto;padding:3px 0 5px}.person{flex:0 0 54px;text-align:center}.person .face{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;margin:auto;border:2px solid #bd68ff;background:linear-gradient(145deg,#284a8e,#10172f);font-size:23px;box-shadow:0 0 10px #9d43ff66}.person small{display:block;font-size:9px;color:#d4def2;margin-top:4px}
+.country-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.country-tile{text-align:center;padding:9px 4px;border:1px solid #5145a7;border-radius:13px;background:linear-gradient(150deg,#192759,#0b1230);box-shadow:inset 0 0 12px #7c39ff22}.country-tile .flag{font-size:25px}.country-tile b{display:block;font-size:11px;margin:4px 0}.country-tile small{color:#b7c5e5;font-size:9px}.country-tile em{display:block;font-style:normal;margin-top:6px;font-size:9px;font-weight:900;color:#fff;background:#7134ce;padding:4px;border-radius:9px}.country-tile em.t1{background:#00a85d}.country-tile em.t2{background:#6535d5}
+.services{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:13px 0}.service{min-width:0;min-height:120px;border:1px solid #7947e9;border-radius:17px;background:linear-gradient(145deg,#25115a,#0b1533);box-shadow:0 0 15px #8a36ff55;padding:10px 4px;text-align:center}.service:nth-child(2),.service:nth-child(4){border-color:#09c8f2;background:linear-gradient(145deg,#073b68,#0a1736);box-shadow:0 0 15px #09c8f255}.service:nth-child(3){border-color:#d23bfa;background:linear-gradient(145deg,#4a1267,#111637)}.service:nth-child(5){border-color:#e8a52b;background:linear-gradient(145deg,#57310b,#15132b)}.service .emoji{display:block;font-size:30px;margin-bottom:8px;filter:drop-shadow(0 0 8px #b33dff)}.service b{display:block;font-size:11px}.service small{display:block;color:#c4cce1;font-size:9px;margin-top:5px;line-height:1.25}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.stat,.card,.task,.video-card,.music-card,.panel{background:linear-gradient(145deg,#142447,#0b1530);border:1px solid #344775;border-radius:16px;box-shadow:0 8px 25px #0003}.stat{padding:13px}.stat small{display:block;color:var(--muted);font-size:10px}.stat b{display:block;font-size:18px;margin-top:6px}
+.section-title{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:17px 2px 10px}.section-title small{color:var(--cyan);font-size:10px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.card h3{font-size:13px;margin:0 0 8px}
+.btn{border:0;border-radius:11px;background:linear-gradient(100deg,#0879ed,#14b8e9);padding:11px 14px;font-weight:800;color:white}.btn.secondary{background:#26385e;border:1px solid #3b5180}.btn.purple{background:linear-gradient(100deg,#6336c7,#a34cff)}.btn:disabled{opacity:.5}
+input,textarea{width:100%;border:1px solid #34496f;border-radius:12px;background:#08142b;color:white;padding:12px;outline:none;margin:6px 0 10px}input::placeholder,textarea::placeholder{color:#778bad}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;height:72px;padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,1fr);background:#050a1ff5;border-top:1px solid #6045ba;z-index:20;backdrop-filter:blur(15px)}nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weight:700;padding:5px 1px}nav button span{display:block;font-size:20px;margin-bottom:4px}nav button.active{color:#e7a6ff;text-shadow:0 0 13px #bd42ff}
 .video-card{overflow:hidden;margin:10px 0}.video-card img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}.video-card .info{padding:11px}.video-card b{font-size:13px;line-height:1.4;display:block}.video-card small{display:block;color:var(--muted);font-size:10px;margin:5px 0}
 .music-head{padding:18px;border-radius:18px;background:linear-gradient(130deg,#102b27,#142b54);border:1px solid #286c62}.music-head h2{margin:0 0 5px}.music-card{display:flex;gap:10px;align-items:center;padding:9px;margin:8px 0}.music-card img{width:58px;height:58px;object-fit:cover;border-radius:10px}.music-card .info{flex:1;min-width:0}.music-card b{display:block;font-size:12px}.music-card small{color:var(--muted);font-size:10px}
 .balance-card{padding:22px;text-align:center;background:linear-gradient(135deg,#0755b9,#087edb);border-radius:20px}.balance-card small{color:#d7eaff}.balance-card strong{display:block;font-size:30px;margin:8px}
-.task{padding:13px;margin:8px 0}.task b{font-size:13px}.task p{font-size:11px;color:var(--muted);margin:5px 0}
-.list-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #263653;font-size:12px}.list-item:last-child{border:0}.list-item strong{margin-left:auto;color:var(--green)}
-.toast{position:fixed;bottom:86px;left:8%;width:84%;padding:12px;text-align:center;border-radius:12px;background:#172b4e;border:1px solid #47618e;z-index:40;display:none;font-size:12px}
-.empty{text-align:center;color:var(--muted);padding:18px;font-size:12px}
-@media(max-width:370px){.welcome{font-size:18px}.globe-box{height:310px}.quick{gap:4px}.quick button{font-size:9px}}
+.task{padding:13px;margin:8px 0}.task b{font-size:13px}.task p{font-size:11px;color:var(--muted);margin:5px 0}.list-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #263653;font-size:12px}.list-item strong{margin-left:auto;color:var(--green)}
+.toast{position:fixed;bottom:86px;left:8%;width:84%;padding:12px;text-align:center;border-radius:12px;background:#172b4e;border:1px solid #47618e;z-index:40;display:none;font-size:12px}.empty{text-align:center;color:var(--muted);padding:18px;font-size:12px}
+@media(max-width:390px){#globeViz{height:340px}.hero-stat{width:105px;padding:6px 7px}.hero-stat b{font-size:13px}.hero-stat small{font-size:8px}.hero-country{max-width:135px;padding:7px}.hero-country strong{font-size:10px}.services{gap:4px}.service{min-height:110px;padding:8px 2px}.service .emoji{font-size:26px}.service b{font-size:10px}.service small{font-size:8px}.welcome{font-size:20px}}
 </style>
 </head>
 <body>
-<header><div class="brand">ViewPay<span> Ultra</span></div><div class="header-right" id="headerStatus">● Ulanmoqda</div></header>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div class="header-actions"><button onclick="toast('Bildirishnomalar hozircha ulanmagan')">🔔</button><button class="premium" onclick="toast('Premium tez orada')">👑 Premium</button><span id="headerStatus" style="font-size:10px;color:#48e5b3">● Ulanmoqda</span></div></header>
 
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
- <div class="sub">Dunyo bo‘ylab ViewPay hamjamiyatiga qo‘shiling</div>
- <div class="globe-box"><div id="globeViz" aria-label="3D Yer shari"></div></div>
- <div class="globe-actions"><button type="button" onclick="focusUserCountry()">📍 Mamlakatga yaqinlashish</button><button type="button" onclick="resetGlobe()">🌍 Globusni qayta ko‘rsatish</button></div>
- <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
+ <div class="sub">Video ko‘ring • Musiqa tinglang • Vazifalar bajaring • Daromad oling</div>
+ <div class="hero">
+  <div id="globeViz" aria-label="3D Yer shari"></div>
+  <div class="hero-stat">
+   <div class="item"><small>🟢 Online</small><b id="onlineCount">—</b></div>
+   <div class="item"><small>👥 Jami foydalanuvchi</small><b id="totalUsers">—</b></div>
+   <div class="item"><small>▶️ Bugungi ko‘rishlar</small><b id="todayViews">—</b></div>
+   <div class="item"><small>💰 Jami to‘lovlar</small><b id="totalPaid">—</b></div>
+  </div>
+  <div class="hero-country"><div class="flag" id="flag">🌍</div><div><strong id="country">Aniqlanmoqda...</strong><small id="countryCaption">Siz kirgan mamlakat</small><div class="tier" id="tier">TIER —</div></div></div>
+ </div>
+ <div class="welcome-banner">🤝 Xush kelibsiz, ViewPay Ultra’ga!</div>
+ <div class="block">
+  <div class="block-head"><span class="accent">🟢 Hozir online</span><small style="color:#c3cbe3">Foydalanuvchilar</small></div>
+  <div class="online-row">
+   <div class="person"><div class="face">👨🏻</div><small>Online</small></div>
+   <div class="person"><div class="face">👩🏻</div><small>Online</small></div>
+   <div class="person"><div class="face">🧔🏻</div><small>Online</small></div>
+   <div class="person"><div class="face">👩🏼</div><small>Online</small></div>
+   <div class="person"><div class="face">👨🏼</div><small>Online</small></div>
+   <div class="person"><div class="face">🧕🏻</div><small>Online</small></div>
+   <div class="person"><div class="face">👨🏽</div><small>Online</small></div>
+  </div>
+  <div class="muted" style="text-align:center">Avatarlar — demo ko‘rinish. Haqiqiy online ro‘yxat backenddan ulanadi.</div>
+ </div>
+ <div class="block">
+  <div class="block-head"><span class="accent">🌐 Davlatlar bo‘yicha kirishlar</span><small>TIER →</small></div>
+  <div class="country-grid">
+   <div class="country-tile"><div class="flag">🇷🇺</div><b>Rossiya</b><small>Statistika —</small><em class="t2">TIER 2</em></div>
+   <div class="country-tile"><div class="flag">🇺🇿</div><b>O‘zbekiston</b><small>Statistika —</small><em class="t2">TIER 2</em></div>
+   <div class="country-tile"><div class="flag">🇩🇪</div><b>Germaniya</b><small>Statistika —</small><em class="t1">TIER 1</em></div>
+   <div class="country-tile"><div class="flag">🇺🇸</div><b>AQSH</b><small>Statistika —</small><em class="t1">TIER 1</em></div>
+   <div class="country-tile"><div class="flag">🇱🇻</div><b>Latviya</b><small>Statistika —</small><em class="t1">TIER 1</em></div>
+   <div class="country-tile"><div class="flag">🌐</div><b>Boshqa</b><small>Statistika —</small><em>TIER 3</em></div>
+  </div>
+ </div>
+ <div class="services">
+  <button class="service" onclick="go('videos')"><span class="emoji">▶️</span><b>Video</b><small>Ko‘rish va daromad</small></button>
+  <button class="service" onclick="go('music')"><span class="emoji">🎵</span><b>Music</b><small>Musiqa tinglash</small></button>
+  <button class="service" onclick="go('tasks')"><span class="emoji">☑️</span><b>Vazifalar</b><small>Bonus va mukofot</small></button>
+  <button class="service" onclick="go('wallet')"><span class="emoji">💳</span><b>Hamyon</b><small>To‘lov va yechish</small></button>
+  <button class="service" onclick="go('referral')"><span class="emoji">🎁</span><b>Bonus</b><small>Kundalik sovg‘a</small></button>
+ </div>
  <div class="stats">
   <div class="stat"><small>Hamyon balansi</small><b id="homeBalance">0 so‘m</b></div>
   <div class="stat"><small>Hudud</small><b id="region">Aniqlanmoqda</b></div>
  </div>
- <div class="quick">
-  <button onclick="go('videos')"><i>▶️</i>Video</button>
-  <button onclick="go('music')"><i>🎵</i>Musiqa</button>
-  <button onclick="go('ai')"><i>✨</i>AI xizmat</button>
-  <button onclick="go('wallet')"><i>💳</i>Hamyon</button>
- </div>
- <div class="banner"><div><h3>Do‘stlaringizni taklif qiling</h3><p>Referal havolangizni ulashing</p></div><button onclick="go('referral')">Taklif qilish</button></div>
- <div class="section-title">Platforma bo‘limlari <small>VIEWPAY ULTRA</small></div>
- <div class="grid2">
-  <div class="card"><h3>🏆 Reyting</h3><div class="muted">Top foydalanuvchilar ro‘yxati</div><button class="btn secondary" style="margin-top:10px" onclick="go('leaderboard')">Ko‘rish</button></div>
-  <div class="card"><h3>🎁 Vazifalar</h3><div class="muted">Mavjud topshiriqlar va bonuslar</div><button class="btn secondary" style="margin-top:10px" onclick="go('tasks')">Ko‘rish</button></div>
- </div>
 </section>
 
-<section class="page" id="videos">
- <div class="section-title">▶️ Video qidiruv <small>ICHKI MP4 PLEER</small></div>
- <div class="muted">Ochiq litsenziyali MP4 videolarni qidiring va ViewPay ichida tomosha qiling. YouTube’ga yo‘naltirish yo‘q.</div>
- <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:12px 0"></div>
- <div class="row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
- <div id="videoResults" class="empty">Qidiruv so‘zini kiriting.</div>
-</section>
+<section class="page" id="videos"><div class="section-title">▶️ Video qidiruv <small>ICHKI MP4 PLEER</small></div><div class="muted">Ochiq litsenziyali MP4 videolarni qidiring va ViewPay ichida tomosha qiling.</div><div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:12px 0"></div><div class="row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div><div id="videoResults" class="empty">Qidiruv so‘zini kiriting.</div></section>
 
-<section class="page" id="ai">
- <div class="section-title">✨ AI xizmatlari <small>PREMIUM</small></div>
- <div class="panel" style="padding:18px">
-  <h2>AI markaz</h2><p class="muted">AI xizmatlari uchun so‘rov yuborish bo‘limi. To‘lov va AI API hali serverga ulanmagan.</p>
-  <label class="muted">Nima yaratmoqchisiz?</label>
-  <textarea id="aiPrompt" rows="4" placeholder="Masalan: YouTube uchun video ssenariysi yoz..."></textarea>
-  <button class="btn purple" onclick="toast('AI serveri hali ulanmagan. Keyingi bosqichda sozlaymiz.')">AI so‘rov yuborish</button>
- </div>
- <div class="grid2" style="margin-top:12px">
-  <div class="card"><h3>🖼 Rasm yaratish</h3><p class="muted">AI rasm generatori</p></div>
-  <div class="card"><h3>✍️ Matn yozish</h3><p class="muted">Ssenariy va matnlar</p></div>
-  <div class="card"><h3>🎬 Video g‘oya</h3><p class="muted">Video uchun promptlar</p></div>
-  <div class="card"><h3>🌐 Tarjima</h3><p class="muted">Ko‘p tilli tarjima</p></div>
- </div>
-</section>
+<section class="page" id="ai"><div class="section-title">✨ AI xizmatlari <small>PREMIUM</small></div><div class="panel" style="padding:18px"><h2>AI markaz</h2><p class="muted">AI xizmatlari serverga ulanmagan.</p><textarea id="aiPrompt" rows="4" placeholder="Nima yaratmoqchisiz?"></textarea><button class="btn purple" onclick="toast('AI serveri hali ulanmagan')">AI so‘rov yuborish</button></div></section>
 
-<section class="page" id="music">
- <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">YouTube orqali musiqa va klip qidirish</div></div>
- <div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
- <div id="musicResults" class="empty">Musiqa nomini kiriting.</div>
- <div id="musicPlayer" style="display:none;margin-top:12px" class="panel"></div>
-</section>
+<section class="page" id="music"><div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Musiqa va klip qidirish</div></div><div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div><div id="musicResults" class="empty">Musiqa nomini kiriting.</div><div id="musicPlayer" style="display:none;margin-top:12px" class="panel"></div></section>
 
-<section class="page" id="wallet">
- <div class="section-title">💳 Mening hamyonim</div>
- <div class="balance-card"><small>UMUMIY BALANS</small><strong id="walletBalance">0 so‘m</strong><small>UZS</small></div>
- <div class="panel" style="padding:16px;margin-top:12px"><h3>💸 Pul yechish</h3><p class="muted">Pul yechish funksiyasi server endpointi va admin tasdig‘i bilan ulanadi. Hozircha so‘rov yuborish ishlamaydi.</p><input id="withdrawAmount" type="number" placeholder="Summa (UZS)"><input id="withdrawDetails" placeholder="Karta yoki to‘lov rekviziti"><button class="btn" disabled>Pul yechish (hali ulanmagan)</button></div>
- <div class="section-title">Hisob harakatlari</div><div class="panel"><div class="empty">Hozircha tranzaksiyalar mavjud emas.</div></div>
-</section>
+<section class="page" id="wallet"><div class="section-title">💳 Mening hamyonim</div><div class="balance-card"><small>UMUMIY BALANS</small><strong id="walletBalance">0 so‘m</strong><small>UZS</small></div><div class="panel" style="padding:16px;margin-top:12px"><h3>💸 Pul yechish</h3><p class="muted">Pul yechish backend va admin tasdig‘i bilan ulanadi.</p><input id="withdrawAmount" type="number" placeholder="Summa (UZS)"><input id="withdrawDetails" placeholder="Karta yoki to‘lov rekviziti"><button class="btn" disabled>Pul yechish (hali ulanmagan)</button></div></section>
 
-<section class="page" id="profile">
- <div class="section-title">👤 Profilim</div>
- <div class="panel" style="padding:17px">
-  <div style="font-size:38px">👤</div><h2 id="profileName">Telegram foydalanuvchisi</h2>
-  <div class="muted" id="profileUsername">@username</div>
-  <div class="list-item"><span>Mamlakat</span><strong id="profileCountry">—</strong></div>
-  <div class="list-item"><span>Daraja</span><strong id="profileTier">—</strong></div>
-  <div class="list-item"><span>Telegram ID</span><strong id="profileId">—</strong></div>
-  <div class="list-item"><span>Balans</span><strong id="profileBalance">0 so‘m</strong></div>
- </div>
- <div class="grid2" style="margin-top:12px">
-  <button class="btn secondary" onclick="go('referral')">👥 Referallarim</button>
-  <button class="btn secondary" onclick="go('leaderboard')">🏆 Reyting</button>
- </div>
-</section>
+<section class="page" id="profile"><div class="section-title">👤 Profilim</div><div class="panel" style="padding:17px"><div style="font-size:38px">👤</div><h2 id="profileName">Telegram foydalanuvchisi</h2><div class="muted" id="profileUsername">@username</div><div class="list-item"><span>Mamlakat</span><strong id="profileCountry">—</strong></div><div class="list-item"><span>Daraja</span><strong id="profileTier">—</strong></div><div class="list-item"><span>Telegram ID</span><strong id="profileId">—</strong></div><div class="list-item"><span>Balans</span><strong id="profileBalance">0 so‘m</strong></div></div><div class="grid2" style="margin-top:12px"><button class="btn secondary" onclick="go('referral')">👥 Referallarim</button><button class="btn secondary" onclick="go('leaderboard')">🏆 Reyting</button></div></section>
 
-<section class="page" id="referral">
- <div class="section-title">👥 Referal tizimi</div>
- <div class="panel" style="padding:17px">
-  <h2>Do‘stingizni taklif qiling</h2><p class="muted">Quyidagi havolani ulashing. Referal bonus avtomatik berilishi uchun serverdagi bonus mexanizmi ishga tushirilishi kerak.</p>
-  <input id="refLink" readonly value="Telegram bot havolasi yuklanmoqda...">
-  <button class="btn" onclick="copyReferral()">Havolani nusxalash</button>
- </div>
- <div class="stats"><div class="stat"><small>Taklif qilinganlar</small><b>—</b></div><div class="stat"><small>Referal bonusi</small><b>—</b></div></div>
- <div class="empty">Referal statistikasi backendga ulanmagan.</div>
-</section>
+<section class="page" id="referral"><div class="section-title">👥 Referal tizimi</div><div class="panel" style="padding:17px"><h2>Do‘stingizni taklif qiling</h2><p class="muted">Quyidagi havolani ulashing.</p><input id="refLink" readonly value="Telegram bot havolasi yuklanmoqda..."><button class="btn" onclick="copyReferral()">Havolani nusxalash</button></div></section>
 
-<section class="page" id="tasks">
- <div class="section-title">🎁 Vazifalar</div>
- <div class="task"><b>📢 Telegram kanaliga obuna</b><p>@Bkbloger kanaliga obuna bo‘lish talabi bot orqali tekshiriladi.</p><button class="btn secondary" onclick="openChannel()">Kanalni ochish</button></div>
- <div class="task"><b>▶️ Video tomosha qilish</b><p>Video vazifalari va mukofot hisoblash serverga ulanmagan.</p></div>
- <div class="task"><b>👥 Do‘st taklif qilish</b><p>Referal hisoblagichi keyingi backend bosqichida ulanadi.</p><button class="btn secondary" onclick="go('referral')">Taklif qilish</button></div>
-</section>
+<section class="page" id="tasks"><div class="section-title">🎁 Vazifalar</div><div class="task"><b>📢 Telegram kanaliga obuna</b><p>@Bkbloger kanaliga obuna bo‘lish talabi bot orqali tekshiriladi.</p><button class="btn secondary" onclick="openChannel()">Kanalni ochish</button></div><div class="task"><b>▶️ Video tomosha qilish</b><p>Video vazifalari va mukofot hisoblash serverga ulanmagan.</p></div><div class="task"><b>👥 Do‘st taklif qilish</b><button class="btn secondary" onclick="go('referral')">Taklif qilish</button></div></section>
 
-<section class="page" id="leaderboard">
- <div class="section-title">🏆 Top foydalanuvchilar</div>
- <div class="panel"><div class="empty">Reyting jadvali backendga ulanmagan. Ulangach, eng ko‘p daromad qilgan foydalanuvchilar shu yerda ko‘rinadi.</div></div>
-</section>
-
-<section class="page" id="admin">
- <div class="section-title">🛡 Admin panel</div>
- <div class="panel" style="padding:17px"><h2>Administrator</h2><p class="muted">Admin boshqaruv API hali yaratilmagan. Bu sahifa hozircha faqat interfeys.</p><div class="list-item">Foydalanuvchilar<strong>—</strong></div><div class="list-item">Pul yechish so‘rovlari<strong>—</strong></div><div class="list-item">Mukofot sozlamalari<strong>—</strong></div></div>
-</section>
+<section class="page" id="leaderboard"><div class="section-title">🏆 Top foydalanuvchilar</div><div class="panel"><div class="empty">Reyting jadvali backendga ulanmagan.</div></div></section>
+<section class="page" id="admin"><div class="section-title">🛡 Admin panel</div><div class="panel" style="padding:17px"><h2>Administrator</h2><p class="muted">Admin boshqaruv API hali yaratilmagan.</p></div></section>
 
 <nav>
  <button class="active" data-page="home" onclick="go('home')"><span>🌍</span>Bosh sahifa</button>
@@ -163,181 +121,29 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </nav>
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-<script src="https://unpkg.com/globe.gl"></script>
 <script>
-const tg=window.Telegram?.WebApp;
-tg?.ready();tg?.expand();
-const ADMIN_ID="8728511614";
-let currentUser=null;
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const ADMIN_ID="8728511614";let currentUser=null,globeInstance=null,activeGlobePoint={lat:20,lng:0};
 const countries={
- UZ:{flag:"🇺🇿",lat:41.3,lon:69.2},RU:{flag:"🇷🇺",lat:55.75,lon:37.6},KZ:{flag:"🇰🇿",lat:51.1,lon:71.4},
- TR:{flag:"🇹🇷",lat:39,lon:35},DE:{flag:"🇩🇪",lat:51.1,lon:10.4},CH:{flag:"🇨🇭",lat:46.8,lon:8.2},
- GB:{flag:"🇬🇧",lat:51.5,lon:-.1},US:{flag:"🇺🇸",lat:38,lon:-97},FR:{flag:"🇫🇷",lat:46.2,lon:2.2},
- IT:{flag:"🇮🇹",lat:41.9,lon:12.5},ES:{flag:"🇪🇸",lat:40.4,lon:-3.7},IN:{flag:"🇮🇳",lat:20.6,lon:78.9},
- CN:{flag:"🇨🇳",lat:35.8,lon:104.1},JP:{flag:"🇯🇵",lat:36.2,lon:138.2},AE:{flag:"🇦🇪",lat:24.4,lon:54.3},
- UA:{flag:"🇺🇦",lat:48.4,lon:31.2},NL:{flag:"🇳🇱",lat:52.1,lon:5.3},PL:{flag:"🇵🇱",lat:51.9,lon:19.1},
- SE:{flag:"🇸🇪",lat:60.1,lon:18.6},CA:{flag:"🇨🇦",lat:56.1,lon:-106.3},BR:{flag:"🇧🇷",lat:-14.2,lon:-51.9},
- AU:{flag:"🇦🇺",lat:-25.2,lon:133.8}
+ UZ:{flag:"🇺🇿",lat:41.3,lon:69.2},RU:{flag:"🇷🇺",lat:55.75,lon:37.6},KZ:{flag:"🇰🇿",lat:51.1,lon:71.4},TR:{flag:"🇹🇷",lat:39,lon:35},DE:{flag:"🇩🇪",lat:51.1,lon:10.4},CH:{flag:"🇨🇭",lat:46.8,lon:8.2},GB:{flag:"🇬🇧",lat:51.5,lon:-.1},US:{flag:"🇺🇸",lat:38,lon:-97},FR:{flag:"🇫🇷",lat:46.2,lon:2.2},IT:{flag:"🇮🇹",lat:41.9,lon:12.5},ES:{flag:"🇪🇸",lat:40.4,lon:-3.7},IN:{flag:"🇮🇳",lat:20.6,lon:78.9},CN:{flag:"🇨🇳",lat:35.8,lon:104.1},JP:{flag:"🇯🇵",lat:36.2,lon:138.2},AE:{flag:"🇦🇪",lat:24.4,lon:54.3},UA:{flag:"🇺🇦",lat:48.4,lon:31.2},NL:{flag:"🇳🇱",lat:52.1,lon:5.3},PL:{flag:"🇵🇱",lat:51.9,lon:19.1},SE:{flag:"🇸🇪",lat:60.1,lon:18.6},CA:{flag:"🇨🇦",lat:56.1,lon:-106.3},BR:{flag:"🇧🇷",lat:-14.2,lon:-51.9},AU:{flag:"🇦🇺",lat:-25.2,lon:133.8}
 };
-let globeInstance=null,activeGlobePoint={lat:20,lng:0};
-function initGlobe(){
- const host=document.getElementById("globeViz");
- if(!host||typeof Globe!=="function"){document.getElementById("headerStatus").textContent="● Globus yuklanmadi";return}
- try{
-  globeInstance=Globe()(host)
-   .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
-   .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
-   .backgroundColor("rgba(0,0,0,0)")
-   .showAtmosphere(true).atmosphereColor("#28bfff").atmosphereAltitude(0.17)
-   .pointsData([{lat:20,lng:0,size:0.55,color:"#ff3e86",label:"Tanlangan hudud"}])
-   .pointLat("lat").pointLng("lng").pointAltitude(0.08).pointRadius("size").pointColor("color").pointLabel("label")
-   .ringsData([{lat:20,lng:0,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}])
-   .ringLat("lat").ringLng("lng").ringMaxRadius("maxR").ringPropagationSpeed("propagationSpeed").ringRepeatPeriod("repeatPeriod");
-  globeInstance.width(host.clientWidth).height(host.clientHeight);
-  globeInstance.pointOfView({lat:20,lng:0,altitude:2.2},0);
-  globeInstance.controls().autoRotate=true;globeInstance.controls().autoRotateSpeed=0.35;
-  window.addEventListener("resize",()=>{if(globeInstance){globeInstance.width(host.clientWidth);globeInstance.height(host.clientHeight)}});
- }catch(e){console.error("Globus:",e)}
-}
-function focusUserCountry(){if(globeInstance)globeInstance.pointOfView({lat:activeGlobePoint.lat,lng:activeGlobePoint.lng,altitude:0.72},1600)}
-function resetGlobe(){if(globeInstance){globeInstance.pointOfView({lat:20,lng:0,altitude:2.2},1300);globeInstance.controls().autoRotate=true}}
+function loadScript(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.async=true;s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error("CDN yuklanmadi"))};document.head.appendChild(s)})}
+async function loadGlobe(){if(!window.THREE){try{await loadScript("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js")}catch(e){await loadScript("https://unpkg.com/three@0.160.0/build/three.min.js")}}if(typeof window.Globe!=="function"){try{await loadScript("https://cdn.jsdelivr.net/npm/globe.gl")}catch(e){await loadScript("https://unpkg.com/globe.gl")}}initGlobe()}
+function initGlobe(){const host=document.getElementById("globeViz");if(!host||typeof Globe!=="function"){document.getElementById("headerStatus").textContent="● Globus yuklanmadi";return}try{globeInstance=Globe()(host).globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg").bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png").backgroundColor("rgba(0,0,0,0)").showAtmosphere(true).atmosphereColor("#20cfff").atmosphereAltitude(.19).pointsData([{lat:20,lng:0,size:.55,color:"#ff3e86",label:"ViewPay"}]).pointLat("lat").pointLng("lng").pointAltitude(.09).pointRadius("size").pointColor("color").pointLabel("label").ringsData([{lat:20,lng:0,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]).ringLat("lat").ringLng("lng").ringMaxRadius("maxR").ringPropagationSpeed("propagationSpeed").ringRepeatPeriod("repeatPeriod");globeInstance.width(host.clientWidth).height(host.clientHeight);globeInstance.pointOfView({lat:18,lng:5,altitude:2.05},0);globeInstance.controls().autoRotate=true;globeInstance.controls().autoRotateSpeed=.32;window.addEventListener("resize",()=>{if(globeInstance){globeInstance.width(host.clientWidth);globeInstance.height(host.clientHeight)}})}catch(e){console.error(e);document.getElementById("headerStatus").textContent="● Globus xatosi"}}
+function focusUserCountry(){if(globeInstance)globeInstance.pointOfView({lat:activeGlobePoint.lat,lng:activeGlobePoint.lng,altitude:.85},1500)}
+function resetGlobe(){if(globeInstance){globeInstance.pointOfView({lat:18,lng:5,altitude:2.05},1300);globeInstance.controls().autoRotate=true}}
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
-function go(id){
- document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
- if(id==="admin"&&String(currentUser?.telegram_id)!==ADMIN_ID){toast("Bu bo‘lim faqat administrator uchun");go("home");return}
- window.scrollTo(0,0);
-}
-function setCountry(data){
- const code=(data.country_code||"").toUpperCase(),info=countries[code];
- document.getElementById("country").textContent=data.country_name||code||"Aniqlanmadi";
- document.getElementById("flag").textContent=info?.flag||"🌍";
- const tier=Number(data.tier)||0,te=document.getElementById("tier");
- te.textContent=tier?"TIER "+tier:"TIER —";te.className="tier "+(tier===1?"t1":tier===2?"t2":"");
- document.getElementById("region").textContent=data.country_name||code||"—";
- if(info&&globeInstance){
-  activeGlobePoint={lat:info.lat,lng:info.lon};
-  const label=(data.country_name||code||"Hudud")+" · taxminiy markaz";
-  globeInstance.pointsData([{lat:info.lat,lng:info.lon,size:0.65,color:"#ff3e86",label}]);
-  globeInstance.ringsData([{lat:info.lat,lng:info.lon,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]);
-  globeInstance.controls().autoRotate=false;
-  globeInstance.pointOfView({lat:info.lat,lng:info.lon,altitude:1.35},1700);
- }else if(info){activeGlobePoint={lat:info.lat,lng:info.lon}}
-}
-async function loadUser(){
- if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
- try{
-  const res=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});
-  const data=await res.json();
-  if(!res.ok){document.getElementById("country").textContent=data.error||"Tekshiruv xatosi";document.getElementById("headerStatus").textContent="● Xatolik";toast(data.message||data.error||"Server xatosi");return}
-  currentUser=data;
-  const u=tg.initDataUnsafe?.user||{};
-  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||data.username||"foydalanuvchi")+"!";
-  setCountry(data);
-  const bal=money(data.balance_uzs??data.balance??0);
-  ["homeBalance","walletBalance","profileBalance"].forEach(id=>document.getElementById(id).textContent=bal);
-  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";
-  document.getElementById("profileUsername").textContent=data.username?"@"+data.username:"Telegram foydalanuvchisi";
-  document.getElementById("profileCountry").textContent=data.country_name||data.country_code||"—";
-  document.getElementById("profileTier").textContent=data.tier?"Tier "+data.tier:"—";
-  document.getElementById("profileId").textContent=data.telegram_id||u.id||"—";
-  document.getElementById("headerStatus").textContent="● Ulandi";
-  document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");
-  if(data.admin||String(data.telegram_id)===ADMIN_ID){
-   const b=document.createElement("button");b.dataset.page="admin";b.innerHTML="<span>🛡</span>Admin";b.onclick=()=>go("admin");document.querySelector("nav").appendChild(b);
-  }
- }catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}
-}
-async function searchVideos(){
- const q=document.getElementById("videoQuery").value.trim();
- if(!q)return toast("Video nomini yozing");
- const box=document.getElementById("videoResults");
- box.className="empty";box.textContent="Ochiq litsenziyali MP4 videolar qidirilmoqda...";
- try{
-  const safe=q.replace(/[^\p{L}\p{N}\s]/gu," ").trim();
-  const query='('+safe+') AND mediatype:movies';
-  const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent(query)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=18&page=1&output=json";
-  const response=await fetch(api);
-  if(!response.ok)throw new Error("Video qidiruv xizmati javob bermadi");
-  const data=await response.json();
-  const docs=data.response?.docs||[];
-  box.innerHTML="";let found=0;
-  for(const item of docs){
-   try{
-    const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));
-    if(!mr.ok)continue;
-    const meta=await mr.json();
-    const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();
-    if(!/(creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd|creativecommons.org)/.test(rights))continue;
-    const files=meta.files||[];
-    const file=files.find(f=>/\.mp4$/i.test(f.name||"")&&Number(f.size||0)>50000);
-    if(!file)continue;
-    const title=item.title||meta.metadata?.title||"Video";
-    const creator=Array.isArray(item.creator)?item.creator.join(", "):(item.creator||meta.metadata?.creator||"Internet Archive");
-    const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");
-    const card=document.createElement("div");card.className="video-card";
-    const info=document.createElement("div");info.className="info";
-    const heading=document.createElement("b");heading.textContent=title;
-    const small=document.createElement("small");small.textContent=creator+" · MP4 · ochiq litsenziya";
-    const button=document.createElement("button");button.className="btn";button.textContent="▶ Saytda ko‘rish";
-    button.onclick=()=>openDirectVideo(url,title);
-    info.append(heading,small,button);card.append(info);box.append(card);found++;
-   }catch(_){/* Bitta natija xatosi qolgan natijalarni to‘xtatmasin */}
-  }
-  if(!found){box.className="empty";box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";}
- }catch(error){box.className="empty";box.textContent="Video qidirishda xatolik: "+(error.message||"internetni tekshiring");}
-}
-function openDirectVideo(url,title){
- const player=document.getElementById("videoPlayer");
- player.style.display="block";player.innerHTML="";
- const heading=document.createElement("h3");heading.textContent=title||"Video";heading.style.margin="4px 4px 10px";
- const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=url;
- video.style.width="100%";video.style.aspectRatio="16 / 9";video.style.background="#000";video.style.borderRadius="14px";video.style.display="block";
- const note=document.createElement("div");note.className="muted";note.style.margin="8px 4px 2px";note.textContent="ViewPay ichki MP4 pleeri";
- video.addEventListener("error",()=>{note.textContent="Bu MP4 ijro etilmadi. Boshqa videoni tanlang.";});
- player.append(heading,video,note);player.scrollIntoView({behavior:"smooth",block:"start"});
- video.play().catch(()=>{});
-}
-async function searchMusic(){
- const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");
- const box=document.getElementById("musicResults");box.textContent="Qidirilmoqda...";
- try{
-  const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Qidiruv xatosi");
-  renderVideos(d.items||d.videos||[],box,true);
- }catch(e){box.textContent=e.message||"Natija topilmadi"}
-}
-function renderVideos(items,box,music=false){
- box.innerHTML="";
- if(!items.length){box.textContent="Natija topilmadi.";return}
- items.forEach(v=>{
-  const id=v.id?.videoId||v.videoId||v.id;
-  const title=v.snippet?.title||v.title||"YouTube video";
-  const channel=v.snippet?.channelTitle||v.channelTitle||"YouTube";
-  const image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";
-  const card=document.createElement("div");card.className=music?"music-card":"video-card";
-  if(music)card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">Ochish</button>`;
-  else card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">YouTube’da ko‘rish</button></div>`;
-  card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;
-  card.querySelector("button").onclick=()=>openVideo(id,title);
-  box.appendChild(card);
- });
-}
-function openVideo(id,title){
- if(!id)return toast("Video havolasi topilmadi");
- const url="https://www.youtube.com/watch?v="+encodeURIComponent(id);
- if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank");
-}
-function copyReferral(){
- const v=document.getElementById("refLink").value;
- if(navigator.clipboard?.writeText)navigator.clipboard.writeText(v).then(()=>toast("Havola nusxalandi")).catch(()=>toast(v));
- else toast(v);
-}
+function go(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="admin"&&String(currentUser?.telegram_id)!==ADMIN_ID){toast("Bu bo‘lim faqat administrator uchun");go("home");return}window.scrollTo(0,0)}
+function setCountry(data){const code=(data.country_code||"").toUpperCase(),info=countries[code];document.getElementById("country").textContent=data.country_name||code||"Aniqlanmadi";document.getElementById("flag").textContent=info?.flag||"🌍";const tier=Number(data.tier)||0,te=document.getElementById("tier");te.textContent=tier?"TIER "+tier:"TIER —";te.className="tier "+(tier===1?"t1":tier===2?"t2":"");document.getElementById("region").textContent=data.country_name||code||"—";if(info){activeGlobePoint={lat:info.lat,lng:info.lon};if(globeInstance){const label=(data.country_name||code)+" · taxminiy markaz";globeInstance.pointsData([{lat:info.lat,lng:info.lon,size:.7,color:"#ff3e86",label}]);globeInstance.ringsData([{lat:info.lat,lng:info.lon,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]);globeInstance.controls().autoRotate=false;globeInstance.pointOfView({lat:info.lat,lng:info.lon,altitude:1.2},1700)}}}
+async function loadUser(){if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}try{const res=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const data=await res.json();if(!res.ok){document.getElementById("country").textContent=data.error||"Tekshiruv xatosi";document.getElementById("headerStatus").textContent="● Xatolik";toast(data.message||data.error||"Server xatosi");return}currentUser=data;const u=tg.initDataUnsafe?.user||{};document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||data.username||"foydalanuvchi")+"!";setCountry(data);const bal=money(data.balance_uzs??data.balance??0);["homeBalance","walletBalance","profileBalance"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=bal});document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=data.username?"@"+data.username:"Telegram foydalanuvchisi";document.getElementById("profileCountry").textContent=data.country_name||data.country_code||"—";document.getElementById("profileTier").textContent=data.tier?"Tier "+data.tier:"—";document.getElementById("profileId").textContent=data.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");if(data.admin||String(data.telegram_id)===ADMIN_ID){const b=document.createElement("button");b.dataset.page="admin";b.innerHTML="<span>🛡</span>Admin";b.onclick=()=>go("admin");document.querySelector("nav").appendChild(b)}}catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}}
+async function searchVideos(){const q=document.getElementById("videoQuery").value.trim();if(!q)return toast("Video nomini yozing");const box=document.getElementById("videoResults");box.className="empty";box.textContent="Ochiq litsenziyali MP4 videolar qidirilmoqda...";try{const safe=q.replace(/[^\p{L}\p{N}\s]/gu," ").trim();const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent("("+safe+") AND mediatype:movies")+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=18&page=1&output=json";const response=await fetch(api);if(!response.ok)throw new Error("Video qidiruv xizmati javob bermadi");const data=await response.json();const docs=data.response?.docs||[];box.innerHTML="";let found=0;for(const item of docs){try{const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));if(!mr.ok)continue;const meta=await mr.json();const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();if(!/(creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd)/.test(rights))continue;const file=(meta.files||[]).find(f=>/\.mp4$/i.test(f.name||"")&&Number(f.size||0)>50000);if(!file)continue;const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");const card=document.createElement("div");card.className="video-card";const info=document.createElement("div");info.className="info";const title=document.createElement("b");title.textContent=item.title||"Video";const small=document.createElement("small");small.textContent=(item.creator||"Internet Archive")+" · MP4";const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Saytda ko‘rish";btn.onclick=()=>openDirectVideo(url,title.textContent);info.append(title,small,btn);card.append(info);box.append(card);found++}catch(_){}}if(!found){box.className="empty";box.textContent="Mos ochiq litsenziyali MP4 topilmadi."}}catch(e){box.className="empty";box.textContent="Qidiruv xatosi: "+e.message}}
+function openDirectVideo(url,title){const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";const h=document.createElement("h3");h.textContent=title;const v=document.createElement("video");v.controls=true;v.playsInline=true;v.src=url;v.style.width="100%";v.style.borderRadius="12px";p.append(h,v);p.scrollIntoView({behavior:"smooth"})}
+async function searchMusic(){const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");const box=document.getElementById("musicResults");box.textContent="Qidirilmoqda...";try{const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Qidiruv xatosi");renderVideos(d.items||d.videos||[],box,true)}catch(e){box.textContent=e.message||"Natija topilmadi"}}
+function renderVideos(items,box,music=false){box.innerHTML="";if(!items.length){box.textContent="Natija topilmadi.";return}items.forEach(v=>{const id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video",channel=v.snippet?.channelTitle||v.channelTitle||"YouTube",image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";const card=document.createElement("div");card.className=music?"music-card":"video-card";card.innerHTML=music?`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">Ochish</button>`:`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">YouTube’da ko‘rish</button></div>`;card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;card.querySelector("button").onclick=()=>openVideo(id,title);box.append(card)})}
+function openVideo(id,title){if(!id)return toast("Video topilmadi");const url="https://www.youtube.com/watch?v="+encodeURIComponent(id);if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank")}
+function copyReferral(){const v=document.getElementById("refLink").value;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(v).then(()=>toast("Havola nusxalandi")).catch(()=>toast(v));else toast(v)}
 function openChannel(){if(tg?.openTelegramLink)tg.openTelegramLink("https://t.me/Bkbloger");else window.open("https://t.me/Bkbloger","_blank")}
-initGlobe();
-loadUser();
+loadGlobe().catch(e=>{console.error(e);document.getElementById("headerStatus").textContent="● Globus xatosi";document.getElementById("globeViz").innerHTML='<div style="padding:35px;text-align:center;color:#ccd8ff">🌍 3D globus yuklanmadi. Internetni tekshiring.</div>'});loadUser();
 </script>
-</body>
-</html>
+</body></html>
