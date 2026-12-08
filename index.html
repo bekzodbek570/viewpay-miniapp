@@ -310,10 +310,10 @@ async function searchMusic(){
   const r=await fetch(url);
   if(!r.ok)throw new Error("Musiqa katalogiga ulanib bo‘lmadi");
   const d=await r.json();
-  if(d.headers&&d.headers.status!=="success")throw new Error(d.headers.error_message||"Jamendo API xatosi");\n  musicTracks=(d.results||[]).filter(t=>t.audio);
+  musicTracks=(d.results||[]).filter(t=>t.audio);
   renderMusicTracks();
  }catch(e){
-  box.innerHTML='<div class="empty">Musiqa topilmadi yoki katalog vaqtincha ishlamayapti. Internetni tekshirib qayta urinib ko‘ring.</div>';
+  box.innerHTML='<div class="empty">Xatolik: '+String(e.message||"noma’lum xato")+'</div>';
  }
 }
 function renderMusicTracks(){
