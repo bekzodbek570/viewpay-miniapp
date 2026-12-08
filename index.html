@@ -306,11 +306,11 @@ async function searchMusic(){
  const box=document.getElementById("musicResults");
  box.innerHTML='<div class="empty">Internetdan MP3 musiqalar qidirilmoqda...</div>';
  try{
-  const url="https://api.jamendo.com/v3.0/tracks/?format=json&limit=25&search="+encodeURIComponent(q)+"&audioformat=mp32&include=licenses";
+  const url="https://api.jamendo.com/v3.0/tracks/?client_id=709fa152&format=json&limit=25&search="+encodeURIComponent(q)+"&audioformat=mp32&include=licenses";
   const r=await fetch(url);
   if(!r.ok)throw new Error("Musiqa katalogiga ulanib bo‘lmadi");
   const d=await r.json();
-  musicTracks=(d.results||[]).filter(t=>t.audio);
+  if(d.headers&&d.headers.status!=="success")throw new Error(d.headers.error_message||"Jamendo API xatosi");\n  musicTracks=(d.results||[]).filter(t=>t.audio);
   renderMusicTracks();
  }catch(e){
   box.innerHTML='<div class="empty">Musiqa topilmadi yoki katalog vaqtincha ishlamayapti. Internetni tekshirib qayta urinib ko‘ring.</div>';
