@@ -12,7 +12,7 @@
 button,input,textarea{font:inherit}button{color:inherit;cursor:pointer}
 header{height:58px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#050a1df2;border-bottom:1px solid #5542a6;backdrop-filter:blur(14px)}
 .brand{font-size:23px;font-weight:900;letter-spacing:-.7px;text-shadow:0 0 15px #923cff}.brand span{color:var(--cyan);text-shadow:0 0 14px #19eaff}
-.header-actions{display:flex;align-items:center;gap:12px}.header-actions button{background:#101a3c;border:1px solid #5442a6;border-radius:50%;width:39px;height:39px;font-size:18px}.premium{border-radius:20px!important;width:auto!important;padding:0 12px;color:#ffe36d!important;font-size:12px!important;font-weight:800}
+.header-actions{display:flex;align-items:center;gap:12px}.header-actions button{background:#101a3c;border:1px solid #5442a6;border-radius:50%;width:39px;height:39px;font-size:18px;position:relative}.notify-wrap{position:relative}.notify-dot{position:absolute;right:-2px;top:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:10px;background:#ff3d8d;color:white;font-size:9px;font-weight:900;display:grid;place-items:center;border:1px solid #050817}.notify-panel{display:none;position:absolute;right:-8px;top:48px;width:min(310px,calc(100vw - 24px));padding:12px;background:#0b1530;border:1px solid #7352d8;border-radius:15px;box-shadow:0 12px 35px #000b;z-index:60}.notify-panel.open{display:block}.notify-title{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900;margin-bottom:8px}.notify-title button{width:auto;height:auto;border:0;border-radius:8px;background:#26385e;padding:6px 8px;font-size:10px}.notify-item{padding:10px 4px;border-top:1px solid #29385d}.notify-item b{display:block;font-size:11px;color:#e8d9ff}.notify-item small{display:block;font-size:10px;line-height:1.4;color:#aab8d5;margin-top:4px}.notify-item.unread{border-left:2px solid #19eaff;padding-left:8px}.premium{border-radius:20px!important;width:auto!important;padding:0 12px;color:#ffe36d!important;font-size:12px!important;font-weight:800}
 .page{display:none;max-width:760px;margin:auto;padding:12px}.page.active{display:block}
 .welcome{text-align:center;font-size:23px;font-weight:900;margin:9px 0 4px;text-shadow:0 0 14px #b334ff}.sub{text-align:center;color:#b9c5e1;font-size:12px;line-height:1.45;margin-bottom:12px}
 .hero{position:relative;margin:0 auto;border:1px solid #7048e8;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#183b8e 0,#091638 55%,#03091c 100%);box-shadow:0 0 22px #633cff88,inset 0 0 35px #0e91ff44}
@@ -41,7 +41,7 @@ nav{position:fixed;bottom:0;left:0;right:0;height:72px;padding-bottom:env(safe-a
 </style>
 </head>
 <body>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div class="header-actions"><select id="languageSelect" aria-label="Til" onchange="setLanguage(this.value)" style="width:82px;margin:0;padding:8px 5px;border-radius:12px;background:#101a3c;color:#fff;border:1px solid #5442a6;font-size:11px"><option value="uz">🇺🇿 O‘zbek</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option></select><button onclick="toast('Bildirishnomalar hozircha ulanmagan')">🔔</button><button class="premium" onclick="toast('Premium tez orada')">👑 Premium</button><span id="headerStatus" style="font-size:10px;color:#48e5b3">● Ulanmoqda</span></div></header>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div class="header-actions"><select id="languageSelect" aria-label="Til" onchange="setLanguage(this.value)" style="width:82px;margin:0;padding:8px 5px;border-radius:12px;background:#101a3c;color:#fff;border:1px solid #5442a6;font-size:11px"><option value="uz">🇺🇿 O‘zbek</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option></select><div class="notify-wrap"><button id="notifyButton" aria-label="Bildirishnomalar" onclick="toggleNotifications()">🔔<span class="notify-dot" id="notifyCount">2</span></button><div class="notify-panel" id="notifyPanel"><div class="notify-title"><span id="notifyHeading">Bildirishnomalar</span><button onclick="markNotificationsRead()" id="notifyReadAll">O‘qildi</button></div><div id="notifyList"><div class="notify-item unread"><b>ViewPay Ultra ga xush kelibsiz!</b><small>Ilovadagi xizmatlardan foydalanishingiz mumkin.</small></div><div class="notify-item unread"><b>Yangi vazifalarni kuzatib boring</b><small>Vazifalar bo‘limida mavjud topshiriqlarni tekshiring.</small></div></div></div></div><span id="headerStatus" style="font-size:10px;color:#48e5b3">● Ulanmoqda</span></div></header>
 
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
@@ -179,6 +179,9 @@ function initGlobe(){const host=document.getElementById("globeViz");if(!host||ty
 function focusUserCountry(){if(globeInstance)globeInstance.pointOfView({lat:activeGlobePoint.lat,lng:activeGlobePoint.lng,altitude:.85},1500)}
 function resetGlobe(){if(globeInstance){globeInstance.pointOfView({lat:18,lng:5,altitude:2.05},1300);globeInstance.controls().autoRotate=true}}
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
+function toggleNotifications(){document.getElementById("notifyPanel").classList.toggle("open")}
+function markNotificationsRead(){document.querySelectorAll("#notifyList .notify-item").forEach(x=>x.classList.remove("unread"));const c=document.getElementById("notifyCount");c.style.display="none"}
+document.addEventListener("click",e=>{const w=document.querySelector(".notify-wrap");if(w&&!w.contains(e.target))document.getElementById("notifyPanel")?.classList.remove("open")});
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
 function go(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="admin"&&String(currentUser?.telegram_id)!==ADMIN_ID){toast("Bu bo‘lim faqat administrator uchun");go("home");return}window.scrollTo(0,0)}
 function setCountry(data){const code=(data.country_code||"").toUpperCase(),info=countries[code];document.getElementById("country").textContent=data.country_name||code||"Aniqlanmadi";document.getElementById("flag").textContent=info?.flag||"🌍";const tier=Number(data.tier)||0,te=document.getElementById("tier");te.textContent=tier?"TIER "+tier:"TIER —";te.className="tier "+(tier===1?"t1":tier===2?"t2":"");document.getElementById("region").textContent=data.country_name||code||"—";if(info){activeGlobePoint={lat:info.lat,lng:info.lon};if(globeInstance){const label=(data.country_name||code)+" · taxminiy markaz";globeInstance.pointsData([{lat:info.lat,lng:info.lon,size:.7,color:"#ff3e86",label}]);globeInstance.ringsData([{lat:info.lat,lng:info.lon,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]);globeInstance.controls().autoRotate=false;globeInstance.pointOfView({lat:info.lat,lng:info.lon,altitude:1.2},1700)}}}
@@ -189,30 +192,23 @@ async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim();
  if(!q)return toast("Musiqa nomini yozing");
  const box=document.getElementById("musicResults");
- box.className="empty";box.textContent="MP3 qidirilmoqda...";
+ box.className="empty";box.textContent="Google orqali MP3 qidirilmoqda...";
+ document.getElementById("musicPlayer").style.display="none";
  try{
-  const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent('('+q.replace(/[^\p{L}\p{N}\s]/gu," ") +') AND mediatype:audio')+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=20&page=1&output=json";
-  const r=await fetch(api);if(!r.ok)throw new Error("Musiqa qidiruv xizmati javob bermadi");
-  const data=await r.json(),items=data.response?.docs||[];box.innerHTML="";let count=0;
-  for(const item of items){
-   try{
-    const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));
-    if(!mr.ok)continue;const meta=await mr.json();
-    const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();
-    if(!/(creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd)/.test(rights))continue;
-    const file=(meta.files||[]).find(f=>/\.mp3$/i.test(f.name||"")&&Number(f.size||0)>10000);
-    if(!file)continue;
-    const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");
-    const card=document.createElement("div");card.className="music-card";
-    const info=document.createElement("div");info.className="info";
-    const title=document.createElement("b");title.textContent=item.title||"MP3";
-    const small=document.createElement("small");small.textContent=(item.creator||"Internet Archive")+" · MP3 · ochiq litsenziya";
-    const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";
-    btn.onclick=()=>playMusicMp3(url,title.textContent);
-    info.append(title,small);card.append(info,btn);box.append(card);count++;
-   }catch(_){}
-  }
-  if(!count){box.className="empty";box.textContent="Ochiq litsenziyali MP3 topilmadi. Mualliflik huquqi bilan himoyalangan qo‘shiqlar bu manbada bo‘lmasligi mumkin."}
+  const r=await fetch("/api/music?q="+encodeURIComponent(q));
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||"Google qidiruv xatosi");
+  const items=data.items||[];box.innerHTML="";
+  if(!items.length){box.className="empty";box.textContent="Google qidiruvida to‘g‘ridan-to‘g‘ri MP3 fayl topilmadi. Boshqa qo‘shiq nomini sinab ko‘ring.";return}
+  items.forEach(item=>{
+   const card=document.createElement("div");card.className="music-card";
+   const info=document.createElement("div");info.className="info";
+   const title=document.createElement("b");title.textContent=item.title||"MP3 audio";
+   const small=document.createElement("small");small.textContent=(item.displayLink||"Internet")+" · MP3";
+   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";
+   btn.onclick=()=>playMusicMp3(item.link,title.textContent);
+   info.append(title,small);card.append(info,btn);box.append(card);
+  });
  }catch(e){box.className="empty";box.textContent="Qidiruv xatosi: "+e.message}
 }
 function playMusicMp3(url,title){
