@@ -2,6 +2,8 @@
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
+const ADMIN_ID = "8728511614";
+
 const EUROPE = new Set([
   "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ",
   "DK","EE","FI","FR","DE","GR","HU","IS","IE","IT",
@@ -25,9 +27,11 @@ function getTier(code) {
 
 function getCountryName(code) {
   if (!code) return null;
+
   try {
     return new Intl.DisplayNames(
-      ["uz"], { type: "region" }
+      ["uz"],
+      { type: "region" }
     ).of(code) || code;
   } catch {
     return code;
@@ -41,9 +45,7 @@ function getClientIP(req) {
     return String(forwarded).split(",")[0].trim();
   }
 
-  return String(
-    req.headers["x-real-ip"] || ""
-  ).trim();
+  return String(req.headers["x-real-ip"] || "").trim();
 }
 
 export default async function handler(req, res) {
@@ -60,8 +62,11 @@ export default async function handler(req, res) {
     IPAPI_KEY
   } = process.env;
 
-  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL ||
-      !SUPABASE_SECRET_KEY || !IPAPI_KEY) {
+  if (
+    !TELEGRAM_BOT_TOKEN ||
+    !SUPABASE_URL ||
+    !SUPABASE_SECRET_KEY
+  ) {
     return res.status(500).json({
       error: "Server sozlamalari yetishmaydi"
     });
@@ -108,9 +113,14 @@ export default async function handler(req, res) {
     });
   }
 
+  // Telegram ma'lumotining amal qilish muddatini tekshirish
   const authDate = Number(params.get("auth_date"));
 
-  if (!authDate || Date.now() / 1000 - authDate > 86400) {
+  if (
+    !authDate ||
+    Date.now() / 1000 - authDate > 86400 ||
+    authDate > Date.now() / 1000 + 60
+  ) {
     return res.status(403).json({
       error: "Telegram ma'lumoti eskirgan"
     });
@@ -132,62 +142,71 @@ export default async function handler(req, res) {
     });
   }
 
-  // Foydalanuvchining haqiqiy IP manzilini olish
-  const clientIP = getClientIP(req);
+  const isAdmin = String(user.id) === ADMIN_ID;
 
-  if (!clientIP) {
-    return res.status(503).json({
-      error: "IP manzilni aniqlab bo'lmadi"
-    });
-  }
-
-  // VPN / Proxy / Tor tekshiruvi
-  try {
-    const ipResponse = await fetch(
-      `https://api.ipapi.is/?q=${encodeURIComponent(clientIP)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${IPAPI_KEY}`
-        },
-        signal: AbortSignal.timeout(7000)
-      }
-    );
-
-    if (!ipResponse.ok) {
-      throw new Error("IP tekshiruv xatosi");
-    }
-
-    const ipData = await ipResponse.json();
-
-    if (ipData.error) {
-      throw new Error("IP tekshiruv natijasi xato");
-    }
-
-    const isBlocked =
-      Boolean(ipData.is_vpn) ||
-      Boolean(ipData.is_proxy) ||
-      Boolean(ipData.is_tor);
-
-    if (isBlocked) {
-      return res.status(403).json({
-        blocked: true,
-        fake_location: true,
-        error: "Soxta joylashuv aniqlandi!",
-        message:
-          "VPN yoki Proxy aniqlandi. VPN'ni o'chirib qayta kiring."
+  // VPN / Proxy / Tor himoyasi
+  // Admin uchun vaqtinchalik istisno
+  if (!isAdmin) {
+    if (!IPAPI_KEY) {
+      return res.status(503).json({
+        error: "IP tekshiruv kaliti sozlanmagan"
       });
     }
-  } catch (error) {
-    console.error("IP tekshiruv:", error);
 
-    return res.status(503).json({
-      blocked: false,
-      verification_error: true,
-      error: "Joylashuvni tekshirish vaqtincha ishlamayapti. Qayta urinib ko'ring."
-    });
+    const clientIP = getClientIP(req);
+
+    if (!clientIP) {
+      return res.status(503).json({
+        error: "IP manzilni aniqlab bo'lmadi"
+      });
+    }
+
+    try {
+      const ipResponse = await fetch(
+        `https://api.ipapi.is/?q=${encodeURIComponent(clientIP)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${IPAPI_KEY}`
+          },
+          signal: AbortSignal.timeout(7000)
+        }
+      );
+
+      if (!ipResponse.ok) {
+        throw new Error("IP tekshiruv xatosi");
+      }
+
+      const ipData = await ipResponse.json();
+
+      if (ipData.error) {
+        throw new Error("IP tekshiruv natijasi xato");
+      }
+
+      const isBlocked =
+        Boolean(ipData.is_vpn) ||
+        Boolean(ipData.is_proxy) ||
+        Boolean(ipData.is_tor);
+
+      if (isBlocked) {
+        return res.status(403).json({
+          blocked: true,
+          fake_location: true,
+          error: "Soxta joylashuv aniqlandi!",
+          message: "VPN yoki Proxy aniqlandi. VPN'ni o'chirib qayta kiring."
+        });
+      }
+    } catch (error) {
+      console.error("IP tekshiruv:", error);
+
+      return res.status(503).json({
+        blocked: false,
+        verification_error: true,
+        error: "Joylashuvni tekshirish vaqtincha ishlamayapti. Qayta urinib ko'ring."
+      });
+    }
   }
 
-  // Oddiy foydalanuvchini bazaga saqlash
+  // Mamlakatni aniqlash
   const countryCode = String(
     req.headers["x-vercel-ip-country"] || ""
   ).toUpperCase() || null;
@@ -195,6 +214,7 @@ export default async function handler(req, res) {
   const countryName = getCountryName(countryCode);
   const tier = countryCode ? getTier(countryCode) : null;
 
+  // Supabase bazasi
   const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_SECRET_KEY
@@ -222,12 +242,15 @@ export default async function handler(req, res) {
     .single();
 
   if (error) {
-    console.error(error);
+    console.error("Supabase xatosi:", error);
 
     return res.status(500).json({
       error: "Ma'lumot saqlanmadi"
     });
   }
 
-  return res.status(200).json(data);
+  return res.status(200).json({
+    ...data,
+    admin: isAdmin
+  });
 }
