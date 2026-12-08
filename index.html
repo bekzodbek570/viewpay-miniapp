@@ -1,43 +1,239 @@
-<!doctype html>
-<html lang="uz">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ViewPay Ultra — 3D demo</title>
-<style>
-:root{--bg:#05091b;--panel:#0d1730;--line:#25345d;--blue:#16caff;--violet:#a64cff;--green:#27e58b;--muted:#aab8d7}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#172d62 0,#080e25 42%,#030714 100%);color:#f7f9ff;font-family:Inter,system-ui,Arial,sans-serif;min-height:100vh;padding-bottom:90px}
-button{font:inherit;color:inherit;cursor:pointer}.welcome{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#173d86,#060b20 62%,#02040d);transition:opacity .8s,visibility .8s}.welcome.hide{opacity:0;visibility:hidden}.welcome-inner{text-align:center;padding:24px}.welcome-logo{font-size:clamp(34px,9vw,66px);font-weight:950;letter-spacing:-3px;text-shadow:0 0 25px #7b4cff,0 0 55px #04c9ff}.welcome-globe{width:190px;height:190px;margin:25px auto;border-radius:50%;background:radial-gradient(circle at 32% 28%,#a7f4ff 0 2%,#1789ed 13%,#06418e 42%,#020b2d 72%);box-shadow:inset -22px -12px 30px #000b,0 0 35px #0abaff,0 0 75px #743dff;position:relative;overflow:hidden;animation:float 3s ease-in-out infinite}.welcome-globe:before,.globe:before{content:"";position:absolute;inset:-10%;border-radius:50%;background:repeating-linear-gradient(90deg,transparent 0 17px,#76eaff55 18px 20px,transparent 21px 38px);animation:spin 8s linear infinite}.welcome-globe:after,.globe:after{content:"";position:absolute;inset:18% 8%;border-radius:50%;background:repeating-linear-gradient(0deg,transparent 0 23px,#6feaff44 24px 26px,transparent 27px 48px);transform:rotate(-18deg)}@keyframes spin{to{transform:rotateY(360deg)}}@keyframes float{50%{transform:translateY(-9px)}}.welcome p{color:#d7e8ff}.progress{height:8px;max-width:290px;margin:20px auto;background:#1a2a51;border-radius:20px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c4dff,#00e5ff);animation:load 2s forwards}@keyframes load{to{width:100%}}
-header{max-width:1100px;margin:auto;padding:17px 20px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;font-size:23px}.brand span{color:#16caff;text-shadow:0 0 16px #16caff}.actions{display:flex;gap:9px}.pill{border:1px solid #354978;background:#111d3a;padding:9px 13px;border-radius:30px;font-size:12px}
-main{max-width:1100px;margin:auto;padding:0 16px}.hero{display:grid;grid-template-columns:1fr 1.5fr;gap:16px;align-items:center}.stats{display:grid;gap:10px}.stat,.panel{background:linear-gradient(145deg,#111e3d,#091329);border:1px solid var(--line);border-radius:19px;box-shadow:0 10px 35px #0005}.stat{padding:14px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:22px}.globe-panel{min-height:300px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#123c7b 0,#0a1735 48%,#071027 80%)}.globe{width:min(55vw,260px);height:min(55vw,260px);max-width:260px;max-height:260px;border-radius:50%;position:relative;background:radial-gradient(ellipse at 30% 25%,#8df1ff 0,#197fe0 18%,#064184 48%,#020a2c 78%);box-shadow:inset -30px -18px 42px #000b,inset 8px 8px 25px #b8faff66,0 0 30px #0abaff,0 0 65px #593dff;overflow:hidden;animation:float 5s ease-in-out infinite}.globe:before{background:repeating-linear-gradient(90deg,transparent 0 22px,#91edff4a 23px 25px,transparent 26px 49px);inset:-15%;animation:spin 12s linear infinite}.globe:after{inset:15% 4%;background:repeating-linear-gradient(0deg,transparent 0 25px,#91edff38 26px 28px,transparent 29px 51px);transform:rotate(-20deg)}.orbit{position:absolute;width:330px;height:100px;border:1px solid #13dfff99;border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 13px #12cfff}.orbit.two{transform:rotate(28deg);border-color:#a44dff99}.pin{position:absolute;top:38%;right:23%;background:#fb327b;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 8px #fb327b33,0 0 22px #ff337f}.country{position:absolute;right:14px;top:15px;background:#111d3ddd;border:1px solid #7955ff;border-radius:15px;padding:11px 14px;box-shadow:0 0 20px #7e43ff55;font-size:13px}.country strong{display:block;font-size:16px}.country em{color:#c28cff;font-style:normal;font-weight:800}.welcome-strip{text-align:center;margin:15px 0;padding:13px;border-radius:14px;border:1px solid #704cff;background:linear-gradient(90deg,#17275a,#33166a,#17275a);font-weight:800;font-size:17px;box-shadow:0 0 25px #783dff44}.section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;font-weight:800}.online-row,.countries,.services{display:grid;gap:10px}.online-row{grid-template-columns:repeat(7,1fr)}.avatar{border:1px solid #6c63c8;background:linear-gradient(145deg,#354a7d,#10182d);border-radius:50%;width:52px;height:52px;margin:auto;display:grid;place-items:center;font-size:24px;position:relative}.avatar small{position:absolute;right:-5px;bottom:-3px;font-size:15px}.online-card,.country-card,.service{padding:13px 8px;text-align:center}.online-card{background:#0d1934;border:1px solid #27365d;border-radius:15px}.online-card b{font-size:11px}.countries{grid-template-columns:repeat(6,1fr)}.country-card{background:linear-gradient(145deg,#142447,#0a142a);border:1px solid #344477;border-radius:15px}.country-card .flag{font-size:28px}.country-card b{display:block;font-size:12px;margin:5px 0}.tier{font-size:10px;color:#d4b5ff;background:#5322a8;border-radius:20px;padding:3px 8px}.services{grid-template-columns:repeat(5,1fr);margin-top:15px}.service{border:1px solid #5140a0;border-radius:18px;background:linear-gradient(145deg,#22205c,#10162f);box-shadow:inset 0 0 25px #653dff22}.service i{font-style:normal;font-size:30px;display:block;margin-bottom:7px}.service b{font-size:13px}.service small{display:block;color:var(--muted);font-size:10px;margin-top:4px}nav{position:fixed;bottom:0;left:0;right:0;background:#080e20ed;backdrop-filter:blur(16px);border-top:1px solid #29375c;display:flex;justify-content:center;gap:clamp(10px,5vw,55px);padding:11px 8px calc(11px + env(safe-area-inset-bottom));z-index:4}nav button{background:none;border:0;color:#aab8d7;font-size:11px}nav span{display:block;font-size:21px;margin-bottom:3px}.note{font-size:10px;color:#8fa2c8;text-align:center;margin:15px}
-@media(max-width:650px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.globe-panel{min-height:285px}.countries{grid-template-columns:repeat(3,1fr)}.online-row{grid-template-columns:repeat(4,1fr)}.services{grid-template-columns:repeat(3,1fr)}header{padding:14px}.country{right:8px;top:8px}.welcome-globe{width:150px;height:150px}}
-</style></head>
-<body>
-<div class="welcome" id="welcome"><div class="welcome-inner"><div class="welcome-logo">ViewPay <span style="color:#17dfff">Ultra</span></div><div class="welcome-globe"></div><h1>Xush kelibsiz!</h1><p>Video ko‘ring · Musiqa tinglang · Vazifalar bajaring</p><div class="progress"><i></i></div><small>Platforma yuklanmoqda...</small></div></div>
-<header><div class="brand">◉ ViewPay <span>Ultra</span></div><div class="actions"><button class="pill">⌕ Qidirish</button><button class="pill">♛ Premium</button></div></header>
-<main>
-<div class="hero">
-<div class="stats">
-<div class="stat"><small>🟢 Platformada online</small><b>—</b><small>Haqiqiy online soni ulanadi</small></div>
-<div class="stat"><small>👥 Jami foydalanuvchilar</small><b>—</b><small>Ma’lumot bazadan olinadi</small></div>
-<div class="stat"><small>▶ Bugungi ko‘rishlar</small><b>—</b><small>YouTube statistikasi ulanadi</small></div>
-<div class="stat"><small>💰 Jami to‘lovlar</small><b>— UZS</b><small>To‘lovlar bazadan olinadi</small></div>
-</div>
-<section class="panel globe-panel"><div class="orbit"></div><div class="orbit two"></div><div class="globe"></div><div class="pin"></div><div class="country">🇷🇺 <strong>Rossiya</strong><em>TIER 2</em><br>Yangi kirish namunasi</div></section>
-</div>
-<div class="welcome-strip">🤝 Xush kelibsiz, ViewPay Ultra’ga!</div>
-<div class="section-title">🟢 Hozir online <small style="color:#9eacd0;font-weight:400">Profil ma’lumotlari ulangach ko‘rinadi</small></div>
-<div class="online-row">
-<div class="online-card"><div class="avatar">👤<small>🇷🇺</small></div><b>Foydalanuvchi</b></div><div class="online-card"><div class="avatar">👤<small>🇺🇿</small></div><b>Foydalanuvchi</b></div><div class="online-card"><div class="avatar">👤<small>🇩🇪</small></div><b>Foydalanuvchi</b></div><div class="online-card"><div class="avatar">👤<small>🇺🇸</small></div><b>Foydalanuvchi</b></div>
-</div>
-<div class="section-title">🌐 Davlatlar bo‘yicha kirishlar <small style="color:#9eacd0;font-weight:400">Namuna ko‘rinish</small></div>
-<div class="countries">
-<div class="country-card"><div class="flag">🇷🇺</div><b>Rossiya</b><span class="tier">TIER 2</span></div><div class="country-card"><div class="flag">🇺🇿</div><b>O‘zbekiston</b><span class="tier">TIER 2</span></div><div class="country-card"><div class="flag">🇩🇪</div><b>Germaniya</b><span class="tier">TIER 1</span></div><div class="country-card"><div class="flag">🇺🇸</div><b>AQSH</b><span class="tier">TIER 1</span></div><div class="country-card"><div class="flag">🇱🇻</div><b>Latviya</b><span class="tier">TIER 1</span></div><div class="country-card"><div class="flag">🌍</div><b>Boshqa</b><span class="tier">TIER 3</span></div>
-</div>
-<div class="services">
-<div class="service"><i>▶️</i><b>Video</b><small>Ko‘rish va daromad</small></div><div class="service"><i>🎵</i><b>Music</b><small>Musiqa tinglash</small></div><div class="service"><i>☑️</i><b>Vazifalar</b><small>Bonus va mukofot</small></div><div class="service"><i>👛</i><b>Hamyon</b><small>To‘lov va yechish</small></div><div class="service"><i>🎁</i><b>Bonus</b><small>Kundalik sovg‘a</small></div>
-</div>
-<p class="note">Bu — dizayn prototipi. Ko‘rsatilgan davlat, Tier va avatarlar namuna; haqiqiy foydalanuvchi statistikasi backend ulangandan keyin chiqadi.</p>
-</main>
-<nav><button><span>⌂</span>Bosh sahifa</button><button><span>▶</span>Video</button><button><span>♫</span>Music</button><button><span>☑</span>Vazifalar</button><button><span>▣</span>Hamyon</button><button><span>♙</span>Profil</button></nav>
-<script>setTimeout(()=>document.getElementById('welcome').classList.add('hide'),2600);</script>
-</body></html>
+"""
+ViewPay Ultra - Telegram bot (aiogram 3.x + sqlite)
+O'rnatish:  pip install aiogram
+Ishga tushirish:
+    export BOT_TOKEN="123:ABC"
+    export ADMIN_ID="123456789"
+    python bot.py
+Admin buyruqlari:
+    /addvideo video https://link Sarlavha
+    /addvideo music https://link Sarlavha
+"""
+import asyncio, os, sqlite3, time
+from aiogram import Bot, Dispatcher, F
+from aiogram.filters import CommandStart, Command
+from aiogram.types import (Message, CallbackQuery, InlineKeyboardMarkup,
+                           InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton)
+
+TOKEN = os.getenv("BOT_TOKEN", "")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
+
+# Davlat: (nom, bayroq, TIER)
+COUNTRIES = {
+    "RU": ("Rossiya", "🇷🇺", 2), "UZ": ("O'zbekiston", "🇺🇿", 2),
+    "DE": ("Germaniya", "🇩🇪", 1), "US": ("AQSH", "🇺🇸", 1),
+    "LV": ("Latviya", "🇱🇻", 1), "XX": ("Boshqa", "🌐", 3),
+}
+RATE = {1: 0.05, 2: 0.03, 3: 0.01}   # bitta ko'rish uchun mukofot ($)
+WATCH_SECONDS = 20                   # minimal ko'rish vaqti
+DAILY_LIMIT = 20                     # kuniga maksimal ko'rish
+DAILY_BONUS = 0.05
+MIN_WITHDRAW = 5.0
+
+db = sqlite3.connect("bot.db")
+db.executescript("""
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, country TEXT,
+    balance REAL DEFAULT 0, last_seen INTEGER DEFAULT 0, last_bonus INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, url TEXT, title TEXT);
+CREATE TABLE IF NOT EXISTS views(user_id INTEGER, item_id INTEGER, ts INTEGER, reward REAL);
+CREATE TABLE IF NOT EXISTS withdrawals(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER,
+    amount REAL, status TEXT DEFAULT 'pending', ts INTEGER);
+""")
+
+bot = Bot(TOKEN)
+dp = Dispatcher()
+started = {}  # (user_id, item_id) -> boshlangan vaqt
+
+MENU = ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
+    [KeyboardButton(text="🏠 Bosh sahifa"), KeyboardButton(text="🎬 Video")],
+    [KeyboardButton(text="🎵 Music"), KeyboardButton(text="✅ Vazifalar")],
+    [KeyboardButton(text="👛 Hamyon"), KeyboardButton(text="🎁 Bonus")],
+    [KeyboardButton(text="👤 Profil")],
+])
+
+
+def q1(sql, *a):
+    r = db.execute(sql, a).fetchone()
+    return r[0] if r and r[0] is not None else 0
+
+
+def touch(m):
+    u = m.from_user
+    db.execute("INSERT OR IGNORE INTO users(id,name) VALUES(?,?)", (u.id, u.full_name))
+    db.execute("UPDATE users SET last_seen=?, name=? WHERE id=?", (int(time.time()), u.full_name, u.id))
+    db.commit()
+
+
+def user(uid):
+    return db.execute("SELECT country,balance FROM users WHERE id=?", (uid,)).fetchone()
+
+
+def tier_of(uid):
+    c = user(uid)[0]
+    return COUNTRIES.get(c, COUNTRIES["XX"])[2]
+
+
+def home_text():
+    now = int(time.time())
+    online = q1("SELECT COUNT(*) FROM users WHERE last_seen>?", now - 300)
+    total = q1("SELECT COUNT(*) FROM users")
+    today = q1("SELECT COUNT(*) FROM views WHERE ts>?", now - 86400)
+    paid = q1("SELECT SUM(amount) FROM withdrawals WHERE status='paid'")
+    lines = [
+        "🌍 <b>ViewPay Ultra</b> ga xush kelibsiz!\n",
+        f"🟢 Online: <b>{online}</b>",
+        f"👥 Jami foydalanuvchi: <b>{total}</b>",
+        f"▶️ Bugungi ko'rishlar: <b>{today}</b>",
+        f"💰 Jami to'lovlar: <b>${paid:.2f}</b>\n",
+        "<b>Davlatlar bo'yicha kirishlar:</b>",
+    ]
+    for code, (name, flag, tier) in COUNTRIES.items():
+        n = q1("SELECT COUNT(*) FROM users WHERE country=?", code)
+        lines.append(f"{flag} {name}: {n}  (TIER {tier})")
+    return "\n".join(lines)
+
+
+@dp.message(CommandStart())
+async def start(m: Message):
+    touch(m)
+    if not user(m.from_user.id)[0]:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+            text=f"{f} {n}", callback_data=f"c:{c}")] for c, (n, f, t) in COUNTRIES.items()])
+        return await m.answer("Davlatingizni tanlang:", reply_markup=kb)
+    await m.answer(home_text(), reply_markup=MENU, parse_mode="HTML")
+
+
+@dp.callback_query(F.data.startswith("c:"))
+async def set_country(c: CallbackQuery):
+    code = c.data[2:]
+    db.execute("UPDATE users SET country=? WHERE id=?", (code, c.from_user.id))
+    db.commit()
+    await c.message.answer(home_text(), reply_markup=MENU, parse_mode="HTML")
+    await c.answer()
+
+
+@dp.message(F.text == "🏠 Bosh sahifa")
+async def home(m: Message):
+    touch(m)
+    await m.answer(home_text(), parse_mode="HTML")
+
+
+async def show_item(m: Message, kind: str):
+    touch(m)
+    uid = m.from_user.id
+    done_today = q1("SELECT COUNT(*) FROM views WHERE user_id=? AND ts>?", uid, int(time.time()) - 86400)
+    if done_today >= DAILY_LIMIT:
+        return await m.answer("Bugungi limit tugadi. Ertaga qaytib keling!")
+    row = db.execute("""SELECT id,url,title FROM items WHERE kind=? AND id NOT IN
+        (SELECT item_id FROM views WHERE user_id=?) ORDER BY RANDOM() LIMIT 1""", (kind, uid)).fetchone()
+    if not row:
+        return await m.answer("Hozircha yangi kontent yo'q.")
+    iid, url, title = row
+    started[(uid, iid)] = time.time()
+    reward = RATE[tier_of(uid)]
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="▶️ Ochish", url=url)],
+        [InlineKeyboardButton(text=f"✅ Ko'rdim (+${reward})", callback_data=f"v:{iid}")]])
+    await m.answer(f"<b>{title}</b>\n\nKamida {WATCH_SECONDS} soniya ko'ring, so'ng «Ko'rdim» ni bosing.",
+                   reply_markup=kb, parse_mode="HTML")
+
+
+@dp.message(F.text == "🎬 Video")
+async def video(m: Message):
+    await show_item(m, "video")
+
+
+@dp.message(F.text == "🎵 Music")
+async def music(m: Message):
+    await show_item(m, "music")
+
+
+@dp.callback_query(F.data.startswith("v:"))
+async def claim(c: CallbackQuery):
+    uid, iid = c.from_user.id, int(c.data[2:])
+    t0 = started.get((uid, iid))
+    if not t0:
+        return await c.answer("Avval kontentni oching.", show_alert=True)
+    if time.time() - t0 < WATCH_SECONDS:
+        return await c.answer(f"Hali erta! Kamida {WATCH_SECONDS} soniya kuting.", show_alert=True)
+    if q1("SELECT COUNT(*) FROM views WHERE user_id=? AND item_id=?", uid, iid):
+        return await c.answer("Bu allaqachon hisoblangan.", show_alert=True)
+    reward = RATE[tier_of(uid)]
+    db.execute("INSERT INTO views VALUES(?,?,?,?)", (uid, iid, int(time.time()), reward))
+    db.execute("UPDATE users SET balance=balance+? WHERE id=?", (reward, uid))
+    db.commit()
+    started.pop((uid, iid), None)
+    await c.message.edit_text(f"✅ +${reward} hisobingizga qo'shildi!")
+    await c.answer()
+
+
+@dp.message(F.text == "✅ Vazifalar")
+async def tasks(m: Message):
+    touch(m)
+    await m.answer("✅ Vazifalar: tez orada. (Masalan: kanalga a'zo bo'lish, do'st taklif qilish.)")
+
+
+@dp.message(F.text == "🎁 Bonus")
+async def bonus(m: Message):
+    touch(m)
+    uid, now = m.from_user.id, int(time.time())
+    if now - q1("SELECT last_bonus FROM users WHERE id=?", uid) < 86400:
+        return await m.answer("🎁 Kundalik sovg'a allaqachon olingan. Ertaga qaytib keling!")
+    db.execute("UPDATE users SET balance=balance+?, last_bonus=? WHERE id=?", (DAILY_BONUS, now, uid))
+    db.commit()
+    await m.answer(f"🎁 Kundalik sovg'a: +${DAILY_BONUS}")
+
+
+@dp.message(F.text == "👛 Hamyon")
+async def wallet(m: Message):
+    touch(m)
+    bal = user(m.from_user.id)[1]
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="💸 Yechib olish", callback_data="w")]])
+    await m.answer(f"👛 Balans: <b>${bal:.2f}</b>\nMinimal yechish: ${MIN_WITHDRAW}",
+                   reply_markup=kb, parse_mode="HTML")
+
+
+@dp.callback_query(F.data == "w")
+async def withdraw(c: CallbackQuery):
+    uid = c.from_user.id
+    bal = user(uid)[1]
+    if bal < MIN_WITHDRAW:
+        return await c.answer(f"Minimal summa ${MIN_WITHDRAW}", show_alert=True)
+    db.execute("UPDATE users SET balance=0 WHERE id=?", (uid,))
+    db.execute("INSERT INTO withdrawals(user_id,amount,ts) VALUES(?,?,?)", (uid, bal, int(time.time())))
+    db.commit()
+    if ADMIN_ID:
+        await bot.send_message(ADMIN_ID, f"💸 So'rov: {c.from_user.full_name} ({uid}) — ${bal:.2f}")
+    await c.message.answer("So'rovingiz yuborildi. Admin tez orada ko'rib chiqadi.")
+    await c.answer()
+
+
+@dp.message(F.text == "👤 Profil")
+async def profile(m: Message):
+    touch(m)
+    country, bal = user(m.from_user.id)
+    name, flag, tier = COUNTRIES.get(country, COUNTRIES["XX"])
+    views = q1("SELECT COUNT(*) FROM views WHERE user_id=?", m.from_user.id)
+    await m.answer(f"👤 {m.from_user.full_name}\n{flag} {name} — TIER {tier}\n"
+                   f"▶️ Ko'rishlar: {views}\n💰 Balans: ${bal:.2f}")
+
+
+@dp.message(Command("addvideo"))
+async def addvideo(m: Message):
+    if m.from_user.id != ADMIN_ID:
+        return
+    p = m.text.split(maxsplit=3)
+    if len(p) < 4 or p[1] not in ("video", "music"):
+        return await m.answer("/addvideo video|music URL Sarlavha")
+    db.execute("INSERT INTO items(kind,url,title) VALUES(?,?,?)", (p[1], p[2], p[3]))
+    db.commit()
+    await m.answer("Qo'shildi ✅")
+
+
+async def main():
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
