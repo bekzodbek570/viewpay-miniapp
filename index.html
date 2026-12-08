@@ -1,140 +1,661 @@
-<main id="earn" class="page">
-  <div class="section-head"><h2>💰 Daromad topish</h2></div>
-  <div class="panel">
-    <h3>Video tomosha qilish</h3>
-    <p class="muted">Videolarni ko‘rib mukofot olish.</p>
-    <button class="primary" onclick="toast('Video topshiriqlari tez orada ulanadi')">Videolarni ko‘rish</button>
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f4f6fc">
+<title>ViewPay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+:root {
+  --blue:#356dff;
+  --ink:#18233d;
+  --muted:#8290aa;
+  --bg:#f4f6fc;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Arial,sans-serif;
+  padding-bottom:90px;
+}
+.app {
+  max-width:520px;
+  margin:auto;
+  min-height:100vh;
+  padding:18px 16px 25px;
+}
+.top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:5px 2px 22px;
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:22px;
+  font-weight:850;
+}
+.logo {
+  width:42px;
+  height:42px;
+  border-radius:14px;
+  background:linear-gradient(145deg,#3678ff,#745bff);
+  display:grid;
+  place-items:center;
+  color:white;
+  font-size:23px;
+}
+.bell {
+  width:42px;
+  height:42px;
+  border:0;
+  border-radius:14px;
+  background:white;
+  font-size:19px;
+}
+.welcome {
+  font-size:14px;
+  color:var(--muted);
+  margin:0 0 5px;
+}
+.name {
+  font-size:24px;
+  font-weight:800;
+  margin:0 0 17px;
+}
+.country-card {
+  background:white;
+  border-radius:20px;
+  padding:16px;
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  box-shadow:0 5px 16px #243b6808;
+}
+.country-info {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.flag {font-size:29px}
+.country-label {
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:4px;
+}
+.country-name {
+  font-size:15px;
+  font-weight:800;
+}
+.tier {
+  background:#edf3ff;
+  color:var(--blue);
+  padding:10px 12px;
+  border-radius:13px;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.balance {
+  border-radius:25px;
+  padding:23px;
+  color:white;
+  background:linear-gradient(125deg,#2867f6,#536cff 55%,#8466f5);
+  box-shadow:0 14px 30px #4774f333;
+}
+.bal-label {font-size:14px;color:#e0e8ff}
+.bal-amount {
+  font-size:36px;
+  font-weight:850;
+  margin:9px 0 20px;
+}
+.bal-bottom {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.pill {
+  background:#ffffff24;
+  border:1px solid #ffffff30;
+  border-radius:20px;
+  padding:9px 11px;
+  font-size:12px;
+}
+.withdraw {
+  border:0;
+  background:white;
+  color:#3268ef;
+  border-radius:13px;
+  padding:12px 15px;
+  font-weight:750;
+}
+.section-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:25px 2px 13px;
+}
+.section-head h2 {
+  font-size:18px;
+  margin:0;
+}
+.small-link {
+  color:var(--blue);
+  font-size:13px;
+  font-weight:700;
+}
+.actions {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+.action {
+  background:white;
+  border-radius:19px;
+  padding:14px 4px;
+  text-align:center;
+  cursor:pointer;
+}
+.ico {
+  width:45px;
+  height:45px;
+  margin:0 auto 9px;
+  border-radius:15px;
+  background:#edf3ff;
+  display:grid;
+  place-items:center;
+  font-size:22px;
+}
+.action b {font-size:11px}
+.task {
+  background:white;
+  border-radius:20px;
+  padding:15px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:11px;
+  cursor:pointer;
+}
+.task-icon {
+  width:49px;
+  height:49px;
+  flex:none;
+  border-radius:15px;
+  background:#edf3ff;
+  display:grid;
+  place-items:center;
+  font-size:23px;
+}
+.task-info {flex:1;min-width:0}
+.task-info b {font-size:14px}
+.task-info p {
+  margin:5px 0 0;
+  color:var(--muted);
+  font-size:11px;
+}
+.reward {
+  font-size:12px;
+  font-weight:800;
+  color:#18b879;
+  white-space:nowrap;
+}
+.banner {
+  border-radius:20px;
+  padding:18px;
+  background:linear-gradient(110deg,#172b55,#3159b9);
+  color:white;
+  margin-top:18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.banner p {font-size:11px;color:#d6e1ff}
+.banner span {font-size:32px}
+.page {display:none}
+.page.active {display:block}
+.panel {
+  background:white;
+  border-radius:20px;
+  padding:18px;
+  margin-bottom:13px;
+  box-shadow:0 5px 16px #243b6808;
+}
+.panel h3 {margin:0 0 9px;font-size:17px}
+.muted {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+}
+.primary {
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:14px;
+  background:linear-gradient(100deg,var(--blue),#6a8cff);
+  color:white;
+  font-weight:800;
+  font-size:14px;
+  margin-top:12px;
+  cursor:pointer;
+}
+.profile-row {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  margin-bottom:12px;
+}
+.avatar {
+  width:55px;
+  height:55px;
+  border-radius:18px;
+  background:#eaf0ff;
+  display:grid;
+  place-items:center;
+  font-size:26px;
+}
+.rowline {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 0;
+  border-bottom:1px solid #edf0f7;
+  font-size:13px;
+}
+.rowline:last-child {border:0}
+.empty {
+  padding:32px 16px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+}
+nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:#ffffffed;
+  backdrop-filter:blur(15px);
+  border-top:1px solid #e9edf5;
+  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  z-index:5;
+}
+nav button {
+  border:0;
+  background:none;
+  color:#98a3b8;
+  font-size:10px;
+  font-weight:650;
+  padding:4px 0;
+  cursor:pointer;
+}
+nav button span {
+  display:block;
+  font-size:21px;
+  margin-bottom:4px;
+}
+nav button.active {color:var(--blue)}
+.toast {
+  position:fixed;
+  left:50%;
+  bottom:95px;
+  transform:translateX(-50%);
+  background:#17233d;
+  color:white;
+  padding:12px 16px;
+  border-radius:12px;
+  font-size:12px;
+  display:none;
+  z-index:10;
+  max-width:90%;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">V</div>
+    ViewPay
+  </div>
+  <button class="bell" onclick="toast('Bildirishnomalar tez orada qo‘shiladi')">🔔</button>
+</header>
+
+<!-- BOSH SAHIFA -->
+<main id="home" class="page active">
+
+  <p class="welcome">Xush kelibsiz 👋</p>
+  <h1 class="name" id="welcomeName">Foydalanuvchi</h1>
+
+  <div class="country-card">
+    <div class="country-info">
+      <div class="flag" id="countryFlag">🌐</div>
+      <div>
+        <div class="country-label">Sizning davlatingiz</div>
+        <div class="country-name" id="countryName">Aniqlanmoqda...</div>
+      </div>
+    </div>
+    <div class="tier" id="tier">Tier —</div>
+  </div>
+
+  <section class="balance">
+    <div class="bal-label">Sizning balansingiz</div>
+    <div class="bal-amount" id="balance">$0.00</div>
+    <div class="bal-bottom">
+      <span class="pill">💎 ViewPay hamyon</span>
+      <button class="withdraw" onclick="go('wallet')">Pul yechish</button>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>Tezkor xizmatlar</h2>
+  </div>
+
+  <div class="actions">
+    <div class="action" onclick="go('earn')">
+      <div class="ico">💰</div><b>Daromad</b>
+    </div>
+    <div class="action" onclick="go('reels')">
+      <div class="ico">▶️</div><b>Reels</b>
+    </div>
+    <div class="action" onclick="go('invite')">
+      <div class="ico">👥</div><b>Taklif</b>
+    </div>
+    <div class="action" onclick="go('wallet')">
+      <div class="ico">👛</div><b>Hamyon</b>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>Daromad topish</h2>
+    <span class="small-link" onclick="go('earn')">Barchasi →</span>
+  </div>
+
+  <div class="task" onclick="go('earn')">
+    <div class="task-icon">🎬</div>
+    <div class="task-info">
+      <b>Video tomosha qiling</b>
+      <p>Videolarni ko‘rib mukofot oling</p>
+    </div>
+    <div class="reward">Boshlash ›</div>
+  </div>
+
+  <div class="task" onclick="go('invite')">
+    <div class="task-icon">🎁</div>
+    <div class="task-info">
+      <b>Do‘stingizni taklif qiling</b>
+      <p>Taklif havolangizni ulashing</p>
+    </div>
+    <div class="reward">Bonus ›</div>
+  </div>
+
+  <div class="banner">
+    <div>
+      <b>ViewPay bilan daromad oling!</b>
+      <p>Vazifalarni bajaring va balansingizni oshiring</p>
+    </div>
+    <span>🚀</span>
   </div>
 </main>
 
-<main id="reels" class="page">
-  <div class="section-head"><h2>▶️ ViewPay Reels</h2></div>
-  <div class="panel"><div class="empty">🎞️ Reels videolari tez orada qo‘shiladi.</div></div>
+<!-- DAROMAD -->
+<main id="earn" class="page">
+  <div class="section-head"><h2>💰 Daromad topish</h2></div>
+  <div class="panel">
+    <h3>🎬 Video tomosha qilish</h3>
+    <p class="muted">Videolarni tomosha qilib mukofot olish bo‘limi.</p>
+    <button class="primary" onclick="toast('Video topshiriqlari hali ulanmagan')">
+      Videolarni ko‘rish
+    </button>
+  </div>
+  <div class="panel">
+    <h3>🎁 Kunlik vazifalar</h3>
+    <p class="muted">Kunlik topshiriqlar tez orada qo‘shiladi.</p>
+  </div>
 </main>
 
+<!-- REELS -->
+<main id="reels" class="page">
+  <div class="section-head"><h2>▶️ ViewPay Reels</h2></div>
+  <div class="panel">
+    <div class="empty">
+      <div style="font-size:45px">🎞️</div>
+      <h3>Qisqa videolar</h3>
+      Reels videolari tez orada shu yerda paydo bo‘ladi.
+    </div>
+  </div>
+</main>
+
+<!-- TAKLIF -->
 <main id="invite" class="page">
   <div class="section-head"><h2>👥 Do‘stlarni taklif qilish</h2></div>
   <div class="panel">
     <h3>Taklif havolangiz</h3>
     <p class="muted">Havolangizni do‘stlaringizga yuboring.</p>
-    <div class="rowline"><span>Telegram ID</span><b id="inviteId">—</b></div>
+    <div class="rowline">
+      <span>Telegram ID</span>
+      <b id="inviteId">—</b>
+    </div>
     <button class="primary" onclick="shareInvite()">Do‘stga yuborish</button>
   </div>
 </main>
 
+<!-- HAMYON -->
 <main id="wallet" class="page">
   <div class="section-head"><h2>👛 Hamyon</h2></div>
   <div class="panel">
     <p class="muted">Joriy balans</p>
-    <h3 id="walletBalance">$0.00</h3>
-    <button class="primary" onclick="toast('Pul yechish xizmati hali ulanmagan')">Pul yechish</button>
+    <h3 id="walletBalance" style="font-size:30px;color:var(--blue)">$0.00</h3>
+    <p class="muted">Pul yechish xizmati to‘lov tizimi ulangandan keyin ishlaydi.</p>
+    <button class="primary" onclick="toast('Pul yechish xizmati hali ulanmagan')">
+      Pul yechish
+    </button>
+  </div>
+  <div class="panel">
+    <h3>Tranzaksiyalar</h3>
+    <div class="empty">Hozircha operatsiyalar yo‘q</div>
   </div>
 </main>
 
+<!-- PROFIL -->
 <main id="profile" class="page">
-  <div class="section-head"><h2>👤 Profil</h2></div>
+  <div class="section-head"><h2>👤 Mening profilim</h2></div>
   <div class="panel">
     <div class="profile-row">
       <div class="avatar">👤</div>
-      <div><h3 id="profileName">Foydalanuvchi</h3><p class="muted" id="profileUsername">Telegram</p></div>
+      <div>
+        <h3 id="profileName">Foydalanuvchi</h3>
+        <p class="muted" id="profileUsername">Telegram foydalanuvchisi</p>
+      </div>
     </div>
-    <div class="rowline"><span>Telegram ID</span><b id="profileId">—</b></div>
-    <div class="rowline"><span>Davlat</span><b id="profileCountry">Aniqlanmagan</b></div>
-    <div class="rowline"><span>Tier</span><b id="profileTier">—</b></div>
+    <div class="rowline">
+      <span>Telegram ID</span><b id="profileId">—</b>
+    </div>
+    <div class="rowline">
+      <span>Davlat</span><b id="profileCountry">Aniqlanmagan</b>
+    </div>
+    <div class="rowline">
+      <span>Tier</span><b id="profileTier">—</b>
+    </div>
+    <div class="rowline">
+      <span>Balans</span><b id="profileBalance">$0.00</b>
+    </div>
   </div>
 </main>
+
 </div>
 
+<!-- PASTKI TUGMALAR -->
 <nav>
-<button class="active" data-page="home" onclick="go('home')"><span>⌂</span>Bosh sahifa</button>
-<button data-page="earn" onclick="go('earn')"><span>💰</span>Daromad</button>
-<button data-page="reels" onclick="go('reels')"><span>▶</span>Reels</button>
-<button data-page="wallet" onclick="go('wallet')"><span>👛</span>Hamyon</button>
-<button data-page="profile" onclick="go('profile')"><span>👤</span>Profil</button>
+  <button class="active" data-page="home" onclick="go('home')">
+    <span>⌂</span>Bosh sahifa
+  </button>
+  <button data-page="earn" onclick="go('earn')">
+    <span>💰</span>Daromad
+  </button>
+  <button data-page="reels" onclick="go('reels')">
+    <span>▶</span>Reels
+  </button>
+  <button data-page="wallet" onclick="go('wallet')">
+    <span>👛</span>Hamyon
+  </button>
+  <button data-page="profile" onclick="go('profile')">
+    <span>👤</span>Profil
+  </button>
 </nav>
 
 <div class="toast" id="toast"></div>
 
 <script>
 const tg = window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand();}
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try {
+    tg.setHeaderColor('#f4f6fc');
+    tg.setBackgroundColor('#f4f6fc');
+  } catch(e) {}
+}
 
 const user = tg?.initDataUnsafe?.user || null;
 
-function go(id){
-  document.querySelectorAll('.page').forEach(p=>{
-    p.classList.toggle('active',p.id===id);
+function go(id) {
+  document.querySelectorAll('.page').forEach(page => {
+    page.classList.toggle('active', page.id === id);
   });
-  document.querySelectorAll('nav button').forEach(b=>{
-    b.classList.toggle('active',b.dataset.page===id);
+
+  document.querySelectorAll('nav button').forEach(button => {
+    button.classList.toggle('active', button.dataset.page === id);
   });
+
   window.scrollTo(0,0);
 }
 
-function toast(s){
-  const t=document.getElementById('toast');
-  t.textContent=s;
-  t.style.display='block';
-  setTimeout(()=>t.style.display='none',2500);
+function toast(message) {
+  const box = document.getElementById('toast');
+  box.textContent = message;
+  box.style.display = 'block';
+
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => {
+    box.style.display = 'none';
+  }, 2800);
 }
 
-function money(n){return '$'+Number(n||0).toFixed(2);}
-
-function shareInvite(){
-  const link='https://t.me/ViewPayUzBot?start='+(user?.id||'');
-  if(tg?.openTelegramLink){
-    tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link));
-  }else{
-    navigator.clipboard?.writeText(link);
-    toast('Havola nusxalandi');
-  }
+function money(value) {
+  return '$' + Number(value || 0).toFixed(2);
 }
 
-async function init(){
-  if(!user){
-    document.getElementById('welcomeName').textContent='Telegram orqali kiring';
+function countryFlag(code) {
+  if (!code || code.length !== 2) return '🌐';
+
+  return String.fromCodePoint(
+    ...[...code.toUpperCase()].map(
+      c => 127397 + c.charCodeAt(0)
+    )
+  );
+}
+
+function shareInvite() {
+  if (!user) {
+    toast('Telegram orqali kiring');
     return;
   }
 
-  const name=[user.first_name,user.last_name].filter(Boolean).join(' ')||'Foydalanuvchi';
-  document.getElementById('welcomeName').textContent=name;
-  document.getElementById('profileName').textContent=name;
-  document.getElementById('profileUsername').textContent=user.username?'@'+user.username:'Telegram foydalanuvchisi';
-  document.getElementById('profileId').textContent=user.id;
-  document.getElementById('inviteId').textContent=user.id;
+  const link = 'https://t.me/ViewPayUzBot?start=' + user.id;
+  const shareUrl =
+    'https://t.me/share/url?url=' + encodeURIComponent(link) +
+    '&text=' + encodeURIComponent('ViewPay ilovasiga qo‘shiling!');
 
-  try{
-    const r=await fetch('/api/me',{
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink(shareUrl);
+  } else {
+    navigator.clipboard?.writeText(link)
+      .then(() => toast('Taklif havolasi nusxalandi'))
+      .catch(() => toast(link));
+  }
+}
+
+async function init() {
+  if (!user) {
+    document.getElementById('welcomeName').textContent =
+      'Telegram orqali kiring';
+    return;
+  }
+
+  const name = [
+    user.first_name,
+    user.last_name
+  ].filter(Boolean).join(' ') || user.username || 'Foydalanuvchi';
+
+  document.getElementById('welcomeName').textContent = name;
+  document.getElementById('profileName').textContent = name;
+
+  document.getElementById('profileUsername').textContent =
+    user.username ? '@' + user.username : 'Telegram foydalanuvchisi';
+
+  document.getElementById('profileId').textContent = user.id;
+  document.getElementById('inviteId').textContent = user.id;
+
+  try {
+    const response = await fetch('/api/me', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({initData:tg?.initData||''})
+      body:JSON.stringify({
+        initData: tg?.initData || ''
+      })
     });
 
-    const d=await r.json();
-    if(!r.ok) throw new Error(d.error||'Server xatosi');
+    const data = await response.json();
 
-    const v=money(d.balance);
-    document.getElementById('balance').textContent=v;
-    document.getElementById('walletBalance').textContent=v;
+    if (!response.ok) {
+      throw new Error(data.error || 'Server xatosi');
+    }
 
-    const flags={
-      UZ:'🇺🇿',KZ:'🇰🇿',RU:'🇷🇺',GB:'🇬🇧',
-      DE:'🇩🇪',FR:'🇫🇷',US:'🇺🇸',TR:'🇹🇷'
-    };
+    const balance = money(data.balance);
 
-    const country=d.country_name||'Aniqlanmagan';
-    const flag=flags[d.country_code]||'🌍';
-    const tier=d.tier?'Tier '+d.tier:'Tier —';
+    document.getElementById('balance').textContent = balance;
+    document.getElementById('walletBalance').textContent = balance;
+    document.getElementById('profileBalance').textContent = balance;
 
-    document.getElementById('countryFlag').textContent=flag;
-    document.getElementById('countryName').textContent=country;
-    document.getElementById('tier').textContent=tier;
-    document.getElementById('profileCountry').textContent=flag+' '+country;
-    document.getElementById('profileTier').textContent=tier;
+    const code = data.country_code || '';
+    const country = data.country_name || 'Aniqlanmagan';
+    const tierText = data.tier ? 'Tier ' + data.tier : 'Tier —';
 
-  }catch(e){
-    console.error(e);
-    toast('Ma’lumot yuklanmadi: '+e.message);
+    document.getElementById('countryFlag').textContent =
+      countryFlag(code);
+
+    document.getElementById('countryName').textContent = country;
+    document.getElementById('tier').textContent = tierText;
+
+    document.getElementById('profileCountry').textContent =
+      countryFlag(code) + ' ' + country;
+
+    document.getElementById('profileTier').textContent = tierText;
+
+  } catch(error) {
+    console.error(error);
+    document.getElementById('countryName').textContent =
+      'Aniqlanmadi';
+    document.getElementById('tier').textContent = 'Tier —';
+    toast('Ma’lumot yuklanmadi. Serverni tekshiring.');
   }
 }
 
