@@ -1,3 +1,4 @@
+
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -12,9 +13,8 @@ const EUROPE = new Set([
 const ASIA = new Set([
   "AF","AM","AZ","BH","BD","BT","BN","KH","CN","GE",
   "IN","ID","IR","IQ","IL","JP","JO","KZ","KW","KG",
-  "LA","LB","MY","MV","MN","MM","NP","KP","OM","PK",
-  "PS","PH","QA","SA","SG","KR","LK","SY","TW","TJ",
-  "TH","TL","TR","TM","AE","UZ","VN","YE"
+  "LA","LB","MY","MV","MN","MM","NP","KP","KR","LK",
+  "SY","TW","TJ","TH","TL","TR","TM","AE","UZ","VN","YE"
 ]);
 
 function getTier(code) {
@@ -25,7 +25,6 @@ function getTier(code) {
 
 function getCountryName(code) {
   if (!code) return null;
-
   try {
     return new Intl.DisplayNames(
       ["uz"], { type: "region" }
@@ -35,19 +34,48 @@ function getCountryName(code) {
   }
 }
 
+function getClientIP(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+
+  if (forwarded) {
+    return String(forwarded).split(",")[0].trim();
+  }
+
+  return String(
+    req.headers["x-real-ip"] || ""
+  ).trim();
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "POST kerak" });
+    return res.status(405).json({
+      error: "POST kerak"
+    });
+  }
+
+  const {
+    TELEGRAM_BOT_TOKEN,
+    SUPABASE_URL,
+    SUPABASE_SECRET_KEY,
+    IPAPI_KEY
+  } = process.env;
+
+  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL ||
+      !SUPABASE_SECRET_KEY || !IPAPI_KEY) {
+    return res.status(500).json({
+      error: "Server sozlamalari yetishmaydi"
+    });
   }
 
   const { initData } = req.body || {};
 
-  if (!initData || !process.env.TELEGRAM_BOT_TOKEN) {
+  if (!initData) {
     return res.status(400).json({
-      error: "Ma'lumot yetishmaydi"
+      error: "Telegram ma'lumoti topilmadi"
     });
   }
 
+  // Telegram Mini App ma'lumotini tekshirish
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
   params.delete("hash");
@@ -59,7 +87,7 @@ export default async function handler(req, res) {
 
   const secret = crypto
     .createHmac("sha256", "WebAppData")
-    .update(process.env.TELEGRAM_BOT_TOKEN)
+    .update(TELEGRAM_BOT_TOKEN)
     .digest();
 
   const calculated = crypto
@@ -84,7 +112,7 @@ export default async function handler(req, res) {
 
   if (!authDate || Date.now() / 1000 - authDate > 86400) {
     return res.status(403).json({
-      error: "Ma'lumot eskirgan"
+      error: "Telegram ma'lumoti eskirgan"
     });
   }
 
@@ -104,6 +132,62 @@ export default async function handler(req, res) {
     });
   }
 
+  // Foydalanuvchining haqiqiy IP manzilini olish
+  const clientIP = getClientIP(req);
+
+  if (!clientIP) {
+    return res.status(503).json({
+      error: "IP manzilni aniqlab bo'lmadi"
+    });
+  }
+
+  // VPN / Proxy / Tor tekshiruvi
+  try {
+    const ipResponse = await fetch(
+      `https://api.ipapi.is/?q=${encodeURIComponent(clientIP)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${IPAPI_KEY}`
+        },
+        signal: AbortSignal.timeout(7000)
+      }
+    );
+
+    if (!ipResponse.ok) {
+      throw new Error("IP tekshiruv xatosi");
+    }
+
+    const ipData = await ipResponse.json();
+
+    if (ipData.error) {
+      throw new Error("IP tekshiruv natijasi xato");
+    }
+
+    const isBlocked =
+      Boolean(ipData.is_vpn) ||
+      Boolean(ipData.is_proxy) ||
+      Boolean(ipData.is_tor);
+
+    if (isBlocked) {
+      return res.status(403).json({
+        blocked: true,
+        fake_location: true,
+        error: "Soxta joylashuv aniqlandi!",
+        message:
+          "VPN yoki Proxy aniqlandi. VPN'ni o'chirib qayta kiring."
+      });
+    }
+  } catch (error) {
+    console.error("IP tekshiruv:", error);
+
+    return res.status(503).json({
+      blocked: false,
+      verification_error: true,
+      error: "Joylashuvni tekshirish vaqtincha ishlamayapti. Qayta urinib ko'ring."
+    });
+  }
+
+  // Oddiy foydalanuvchini bazaga saqlash
   const countryCode = String(
     req.headers["x-vercel-ip-country"] || ""
   ).toUpperCase() || null;
@@ -112,8 +196,8 @@ export default async function handler(req, res) {
   const tier = countryCode ? getTier(countryCode) : null;
 
   const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SECRET_KEY
+    SUPABASE_URL,
+    SUPABASE_SECRET_KEY
   );
 
   const { data, error } = await supabase
@@ -123,7 +207,7 @@ export default async function handler(req, res) {
       username: user.username || null,
       country_code: countryCode,
       country_name: countryName,
-      tier: tier
+      tier
     }, {
       onConflict: "telegram_id"
     })
@@ -141,8 +225,7 @@ export default async function handler(req, res) {
     console.error(error);
 
     return res.status(500).json({
-      error: "Ma'lumot saqlanmadi",
-      details: error.message
+      error: "Ma'lumot saqlanmadi"
     });
   }
 
