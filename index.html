@@ -82,16 +82,10 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 </section>
 
 <section class="page" id="music">
- <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">Yandex Music — rasmiy trek pleeri</div></div>
- <div class="panel" style="padding:14px;margin-top:12px">
-  <div class="muted">1. Yandex Music'dan qo‘shiqni qidiring va trekni oching.</div>
-  <div class="row"><input id="ymSearch" placeholder="Qo‘shiq yoki ijrochi nomi"><button class="btn" onclick="searchYandexMusic()">Qidirish</button></div>
-  <div class="muted" style="margin:5px 0 12px">2. Trek menyusidan Ulashish → HTML-kod ni tanlang. HTML ichidagi music.yandex.ru/iframe/ bilan boshlanadigan manzilni nusxalang.</div>
-  <input id="ymEmbedUrl" placeholder="https://music.yandex.ru/iframe/#track/...">
-  <button class="btn" onclick="loadYandexTrack()">ViewPay ichida ijro etish</button>
- </div>
- <div id="ymPlayer" style="display:none;margin-top:12px" class="panel"></div>
- <div class="muted" style="margin-top:10px">Eslatma: ijro va obuna cheklovlari Yandex Music tomonidan belgilanadi.</div>
+ <div class="music-head"><h2>🎵 ViewPay Music</h2><div class="muted">YouTube orqali musiqa va klip qidirish</div></div>
+ <div class="row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
+ <div id="musicResults" class="empty">Musiqa nomini kiriting.</div>
+ <div id="musicPlayer" style="display:none;margin-top:12px" class="panel"></div>
 </section>
 
 <section class="page" id="wallet">
@@ -304,27 +298,14 @@ function openDirectVideo(url,title){
  player.append(heading,video,note);player.scrollIntoView({behavior:"smooth",block:"start"});
  video.play().catch(()=>{});
 }
-function searchYandexMusic(){
- const q=document.getElementById("ymSearch").value.trim();
- if(!q)return toast("Qo‘shiq nomini yozing");
- const url="https://music.yandex.ru/search?text="+encodeURIComponent(q);
- if(tg?.openLink)tg.openLink(url);else window.open(url,"_blank");
-}
-function loadYandexTrack(){
- const raw=document.getElementById("ymEmbedUrl").value.trim();
- if(!raw)return toast("Yandex iframe manzilini kiriting");
- let u;
- try{u=new URL(raw)}catch(e){return toast("Havola noto‘g‘ri")}
- if(u.hostname!=="music.yandex.ru"||!u.pathname.startsWith("/iframe/")){
-  return toast("Yandex Music HTML-kodidagi iframe manzilini kiriting");
- }
- const box=document.getElementById("ymPlayer");box.innerHTML="";box.style.display="block";
- const frame=document.createElement("iframe");
- frame.src=u.href;frame.title="Yandex Music player";
- frame.allow="autoplay; encrypted-media";
- frame.style.cssText="width:100%;height:180px;border:0;border-radius:12px;display:block";
- box.appendChild(frame);
- box.scrollIntoView({behavior:"smooth",block:"center"});
+async function searchMusic(){
+ const q=document.getElementById("musicQuery").value.trim();if(!q)return toast("Musiqa nomini yozing");
+ const box=document.getElementById("musicResults");box.textContent="Qidirilmoqda...";
+ try{
+  const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Qidiruv xatosi");
+  renderVideos(d.items||d.videos||[],box,true);
+ }catch(e){box.textContent=e.message||"Natija topilmadi"}
 }
 function renderVideos(items,box,music=false){
  box.innerHTML="";
@@ -335,12 +316,34 @@ function renderVideos(items,box,music=false){
   const channel=v.snippet?.channelTitle||v.channelTitle||"YouTube";
   const image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";
   const card=document.createElement("div");card.className=music?"music-card":"video-card";
-  if(music)card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">Ochish</button>`;
+  if(music)card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">▶ Play</button>`;
   else card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">YouTube’da ko‘rish</button></div>`;
   card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;
-  card.querySelector("button").onclick=()=>openVideo(id,title);
+  if(music) card.querySelector("button").onclick=()=>playMusic(id,title);
+  else card.querySelector("button").onclick=()=>playMusic(id,title);
   box.appendChild(card);
  });
+}
+function playMusic(id,title){
+ if(!id)return toast("Musiqa havolasi topilmadi");
+ const player=document.getElementById("musicPlayer");
+ player.style.display="block";
+ player.innerHTML="";
+ const heading=document.createElement("div");
+ heading.style.cssText="padding:12px;font-weight:800;font-size:13px";
+ heading.textContent="🎵 "+title;
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0";
+ frame.title=title;
+ frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+ frame.allowFullscreen=true;
+ frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000";
+ const note=document.createElement("div");
+ note.className="muted";
+ note.style.cssText="padding:10px 12px";
+ note.textContent="Musiqa ViewPay ichidagi YouTube pleerida ijro etiladi. Ayrim videolarda muallif ichki ijroni cheklagan bo‘lishi mumkin.";
+ player.append(heading,frame,note);
+ player.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function openVideo(id,title){
  if(!id)return toast("Video havolasi topilmadi");
