@@ -21,6 +21,19 @@ h1,h2,h3,p{margin-top:0}.welcome{text-align:center;font-size:21px;font-weight:90
 .globe-actions{display:flex;justify-content:center;gap:8px;margin-top:8px}
 .globe-actions button{border:1px solid #2872a9;background:#102b50;border-radius:11px;padding:8px 12px;font-size:11px;font-weight:700}
 .globe-address{font-size:10px;color:var(--muted);margin-top:4px}
+
+.weather-card{margin-top:12px;padding:15px;border:1px solid #28527d;border-radius:18px;background:linear-gradient(135deg,#102b4b,#10203d)}
+.weather-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.weather-now{display:flex;align-items:center;gap:12px;margin:12px 0}
+.weather-icon{font-size:42px}.weather-temp{font-size:32px;font-weight:900}.weather-desc{font-size:11px;color:var(--muted);margin-top:3px}
+.weather-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.weather-meta div{padding:9px 7px;background:#07172d;border:1px solid #294064;border-radius:11px;text-align:center;font-size:10px;color:var(--muted)}
+.weather-meta b{display:block;color:white;font-size:12px;margin-top:5px}
+.weather-days{display:grid;grid-template-columns:repeat(7,minmax(55px,1fr));gap:5px;overflow-x:auto;margin-top:12px}
+.weather-day{background:#0a1932;border:1px solid #263d60;border-radius:10px;padding:8px 4px;text-align:center;font-size:10px;color:var(--muted)}
+.weather-day b{display:block;color:white;margin-top:5px}.weather-day span{display:block;font-size:17px;margin:5px 0}
+.weather-refresh{border:1px solid #3475a5;background:#102d4c;color:#bdefff;border-radius:9px;padding:7px 9px;font-size:10px}
+
 .location{margin-top:14px;padding:15px;border:1px solid #344b7e;border-radius:17px;background:linear-gradient(140deg,#14264a,#0b1530);display:flex;align-items:center;gap:12px}
 .flag{font-size:34px}.location small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.location strong{font-size:16px}
 .tier{margin-left:auto;background:#6735c7;padding:8px 11px;border-radius:11px;font-size:11px;font-weight:900;white-space:nowrap}.tier.t1{background:#087e5b}.tier.t2{background:#175cba}
@@ -57,6 +70,10 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
   </div>
  </div>
  <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
+ <div class="weather-card">
+  <div class="weather-top"><div><b>🌤️ Sizning hududingizdagi ob-havo</b><div class="weather-desc" id="weatherPlace">Joylashuv aniqlanmoqda...</div></div><button class="weather-refresh" onclick="loadWeather()">↻ Yangilash</button></div>
+  <div id="weatherContent" class="muted" style="padding:13px 0 4px">Ob-havo avtomatik yuklanmoqda. Joylashuvga ruxsat bering.</div>
+ </div>
  <div class="stats">
   <div class="stat"><small>Hamyon balansi</small><b id="homeBalance">0 so‘m</b></div>
   <div class="stat"><small>Hudud</small><b id="region">Aniqlanmoqda</b></div>
@@ -356,8 +373,47 @@ function copyReferral(){
  else toast(v);
 }
 function openChannel(){if(tg?.openTelegramLink)tg.openTelegramLink("https://t.me/Bkbloger");else window.open("https://t.me/Bkbloger","_blank")}
+
+const weatherDescriptions={
+ 0:["Ochiq havo","☀️"],1:["Asosan ochiq","🌤️"],2:["Qisman bulutli","⛅"],3:["Bulutli","☁️"],
+ 45:["Tuman","🌫️"],48:["Qirovli tuman","🌫️"],51:["Mayda shivalama","🌦️"],53:["Shivalama","🌦️"],55:["Kuchli shivalama","🌧️"],
+ 56:["Muzlaydigan shivalama","🌧️"],57:["Kuchli muzlaydigan shivalama","🌧️"],61:["Yengil yomg‘ir","🌧️"],63:["Yomg‘ir","🌧️"],65:["Kuchli yomg‘ir","🌧️"],
+ 66:["Muzlaydigan yomg‘ir","🌧️"],67:["Kuchli muzlaydigan yomg‘ir","🌧️"],71:["Yengil qor","🌨️"],73:["Qor","🌨️"],75:["Kuchli qor","❄️"],
+ 77:["Qor donachalari","🌨️"],80:["Yomg‘ir yog‘ishi mumkin","🌦️"],81:["Jala","🌧️"],82:["Kuchli jala","⛈️"],85:["Qor yog‘ishi mumkin","🌨️"],86:["Kuchli qor","❄️"],
+ 95:["Momaqaldiroq","⛈️"],96:["Do‘l bilan momaqaldiroq","⛈️"],99:["Kuchli do‘l va momaqaldiroq","⛈️"]
+};
+function weatherText(code){return weatherDescriptions[code]||["Ob-havo ma’lumoti","🌤️"]}
+function weatherDayName(date){return new Date(date+"T12:00:00").toLocaleDateString("uz-UZ",{weekday:"short"})}
+async function loadWeather(){
+ const box=document.getElementById("weatherContent"),place=document.getElementById("weatherPlace");
+ if(!navigator.geolocation){box.textContent="Bu qurilmada GPS joylashuvi mavjud emas.";return}
+ box.textContent="📍 Joylashuvingiz aniqlanmoqda...";
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  try{
+   const lat=pos.coords.latitude,lon=pos.coords.longitude;
+   const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7";
+   const response=await fetch(url);
+   if(!response.ok)throw new Error("Ob-havo serveri javob bermadi");
+   const data=await response.json(),c=data.current,d=data.daily;
+   const [desc,emoji]=weatherText(c.weather_code);
+   place.textContent="GPS orqali avtomatik aniqlandi";
+   const days=d.time.map((date,i)=>{
+    const [dayDesc,dayEmoji]=weatherText(d.weather_code[i]);
+    return `<div class="weather-day">${weatherDayName(date)}<span>${dayEmoji}</span><b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</b><div>💧 ${d.precipitation_probability_max?.[i]??0}%</div></div>`;
+   }).join("");
+   box.innerHTML=`<div class="weather-now"><div class="weather-icon">${emoji}</div><div><div class="weather-temp">${Math.round(c.temperature_2m)}°C</div><div class="weather-desc">${desc} · His qilinishi ${Math.round(c.apparent_temperature)}°C</div></div></div>
+    <div class="weather-meta"><div>💧 Namlik<b>${c.relative_humidity_2m}%</b></div><div>💨 Shamol<b>${Math.round(c.wind_speed_10m)} km/soat</b></div><div>🌧️ Yog‘in<b>${c.precipitation} mm</b></div></div>
+    <div class="section-title" style="margin:14px 0 7px">7 kunlik prognoz</div><div class="weather-days">${days}</div>`;
+  }catch(e){place.textContent="Ob-havo yuklanmadi";box.textContent="Xatolik: "+(e.message||"Internetni tekshiring")}
+ },err=>{
+  place.textContent="Joylashuvga ruxsat kerak";
+  box.textContent=err.code===1?"GPS ruxsati berilmadi. Brauzer yoki Telegram sozlamalaridan Location ruxsatini yoqing va «Yangilash»ni bosing.":"Joylashuv aniqlanmadi. GPS yoqilganini tekshirib, «Yangilash»ni bosing.";
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:600000});
+}
+
 initGlobe();
 loadUser();
+loadWeather();
 </script>
 </body>
 </html>
