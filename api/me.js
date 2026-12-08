@@ -1,4 +1,3 @@
-
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -8,7 +7,7 @@ const EUROPE = new Set([
   "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ",
   "DK","EE","FI","FR","DE","GR","HU","IS","IE","IT",
   "XK","LV","LI","LT","LU","MT","MD","MC","ME","NL",
-  "MK","NO","PL","PT","RO","RU","SM","RS","SK","SI",
+  "MK","NO","PL","PT","RO","SM","RS","SK","SI",
   "ES","SE","CH","UA","GB","VA"
 ]);
 
@@ -50,6 +49,7 @@ export default async function handler(req, res) {
   }
 
   const { initData } = req.body || {};
+
   if (!initData) {
     return res.status(400).json({ error: "Telegram ma'lumoti topilmadi" });
   }
@@ -82,12 +82,14 @@ export default async function handler(req, res) {
   }
 
   const authDate = Number(params.get("auth_date"));
-  if (!authDate || Date.now() / 1000 - authDate > 86400 ||
-      authDate > Date.now() / 1000 + 60) {
+  const now = Date.now() / 1000;
+
+  if (!authDate || now - authDate > 86400 || authDate > now + 60) {
     return res.status(403).json({ error: "Telegram ma'lumoti eskirgan" });
   }
 
   let user;
+
   try {
     user = JSON.parse(params.get("user") || "{}");
   } catch {
@@ -126,7 +128,9 @@ export default async function handler(req, res) {
       balance,
       country_code,
       country_name,
-      tier
+      tier,
+      referrals_count,
+      referral_earnings
     `)
     .single();
 
@@ -137,6 +141,9 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     ...data,
+    balance_uzs: Number(data.balance || 0),
+    referrals_count: Number(data.referrals_count || 0),
+    referral_earnings: Number(data.referral_earnings || 0),
     admin: isAdmin
   });
 }
