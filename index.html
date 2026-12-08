@@ -27,18 +27,72 @@ nav button{border:0;background:white;color:#7a8495;font-size:10px;font-weight:bo
 .video{background:white;border-radius:16px;overflow:hidden;margin:12px 14px}.video img{width:100%;aspect-ratio:16/9;object-fit:cover}.video div{padding:10px}.video small{display:block;color:var(--muted);margin-top:5px}
 .aihero{margin:14px;padding:20px;border-radius:21px;background:linear-gradient(130deg,#111b43,#5538b9);color:white}.aihero h1{margin:0 0 7px;font-size:25px}.aihero p{margin:0;color:#ddd9ff;font-size:12px;line-height:1.5}.aiwallet{margin:14px;padding:14px;background:white;border-radius:16px;display:flex;justify-content:space-between;align-items:center}.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px}.tool{background:white;border:1px solid #edf0f5;border-radius:17px;padding:15px;text-align:left;min-height:108px}.tool i{font-style:normal;font-size:25px}.tool b{display:block;margin-top:8px;font-size:14px}.tool small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .toast{display:none;position:fixed;bottom:82px;left:10%;width:80%;background:#172033;color:white;padding:12px;border-radius:12px;text-align:center;z-index:30}.empty{text-align:center;color:var(--muted);font-size:11px;padding:12px}
-</style></head>
+</style>
+<style>
+.verified{display:inline-grid;place-items:center;background:#1685ed;color:#fff;border-radius:50%;font-size:13px;width:19px;height:19px;vertical-align:middle}
+header{height:54px;padding:0 18px}.brand{font-size:22px;letter-spacing:-.7px}
+.top-user{display:flex;align-items:center;gap:11px;padding:13px 18px 4px}
+.top-user .logo{width:50px;height:50px;background:linear-gradient(135deg,#12a8f4,#0757cf);color:#fff;font-size:22px}
+.user-meta b{font-size:16px}.user-meta small{display:block;color:#667085;font-size:12px;margin-top:3px}
+.green-dot{color:#16a34a}.admin{margin-left:auto}
+.balance-center{text-align:center;padding:5px 10px 12px}
+.balance-label{font-size:13px;color:#667085;font-weight:700}
+.balance-value{display:flex;align-items:center;justify-content:center;gap:10px;margin:3px 0}
+.balance-value strong{font-size:34px;letter-spacing:-1px}
+.wallet-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:#e5f4ff;color:#0786e8;font-size:25px}
+.online{border:1px solid #1685ed;color:#16803c;background:#f4fff8;padding:5px 12px}
+.service-shortcuts{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:0 8px 13px}
+.service-shortcuts button{border:0;background:transparent;min-width:0;padding:4px 1px;color:#172033}
+.service-shortcuts i{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 5px;border-radius:50%;background:#fff;box-shadow:0 3px 12px #17203312;color:#0878ed;font-style:normal;font-size:22px}
+.service-shortcuts .youtube-icon{color:#f22;font-size:22px}
+.service-shortcuts b{display:block;font-size:9px;line-height:1.15}
+.stats{gap:8px;margin:0 10px}
+.stat{display:flex;align-items:flex-start;gap:9px;min-height:84px;padding:11px;border-radius:17px}
+.stat em{float:none;flex:none;width:32px;font-size:23px;margin:0;color:#0878ed}
+.stat strong{font-size:16px;line-height:1.15}
+.stat small{display:block;font-size:10px;margin-top:2px}
+.growth{display:inline-block;margin-top:5px;background:#e8f8e9;color:#16803c;border-radius:12px;padding:3px 7px;font-size:9px}
+.banner{display:flex;align-items:center;justify-content:space-between;margin:13px 10px;border-radius:18px;min-height:128px;padding:15px 17px;background:linear-gradient(115deg,#073cae,#0789f5);overflow:hidden}
+.banner label{background:#ffffff26}.banner h2{font-size:21px;margin:9px 0 3px}.banner p{margin-bottom:10px;font-size:11px}
+.banner-phone{width:88px;height:118px;flex:none;margin:5px -5px -30px 4px;border:4px solid #172b50;border-radius:18px;background:linear-gradient(145deg,#041c53,#087be9);display:grid;place-items:center;color:#fff;font-weight:900;font-size:24px;transform:rotate(9deg);box-shadow:0 5px 18px #001c5b88}
+.twocol{margin:0 10px;gap:8px}.card{padding:10px;border-radius:17px;min-height:116px}.card h3{font-size:11px;line-height:1.3}.card h3 a,.section h2 a{float:right;color:#0878ed;font-size:10px;font-weight:700}
+.features{margin:12px 10px;gap:8px}.feature{padding:12px 10px;min-height:80px}.feature.youtube-feature{background:linear-gradient(110deg,#fff0f1,#ffe4e7)}.feature.ai{background:linear-gradient(110deg,#f8f2ff,#eee6ff)}.feature i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:#fff;color:#ed1b2f}.feature.ai i{color:#7044dd}.feature b{font-size:12px}.feature small{font-size:9px}.feature strong{color:#0878ed}
+.section{margin:12px 10px}.section h2{font-size:15px}.activity{padding:11px;border-radius:16px}
+nav{height:68px;box-shadow:0 -4px 18px #1720330a}nav button{font-size:9px}nav button span{font-size:20px}
+@media(max-width:370px){.service-shortcuts b{font-size:8px}.balance-value strong{font-size:29px}.banner-phone{width:70px}}
+</style>
+
+</head>
 <body>
-<header><div class="brand">ViewPay <span>Ultra</span></div><button class="gear" onclick="showPage('profile')">⚙</button></header>
+<header><div class="brand">ViewPay Ultra <span class="verified">✓</span></div><button class="gear" onclick="showPage('profile')">⚙</button></header>
 <main id="home" class="page active">
-<section class="hero"><div class="user"><div class="logo">VP</div><div><b id="helloName">ViewPay foydalanuvchisi</b><small id="helloId">Telegram ID: —</small></div><span class="admin" id="adminBadge" hidden>👑 Admin</span></div><div class="balance"><small>VIEWPAY BALANSI</small><strong id="balance">0 UZS</strong><span class="online">● Platforma Online</span></div></section>
-<div class="quick"><button onclick="showPage('home')"><i>⌂</i>Asosiy</button><button onclick="showPage('youtube')"><i>▶</i>YouTube</button><button onclick="showPage('ai')"><i>✦</i>Sun’iy AI</button><button onclick="showPage('wallet')"><i>▣</i>Hamyon</button></div>
-<div class="stats"><div class="stat"><em>♟</em><strong>—</strong><small>Jami foydalanuvchilar</small></div><div class="stat"><em>▶</em><strong>—</strong><small>YouTube ko‘rishlari</small></div><div class="stat"><em>▣</em><strong>— UZS</strong><small>Foydalanuvchilar daromadi</small></div><div class="stat"><em>◉</em><strong>— UZS</strong><small>Platforma daromadi</small></div></div>
-<section class="banner"><label>VIEWPAY ULTRA</label><h2>Boshqaruv va imkoniyatlar markazi</h2><p>YouTube · Sun’iy intellekt · Hamyon · Daromad</p><button onclick="showPage('profile')">Profilni ochish →</button></section>
-<div class="twocol"><section class="card"><h3>🟢 Jonli daromad <span class="live">● LIVE</span></h3><div class="empty">Haqiqiy daromadlar bazaga ulangach ko‘rinadi.</div></section><section class="card"><h3>🏆 Top 100</h3><div class="empty">Haqiqiy reyting ma’lumotlari ulanmagan.</div></section></div>
-<div class="features"><button class="feature" onclick="showPage('youtube')"><i>▶️</i><span><b>YouTube</b><small>Videolarni qidirish va ko‘rish</small></span></button><button class="feature ai" onclick="showPage('ai')"><i>✦</i><span><b>Sun’iy intellekt</b><small>Chat, rasm, video, tarjima</small></span></button></div>
-<section class="section"><h2>So‘nggi faolliklar</h2><div class="activity"><div class="empty">Faolliklar bazasi ulanmagan.</div></div></section>
-</main>
+<section class="top-user"><div class="logo">VP</div><div class="user-meta"><b id="helloName">ViewPay foydalanuvchisi</b><small><span class="green-dot">●</span> ID: <span id="helloId">—</span></small></div><span class="admin" id="adminBadge" hidden>👑 Admin</span></section>
+<section class="balance-center"><div class="balance-label">Platforma balansi</div><div class="balance-value"><span class="wallet-icon">▣</span><strong id="balance">0 UZS</strong></div><span class="online">● Platforma Online</span></section>
+<div class="service-shortcuts">
+<button onclick="showPage('profile')"><i>👥</i><b>Foydalanuvchilar</b></button>
+<button onclick="showPage('wallet')"><i>▤</i><b>Daromad</b></button>
+<button onclick="showPage('youtube')"><i class="youtube-icon">▶</i><b>YouTube</b></button>
+<button onclick="showPage('ai')"><i>✦</i><b>Sun’iy intellekt</b></button>
+<button onclick="toast('Reklama bo‘limi hali ulanmagan')"><i>▶</i><b>Reklama</b></button>
+<button onclick="toast('Statistika ma’lumotlari hali ulanmagan')"><i>▥</i><b>Statistika</b></button>
+</div>
+<div class="stats">
+<div class="stat"><em>👥</em><div><strong>—</strong><small>Jami foydalanuvchilar</small><span class="growth">Ma’lumot ulanmagan</span></div></div>
+<div class="stat"><em>▶</em><div><strong>—</strong><small>Video ko‘rishlari</small><span class="growth">Ma’lumot ulanmagan</span></div></div>
+<div class="stat"><em>▣</em><div><strong>— UZS</strong><small>Foydalanuvchilar daromadi</small><span class="growth">Ma’lumot ulanmagan</span></div></div>
+<div class="stat"><em>◉</em><div><strong>— UZS</strong><small>Platforma daromadi</small><span class="growth">Ma’lumot ulanmagan</span></div></div>
+</div>
+<section class="banner"><div><label>ViewPay Ultra</label><h2>Boshqaruv Markazi</h2><p>Foydalanuvchilar · Daromad · YouTube · AI</p><button onclick="showPage('profile')">Boshqarish →</button></div><div class="banner-phone">VP</div></section>
+<div class="twocol">
+<section class="card"><h3>📡 Jonli daromad lentasi <span class="live">● LIVE</span></h3><div class="empty">Haqiqiy daromadlar bazaga ulangach shu yerda ko‘rinadi.</div></section>
+<section class="card"><h3>🏆 Top 100 <a onclick="toast('Top 100 hali ulanmagan')">Barchasi →</a></h3><div class="empty">Reyting ma’lumotlari hali ulanmagan.</div></section>
+</div>
+<div class="features">
+<button class="feature youtube-feature" onclick="showPage('youtube')"><i>▶</i><span><b>YouTube</b><small>Videolarni qidirish va tomosha qilish</small></span><strong>➜</strong></button>
+<button class="feature ai" onclick="showPage('ai')"><i>✦</i><span><b>Sun’iy Intellekt</b><small>Matn, rasm, video, tarjima va boshqalar</small></span><strong>➜</strong></button>
+</div>
+<section class="section"><h2>So‘nggi faolliklar <a onclick="toast('Faolliklar tarixi hali ulanmagan')">Barchasini ko‘rish →</a></h2><div class="activity"><div class="empty">Faolliklar bazasi ulanmagan.</div></div></section>
+</main></main>
 <main id="youtube" class="page"><section class="panel"><h2>▶ YouTube</h2><p class="muted">Videolarni qidiring va shu yerda tomosha qiling.</p></section><div class="search"><input id="searchInput" placeholder="YouTube'dan video qidiring..."><button class="primary" onclick="searchVideos()">Qidirish</button></div><div id="player"></div><div id="results"><div class="empty">Qidiruv so‘zini kiriting.</div></div></main>
 <main id="ai" class="page"><section class="aihero"><h1>✦ ViewPay AI</h1><p>Bir joyda aqlli yordamchilar. Kerakli xizmatni tanlang va sun’iy intellektdan foydalaning.</p></section><section class="aiwallet"><div><small class="muted">AI uchun mavjud balans</small><br><b id="aiBalance">0 UZS</b></div><button class="primary" onclick="showPage('wallet')">Balansni to‘ldirish</button></section><section class="section"><h2>AI xizmatlari</h2></section><div class="tools"><button class="tool" onclick="aiSoon('AI Chat')"><i>💬</i><b>AI Chat</b><small>Savollarga javob va suhbat</small></button><button class="tool" onclick="aiSoon('AI Rasm')"><i>🎨</i><b>AI Rasm</b><small>Matndan rasm yaratish</small></button><button class="tool" onclick="aiSoon('AI Video')"><i>🎬</i><b>AI Video</b><small>Video yaratish</small></button><button class="tool" onclick="aiSoon('AI Matn')"><i>✍️</i><b>AI Matn</b><small>Maqola, post va ssenariy</small></button><button class="tool" onclick="aiSoon('AI Tarjimon')"><i>🌐</i><b>AI Tarjimon</b><small>Turli tillarga tarjima</small></button><button class="tool" onclick="aiSoon('AI Ovoz')"><i>🎙️</i><b>AI Ovoz</b><small>Matnni ovozga aylantirish</small></button></div><section class="panel"><h2>AI tarixi</h2><p class="muted">AI serveri ulangach, yaratgan ishlaringiz shu yerda saqlanadi.</p></section></main>
 <main id="wallet" class="page"><section class="panel"><h2>👛 ViewPay hamyon</h2><p class="muted">Joriy balans</p><h1 id="walletBalance">0 UZS</h1><p class="muted">AI xizmatlari uchun to‘lovlar shu balansdan yechiladi. To‘lov va pul yechish tizimi hali ulanmagan.</p></section></main>
