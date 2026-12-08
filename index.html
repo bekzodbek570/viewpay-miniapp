@@ -316,12 +316,34 @@ function renderVideos(items,box,music=false){
   const channel=v.snippet?.channelTitle||v.channelTitle||"YouTube";
   const image=v.snippet?.thumbnails?.medium?.url||v.thumbnail||"";
   const card=document.createElement("div");card.className=music?"music-card":"video-card";
-  if(music)card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">Ochish</button>`;
+  if(music)card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small></div><button class="btn">▶ Play</button>`;
   else card.innerHTML=`<img src="${image}" alt=""><div class="info"><b></b><small></small><button class="btn">YouTube’da ko‘rish</button></div>`;
   card.querySelector("b").textContent=title;card.querySelector("small").textContent=channel;
-  card.querySelector("button").onclick=()=>openVideo(id,title);
+  if(music) card.querySelector("button").onclick=()=>playMusic(id,title);
+  else card.querySelector("button").onclick=()=>openVideo(id,title);
   box.appendChild(card);
  });
+}
+function playMusic(id,title){
+ if(!id)return toast("Musiqa havolasi topilmadi");
+ const player=document.getElementById("musicPlayer");
+ player.style.display="block";
+ player.innerHTML="";
+ const heading=document.createElement("div");
+ heading.style.cssText="padding:12px;font-weight:800;font-size:13px";
+ heading.textContent="🎵 "+title;
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0";
+ frame.title=title;
+ frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+ frame.allowFullscreen=true;
+ frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000";
+ const note=document.createElement("div");
+ note.className="muted";
+ note.style.cssText="padding:10px 12px";
+ note.textContent="Musiqa ViewPay ichidagi YouTube pleerida ijro etiladi. Ayrim videolarda muallif ichki ijroni cheklagan bo‘lishi mumkin.";
+ player.append(heading,frame,note);
+ player.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function openVideo(id,title){
  if(!id)return toast("Video havolasi topilmadi");
