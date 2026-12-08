@@ -244,35 +244,47 @@ async function searchMusic(){
  const box=document.getElementById("musicResults");box.textContent="MP3 qidirilmoqda...";
  document.getElementById("musicPlayer").style.display="none";
  try{
-  const params=new URLSearchParams({q:`(${q}) AND mediatype:audio`,"fl[]":"identifier,title,creator,year",rows:"18",output:"json","sort[]":"downloads desc"});
-  const r=await fetch("https://archive.org/advancedsearch.php?"+params.toString());
-  if(!r.ok)throw new Error("MP3 katalogiga ulanib bo‘lmadi");
-  const d=await r.json();const docs=d.response?.docs||[];
-  if(!docs.length){box.textContent="MP3 topilmadi. Boshqa nom bilan qidirib ko‘ring.";return}
-  box.textContent="Topilgan MP3 fayllar tekshirilmoqda...";
-  const found=await Promise.all(docs.slice(0,12).map(async item=>{
+  // Search title, artist and subject separately; Archive's default all-field
+  // matching is too strict for short artist names such as Benom.
+  const term=q.replace(/[+\-!(){}\[\]^"~*?:\\/]/g," ").trim();
+  const safe=term.split(/\s+/).filter(Boolean).map(w=>'"'+w.replace(/"/g,'')+'"').join(" AND ");
+  const queries=[
+   `mediatype:audio AND (title:(${safe}) OR creator:(${safe}) OR subject:(${safe}))`,
+   `mediatype:audio AND (${safe})`
+  ];
+  let docs=[];
+  for(const query of queries){
+   const params=new URLSearchParams({q:query,"fl[]":"identifier,title,creator,year",rows:"50",output:"json","sort[]":"downloads desc"});
+   const r=await fetch("https://archive.org/advancedsearch.php?"+params.toString());
+   if(!r.ok)continue;
+   const d=await r.json();docs.push(...(d.response?.docs||[]));
+   if(docs.length>=30)break;
+  }
+  const unique=[...new Map(docs.map(x=>[x.identifier,x])).values()].slice(0,30);
+  if(!unique.length){box.textContent="Bu nom bo‘yicha MP3 topilmadi. Boshqa yozilish variantini sinab ko‘ring.";return}
+  box.textContent="Topilgan audio fayllarning MP3 va litsenziyasi tekshirilmoqda...";
+  const found=await Promise.all(unique.map(async item=>{
    try{
     const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));
     if(!mr.ok)return null;const meta=await mr.json();
     const license=String(meta.metadata?.licenseurl||meta.metadata?.rights||"");
-    const allowed=/creativecommons\.org\/(licenses\/(by|by-sa)|publicdomain|publicdomain\/zero)/i.test(license);
-    if(!allowed)return null;
-    const files=(meta.files||[]).filter(f=>/\.mp3$/i.test(f.name||"")&&!f.name.includes("_64kb"));
-    if(!files.length)return null;
-    files.sort((a,b)=>(Number(b.size)||0)-(Number(a.size)||0));
-    const file=files[0];
+    // Only public-domain or CC BY / CC BY-SA tracks are shown.
+    const allowed=/creativecommons\.org\/licenses\/(by|by-sa)(\/|$)|creativecommons\.org\/publicdomain\/zero|creativecommons\.org\/publicdomain\/mark/i.test(license);
+    const files=(meta.files||[]).filter(f=>/\.mp3$/i.test(f.name||"")&&!f.name.includes("_64kb")&&!f.name.includes("sample"));
+    if(!allowed||!files.length)return null;
+    files.sort((a,b)=>(Number(b.size)||0)-(Number(a.size)||0));const file=files[0];
     return {title:item.title||meta.metadata?.title||"Nomsiz",artist:item.creator||meta.metadata?.creator||"Noma’lum ijrochi",year:item.year||"",url:"https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/"),image:"https://archive.org/services/img/"+encodeURIComponent(item.identifier),license,identifier:item.identifier};
    }catch(e){return null}
   }));
   const songs=found.filter(Boolean);box.innerHTML="";
-  if(!songs.length){box.textContent="Bu qidiruvda ochiq litsenziyali MP3 topilmadi. Boshqa qo‘shiq yoki ijrochi nomini yozing.";return}
+  if(!songs.length){box.textContent="Bu nom bo‘yicha ruxsat etilgan MP3 topilmadi. Benom kabi tijoriy qo‘shiqlar katalogda bo‘lmasligi mumkin.";return}
   songs.forEach(song=>{
    const card=document.createElement("div");card.className="music-card";
    const img=document.createElement("img");img.src=song.image;img.alt="Albom rasmi";img.onerror=()=>img.style.display="none";
    const info=document.createElement("div");info.className="info";
    const title=document.createElement("b");title.textContent=song.title;
    const artist=document.createElement("small");artist.textContent=song.artist+(song.year?" · "+song.year:"");
-   const license=document.createElement("small");license.textContent="Ochiq litsenziya · Internet Archive";
+   const license=document.createElement("small");license.textContent="Ruxsat etilgan MP3 · Internet Archive";
    const play=document.createElement("button");play.className="btn";play.textContent="▶ Tinglash";play.onclick=()=>playMp3(song);
    info.append(title,artist,license);card.append(img,info,play);box.appendChild(card);
   });
