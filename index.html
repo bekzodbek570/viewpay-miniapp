@@ -59,16 +59,8 @@ nav{position:fixed;bottom:0;left:0;right:0;height:72px;padding-bottom:env(safe-a
  <div class="welcome-banner">🤝 Xush kelibsiz, ViewPay Ultra’ga!</div>
  <div class="block">
   <div class="block-head"><span class="accent">🟢 Hozir online</span><small style="color:#c3cbe3">Foydalanuvchilar</small></div>
-  <div class="online-row">
-   <div class="person"><div class="face">👨🏻</div><small>Online</small></div>
-   <div class="person"><div class="face">👩🏻</div><small>Online</small></div>
-   <div class="person"><div class="face">🧔🏻</div><small>Online</small></div>
-   <div class="person"><div class="face">👩🏼</div><small>Online</small></div>
-   <div class="person"><div class="face">👨🏼</div><small>Online</small></div>
-   <div class="person"><div class="face">🧕🏻</div><small>Online</small></div>
-   <div class="person"><div class="face">👨🏽</div><small>Online</small></div>
-  </div>
-  <div class="muted" style="text-align:center">Avatarlar — demo ko‘rinish. Haqiqiy online ro‘yxat backenddan ulanadi.</div>
+  <div class="online-row" id="onlineUsers"><div class="empty">Haqiqiy foydalanuvchilar kutilmoqda...</div></div>
+  <div class="muted" id="onlineHint" style="text-align:center">Oxirgi 90 soniyada faol bo‘lgan foydalanuvchilar</div>
  </div>
  <div class="block">
   <div class="block-head"><span class="accent">🌐 Davlatlar bo‘yicha kirishlar</span><small>TIER →</small></div>
@@ -185,6 +177,24 @@ document.addEventListener("click",e=>{const w=document.querySelector(".notify-wr
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2800)}
 function go(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="admin"&&String(currentUser?.telegram_id)!==ADMIN_ID){toast("Bu bo‘lim faqat administrator uchun");go("home");return}window.scrollTo(0,0)}
 function setCountry(data){const code=(data.country_code||"").toUpperCase(),info=countries[code];document.getElementById("country").textContent=data.country_name||code||"Aniqlanmadi";document.getElementById("flag").textContent=info?.flag||"🌍";const tier=Number(data.tier)||0,te=document.getElementById("tier");te.textContent=tier?"TIER "+tier:"TIER —";te.className="tier "+(tier===1?"t1":tier===2?"t2":"");document.getElementById("region").textContent=data.country_name||code||"—";if(info){activeGlobePoint={lat:info.lat,lng:info.lon};if(globeInstance){const label=(data.country_name||code)+" · taxminiy markaz";globeInstance.pointsData([{lat:info.lat,lng:info.lon,size:.7,color:"#ff3e86",label}]);globeInstance.ringsData([{lat:info.lat,lng:info.lon,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]);globeInstance.controls().autoRotate=false;globeInstance.pointOfView({lat:info.lat,lng:info.lon,altitude:1.2},1700)}}}
+function renderOnline(users){
+ const row=document.getElementById('onlineUsers'),count=document.getElementById('onlineCount');
+ if(!row)return; row.innerHTML='';
+ if(count)count.textContent=String(users.length);
+ if(!users.length){row.innerHTML='<div class="empty">Hozircha boshqa foydalanuvchi online emas</div>';return;}
+ users.forEach(user=>{
+  const card=document.createElement('div');card.className='person';
+  const face=document.createElement('div');face.className='face';face.style.position='relative';face.style.overflow='hidden';
+  if(user.photo_url){const img=document.createElement('img');img.src=user.photo_url;img.alt='';img.referrerPolicy='no-referrer';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';img.onerror=()=>{img.remove();face.textContent=(user.first_name||user.username||'U').slice(0,1).toUpperCase()};face.appendChild(img)}else face.textContent=(user.first_name||user.username||'U').slice(0,1).toUpperCase();
+  const dot=document.createElement('i');dot.style.cssText='position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#32e49a;border:2px solid #071128';face.appendChild(dot);
+  const name=document.createElement('small');name.textContent=user.first_name|| (user.username?'@'+user.username:'Foydalanuvchi');name.title=name.textContent;
+  card.append(face,name);row.appendChild(card);
+ });
+}
+async function refreshOnline(){
+ if(!tg?.initData)return;
+ try{const res=await fetch('/api/online',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,user:tg.initDataUnsafe?.user||{}})});const data=await res.json();if(res.ok&&Array.isArray(data.users))renderOnline(data.users)}catch(e){console.warn('Online ro‘yxat yuklanmadi',e)}
+}
 async function loadUser(){if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}try{const res=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const data=await res.json();if(!res.ok){document.getElementById("country").textContent=data.error||"Tekshiruv xatosi";document.getElementById("headerStatus").textContent="● Xatolik";toast(data.message||data.error||"Server xatosi");return}currentUser=data;const u=tg.initDataUnsafe?.user||{};document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||data.username||"foydalanuvchi")+"!";setCountry(data);const bal=money(data.balance_uzs??data.balance??0);["homeBalance","walletBalance","profileBalance"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=bal});document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=data.username?"@"+data.username:"Telegram foydalanuvchisi";document.getElementById("profileCountry").textContent=data.country_name||data.country_code||"—";document.getElementById("profileTier").textContent=data.tier?"Tier "+data.tier:"—";document.getElementById("profileId").textContent=data.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(data.telegram_id||u.id||"");}catch(e){document.getElementById("country").textContent="Server bilan aloqa yo‘q";document.getElementById("headerStatus").textContent="● Offline"}}
 async function searchVideos(){const q=document.getElementById("videoQuery").value.trim();if(!q)return toast("Video nomini yozing");const box=document.getElementById("videoResults");box.className="empty";box.textContent="Ochiq litsenziyali MP4 videolar qidirilmoqda...";try{const safe=q.replace(/[^\p{L}\p{N}\s]/gu," ").trim();const api="https://archive.org/advancedsearch.php?q="+encodeURIComponent("("+safe+") AND mediatype:movies")+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=18&page=1&output=json";const response=await fetch(api);if(!response.ok)throw new Error("Video qidiruv xizmati javob bermadi");const data=await response.json();const docs=data.response?.docs||[];box.innerHTML="";let found=0;for(const item of docs){try{const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier));if(!mr.ok)continue;const meta=await mr.json();const rights=String(meta.metadata?.licenseurl||meta.metadata?.rights||item.licenseurl||"").toLowerCase();if(!/(creativecommons|public.?domain|cc0|by-sa|by-nc|by-nd)/.test(rights))continue;const file=(meta.files||[]).find(f=>/\.mp4$/i.test(f.name||"")&&Number(f.size||0)>50000);if(!file)continue;const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+file.name.split("/").map(encodeURIComponent).join("/");const card=document.createElement("div");card.className="video-card";const info=document.createElement("div");info.className="info";const title=document.createElement("b");title.textContent=item.title||"Video";const small=document.createElement("small");small.textContent=(item.creator||"Internet Archive")+" · MP4";const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Saytda ko‘rish";btn.onclick=()=>openDirectVideo(url,title.textContent);info.append(title,small,btn);card.append(info);box.append(card);found++}catch(_){}}if(!found){box.className="empty";box.textContent="Mos ochiq litsenziyali MP4 topilmadi."}}catch(e){box.className="empty";box.textContent="Qidiruv xatosi: "+e.message}}
 function openDirectVideo(url,title){const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";const h=document.createElement("h3");h.textContent=title;const v=document.createElement("video");v.controls=true;v.playsInline=true;v.src=url;v.style.width="100%";v.style.borderRadius="12px";p.append(h,v);p.scrollIntoView({behavior:"smooth"})}
@@ -219,6 +229,6 @@ function playMusicMp3(url,title){
 }
 function copyReferral(){const v=document.getElementById("refLink").value;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(v).then(()=>toast("Havola nusxalandi")).catch(()=>toast(v));else toast(v)}
 function openChannel(){if(tg?.openTelegramLink)tg.openTelegramLink("https://t.me/Bkbloger");else window.open("https://t.me/Bkbloger","_blank")}
-loadGlobe().catch(e=>{console.error(e);document.getElementById("headerStatus").textContent="● Globus xatosi";document.getElementById("globeViz").innerHTML='<div style="padding:35px;text-align:center;color:#ccd8ff">🌍 3D globus yuklanmadi. Internetni tekshiring.</div>'});loadUser();
+loadGlobe().catch(e=>{console.error(e);document.getElementById("headerStatus").textContent="● Globus xatosi";document.getElementById("globeViz").innerHTML='<div style="padding:35px;text-align:center;color:#ccd8ff">🌍 3D globus yuklanmadi. Internetni tekshiring.</div>'});loadUser().then(()=>refreshOnline());setInterval(refreshOnline,25000);
 </script>
 </body></html>
