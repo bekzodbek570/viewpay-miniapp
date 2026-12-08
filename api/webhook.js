@@ -11,16 +11,46 @@ const supabase = createClient(
 );
 
 async function telegram(method, body) {
-  const response = await fetch(
-    `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }
-  );
+  if (!BOT_TOKEN) throw new Error("Bot token sozlanmagan");
 
-  return response.json();
+  let lastError;
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const response = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+          cache: "no-store"
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        throw new Error(result.description || "Telegram API xatosi");
+      }
+
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (error.status >= 400 && error.status < 500) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (attempt === 1) {
+      await new Promise(resolve => setTimeout(resolve, 700));
+    }
+  }
+
+  throw lastError;
 }
 
 async function sendMessage(chatId, text, keyboard) {
@@ -37,11 +67,10 @@ async function checkMember(userId) {
     user_id: userId
   });
 
-  if (!result.ok) return false;
-
-  return ["member", "administrator", "creator"].includes(
-    result.result.status
-  );
+  return result.ok &&
+    ["member", "administrator", "creator"].includes(
+      result.result.status
+    );
 }
 
 export default async function handler(req, res) {
@@ -53,16 +82,19 @@ export default async function handler(req, res) {
     return res.status(500).send("Bot token sozlanmagan");
   }
 
+  if (!process.env.SUPABASE_URL ||
+      !process.env.SUPABASE_SECRET_KEY) {
+    return res.status(500).send("Supabase sozlanmagan");
+  }
+
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
-  if (
-    secret &&
-    req.headers["x-telegram-bot-api-secret-token"] !== secret
-  ) {
+  if (secret &&
+      req.headers["x-telegram-bot-api-secret-token"] !== secret) {
     return res.status(403).send("Forbidden");
   }
 
-  const update = req.body;
+  const update = req.body || {};
 
   try {
     if (update.message?.text?.startsWith("/start")) {
@@ -70,8 +102,7 @@ export default async function handler(req, res) {
       const user = message.from;
       const chatId = message.chat.id;
 
-      const parts = message.text.trim().split(/\s+/);
-      const payload = parts[1] || "";
+      const payload = message.text.trim().split(/\s+/)[1] || "";
       const referrerId = /^\d+$/.test(payload)
         ? Number(payload)
         : null;
@@ -99,18 +130,14 @@ export default async function handler(req, res) {
         "👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun @Bkbloger kanaliga obuna bo‘ling va obunani tekshiring.",
         {
           inline_keyboard: [
-            [
-              {
-                text: "📢 Kanalga obuna bo‘lish",
-                url: "https://t.me/Bkbloger"
-              }
-            ],
-            [
-              {
-                text: "✅ Obunani tekshirish",
-                callback_data: "check_subscription"
-              }
-            ]
+            [{
+              text: "📢 Kanalga obuna bo‘lish",
+              url: "https://t.me/Bkbloger"
+            }],
+            [{
+              text: "✅ Obunani tekshirish",
+              callback_data: "check_subscription"
+            }]
           ]
         }
       );
@@ -119,7 +146,7 @@ export default async function handler(req, res) {
     if (update.callback_query) {
       const query = update.callback_query;
       const userId = query.from.id;
-      const chatId = query.message.chat.id;
+      const chatId = query.message?.chat?.id;
 
       if (query.data === "check_subscription") {
         const member = await checkMember(userId);
@@ -143,22 +170,23 @@ export default async function handler(req, res) {
           chatId,
           "🎉 Obunangiz tasdiqlandi!\n\nViewPay Mini App'ni ochishingiz mumkin.",
           {
-            inline_keyboard: [
-              [
-                {
-                  text: "🚀 ViewPay'ni ochish",
-                  web_app: { url: APP_URL }
-                }
-              ]
-            ]
+            inline_keyboard: [[{
+              text: "🚀 ViewPay'ni ochish",
+              web_app: { url: APP_URL }
+            }]]
           }
         );
       }
     }
 
     return res.status(200).send("OK");
+
   } catch (error) {
-    console.error("Webhook error:", error);
-    return res.status(500).send("Server error");
+    console.error("Webhook error:", {
+      message: error.message,
+      code: error.cause?.code || error.code || null
+    });
+
+    return res.status(500).send("Webhook processing failed");
   }
 }
