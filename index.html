@@ -41,7 +41,7 @@ nav{position:fixed;bottom:0;left:0;right:0;height:72px;padding-bottom:env(safe-a
 </style>
 </head>
 <body>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div class="header-actions"><button onclick="toast('Bildirishnomalar hozircha ulanmagan')">🔔</button><button class="premium" onclick="toast('Premium tez orada')">👑 Premium</button><span id="headerStatus" style="font-size:10px;color:#48e5b3">● Ulanmoqda</span></div></header>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div class="header-actions"><select id="languageSelect" aria-label="Til" onchange="setLanguage(this.value)" style="width:82px;margin:0;padding:8px 5px;border-radius:12px;background:#101a3c;color:#fff;border:1px solid #5442a6;font-size:11px"><option value="uz">🇺🇿 O‘zbek</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option></select><button onclick="toast('Bildirishnomalar hozircha ulanmagan')">🔔</button><button class="premium" onclick="toast('Premium tez orada')">👑 Premium</button><span id="headerStatus" style="font-size:10px;color:#48e5b3">● Ulanmoqda</span></div></header>
 
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
@@ -127,6 +127,22 @@ const ADMIN_ID="8728511614";let currentUser=null,globeInstance=null,activeGlobeP
 const countries={
  UZ:{flag:"🇺🇿",lat:41.3,lon:69.2},RU:{flag:"🇷🇺",lat:55.75,lon:37.6},KZ:{flag:"🇰🇿",lat:51.1,lon:71.4},TR:{flag:"🇹🇷",lat:39,lon:35},DE:{flag:"🇩🇪",lat:51.1,lon:10.4},CH:{flag:"🇨🇭",lat:46.8,lon:8.2},GB:{flag:"🇬🇧",lat:51.5,lon:-.1},US:{flag:"🇺🇸",lat:38,lon:-97},FR:{flag:"🇫🇷",lat:46.2,lon:2.2},IT:{flag:"🇮🇹",lat:41.9,lon:12.5},ES:{flag:"🇪🇸",lat:40.4,lon:-3.7},IN:{flag:"🇮🇳",lat:20.6,lon:78.9},CN:{flag:"🇨🇳",lat:35.8,lon:104.1},JP:{flag:"🇯🇵",lat:36.2,lon:138.2},AE:{flag:"🇦🇪",lat:24.4,lon:54.3},UA:{flag:"🇺🇦",lat:48.4,lon:31.2},NL:{flag:"🇳🇱",lat:52.1,lon:5.3},PL:{flag:"🇵🇱",lat:51.9,lon:19.1},SE:{flag:"🇸🇪",lat:60.1,lon:18.6},CA:{flag:"🇨🇦",lat:56.1,lon:-106.3},BR:{flag:"🇧🇷",lat:-14.2,lon:-51.9},AU:{flag:"🇦🇺",lat:-25.2,lon:133.8}
 };
+const languageText={
+ uz:{home:"Bosh sahifa",video:"Video",ai:"AI",music:"Musiqa",wallet:"Hamyon",profile:"Profil",welcome:"Xush kelibsiz!",tasks:"Vazifalar",bonus:"Bonus",country:"Siz kirgan mamlakat",countries:"Davlatlar bo‘yicha kirishlar"},
+ ru:{home:"Главная",video:"Видео",ai:"ИИ",music:"Музыка",wallet:"Кошелёк",profile:"Профиль",welcome:"Добро пожаловать!",tasks:"Задания",bonus:"Бонус",country:"Ваша страна",countries:"Входы по странам"},
+ en:{home:"Home",video:"Video",ai:"AI",music:"Music",wallet:"Wallet",profile:"Profile",welcome:"Welcome!",tasks:"Tasks",bonus:"Bonus",country:"Your country",countries:"Visits by country"}
+};
+function setLanguage(lang){
+ const t=languageText[lang]||languageText.uz;
+ document.documentElement.lang=lang;
+ const keys=["home","video","ai","music","wallet","profile"];
+ document.querySelectorAll("nav button").forEach((b,i)=>{const label=b.childNodes[b.childNodes.length-1];if(label&&keys[i])label.textContent=t[keys[i]]});
+ const serviceKeys=["video","music","tasks","wallet","bonus"];
+ document.querySelectorAll(".service b").forEach((el,i)=>{if(serviceKeys[i])el.textContent=t[serviceKeys[i]]});
+ const cap=document.getElementById("countryCaption");if(cap)cap.textContent=t.country;
+ const heading=document.querySelector(".block-head .accent");if(heading)heading.textContent="🌐 "+t.countries;
+ const welcome=document.getElementById("welcome");if(welcome&&!currentUser)welcome.textContent=t.welcome;
+}
 function loadScript(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.async=true;s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error("CDN yuklanmadi"))};document.head.appendChild(s)})}
 async function loadGlobe(){if(!window.THREE){try{await loadScript("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js")}catch(e){await loadScript("https://unpkg.com/three@0.160.0/build/three.min.js")}}if(typeof window.Globe!=="function"){try{await loadScript("https://cdn.jsdelivr.net/npm/globe.gl")}catch(e){await loadScript("https://unpkg.com/globe.gl")}}initGlobe()}
 function initGlobe(){const host=document.getElementById("globeViz");if(!host||typeof Globe!=="function"){document.getElementById("headerStatus").textContent="● Globus yuklanmadi";return}try{globeInstance=Globe()(host).globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg").bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png").backgroundColor("rgba(0,0,0,0)").showAtmosphere(true).atmosphereColor("#20cfff").atmosphereAltitude(.19).pointsData([{lat:20,lng:0,size:.55,color:"#ff3e86",label:"ViewPay"}]).pointLat("lat").pointLng("lng").pointAltitude(.09).pointRadius("size").pointColor("color").pointLabel("label").ringsData([{lat:20,lng:0,maxR:3.5,propagationSpeed:1.8,repeatPeriod:1000}]).ringLat("lat").ringLng("lng").ringMaxRadius("maxR").ringPropagationSpeed("propagationSpeed").ringRepeatPeriod("repeatPeriod");globeInstance.width(host.clientWidth).height(host.clientHeight);globeInstance.pointOfView({lat:18,lng:5,altitude:2.05},0);globeInstance.controls().autoRotate=true;globeInstance.controls().autoRotateSpeed=.32;window.addEventListener("resize",()=>{if(globeInstance){globeInstance.width(host.clientWidth);globeInstance.height(host.clientHeight)}})}catch(e){console.error(e);document.getElementById("headerStatus").textContent="● Globus xatosi"}}
