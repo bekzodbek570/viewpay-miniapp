@@ -50,23 +50,17 @@ nav button{border:0;background:transparent;color:#91a4c7;font-size:9px;font-weig
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
  <div class="sub">Dunyo bo‘ylab ViewPay hamjamiyatiga qo‘shiling</div>
- <div class="globe-box"><div id="globeViz" aria-label="3D Yer shari"></div></div>
- <div class="globe-actions"><button type="button" onclick="focusUserCountry()">📍 Mamlakatga yaqinlashish</button><button type="button" onclick="resetGlobe()">🌍 Globusni qayta ko‘rsatish</button></div>
+ <div class="globe-box" style="display:flex;align-items:center;justify-content:center;min-height:260px">
+  <div style="text-align:center;padding:24px">
+   <div style="font-size:42px;margin-bottom:12px">📢</div>
+   <div style="font-size:24px;font-weight:800">Reklama xizmati</div>
+  </div>
+ </div>
  <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stats">
   <div class="stat"><small>Hamyon balansi</small><b id="homeBalance">0 so‘m</b></div>
   <div class="stat"><small>Hudud</small><b id="region">Aniqlanmoqda</b></div>
- </div>
- <div class="quick">
-  <button onclick="go('ai')"><i>✨</i>AI xizmat</button>
-  <button onclick="go('wallet')"><i>💳</i>Hamyon</button>
- </div>
- <div class="banner"><div><h3>Do‘stlaringizni taklif qiling</h3><p>Referal havolangizni ulashing</p></div><button onclick="go('referral')">Taklif qilish</button></div>
- <div class="section-title">Platforma bo‘limlari <small>VIEWPAY ULTRA</small></div>
- <div class="grid2">
-  <div class="card"><h3>🏆 Reyting</h3><div class="muted">Top foydalanuvchilar ro‘yxati</div><button class="btn secondary" style="margin-top:10px" onclick="go('leaderboard')">Ko‘rish</button></div>
-  <div class="card"><h3>🎁 Vazifalar</h3><div class="muted">Mavjud topshiriqlar va bonuslar</div><button class="btn secondary" style="margin-top:10px" onclick="go('tasks')">Ko‘rish</button></div>
- </div>
+ </div><button onclick="go('referral')">Taklif qilish</button></div>
 </section>
 
 <section class="page" id="videos">
