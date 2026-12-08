@@ -3,761 +3,249 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#f4f6fc">
 <title>ViewPay</title>
-
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script async src="https://www.instagram.com/embed.js"></script>
-
 <style>
-:root {
-  --blue:#356dff;
-  --ink:#18233d;
-  --muted:#8290aa;
-  --bg:#f4f6fc;
-}
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--ink);
-  font-family:Arial,sans-serif;
-  padding-bottom:90px;
-}
-.app {
-  max-width:520px;
-  margin:auto;
-  min-height:100vh;
-  padding:18px 16px 25px;
-}
-.top {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:5px 2px 22px;
-}
-.brand {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  font-size:22px;
-  font-weight:850;
-}
-.logo {
-  width:42px;
-  height:42px;
-  border-radius:14px;
-  background:linear-gradient(145deg,#3678ff,#745bff);
-  display:grid;
-  place-items:center;
-  color:white;
-  font-size:23px;
-}
-.bell {
-  width:42px;
-  height:42px;
-  border:0;
-  border-radius:14px;
-  background:white;
-  font-size:19px;
-}
-.welcome {
-  font-size:14px;
-  color:var(--muted);
-  margin:0 0 5px;
-}
-.name {
-  font-size:24px;
-  font-weight:800;
-  margin:0 0 17px;
-}
-.country-card {
-  background:white;
-  border-radius:20px;
-  padding:16px;
-  margin-bottom:16px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  box-shadow:0 5px 16px #243b6808;
-}
-.country-info {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-width:0;
-}
-.flag {font-size:29px}
-.country-label {
-  font-size:12px;
-  color:var(--muted);
-  margin-bottom:4px;
-}
-.country-name {
-  font-size:15px;
-  font-weight:800;
-}
-.tier {
-  background:#edf3ff;
-  color:var(--blue);
-  padding:10px 12px;
-  border-radius:13px;
-  font-size:12px;
-  font-weight:800;
-  white-space:nowrap;
-}
-.balance {
-  border-radius:25px;
-  padding:23px;
-  color:white;
-  background:linear-gradient(125deg,#2867f6,#536cff 55%,#8466f5);
-  box-shadow:0 14px 30px #4774f333;
-}
-.bal-label {font-size:14px;color:#e0e8ff}
-.bal-amount {
-  font-size:36px;
-  font-weight:850;
-  margin:9px 0 20px;
-}
-.bal-bottom {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-.pill {
-  background:#ffffff24;
-  border:1px solid #ffffff30;
-  border-radius:20px;
-  padding:9px 11px;
-  font-size:12px;
-}
-.withdraw {
-  border:0;
-  background:white;
-  color:#3268ef;
-  border-radius:13px;
-  padding:12px 15px;
-  font-weight:750;
-}
-.section-head {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin:25px 2px 13px;
-}
-.section-head h2 {font-size:18px;margin:0}
-.small-link {
-  color:var(--blue);
-  font-size:13px;
-  font-weight:700;
-}
-.actions {
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:10px;
-}
-.action {
-  background:white;
-  border-radius:19px;
-  padding:14px 4px;
-  text-align:center;
-  cursor:pointer;
-}
-.ico {
-  width:45px;
-  height:45px;
-  margin:0 auto 9px;
-  border-radius:15px;
-  background:#edf3ff;
-  display:grid;
-  place-items:center;
-  font-size:22px;
-}
-.action b {font-size:11px}
-.task {
-  background:white;
-  border-radius:20px;
-  padding:15px;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-bottom:11px;
-  cursor:pointer;
-}
-.task-icon {
-  width:49px;
-  height:49px;
-  flex:none;
-  border-radius:15px;
-  background:#edf3ff;
-  display:grid;
-  place-items:center;
-  font-size:23px;
-}
-.task-info {flex:1;min-width:0}
-.task-info b {font-size:14px}
-.task-info p {
-  margin:5px 0 0;
-  color:var(--muted);
-  font-size:11px;
-}
-.reward {
-  font-size:12px;
-  font-weight:800;
-  color:#18b879;
-  white-space:nowrap;
-}
-.banner {
-  border-radius:20px;
-  padding:18px;
-  background:linear-gradient(110deg,#172b55,#3159b9);
-  color:white;
-  margin-top:18px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-}
-.banner p {font-size:11px;color:#d6e1ff}
-.banner span {font-size:32px}
-.page {display:none}
-.page.active {display:block}
-.panel {
-  background:white;
-  border-radius:20px;
-  padding:18px;
-  margin-bottom:13px;
-  box-shadow:0 5px 16px #243b6808;
-}
-.panel h3 {margin:0 0 9px;font-size:17px}
-.muted {
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.5;
-}
-.primary {
-  width:100%;
-  border:0;
-  border-radius:14px;
-  padding:14px;
-  background:linear-gradient(100deg,var(--blue),#6a8cff);
-  color:white;
-  font-weight:800;
-  font-size:14px;
-  margin-top:12px;
-  cursor:pointer;
-}
-.profile-row {
-  display:flex;
-  align-items:center;
-  gap:13px;
-  margin-bottom:12px;
-}
-.avatar {
-  width:55px;
-  height:55px;
-  border-radius:18px;
-  background:#eaf0ff;
-  display:grid;
-  place-items:center;
-  font-size:26px;
-}
-.rowline {
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  padding:14px 0;
-  border-bottom:1px solid #edf0f7;
-  font-size:13px;
-}
-.rowline:last-child {border:0}
-.profile-button {
-  width:100%;
-  border:0;
-  border-radius:14px;
-  background:white;
-  padding:16px;
-  margin-bottom:10px;
-  text-align:left;
-  font-size:14px;
-  font-weight:700;
-  color:var(--ink);
-  box-shadow:0 5px 16px #243b6808;
-  cursor:pointer;
-}
-.profile-button span {
-  margin-right:10px;
-  font-size:19px;
-}
-.language-select {
-  width:100%;
-  padding:13px;
-  border:1px solid #e5eaf4;
-  border-radius:12px;
-  background:white;
-  color:var(--ink);
-  margin:8px 0 14px;
-}
-.reel-box {
-  background:white;
-  border-radius:18px;
-  padding:10px;
-  overflow:hidden;
-}
-.instagram-media {
-  min-width:0 !important;
-  width:100% !important;
-  max-width:540px !important;
-  margin:0 auto !important;
-}
-.empty {
-  padding:32px 16px;
-  text-align:center;
-  color:var(--muted);
-  font-size:13px;
-}
-nav {
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  background:#ffffffed;
-  backdrop-filter:blur(15px);
-  border-top:1px solid #e9edf5;
-  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
-  display:grid;
-  grid-template-columns:repeat(5,1fr);
-  z-index:5;
-}
-nav button {
-  border:0;
-  background:none;
-  color:#98a3b8;
-  font-size:10px;
-  font-weight:650;
-  padding:4px 0;
-  cursor:pointer;
-}
-nav button span {
-  display:block;
-  font-size:21px;
-  margin-bottom:4px;
-}
-nav button.active {color:var(--blue)}
-.toast {
-  position:fixed;
-  left:50%;
-  bottom:95px;
-  transform:translateX(-50%);
-  background:#17233d;
-  color:white;
-  padding:12px 16px;
-  border-radius:12px;
-  font-size:12px;
-  display:none;
-  z-index:10;
-  max-width:90%;
-  text-align:center;
-}
+:root{--blue:#356dff;--ink:#18233d;--muted:#8290aa;--bg:#f4f6fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif;padding-bottom:85px}
+.app{max-width:520px;margin:auto;min-height:100vh;padding:18px 16px 25px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:5px 2px 22px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:850}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#3678ff,#745bff);display:grid;place-items:center;color:white;font-size:23px}
+.bell{width:42px;height:42px;border:0;border-radius:14px;background:white;font-size:19px}
+.welcome{font-size:14px;color:var(--muted);margin:0 0 5px}
+.name{font-size:24px;font-weight:800;margin:0 0 17px}
+.country-card,.panel,.task,.action{background:white;border-radius:20px;box-shadow:0 5px 16px #243b6808}
+.country-card{padding:16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.country-info{display:flex;align-items:center;gap:12px;min-width:0}
+.flag{font-size:29px}.country-label{font-size:12px;color:var(--muted);margin-bottom:4px}
+.country-name{font-size:15px;font-weight:800}
+.tier{background:#edf3ff;color:var(--blue);padding:10px 12px;border-radius:13px;font-size:12px;font-weight:800}
+.balance{border-radius:25px;padding:23px;color:white;background:linear-gradient(125deg,#2867f6,#536cff 55%,#8466f5)}
+.bal-label{font-size:14px;color:#e0e8ff}.bal-amount{font-size:36px;font-weight:850;margin:9px 0 20px}
+.bal-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:#ffffff24;border:1px solid #ffffff30;border-radius:20px;padding:9px 11px;font-size:12px}
+.withdraw{border:0;background:white;color:#3268ef;border-radius:13px;padding:12px 15px;font-weight:750}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:25px 2px 13px}
+.section-head h2{font-size:18px;margin:0}
+.small-link{color:var(--blue);font-size:13px;font-weight:700}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.action{padding:14px 4px;text-align:center;cursor:pointer}
+.ico{width:45px;height:45px;margin:0 auto 9px;border-radius:15px;background:#edf3ff;display:grid;place-items:center;font-size:22px}
+.action b{font-size:11px}
+.task{padding:15px;display:flex;align-items:center;gap:12px;margin-bottom:11px;cursor:pointer}
+.task-icon{width:49px;height:49px;flex:none;border-radius:15px;background:#edf3ff;display:grid;place-items:center;font-size:23px}
+.task-info{flex:1;min-width:0}.task-info b{font-size:14px}
+.task-info p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.reward{font-size:12px;font-weight:800;color:#18b879;white-space:nowrap}
+.banner{border-radius:20px;padding:18px;background:linear-gradient(110deg,#172b55,#3159b9);color:white;margin-top:18px;display:flex;justify-content:space-between;align-items:center}
+.banner p{font-size:11px;color:#d6e1ff}.banner span{font-size:32px}
+.page{display:none}.page.active{display:block}
+.panel{padding:18px;margin-bottom:13px}.panel h3{margin:0 0 9px;font-size:17px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.primary{width:100%;border:0;border-radius:14px;padding:14px;background:linear-gradient(100deg,var(--blue),#6a8cff);color:white;font-weight:800;font-size:14px;margin-top:12px;cursor:pointer}
+.profile-row{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+.avatar{width:55px;height:55px;border-radius:18px;background:#eaf0ff;display:grid;place-items:center;font-size:26px}
+.rowline{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #edf0f7;font-size:13px}
+.rowline:last-child{border:0}
+.profile-button{width:100%;border:0;border-radius:14px;background:white;padding:16px;margin-bottom:10px;text-align:left;font-size:14px;font-weight:700;color:var(--ink);box-shadow:0 5px 16px #243b6808;cursor:pointer}
+.profile-button span{margin-right:10px;font-size:19px}
+.language-select{width:100%;padding:13px;border:1px solid #e5eaf4;border-radius:12px;background:white;color:var(--ink);margin:8px 0 14px}
+.empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(15px);border-top:1px solid #e9edf5;padding:9px 10px calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:5}
+nav button{border:0;background:none;color:#98a3b8;font-size:10px;font-weight:650;padding:4px 0;cursor:pointer}
+nav button span{display:block;font-size:21px;margin-bottom:4px}
+nav button.active{color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:#17233d;color:white;padding:12px 16px;border-radius:12px;font-size:12px;display:none;z-index:30;max-width:90%;text-align:center}
+#blockedScreen,#loadingScreen{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:25px;background:#f4f6fc}
+.block-card,.loading-card{width:100%;max-width:420px;background:white;border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px #18233d18}
+.block-icon{width:75px;height:75px;margin:0 auto 18px;display:grid;place-items:center;background:#fff0f0;border-radius:24px;font-size:38px}
+.block-card h1{font-size:23px;margin:0 0 12px;color:#d83232}
+.block-card p{font-size:14px;line-height:1.6;color:#66738b}
+.block-card button{border:0;border-radius:14px;background:#356dff;color:white;font-weight:800;padding:15px;width:100%;margin-top:15px;font-size:14px}
 </style>
 </head>
-
 <body>
-<div class="app">
 
-<header class="top">
-  <div class="brand">
-    <div class="logo">V</div>
-    ViewPay
-  </div>
-  <button class="bell" onclick="toast('Bildirishnomalar tez orada qo‘shiladi')">🔔</button>
-</header>
+<div id="loadingScreen"><div class="loading-card"><div style="font-size:35px">⏳</div><h3 id="loadingTitle">Tekshirilmoqda...</h3><p class="muted" id="loadingText">Iltimos, kuting.</p></div></div>
 
-<!-- BOSH SAHIFA -->
-<main id="home" class="page active">
-  <p class="welcome">Xush kelibsiz 👋</p>
-  <h1 class="name" id="welcomeName">Foydalanuvchi</h1>
-
-  <div class="country-card">
-    <div class="country-info">
-      <div class="flag" id="countryFlag">🌐</div>
-      <div>
-        <div class="country-label">Sizning davlatingiz</div>
-        <div class="country-name" id="countryName">Aniqlanmoqda...</div>
-      </div>
-    </div>
-    <div class="tier" id="tier">Tier —</div>
-  </div>
-
-  <section class="balance">
-    <div class="bal-label">Sizning balansingiz</div>
-    <div class="bal-amount" id="balance">$0.00</div>
-    <div class="bal-bottom">
-      <span class="pill">💎 ViewPay hamyon</span>
-      <button class="withdraw" onclick="go('wallet')">Pul yechish</button>
-    </div>
-  </section>
-
-  <div class="section-head">
-    <h2>Tezkor xizmatlar</h2>
-  </div>
-
-  <div class="actions">
-    <div class="action" onclick="go('earn')">
-      <div class="ico">💰</div><b>Daromad</b>
-    </div>
-    <div class="action" onclick="go('reels')">
-      <div class="ico">▶️</div><b>Reels</b>
-    </div>
-    <div class="action" onclick="go('invite')">
-      <div class="ico">👥</div><b>Taklif</b>
-    </div>
-    <div class="action" onclick="go('wallet')">
-      <div class="ico">👛</div><b>Hamyon</b>
-    </div>
-  </div>
-
-  <div class="section-head">
-    <h2>Daromad topish</h2>
-    <span class="small-link" onclick="go('earn')">Barchasi →</span>
-  </div>
-
-  <div class="task" onclick="go('earn')">
-    <div class="task-icon">🎬</div>
-    <div class="task-info">
-      <b>Video tomosha qiling</b>
-      <p>Videolarni ko‘rib mukofot oling</p>
-    </div>
-    <div class="reward">Boshlash ›</div>
-  </div>
-
-  <div class="task" onclick="go('invite')">
-    <div class="task-icon">🎁</div>
-    <div class="task-info">
-      <b>Do‘stingizni taklif qiling</b>
-      <p>Taklif havolangizni ulashing</p>
-    </div>
-    <div class="reward">Bonus ›</div>
-  </div>
-
-  <div class="banner">
-    <div>
-      <b>ViewPay bilan daromad oling!</b>
-      <p>Vazifalarni bajaring va balansingizni oshiring</p>
-    </div>
-    <span>🚀</span>
-  </div>
-</main>
-
-<!-- DAROMAD -->
-<main id="earn" class="page">
-  <div class="section-head"><h2>💰 Daromad topish</h2></div>
-  <div class="panel">
-    <h3>🎬 Video tomosha qilish</h3>
-    <p class="muted">Videolarni tomosha qilib mukofot olish bo‘limi.</p>
-    <button class="primary" onclick="toast('Video topshiriqlari hali ulanmagan')">
-      Videolarni ko‘rish
-    </button>
-  </div>
-  <div class="panel">
-    <h3>🎁 Kunlik vazifalar</h3>
-    <p class="muted">Kunlik topshiriqlar tez orada qo‘shiladi.</p>
-  </div>
-</main>
-
-<!-- INSTAGRAM REELS -->
-<main id="reels" class="page">
-  <div class="section-head">
-    <h2>▶️ ViewPay Reels</h2>
-  </div>
-
-  <div class="reel-box">
-    <blockquote
-      class="instagram-media"
-      data-instgrm-permalink="https://www.instagram.com/reel/Dc3zxLLIus9/"
-      data-instgrm-version="14">
-    </blockquote>
-  </div>
-
-  <p class="muted" style="text-align:center;margin-top:14px">
-    Instagram videosi. Ko‘rish uchun videoni bosing.
-  </p>
-</main>
-
-<!-- TAKLIF -->
-<main id="invite" class="page">
-  <div class="section-head"><h2>👥 Do‘stlarni taklif qilish</h2></div>
-  <div class="panel">
-    <h3>Taklif havolangiz</h3>
-    <p class="muted">Havolangizni do‘stlaringizga yuboring.</p>
-    <div class="rowline">
-      <span>Telegram ID</span>
-      <b id="inviteId">—</b>
-    </div>
-    <button class="primary" onclick="shareInvite()">Do‘stga yuborish</button>
-  </div>
-</main>
-
-<!-- HAMYON -->
-<main id="wallet" class="page">
-  <div class="section-head"><h2>👛 Hamyon</h2></div>
-  <div class="panel">
-    <p class="muted">Joriy balans</p>
-    <h3 id="walletBalance" style="font-size:30px;color:var(--blue)">$0.00</h3>
-    <p class="muted">Pul yechish xizmati to‘lov tizimi ulangandan keyin ishlaydi.</p>
-    <button class="primary" onclick="toast('Pul yechish xizmati hali ulanmagan')">
-      Pul yechish
-    </button>
-  </div>
-  <div class="panel">
-    <h3>Tranzaksiyalar</h3>
-    <div class="empty">Hozircha operatsiyalar yo‘q</div>
-  </div>
-</main>
-
-<!-- PROFIL -->
-<main id="profile" class="page">
-  <div class="section-head"><h2>👤 Mening profilim</h2></div>
-
-  <div class="panel">
-    <div class="profile-row">
-      <div class="avatar">👤</div>
-      <div>
-        <h3 id="profileName">Foydalanuvchi</h3>
-        <p class="muted" id="profileUsername">Telegram foydalanuvchisi</p>
-      </div>
-    </div>
-
-    <div class="rowline">
-      <span>Telegram ID</span>
-      <b id="profileId">—</b>
-    </div>
-    <div class="rowline">
-      <span>Balans</span>
-      <b id="profileBalance">$0.00</b>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h3>🌐 Tilni tanlang</h3>
-    <select class="language-select" id="languageSelect" onchange="changeLanguage()">
-      <option value="uz">🇺🇿 O‘zbekcha</option>
-      <option value="ru">🇷🇺 Русский</option>
-      <option value="en">🇬🇧 English</option>
-    </select>
-  </div>
-
-  <button class="profile-button" id="adminButton" style="display:none" onclick="openAdmin()">
-    <span>🛡️</span> Admin paneli
-  </button>
-
-  <button class="profile-button" onclick="contactAdmin()">
-    <span>💬</span> Admin bilan bog‘lanish
-  </button>
-
-  <button class="profile-button" onclick="aboutBot()">
-    <span>ℹ️</span> Bot haqida
-  </button>
-</main>
-
+<div id="blockedScreen">
+ <div class="block-card">
+  <div class="block-icon">🛡️</div>
+  <h1 data-i18n="blockedTitle">Soxta joylashuv aniqlandi!</h1>
+  <p data-i18n="blockedText">VPN, Proxy yoki Tor aniqlandi. VPN'ni o‘chiring va qayta urinib ko‘ring.</p>
+  <button onclick="retryAccess()" data-i18n="retry">Qayta tekshirish</button>
+ </div>
 </div>
 
-<!-- PASTKI TUGMALAR -->
+<div class="app" id="mainApp">
+<header class="top"><div class="brand"><div class="logo">V</div>ViewPay</div><button class="bell" onclick="toast(t('notifications'))">🔔</button></header>
+
+<main id="home" class="page active">
+ <p class="welcome" data-i18n="welcome">Xush kelibsiz 👋</p>
+ <h1 class="name" id="welcomeName">Foydalanuvchi</h1>
+ <div class="country-card"><div class="country-info"><div class="flag" id="countryFlag">🌐</div><div><div class="country-label" data-i18n="countryLabel">Sizning davlatingiz</div><div class="country-name" id="countryName">Aniqlanmoqda...</div></div></div><div class="tier" id="tier">Tier —</div></div>
+ <section class="balance"><div class="bal-label" data-i18n="balanceLabel">Sizning balansingiz</div><div class="bal-amount" id="balance">$0.00</div><div class="bal-bottom"><span class="pill" data-i18n="wallet">💎 ViewPay hamyon</span><button class="withdraw" onclick="go('wallet')" data-i18n="withdraw">Pul yechish</button></div></section>
+ <div class="section-head"><h2 data-i18n="quick">Tezkor xizmatlar</h2></div>
+ <div class="actions">
+  <div class="action" onclick="go('earn')"><div class="ico">💰</div><b data-i18n="earn">Daromad</b></div>
+  <div class="action" onclick="go('reels')"><div class="ico">▶️</div><b>Reels</b></div>
+  <div class="action" onclick="go('invite')"><div class="ico">👥</div><b data-i18n="invite">Taklif</b></div>
+  <div class="action" onclick="go('wallet')"><div class="ico">👛</div><b data-i18n="walletShort">Hamyon</b></div>
+ </div>
+ <div class="section-head"><h2 data-i18n="earnTitle">Daromad topish</h2><span class="small-link" onclick="go('earn')" data-i18n="all">Barchasi →</span></div>
+ <div class="task" onclick="go('earn')"><div class="task-icon">🎬</div><div class="task-info"><b data-i18n="watchVideo">Video tomosha qiling</b><p data-i18n="watchDesc">Videolarni ko‘rib mukofot oling</p></div><div class="reward" data-i18n="start">Boshlash ›</div></div>
+ <div class="task" onclick="go('invite')"><div class="task-icon">🎁</div><div class="task-info"><b data-i18n="inviteFriend">Do‘stingizni taklif qiling</b><p data-i18n="shareLink">Taklif havolangizni ulashing</p></div><div class="reward" data-i18n="bonus">Bonus ›</div></div>
+ <div class="banner"><div><b data-i18n="bannerTitle">ViewPay bilan daromad oling!</b><p data-i18n="bannerText">Vazifalarni bajaring va balansingizni oshiring</p></div><span>🚀</span></div>
+</main>
+
+<main id="earn" class="page">
+ <div class="section-head"><h2 data-i18n="earnTitle">💰 Daromad topish</h2></div>
+ <div class="panel"><h3 data-i18n="videoTitle">🎬 Video tomosha qilish</h3><p class="muted" data-i18n="videoDesc">Videolarni tomosha qilib mukofot olish bo‘limi.</p><button class="primary" onclick="toast(t('notConnected'))" data-i18n="viewVideos">Videolarni ko‘rish</button></div>
+ <div class="panel"><h3 data-i18n="daily">🎁 Kunlik vazifalar</h3><p class="muted" data-i18n="dailyDesc">Kunlik topshiriqlar tez orada qo‘shiladi.</p></div>
+</main>
+
+<main id="reels" class="page"><div class="section-head"><h2>▶️ ViewPay Reels</h2></div><div class="panel"><a href="https://www.instagram.com/reel/Dc3zxLLIus9/" target="_blank">Instagram Reels videosini ochish</a></div></main>
+
+<main id="invite" class="page">
+ <div class="section-head"><h2 data-i18n="inviteTitle">👥 Do‘stlarni taklif qilish</h2></div>
+ <div class="panel"><h3 data-i18n="yourLink">Taklif havolangiz</h3><p class="muted" data-i18n="yourLinkDesc">Havolangizni do‘stlaringizga yuboring.</p><div class="rowline"><span data-i18n="telegramId">Telegram ID</span><b id="inviteId">—</b></div><button class="primary" onclick="shareInvite()" data-i18n="sendFriend">Do‘stga yuborish</button></div>
+</main>
+
+<main id="wallet" class="page">
+ <div class="section-head"><h2 data-i18n="walletTitle">👛 Hamyon</h2></div>
+ <div class="panel"><p class="muted" data-i18n="currentBalance">Joriy balans</p><h3 id="walletBalance" style="font-size:30px;color:var(--blue)">$0.00</h3><p class="muted" data-i18n="withdrawDesc">Pul yechish xizmati to‘lov tizimi ulangandan keyin ishlaydi.</p><button class="primary" onclick="toast(t('withdrawLater'))" data-i18n="withdraw">Pul yechish</button></div>
+ <div class="panel"><h3 data-i18n="transactions">Tranzaksiyalar</h3><div class="empty" data-i18n="noTransactions">Hozircha operatsiyalar yo‘q</div></div>
+</main>
+
+<main id="profile" class="page">
+ <div class="section-head"><h2 data-i18n="myProfile">👤 Mening profilim</h2></div>
+ <div class="panel"><div class="profile-row"><div class="avatar">👤</div><div><h3 id="profileName">Foydalanuvchi</h3><p class="muted" id="profileUsername">Telegram foydalanuvchisi</p></div></div><div class="rowline"><span data-i18n="telegramId">Telegram ID</span><b id="profileId">—</b></div><div class="rowline"><span data-i18n="balanceWord">Balans</span><b id="profileBalance">$0.00</b></div></div>
+ <div class="panel"><h3 data-i18n="chooseLanguage">🌐 Tilni tanlang</h3><select class="language-select" id="languageSelect" onchange="changeLanguage()"><option value="uz">🇺🇿 O‘zbekcha</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option></select></div>
+ <button class="profile-button" id="adminButton" style="display:none" onclick="openAdmin()">🛡️ <span data-i18n="adminPanel">Admin paneli</span></button>
+ <button class="profile-button" onclick="contactAdmin()">💬 <span data-i18n="contactAdmin">Admin bilan bog‘lanish</span></button>
+ <button class="profile-button" onclick="aboutBot()">ℹ️ <span data-i18n="about">Bot haqida</span></button>
+</main>
+</div>
+
 <nav>
-  <button class="active" data-page="home" onclick="go('home')">
-    <span>⌂</span>Bosh sahifa
-  </button>
-  <button data-page="earn" onclick="go('earn')">
-    <span>💰</span>Daromad
-  </button>
-  <button data-page="reels" onclick="go('reels')">
-    <span>▶</span>Reels
-  </button>
-  <button data-page="wallet" onclick="go('wallet')">
-    <span>👛</span>Hamyon
-  </button>
-  <button data-page="profile" onclick="go('profile')">
-    <span>👤</span>Profil
-  </button>
+ <button class="active" data-page="home" onclick="go('home')"><span>⌂</span><i data-i18n="home">Bosh sahifa</i></button>
+ <button data-page="earn" onclick="go('earn')"><span>💰</span><i data-i18n="earn">Daromad</i></button>
+ <button data-page="reels" onclick="go('reels')"><span>▶</span>Reels</button>
+ <button data-page="wallet" onclick="go('wallet')"><span>👛</span><i data-i18n="walletShort">Hamyon</i></button>
+ <button data-page="profile" onclick="go('profile')"><span>👤</span><i data-i18n="profile">Profil</i></button>
 </nav>
 
 <div class="toast" id="toast"></div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-const ADMIN_ID = 8728511614;
+const tg=window.Telegram?.WebApp;
+const ADMIN_ID=8728511614;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#f4f6fc');tg.setBackgroundColor('#f4f6fc')}catch(e){}}
+const user=tg?.initDataUnsafe?.user||null;
 
-if (tg) {
-  tg.ready();
-  tg.expand();
-
-  try {
-    tg.setHeaderColor('#f4f6fc');
-    tg.setBackgroundColor('#f4f6fc');
-  } catch(e) {}
+const translations={
+uz:{
+welcome:"Xush kelibsiz 👋",countryLabel:"Sizning davlatingiz",balanceLabel:"Sizning balansingiz",wallet:"💎 ViewPay hamyon",withdraw:"Pul yechish",quick:"Tezkor xizmatlar",earn:"Daromad",invite:"Taklif",walletShort:"Hamyon",earnTitle:"Daromad topish",all:"Barchasi →",watchVideo:"Video tomosha qiling",watchDesc:"Videolarni ko‘rib mukofot oling",start:"Boshlash ›",inviteFriend:"Do‘stingizni taklif qiling",shareLink:"Taklif havolangizni ulashing",bonus:"Bonus ›",bannerTitle:"ViewPay bilan daromad oling!",bannerText:"Vazifalarni bajaring va balansingizni oshiring",videoTitle:"🎬 Video tomosha qilish",videoDesc:"Videolarni tomosha qilib mukofot olish bo‘limi.",viewVideos:"Videolarni ko‘rish",daily:"🎁 Kunlik vazifalar",dailyDesc:"Kunlik topshiriqlar tez orada qo‘shiladi.",inviteTitle:"👥 Do‘stlarni taklif qilish",yourLink:"Taklif havolangiz",yourLinkDesc:"Havolangizni do‘stlaringizga yuboring.",telegramId:"Telegram ID",sendFriend:"Do‘stga yuborish",walletTitle:"👛 Hamyon",currentBalance:"Joriy balans",withdrawDesc:"Pul yechish xizmati to‘lov tizimi ulangandan keyin ishlaydi.",transactions:"Tranzaksiyalar",noTransactions:"Hozircha operatsiyalar yo‘q",myProfile:"👤 Mening profilim",balanceWord:"Balans",chooseLanguage:"🌐 Tilni tanlang",adminPanel:"Admin paneli",contactAdmin:"Admin bilan bog‘lanish",about:"Bot haqida",home:"Bosh sahifa",profile:"Profil",blockedTitle:"Soxta joylashuv aniqlandi!",blockedText:"VPN, Proxy yoki Tor aniqlandi. VPN'ni o‘chiring va qayta urinib ko‘ring.",retry:"Qayta tekshirish",checking:"Tekshirilmoqda...",wait:"Iltimos, kuting.",notConnected:"Video topshiriqlari hali ulanmagan",withdrawLater:"Pul yechish xizmati hali ulanmagan",login:"Telegram orqali kiring",notifications:"Bildirishnomalar tez orada qo‘shiladi",aboutText:"ViewPay — vazifalar va videolar platformasi",selected:"O‘zbekcha tanlandi"
+},
+ru:{
+welcome:"Добро пожаловать 👋",countryLabel:"Ваша страна",balanceLabel:"Ваш баланс",wallet:"💎 Кошелёк ViewPay",withdraw:"Вывести деньги",quick:"Быстрые услуги",earn:"Заработок",invite:"Пригласить",walletShort:"Кошелёк",earnTitle:"Заработок",all:"Все →",watchVideo:"Смотрите видео",watchDesc:"Смотрите видео и получайте награды",start:"Начать ›",inviteFriend:"Пригласите друга",shareLink:"Поделитесь своей ссылкой",bonus:"Бонус ›",bannerTitle:"Зарабатывайте с ViewPay!",bannerText:"Выполняйте задания и увеличивайте баланс",videoTitle:"🎬 Просмотр видео",videoDesc:"Получайте награды за просмотр видео.",viewVideos:"Смотреть видео",daily:"🎁 Ежедневные задания",dailyDesc:"Задания скоро появятся.",inviteTitle:"👥 Пригласить друзей",yourLink:"Ваша ссылка",yourLinkDesc:"Отправьте ссылку друзьям.",telegramId:"Telegram ID",sendFriend:"Отправить другу",walletTitle:"👛 Кошелёк",currentBalance:"Текущий баланс",withdrawDesc:"Вывод средств станет доступен после подключения платёжной системы.",transactions:"Транзакции",noTransactions:"Пока нет операций",myProfile:"👤 Мой профиль",balanceWord:"Баланс",chooseLanguage:"🌐 Выберите язык",adminPanel:"Панель администратора",contactAdmin:"Связаться с администратором",about:"О боте",home:"Главная",profile:"Профиль",blockedTitle:"Обнаружена подмена местоположения!",blockedText:"Обнаружен VPN, Proxy или Tor. Отключите VPN и попробуйте снова.",retry:"Проверить снова",checking:"Проверка...",wait:"Пожалуйста, подождите.",notConnected:"Видеозадания пока не подключены",withdrawLater:"Вывод средств пока не подключён",login:"Войдите через Telegram",notifications:"Уведомления скоро появятся",aboutText:"ViewPay — платформа заданий и видео",selected:"Выбран русский язык"
+},
+en:{
+welcome:"Welcome 👋",countryLabel:"Your country",balanceLabel:"Your balance",wallet:"💎 ViewPay Wallet",withdraw:"Withdraw",quick:"Quick services",earn:"Earn",invite:"Invite",walletShort:"Wallet",earnTitle:"Earn money",all:"All →",watchVideo:"Watch videos",watchDesc:"Watch videos and receive rewards",start:"Start ›",inviteFriend:"Invite your friend",shareLink:"Share your invitation link",bonus:"Bonus ›",bannerTitle:"Earn with ViewPay!",bannerText:"Complete tasks and increase your balance",videoTitle:"🎬 Watch videos",videoDesc:"Earn rewards by watching videos.",viewVideos:"Watch videos",daily:"🎁 Daily tasks",dailyDesc:"Daily tasks will be available soon.",inviteTitle:"👥 Invite friends",yourLink:"Your invitation link",yourLinkDesc:"Send your link to your friends.",telegramId:"Telegram ID",sendFriend:"Send to a friend",walletTitle:"👛 Wallet",currentBalance:"Current balance",withdrawDesc:"Withdrawals will be available after payment integration.",transactions:"Transactions",noTransactions:"No transactions yet",myProfile:"👤 My profile",balanceWord:"Balance",chooseLanguage:"🌐 Choose language",adminPanel:"Admin panel",contactAdmin:"Contact admin",about:"About the bot",home:"Home",profile:"Profile",blockedTitle:"Fake location detected!",blockedText:"VPN, Proxy or Tor was detected. Turn off your VPN and try again.",retry:"Check again",checking:"Checking...",wait:"Please wait.",notConnected:"Video tasks are not connected yet",withdrawLater:"Withdrawals are not available yet",login:"Log in through Telegram",notifications:"Notifications coming soon",aboutText:"ViewPay — tasks and video platform",selected:"English selected"
 }
+};
 
-const user = tg?.initDataUnsafe?.user || null;
-
-function go(id) {
-  document.querySelectorAll('.page').forEach(page => {
-    page.classList.toggle('active', page.id === id);
-  });
-
-  document.querySelectorAll('nav button').forEach(button => {
-    button.classList.toggle('active', button.dataset.page === id);
-  });
-
-  window.scrollTo(0,0);
-
-  if (id === 'reels') {
-    setTimeout(() => {
-      if (window.instgrm?.Embeds) {
-        window.instgrm.Embeds.process();
-      }
-    }, 500);
-  }
+let currentLang="uz";
+function t(key){return translations[currentLang]?.[key]||translations.uz[key]||key}
+function applyLanguage(lang){
+ currentLang=translations[lang]?lang:"uz";
+ document.documentElement.lang=currentLang;
+ document.querySelectorAll("[data-i18n]").forEach(el=>{
+  const key=el.dataset.i18n;
+  if(translations[currentLang][key])el.textContent=translations[currentLang][key];
+ });
+ const select=document.getElementById("languageSelect");
+ if(select)select.value=currentLang;
+ try{localStorage.setItem("viewpay_language",currentLang)}catch(e){}
 }
-
-function toast(message) {
-  const box = document.getElementById('toast');
-  box.textContent = message;
-  box.style.display = 'block';
-
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => {
-    box.style.display = 'none';
-  }, 2800);
+function changeLanguage(){const lang=document.getElementById("languageSelect").value;applyLanguage(lang);toast(t("selected"))}
+function go(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ window.scrollTo(0,0);
 }
-
-function money(value) {
-  return '$' + Number(value || 0).toFixed(2);
+function toast(message){
+ const box=document.getElementById("toast");box.textContent=message;box.style.display="block";
+ clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>box.style.display="none",2800);
 }
-
-function countryFlag(code) {
-  if (!code || code.length !== 2) return '🌐';
-
-  return String.fromCodePoint(
-    ...[...code.toUpperCase()].map(
-      c => 127397 + c.charCodeAt(0)
-    )
-  );
+function money(value){return "$"+Number(value||0).toFixed(2)}
+function countryFlag(code){
+ if(!code||code.length!==2)return "🌐";
+ return String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0)));
 }
-
-function shareInvite() {
-  if (!user) {
-    toast('Telegram orqali kiring');
-    return;
-  }
-
-  const link = 'https://t.me/ViewPayUzBot?start=' + user.id;
-  const shareUrl =
-    'https://t.me/share/url?url=' + encodeURIComponent(link) +
-    '&text=' + encodeURIComponent('ViewPay ilovasiga qo‘shiling!');
-
-  if (tg?.openTelegramLink) {
-    tg.openTelegramLink(shareUrl);
-  } else {
-    navigator.clipboard?.writeText(link)
-      .then(() => toast('Taklif havolasi nusxalandi'))
-      .catch(() => toast(link));
-  }
+function showBlocked(){
+ document.getElementById("loadingScreen").style.display="none";
+ document.getElementById("mainApp").style.display="none";
+ document.querySelector("nav").style.display="none";
+ document.getElementById("blockedScreen").style.display="flex";
 }
-
-function changeLanguage() {
-  const lang = document.getElementById('languageSelect').value;
-  const names = {
-    uz:'O‘zbekcha tanlandi',
-    ru:'Выбран русский язык',
-    en:'English selected'
-  };
-  toast(names[lang]);
+function showLoading(){
+ document.getElementById("loadingTitle").textContent=t("checking");
+ document.getElementById("loadingText").textContent=t("wait");
+ document.getElementById("loadingScreen").style.display="flex";
 }
-
-function openAdmin() {
-  toast('Admin paneli keyingi bosqichda ulanadi');
+function hideLoading(){document.getElementById("loadingScreen").style.display="none"}
+function retryAccess(){
+ document.getElementById("blockedScreen").style.display="none";
+ document.getElementById("mainApp").style.display="block";
+ document.querySelector("nav").style.display="grid";
+ init();
 }
-
-function contactAdmin() {
-  const url = 'tg://user?id=' + ADMIN_ID;
-
-  if (tg?.openTelegramLink) {
-    tg.openTelegramLink(url);
-  } else {
-    window.open('https://t.me/', '_blank');
-  }
+function shareInvite(){
+ if(!user){toast(t("login"));return}
+ const link="https://t.me/ViewPayUzBot?start="+user.id;
+ const share="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("ViewPay ilovasiga qo‘shiling!");
+ if(tg?.openTelegramLink)tg.openTelegramLink(share);
+ else navigator.clipboard?.writeText(link).then(()=>toast("Link copied")).catch(()=>toast(link));
 }
+function openAdmin(){toast("Admin paneli hali ulanmagan")}
+function contactAdmin(){if(tg?.openTelegramLink)tg.openTelegramLink("https://t.me/")}
+function aboutBot(){toast(t("aboutText"))}
 
-function aboutBot() {
-  toast('ViewPay — vazifalar va videolar orqali daromad platformasi');
+async function init(){
+ if(!user||!tg?.initData){document.getElementById("welcomeName").textContent=t("login");return}
+ showLoading();
+ const name=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.username||"User";
+ document.getElementById("welcomeName").textContent=name;
+ document.getElementById("profileName").textContent=name;
+ document.getElementById("profileUsername").textContent=user.username?"@"+user.username:"Telegram";
+ document.getElementById("profileId").textContent=user.id;
+ document.getElementById("inviteId").textContent=user.id;
+ if(Number(user.id)===ADMIN_ID)document.getElementById("adminButton").style.display="block";
+
+ try{
+  const response=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});
+  const data=await response.json();
+  if(data.blocked||data.fake_location){showBlocked();return}
+  if(!response.ok)throw new Error(data.error||"Server error");
+  const balance=money(data.balance);
+  document.getElementById("balance").textContent=balance;
+  document.getElementById("walletBalance").textContent=balance;
+  document.getElementById("profileBalance").textContent=balance;
+  const code=data.country_code||"";
+  document.getElementById("countryFlag").textContent=countryFlag(code);
+  document.getElementById("countryName").textContent=data.country_name||"Unknown";
+  document.getElementById("tier").textContent=data.tier?"Tier "+data.tier:"Tier —";
+  hideLoading();
+ }catch(error){
+  console.error(error);hideLoading();toast(error.message||"Server error");
+ }
 }
-
-async function init() {
-  if (!user) {
-    document.getElementById('welcomeName').textContent =
-      'Telegram orqali kiring';
-    return;
-  }
-
-  const name = [
-    user.first_name,
-    user.last_name
-  ].filter(Boolean).join(' ') || user.username || 'Foydalanuvchi';
-
-  document.getElementById('welcomeName').textContent = name;
-  document.getElementById('profileName').textContent = name;
-
-  document.getElementById('profileUsername').textContent =
-    user.username ? '@' + user.username : 'Telegram foydalanuvchisi';
-
-  document.getElementById('profileId').textContent = user.id;
-  document.getElementById('inviteId').textContent = user.id;
-
-  if (Number(user.id) === ADMIN_ID) {
-    document.getElementById('adminButton').style.display = 'block';
-  }
-
-  try {
-    const response = await fetch('/api/me', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        initData: tg?.initData || ''
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Server xatosi');
-    }
-
-    const balance = money(data.balance);
-
-    document.getElementById('balance').textContent = balance;
-    document.getElementById('walletBalance').textContent = balance;
-    document.getElementById('profileBalance').textContent = balance;
-
-    const code = data.country_code || '';
-    const country = data.country_name || 'Aniqlanmagan';
-    const tierText = data.tier ? 'Tier ' + data.tier : 'Tier —';
-
-    document.getElementById('countryFlag').textContent =
-      countryFlag(code);
-
-    document.getElementById('countryName').textContent = country;
-    document.getElementById('tier').textContent = tierText;
-
-  } catch(error) {
-    console.error(error);
-    document.getElementById('countryName').textContent = 'Aniqlanmadi';
-    document.getElementById('tier').textContent = 'Tier —';
-    toast('Ma’lumot yuklanmadi. Serverni tekshiring.');
-  }
-}
-
+try{applyLanguage(localStorage.getItem("viewpay_language")||"uz")}catch(e){applyLanguage("uz")}
 init();
 </script>
 </body>
