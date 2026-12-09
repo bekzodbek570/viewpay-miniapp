@@ -42,9 +42,62 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .back-btn:active{transform:scale(.97)}
 
 
-\n</style>
+\n
+/* Full-screen New Year welcome animation */
+#newYearIntro{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#1b3767 0%,#0c1c3d 48%,#030817 100%);color:#fff;transition:opacity .8s ease,visibility .8s ease}
+#newYearIntro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.ny-stars,.ny-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ny-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#e8f4ff;box-shadow:0 0 9px 2px #b9dcff;animation:nyTwinkle 2.5s ease-in-out infinite alternate}
+@keyframes nyTwinkle{from{opacity:.25;transform:scale(.65)}to{opacity:1;transform:scale(1.35)}}
+.ny-content{position:relative;z-index:2;width:min(92vw,480px);height:100%;max-height:850px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px 30px;text-align:center}
+.ny-tree{width:min(75vw,310px);height:min(57vh,470px);min-height:300px;filter:drop-shadow(0 0 22px #6d5bff45);overflow:visible}
+.ny-tree .tree-part{fill:#123d56;stroke:#277c83;stroke-width:2;opacity:.95}
+.ny-tree .garland{fill:none;stroke:#d8b85d;stroke-width:2.4;stroke-linecap:round;opacity:.9}
+.ny-tree .bulb{stroke:#ffffffaa;stroke-width:1;animation:nyBulb 1.2s ease-in-out infinite alternate}
+.ny-tree .bulb:nth-of-type(3n){animation-delay:.4s}.ny-tree .bulb:nth-of-type(4n){animation-delay:.8s}
+@keyframes nyBulb{from{opacity:.4;filter:drop-shadow(0 0 1px currentColor)}to{opacity:1;filter:drop-shadow(0 0 8px currentColor)}}
+.ny-star-top{fill:#e63dc5;stroke:#ffb4fa;stroke-width:1.5;filter:drop-shadow(0 0 13px #ed45e8);transform-origin:180px 26px;animation:nyStarPulse 2s ease-in-out infinite}
+@keyframes nyStarPulse{50%{transform:scale(1.12) rotate(7deg)}}
+.ny-title{font-size:clamp(30px,8vw,43px);font-weight:900;letter-spacing:.5px;margin:8px 0 12px;text-shadow:0 3px 18px #c8e8ff55}
+.ny-count{display:inline-block;border:1px solid #927c48;border-radius:30px;background:#332d2a99;color:#f4d47d;padding:10px 20px;font-weight:800;font-size:15px}
+.ny-enter{margin-top:26px;border:1px solid #ffffff50;border-radius:30px;padding:14px 28px;background:linear-gradient(110deg,#ffffff22,#d8eaff35);color:white;font-size:15px;font-weight:800;box-shadow:0 6px 25px #0003}
+.ny-enter:active{transform:scale(.97)}
+.ny-snowflake{position:absolute;top:-24px;color:#fff;text-shadow:0 0 8px #cde8ff;animation:nyFall linear infinite}
+@keyframes nyFall{to{transform:translate3d(35px,110vh,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ny-star,.ny-tree .bulb,.ny-star-top,.ny-snowflake{animation:none!important}}
+
+</style>
 </head>
 <body>
+
+<div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
+ <div class="ny-stars" id="nyStars"></div>
+ <div class="ny-snow" id="nySnow"></div>
+ <div class="ny-content">
+  <svg class="ny-tree" viewBox="0 0 360 470" aria-label="Chiroqlar bilan bezatilgan archa">
+   <path class="tree-part" d="M180 65 L115 175 L145 165 L85 255 L135 242 L60 350 L300 350 L225 242 L275 255 L215 165 L245 175 Z"/>
+   <path class="garland" d="M143 155 Q185 185 225 164 Q180 210 120 235 Q180 270 252 245 Q185 305 92 326 Q180 352 270 327"/>
+   <g>
+    <circle class="bulb" cx="153" cy="174" r="6" fill="#ff4e72" style="color:#ff4e72"/>
+    <circle class="bulb" cx="194" cy="181" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="218" cy="169" r="5" fill="#55e6ff" style="color:#55e6ff"/>
+    <circle class="bulb" cx="135" cy="233" r="6" fill="#61f29a" style="color:#61f29a"/>
+    <circle class="bulb" cx="177" cy="244" r="6" fill="#ff5cbd" style="color:#ff5cbd"/>
+    <circle class="bulb" cx="223" cy="249" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="101" cy="322" r="6" fill="#55e6ff" style="color:#55e6ff"/>
+    <circle class="bulb" cx="145" cy="339" r="6" fill="#ff4e72" style="color:#ff4e72"/>
+    <circle class="bulb" cx="195" cy="340" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="251" cy="323" r="6" fill="#61f29a" style="color:#61f29a"/>
+   </g>
+   <path d="M165 350 L165 405 L195 405 L195 350" fill="#76502e" stroke="#bd8b50" stroke-width="3"/>
+   <path class="ny-star-top" d="M180 12 L191 40 L221 41 L198 60 L206 89 L180 72 L154 89 L162 60 L139 41 L169 40 Z"/>
+  </svg>
+  <div class="ny-title">Yangi yil muborak!</div>
+  <div class="ny-count" id="nyCountdown">Yangi yilga tayyorgarlik 🎄</div>
+  <button class="ny-enter" type="button" onclick="closeNewYearIntro()">O‘tkazib yuborish ›</button>
+ </div>
+</div>
+
 <div id="snow" aria-hidden="true"></div>
 <header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
@@ -194,6 +247,34 @@ document.querySelectorAll(".page:not(#home)").forEach(page=>{
   page.insertBefore(back,page.firstChild);
  }
 });
+
+
+function closeNewYearIntro(){
+ const intro=document.getElementById("newYearIntro");
+ if(intro)intro.classList.add("hide");
+}
+(function setupNewYearIntro(){
+ const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
+ if(!stars||!snow)return;
+ for(let i=0;i<65;i++){
+  const s=document.createElement("i");s.className="ny-star";
+  s.style.left=(Math.random()*100)+"%";s.style.top=(Math.random()*100)+"%";
+  s.style.animationDelay=(Math.random()*3)+"s";s.style.opacity=(.3+Math.random()*.7);
+  stars.appendChild(s);
+ }
+ for(let i=0;i<32;i++){
+  const f=document.createElement("span");f.className="ny-snowflake";f.textContent=["❄","❅","✦"][i%3];
+  f.style.left=(Math.random()*100)+"%";f.style.fontSize=(9+Math.random()*13)+"px";
+  f.style.animationDuration=(7+Math.random()*12)+"s";f.style.animationDelay=(-Math.random()*18)+"s";
+  snow.appendChild(f);
+ }
+ const now=new Date(),year=now.getFullYear();
+ let target=new Date(year,11,31,23,59,59,999);
+ if(now>target)target=new Date(year+1,11,31,23,59,59,999);
+ const days=Math.ceil((target-now)/86400000);
+ const el=document.getElementById("nyCountdown");
+ if(el)el.textContent="Yangi yilga "+days+" kun qoldi";
+})();
 
 loadUser();
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
