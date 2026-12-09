@@ -38,7 +38,10 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
-.back-btn{position:sticky;top:64px;z-index:50;display:inline-flex;align-items:center;gap:7px;margin:2px 0 14px;padding:11px 16px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate}
+/* Orqaga tugmasi sahifa aylantirilganda ham yuqorida qotib turadi */
+.page:not(#home){padding-top:68px}
+.back-btn{position:fixed;top:calc(66px + env(safe-area-inset-top));left:max(15px,calc((100vw - 680px)/2 + 15px));z-index:900;display:inline-flex;align-items:center;gap:7px;margin:0;padding:11px 16px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate}
+body.reader-open .back-btn{display:none!important}
 .back-btn:active{transform:scale(.97)}
 
 
@@ -338,9 +341,9 @@ function openBook(book){
  if(book.pdf){frame.src=book.pdf+(book.pdf.includes('#')?'&':'#')+'toolbar=0&navpanes=0&view=FitH';pages.appendChild(frame);document.getElementById('readerSlider').max=100;document.getElementById('readerPageCount').textContent='PDF kitob';document.getElementById('readerPercent').textContent='';}
  else {const text=String(book.text||"Kitob matni hali kiritilmagan.");const article=document.createElement('article');article.className='reader-page-text';article.id='readerText';article.textContent=text;pages.appendChild(article);document.getElementById('readerSlider').max=100;document.getElementById('readerSlider').value=1;document.getElementById('readerPageCount').textContent='1-bet';document.getElementById('readerPercent').textContent='1%';}
  document.getElementById("bookShowcase").style.display="none";document.getElementById("bookListTitle").style.display="none";document.getElementById("bookSearch").style.display="none";document.getElementById("bookAlphabet").style.display="none";document.querySelector(".book-bottom").style.display="none";
- reader.style.display="block";document.body.style.overflow='hidden';reader.scrollTop=0;
+ reader.style.display="block";document.body.classList.add("reader-open");document.body.style.overflow='hidden';reader.scrollTop=0;
 }
-function closeBookReader(){const reader=document.getElementById("bookReader");reader.style.display="none";document.getElementById("bookFrame").removeAttribute("src");document.getElementById("bookFrame").srcdoc="";document.getElementById("bookShowcase").style.display="block";document.getElementById("bookSearch").style.display="flex";document.getElementById("bookAlphabet").style.display="flex";document.querySelector(".book-bottom").style.display="flex";document.body.style.overflow='';renderBooks();window.scrollTo(0,readerReturnScroll);}
+function closeBookReader(){const reader=document.getElementById("bookReader");reader.style.display="none";document.body.classList.remove("reader-open");document.getElementById("bookFrame").removeAttribute("src");document.getElementById("bookFrame").srcdoc="";document.getElementById("bookShowcase").style.display="block";document.getElementById("bookSearch").style.display="flex";document.getElementById("bookAlphabet").style.display="flex";document.querySelector(".book-bottom").style.display="flex";document.body.style.overflow='';renderBooks();window.scrollTo(0,readerReturnScroll);}
 function toggleReaderTools(){const p=document.getElementById('readerTools');p.style.display=p.style.display==='block'?'none':'block';}
 function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
 function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
