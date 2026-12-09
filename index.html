@@ -1,51 +1,58 @@
 
-<!-- 🎄 VIEWPAY ULTRA — NEW YEAR UPDATE -->
+<!-- 🎄 VIEWPAY ULTRA — NEW YEAR + BOTTOM MENU -->
+
 <style id="viewpay-newyear-style">
 :root {
   --cyan: #9cecff;
   --muted: #c0cee0;
   --line: #395777;
 }
+
 body {
   background: radial-gradient(ellipse at 50% -10%, #315579 0%, #0a1c35 48%, #030b18 100%);
+  padding-bottom: calc(85px + env(safe-area-inset-bottom)) !important;
 }
+
 header {
+  position: relative;
+  z-index: 100;
   background: linear-gradient(100deg,#07172c,#173b5b,#07172c);
   border-bottom: 1px solid #c49a54;
 }
+
 .brand span {
   color: #ffd778;
   text-shadow: 0 0 15px #ffd77899;
 }
-nav {
-  background: #07172cf5;
-  border-top: 1px solid #c49a54;
-}
-nav button.active {
-  color: #ffd778;
-  text-shadow: 0 0 12px #ffd77888;
-}
+
 .panel,.card,.stat,.task,.video-card,.music-card {
   background: linear-gradient(145deg,#173456,#0b1b32);
   border-color: #395777;
 }
+
 .btn {
   background: linear-gradient(100deg,#9b2439,#d64b55);
 }
+
 .btn.purple {
   background: linear-gradient(100deg,#8b5a24,#d7a64d);
 }
+
 .balance-card {
   background: linear-gradient(135deg,#7b1e36,#c08a36);
 }
+
 .weather-card {
   background: linear-gradient(135deg,#173b5b,#10213b);
   border-color: #9c7945;
 }
+
 .location {
   background: linear-gradient(140deg,#183654,#0b1c34);
   border-color: #987744;
 }
+
+/* YANGI YIL BANNERI */
 .newyear-banner {
   position: relative;
   overflow: hidden;
@@ -56,27 +63,33 @@ nav button.active {
   background: linear-gradient(120deg,#7c1d38,#173c5d 58%,#9a7439);
   box-shadow: 0 8px 26px #0005;
 }
+
 .newyear-banner strong {
   display: block;
   font-size: 20px;
   color: #fff4d8;
   margin-bottom: 7px;
 }
+
 .newyear-banner small {
   color: #f5dfb9;
   font-size: 12px;
 }
+
 .newyear-banner .decor {
   float: right;
   font-size: 32px;
 }
+
+/* QOR */
 .snow-layer {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  pointer-events: none !important;
   z-index: 30;
   overflow: hidden;
 }
+
 .snowflake {
   position: absolute;
   top: -25px;
@@ -84,22 +97,83 @@ nav button.active {
   opacity: .8;
   text-shadow: 0 0 7px #bdeaff;
   animation: viewpaySnow linear infinite;
+  pointer-events: none;
 }
+
 @keyframes viewpaySnow {
   to {
     transform: translate3d(35px,110vh,0) rotate(360deg);
   }
 }
+
+/* PASTKI MENYU */
+#viewpayBottomMenu {
+  display: grid !important;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 9px 3px calc(9px + env(safe-area-inset-bottom)) !important;
+  background: #07172cf7 !important;
+  border-top: 1px solid #c49a54 !important;
+  box-shadow: 0 -5px 20px #0007;
+  z-index: 99999 !important;
+}
+
+#viewpayBottomMenu button {
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 3px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: white !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#viewpayBottomMenu button span {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+#viewpayBottomMenu button small {
+  color: #d7e5f5;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+#viewpayBottomMenu button.active span,
+#viewpayBottomMenu button.active small {
+  color: #ffd778 !important;
+  text-shadow: 0 0 12px #ffd77888;
+}
+
+#viewpaySnowLayer {
+  pointer-events: none !important;
+  z-index: 30 !important;
+}
+
 @media(prefers-reduced-motion:reduce) {
-  .snowflake { display:none; animation:none; }
+  .snowflake {
+    display: none;
+    animation: none;
+  }
 }
 </style>
 
+<!-- QOR QATLAMI -->
 <div class="snow-layer" id="viewpaySnowLayer"></div>
 
+<!-- BAYRAM BANNERI VA QOR ANIMATSIYASI -->
 <script>
 (function () {
-  // Yangi yil banneri
   const home = document.getElementById("home");
 
   if (home && !document.getElementById("viewpayNewYearBanner")) {
@@ -114,6 +188,7 @@ nav button.active {
     `;
 
     const sub = home.querySelector(".sub");
+
     if (sub) {
       sub.insertAdjacentElement("afterend", banner);
     } else {
@@ -121,7 +196,6 @@ nav button.active {
     }
   }
 
-  // Qor yog‘ishi
   const layer = document.getElementById("viewpaySnowLayer");
 
   if (layer && !layer.dataset.started) {
@@ -145,4 +219,67 @@ nav button.active {
   }
 })();
 </script>
-<!-- 🎄 END VIEWPAY NEW YEAR UPDATE -->
+
+<!-- PASTKI MENYU -->
+<nav id="viewpayBottomMenu" aria-label="ViewPay menyu">
+  <button type="button" data-page="home">
+    <span>🏠</span><small>Home</small>
+  </button>
+
+  <button type="button" data-page="videos">
+    <span>🎬</span><small>Video</small>
+  </button>
+
+  <button type="button" data-page="ai">
+    <span>🤖</span><small>AI</small>
+  </button>
+
+  <button type="button" data-page="music">
+    <span>🎵</span><small>Music</small>
+  </button>
+
+  <button type="button" data-page="wallet">
+    <span>👛</span><small>Wallet</small>
+  </button>
+
+  <button type="button" data-page="profile">
+    <span>👤</span><small>Profile</small>
+  </button>
+</nav>
+
+<script>
+(function () {
+  const menu = document.getElementById("viewpayBottomMenu");
+
+  if (!menu || menu.dataset.ready) return;
+  menu.dataset.ready = "yes";
+
+  menu.addEventListener("click", function (event) {
+    const button = event.target.closest("button[data-page]");
+    if (!button) return;
+
+    const page = button.dataset.page;
+
+    // Ilovadagi mavjud sahifa almashtirish funksiyasi
+    if (typeof window.showPage === "function") {
+      window.showPage(page);
+    } else {
+      const target = document.getElementById(page);
+
+      if (target) {
+        document.querySelectorAll(".page, .app-page").forEach(el => {
+          el.style.display = "none";
+        });
+
+        target.style.display = "block";
+      }
+    }
+
+    menu.querySelectorAll("button").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+  });
+})();
+</script>
+
+<!-- 🎄 END VIEWPAY ULTRA UPDATE -->
