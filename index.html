@@ -44,7 +44,7 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 
 \n
 /* Full-screen New Year welcome animation */
-#newYearIntro{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#1b3767 0%,#0c1c3d 48%,#030817 100%);color:#fff;transition:opacity .8s ease,visibility .8s ease}
+#newYearIntro{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#1b3767 0%,#0c1c3d 48%,#030817 100%);color:#fff;transition:none}
 #newYearIntro.hide{opacity:0;visibility:hidden;pointer-events:none}
 .ny-stars,.ny-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ny-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#e8f4ff;box-shadow:0 0 9px 2px #b9dcff;animation:nyTwinkle 2.5s ease-in-out infinite alternate}
@@ -58,7 +58,7 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 @keyframes nyBulb{from{opacity:.4;filter:drop-shadow(0 0 1px currentColor)}to{opacity:1;filter:drop-shadow(0 0 8px currentColor)}}
 .ny-star-top{fill:#e63dc5;stroke:#ffb4fa;stroke-width:1.5;filter:drop-shadow(0 0 13px #ed45e8);transform-origin:180px 26px;animation:nyStarPulse 2s ease-in-out infinite}
 @keyframes nyStarPulse{50%{transform:scale(1.12) rotate(7deg)}}
-.ny-title{font-size:clamp(30px,8vw,43px);font-weight:900;letter-spacing:.5px;margin:8px 0 12px;text-shadow:0 3px 18px #c8e8ff55}
+.ny-greeting{font-size:clamp(19px,5vw,25px);font-weight:700;color:#dcecff;margin:0 0 8px;text-shadow:0 2px 12px #8fcfff55}.ny-title{font-size:clamp(30px,8vw,43px);font-weight:900;letter-spacing:.5px;margin:8px 0 12px;text-shadow:0 3px 18px #c8e8ff55}
 .ny-count{display:inline-block;border:1px solid #927c48;border-radius:30px;background:#332d2a99;color:#f4d47d;padding:10px 20px;font-weight:800;font-size:15px}
 .ny-enter{margin-top:26px;border:1px solid #ffffff50;border-radius:30px;padding:14px 28px;background:linear-gradient(110deg,#ffffff22,#d8eaff35);color:white;font-size:15px;font-weight:800;box-shadow:0 6px 25px #0003}
 .ny-enter:active{transform:scale(.97)}
@@ -101,6 +101,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
    <path d="M165 350 L165 405 L195 405 L195 350" fill="#76502e" stroke="#bd8b50" stroke-width="3"/>
    <path class="ny-star-top" d="M180 12 L191 40 L221 41 L198 60 L206 89 L180 72 L154 89 L162 60 L139 41 L169 40 Z"/>
   </svg>
+  <div class="ny-greeting" id="nyGreeting">Assalomu alaykum!</div>
   <div class="ny-title">Yangi yil muborak!</div>
   <div class="ny-count" id="nyCountdown">Yangi yilga tayyorgarlik 🎄</div>
   <button class="ny-enter" type="button" onclick="closeNewYearIntro()">O‘tkazib yuborish ›</button>
@@ -189,7 +190,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 <div class="toast" id="toast"></div>
 
 <script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();setTimeout(()=>{if(typeof setNewYearGreeting==='function')setNewYearGreeting()},0);
 const ADMIN_ID="8728511614";let currentUser=null;
 const countryFlags={UZ:"🇺🇿",RU:"🇷🇺",KZ:"🇰🇿",TR:"🇹🇷",DE:"🇩🇪",GB:"🇬🇧",US:"🇺🇸",FR:"🇫🇷",IT:"🇮🇹",ES:"🇪🇸",NO:"🇳🇴",SE:"🇸🇪",CA:"🇨🇦",AE:"🇦🇪",UA:"🇺🇦",PL:"🇵🇱",NL:"🇳🇱",JP:"🇯🇵",CN:"🇨🇳",IN:"🇮🇳"};
 function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
@@ -259,23 +260,26 @@ document.querySelectorAll(".page:not(#home)").forEach(page=>{
 
 
 document.body.classList.add("intro-open");
+function setNewYearGreeting(){
+ const user=window.Telegram?.WebApp?.initDataUnsafe?.user||{};
+ const name=(user.first_name||user.username||"mehmon").trim();
+ const greeting=document.getElementById("nyGreeting");
+ if(greeting){
+  greeting.textContent="Assalomu alaykum, "+name+"!";
+  if(user.username) greeting.title="@"+user.username;
+ }
+}
+setNewYearGreeting();
 function closeNewYearIntro(){
  const intro=document.getElementById("newYearIntro");
- // Splash yopilganda sahifani majburan eng yuqoriga qaytaramiz.
- window.scrollTo({top:0,left:0,behavior:"instant"});
+ // "O‘tkazib yuborish" bosilishi bilan intro darhol yo‘qoladi.
+ if(intro)intro.remove();
+ document.body.classList.remove("intro-open");
+ document.documentElement.style.overflow="";
+ document.body.style.overflow="";
+ window.scrollTo(0,0);
  document.documentElement.scrollTop=0;
  document.body.scrollTop=0;
- document.body.classList.remove("intro-open");
- if(intro){
-  intro.classList.add("hide");
-  setTimeout(()=>{intro.style.display="none";},850);
- }
- // Telegram WebApp ichida ham scroll pozitsiyasini yuqoriga tiklash.
- setTimeout(()=>{
-  window.scrollTo(0,0);
-  document.documentElement.scrollTop=0;
-  document.body.scrollTop=0;
- },60);
 }
 (function setupNewYearIntro(){
  const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
