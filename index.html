@@ -75,6 +75,14 @@ body.intro-open>#snow,
 body.intro-open>#winterMusic{display:none!important}
 body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
 
+
+.user-mini{display:flex;align-items:center;gap:10px;margin:3px 0 15px;padding:10px 12px;border:1px solid #3d587b;border-radius:15px;background:linear-gradient(120deg,#132c4a,#0b1b32)}
+.user-mini img,.user-mini .avatar-fallback{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;border:2px solid #d5b36b;background:#24466a}
+.user-mini .avatar-fallback{display:flex;align-items:center;justify-content:center;font-size:20px}
+.user-mini-info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.user-mini-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-mini-sub{font-size:10px;color:#b8c7dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 </style>
 </head>
 <body>
@@ -113,6 +121,14 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
 <section class="page active" id="home">
+ <div class="user-mini">
+  <img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none">
+  <div id="homeUserFallback" class="avatar-fallback">👤</div>
+  <div class="user-mini-info">
+   <div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div>
+   <div class="user-mini-sub" id="homeUserMeta">@username · ViewPay'ga ulangan sana aniqlanmagan</div>
+  </div>
+ </div>
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
  <div class="sub">ViewPay Ultra platformasiga xush kelibsiz</div>
  <div class="newyear"><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati ViewPay Ultra bilan!</div></div>
@@ -197,11 +213,39 @@ function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.tele
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
+
+function updateHomeUserCard(user,data){
+ const photo=document.getElementById("homeUserPhoto");
+ const fallback=document.getElementById("homeUserFallback");
+ const nameEl=document.getElementById("homeUserName");
+ const metaEl=document.getElementById("homeUserMeta");
+ if(!photo||!fallback||!nameEl||!metaEl)return;
+ const fullName=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.username||"Telegram foydalanuvchisi";
+ nameEl.textContent=fullName;
+ if(user.photo_url){
+  photo.src=user.photo_url;photo.style.display="block";fallback.style.display="none";
+  photo.onerror=()=>{photo.style.display="none";fallback.style.display="flex"};
+ }else{photo.style.display="none";fallback.style.display="flex"}
+ const handle=user.username?"@"+user.username:"Telegram foydalanuvchisi";
+ // Telegram does not expose account creation date. Use the app's first-registration timestamp if backend supplies it.
+ const joined=data.created_at||data.createdAt||data.registered_at||data.joined_at||data.created;
+ if(joined){
+  const date=new Date(joined);
+  if(!Number.isNaN(date.getTime())){
+   const days=Math.max(0,Math.floor((Date.now()-date.getTime())/86400000));
+   const duration=days===0?"bugun ulangan":days===1?"1 kundan beri":days+" kundan beri";
+   metaEl.textContent=handle+" · ViewPay'ga "+duration;
+   return;
+  }
+ }
+ metaEl.textContent=handle+" · ViewPay'ga ulangan sana aniqlanmagan";
+}
+
 function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElementById("country").textContent=d.country_name||c||"Aniqlanmadi";document.getElementById("flag").textContent=countryFlags[c]||"🌍";document.getElementById("region").textContent=d.country_name||c||"—";document.getElementById("tier").textContent=d.tier?"TIER "+d.tier:"TIER —"}
 async function loadUser(){
  if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
  try{let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});let d=await r.json();if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
- let u=tg.initDataUnsafe?.user||{},admin=isAdmin();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
+ let u=tg.initDataUnsafe?.user||{},admin=isAdmin();updateHomeUserCard(u,d);document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
  let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
