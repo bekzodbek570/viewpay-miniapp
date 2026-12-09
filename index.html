@@ -336,22 +336,34 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 
 <section class="page" id="dating">
  <div class="dating-wrap">
-  <div class="dating-hero"><h2>❤️ ViewPay Tanishuv</h2><p>Yangi insonlar bilan tanishing. O‘zaro rozilik bo‘lsa, suhbatni boshlang.</p></div>
+  <div class="dating-hero"><h2>❤️ ViewPay Tanishuv</h2><p>18+ foydalanuvchilar uchun xavfsiz tanishuv. O‘zaro Like bo‘lsa, shaxsiy suhbat ochiladi.</p></div>
   <div class="dating-tabs"><button class="active" id="datingTabProfile" onclick="datingTab('profile')">👤 Profilim</button><button id="datingTabDiscover" onclick="datingTab('discover')">💘 Tanishish</button><button id="datingTabMatches" onclick="datingTab('matches')">💬 Mosliklar</button></div>
   <div id="datingProfilePanel" class="dating-card">
-   <h3>Profil yaratish</h3><p class="dating-note">Faqat 18 yoshdan kattalar. Telefon raqamingiz boshqa foydalanuvchilarga ko‘rsatilmaydi.</p>
-   <div class="dating-field"><label>Ismingiz</label><input id="datingName" maxlength="35" placeholder="Ismingiz"></div>
+   <h3>Profil yaratish</h3><p class="dating-note">Faqat 18 yoshdan kattalar. Telefon raqamingiz va Telegram ID’ingiz boshqalarga ko‘rsatilmaydi.</p>
+   <div class="dating-field"><label>Ismingiz</label><input id="datingName" maxlength="40" placeholder="Ismingiz"></div>
    <div class="dating-field"><label>Yoshingiz (18+)</label><input id="datingAge" type="number" min="18" max="99" placeholder="Masalan, 25"></div>
-   <div class="dating-field"><label>Shahar</label><input id="datingCity" maxlength="50" placeholder="Masalan, Toshkent"></div>
-   <div class="dating-field"><label>O‘zingiz haqingizda</label><textarea id="datingBio" maxlength="240" rows="3" placeholder="Qiziqishlaringiz, nimalarni yoqtirasiz..."></textarea></div>
+   <div class="dating-field"><label>Jinsingiz</label><select id="datingGender"><option value="">Tanlang</option><option value="male">Erkak</option><option value="female">Ayol</option></select></div>
+   <div class="dating-field"><label>Shahar</label><input id="datingCity" maxlength="60" placeholder="Masalan, Moskva"></div>
+   <div class="dating-field"><label>O‘zingiz haqingizda</label><textarea id="datingBio" maxlength="300" rows="3" placeholder="Qiziqishlaringiz, nimalarni yoqtirasiz..."></textarea></div>
    <div class="dating-field"><label>Kim bilan tanishmoqchisiz?</label><select id="datingLooking"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select></div>
    <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="datingAdult" type="checkbox" style="width:auto"> 18 yoshdan kattaman va qoidalarga roziman</label>
    <button class="btn gold" style="width:100%" onclick="datingSaveProfile()">Profilni saqlash</button>
-   <p class="dating-note" id="datingProfileStatus">Profil hozircha faqat ushbu qurilmada saqlanadi.</p>
+   <p class="dating-note" id="datingProfileStatus">Profil serverga saqlanadi va boshqa foydalanuvchilarga ko‘rinadi.</p>
   </div>
-  <div id="datingDiscoverPanel" class="dating-card" style="display:none"><h3>💘 Sizga mos odamlar</h3><div class="dating-note">Haqiqiy foydalanuvchilarni ko‘rsatish, like/match va chatni ulash uchun server bazasi kerak. Hozircha boshqa odamlarning soxta profillari ko‘rsatilmaydi.</div><button class="btn" style="margin-top:12px;width:100%" onclick="datingTab('profile')">Avval profilimni to‘ldiraman</button></div>
-  <div id="datingMatchesPanel" class="dating-card" style="display:none"><h3>💬 O‘zaro mosliklar</h3><div class="dating-note">Hozircha mosliklar yo‘q. Bu bo‘lim serverdagi haqiqiy matchlar bilan ulanadi.</div></div>
-  <div class="dating-note" style="padding:8px">🔒 Xavfsizlik: manzil va telefon raqamingizni profilingizga yozmang. Shubhali foydalanuvchini bloklash va shikoyat qilish funksiyalari server bilan ulanishda qo‘shiladi.</div>
+  <div id="datingDiscoverPanel" class="dating-card" style="display:none">
+   <div class="section-title"><b>💘 Sizga mos odamlar</b><button class="btn secondary" onclick="datingLoadDiscover()">Yangilash</button></div>
+   <div id="datingDiscoverList" class="empty">Profillar yuklanmoqda...</div>
+  </div>
+  <div id="datingMatchesPanel" class="dating-card" style="display:none">
+   <div class="section-title"><b>💬 O‘zaro mosliklar</b><button class="btn secondary" onclick="datingLoadMatches()">Yangilash</button></div>
+   <div id="datingMatchesList" class="empty">Mosliklar yuklanmoqda...</div>
+   <div id="datingChatPanel" style="display:none;margin-top:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b id="datingChatTitle">Suhbat</b><button class="btn secondary" onclick="datingCloseChat()">Yopish</button></div>
+    <div id="datingChatMessages" style="max-height:42vh;overflow:auto;padding:10px;background:#07142b;border-radius:12px;margin:10px 0"></div>
+    <div style="display:flex;gap:7px"><input id="datingChatInput" maxlength="2000" placeholder="Xabar yozing..." style="margin:0;flex:1"><button class="btn" onclick="datingSendMessage()">Yuborish</button></div>
+   </div>
+  </div>
+  <p class="dating-note" style="padding:8px">🔒 Xavfsizlik: uy manzili, telefon, karta yoki maxfiy ma’lumotlarni yozmang. Noqulay vaziyatda suhbatni to‘xtating.</p>
  </div>
 </section>
 
@@ -395,9 +407,122 @@ function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.tele
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
 
-function datingTab(which){['profile','discover','matches'].forEach(k=>{document.getElementById('dating'+(k==='profile'?'Profile':k==='discover'?'Discover':'Matches')+'Panel').style.display=k===which?'block':'none';document.getElementById('datingTab'+(k==='profile'?'Profile':k==='discover'?'Discover':'Matches')).classList.toggle('active',k===which)})}
-function datingInit(){try{const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');if(p){datingName.value=p.name||'';datingAge.value=p.age||'';datingCity.value=p.city||'';datingBio.value=p.bio||'';datingLooking.value=p.looking||'any';datingAdult.checked=true;datingProfileStatus.textContent='Profilingiz ushbu qurilmada saqlangan.'}}catch(e){}}
-function datingSaveProfile(){const name=datingName.value.trim(),age=Number(datingAge.value),city=datingCity.value.trim(),bio=datingBio.value.trim();if(!name||!city)return toast('Ism va shaharni kiriting');if(!Number.isInteger(age)||age<18||age>99||!datingAdult.checked)return toast('Faqat 18+ foydalanuvchilar ro‘yxatdan o‘tadi');const p={name,age,city,bio,looking:datingLooking.value,updatedAt:Date.now()};localStorage.setItem('vpDatingProfile',JSON.stringify(p));datingProfileStatus.textContent='Profil ushbu qurilmada saqlandi. Boshqa foydalanuvchilarga hali ko‘rinmaydi.';toast('Profil saqlandi')}
+let datingCurrentMatch=null;
+let datingChatTimer=null;
+
+async function datingApi(path,payload={}){
+ if(!tg?.initData)throw new Error('Tanishuvdan foydalanish uchun Telegram ichidan kiring');
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...payload})});
+ let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(d.error||'Server xatosi ('+r.status+')');
+ return d;
+}
+function datingTab(which){
+ ['profile','discover','matches'].forEach(k=>{
+  const cap=k[0].toUpperCase()+k.slice(1);
+  document.getElementById('dating'+cap+'Panel').style.display=k===which?'block':'none';
+  document.getElementById('datingTab'+cap).classList.toggle('active',k===which);
+ });
+ if(which==='discover')datingLoadDiscover();
+ if(which==='matches')datingLoadMatches();
+}
+function datingInit(){
+ const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');
+ if(p){
+  datingName.value=p.name||'';datingAge.value=p.age||'';datingGender.value=p.gender||'';
+  datingCity.value=p.city||'';datingBio.value=p.bio||'';datingLooking.value=p.looking||'any';
+  datingAdult.checked=true;
+ }
+}
+async function datingSaveProfile(){
+ const profile={
+  display_name:datingName.value.trim(),age:Number(datingAge.value),
+  gender:datingGender.value,city:datingCity.value.trim(),
+  bio:datingBio.value.trim(),looking_for:datingLooking.value
+ };
+ if(!profile.display_name||!profile.city)return toast('Ism va shaharni kiriting');
+ if(!Number.isInteger(profile.age)||profile.age<18||profile.age>99||!datingAdult.checked)return toast('Faqat 18+ foydalanuvchilar ro‘yxatdan o‘tadi');
+ if(!['male','female'].includes(profile.gender))return toast('Jinsingizni tanlang');
+ const status=document.getElementById('datingProfileStatus');
+ status.textContent='Profil saqlanmoqda...';
+ try{
+  await datingApi('/api/dating-profile',{profile});
+  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,looking:profile.looking_for}));
+  status.textContent='Profil serverga muvaffaqiyatli saqlandi.';
+  toast('Profil saqlandi');
+ }catch(e){status.textContent='Xatolik: '+e.message;toast(e.message)}
+}
+function datingEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function datingLoadDiscover(){
+ const box=document.getElementById('datingDiscoverList');box.textContent='Profillar yuklanmoqda...';
+ try{
+  const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');
+  if(!p)return box.textContent='Avval Profilim bo‘limida profil yarating.';
+  const gender=p.looking==='women'?'female':p.looking==='men'?'male':'any';
+  const d=await datingApi('/api/dating-discover',{gender,city:''});
+  const profiles=d.profiles||[];
+  if(!profiles.length){box.textContent='Hozircha sizga mos faol profil topilmadi. Keyinroq qayta urinib ko‘ring.';return}
+  box.innerHTML='';
+  profiles.forEach(x=>{
+   const card=document.createElement('article');card.className='dating-card';
+   const avatar=document.createElement('div');avatar.className='dating-avatar';avatar.textContent=x.gender==='female'?'👩':'👨';
+   const title=document.createElement('h3');title.textContent=(x.display_name||'Foydalanuvchi')+', '+x.age;
+   const city=document.createElement('div');city.className='dating-note';city.textContent='📍 '+(x.city||'Shahar ko‘rsatilmagan');
+   const bio=document.createElement('p');bio.className='dating-note';bio.textContent=x.bio||'Hozircha ma’lumot yo‘q.';
+   const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async()=>{like.disabled=true;try{const result=await datingApi('/api/dating-like',{target_id:x.telegram_id});toast(result.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(result.matched)datingTab('matches');else card.remove()}catch(e){like.disabled=false;toast(e.message)}};
+   card.append(avatar,title,city,bio,like);box.append(card);
+  });
+ }catch(e){box.textContent='Xatolik: '+e.message}
+}
+async function datingLoadMatches(){
+ const box=document.getElementById('datingMatchesList');box.textContent='Mosliklar yuklanmoqda...';
+ try{
+  const d=await datingApi('/api/dating-matches');
+  const matches=d.matches||[];
+  if(!matches.length){box.textContent='Hozircha Match yo‘q. Tanishish bo‘limida Like yuboring.';return}
+  box.innerHTML='';
+  matches.forEach(m=>{
+   const other=m.other_profile||{};
+   const b=document.createElement('button');b.className='btn secondary';b.style.cssText='width:100%;margin:5px 0;text-align:left';
+   b.textContent='💬 '+(other.display_name||'Foydalanuvchi')+(other.age?', '+other.age:'')+' · '+(other.city||'');
+   b.onclick=()=>datingOpenChat(m.id,other.display_name||'Suhbat');
+   box.append(b);
+  });
+ }catch(e){box.textContent='Xatolik: '+e.message}
+}
+async function datingOpenChat(matchId,name){
+ datingCurrentMatch=matchId;
+ document.getElementById('datingChatTitle').textContent='💬 '+name;
+ document.getElementById('datingChatPanel').style.display='block';
+ await datingRefreshChat();
+ if(datingChatTimer)clearInterval(datingChatTimer);
+ datingChatTimer=setInterval(()=>{if(datingCurrentMatch)datingRefreshChat()},6000);
+}
+function datingCloseChat(){
+ datingCurrentMatch=null;if(datingChatTimer)clearInterval(datingChatTimer);
+ document.getElementById('datingChatPanel').style.display='none';
+}
+async function datingRefreshChat(){
+ if(!datingCurrentMatch)return;
+ try{
+  const d=await datingApi('/api/dating-chat',{match_id:datingCurrentMatch});
+  const box=document.getElementById('datingChatMessages');box.innerHTML='';
+  (d.messages||[]).forEach(m=>{
+   const line=document.createElement('div');line.style.cssText='padding:8px 10px;margin:6px 0;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;'+(String(m.sender_id)===String(tg?.initDataUnsafe?.user?.id)?'margin-left:auto;background:#225c91':'background:#1b3a5e');
+   line.textContent=m.message;box.append(line);
+  });
+  box.scrollTop=box.scrollHeight;
+ }catch(e){toast(e.message)}
+}
+async function datingSendMessage(){
+ const input=document.getElementById('datingChatInput'),message=input.value.trim();
+ if(!message||!datingCurrentMatch)return;
+ input.disabled=true;
+ try{await datingApi('/api/dating-chat',{match_id:datingCurrentMatch,message});input.value='';await datingRefreshChat()}
+ catch(e){toast(e.message)}
+ finally{input.disabled=false}
+}
+
 
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
 let activeVideoCategory="";
