@@ -40,6 +40,16 @@ body.video-is-playing #snow{display:none!important}
 #videoPlayer.video-player-active{position:relative;z-index:20;padding:42px 10px 10px!important}
 .video-player-screen{width:100%;background:#000;border-radius:12px;overflow:hidden;line-height:0}
 .video-player-screen iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+
+.video-player-screen{position:relative}
+.video-fullscreen-btn{position:absolute;right:5px;bottom:48px;z-index:12;width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:#0008;color:#fff;cursor:pointer;opacity:.96;backdrop-filter:blur(2px)}.video-fullscreen-btn svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.video-fullscreen-btn:active{transform:scale(.92)}
+#videoPlayer.vp-fullscreen{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#videoPlayer.vp-fullscreen .video-player-screen{width:100%!important;height:100%!important;max-height:100%!important;border-radius:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#videoPlayer.vp-fullscreen .video-player-screen iframe{width:100%!important;height:100%!important;aspect-ratio:auto!important;max-height:100%!important}
+#videoPlayer.vp-fullscreen .video-fullscreen-btn{top:max(10px,env(safe-area-inset-top));bottom:auto;right:10px}
+body.vp-fullscreen{overflow:hidden!important}
+body.vp-fullscreen #snow{display:none!important}
+
 .video-player-screen:fullscreen{width:100vw;height:100vh;height:100dvh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
 .video-player-screen:fullscreen iframe{width:100%;height:100%;aspect-ratio:auto}
 .video-player-screen:-webkit-full-screen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
@@ -411,6 +421,24 @@ function connectYouTubePlayerState(frame){
   };
  }
 }
+async function toggleVideoFullscreen(){
+ const p=document.getElementById("videoPlayer");
+ if(!p)return;
+ const entering=!p.classList.contains("vp-fullscreen");
+ p.classList.toggle("vp-fullscreen",entering);
+ document.body.classList.toggle("vp-fullscreen",entering);
+ const btn=p.querySelector(".video-fullscreen-btn");
+ if(btn){btn.setAttribute("aria-label",entering?"Kichraytirish":"Katta ekran");btn.title=entering?"Kichraytirish":"Katta ekran";}
+ try{
+  if(entering){
+   if(tg?.requestFullscreen)await tg.requestFullscreen();
+   try{if(tg?.lockOrientation)tg.lockOrientation();}catch(e){}
+  }else{
+   try{if(tg?.unlockOrientation)tg.unlockOrientation();}catch(e){}
+   if(tg?.exitFullscreen)await tg.exitFullscreen();
+  }
+ }catch(e){/* CSS to‘liq ekran Telegram API cheklovida ham ishlaydi */}
+}
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
  const p=document.getElementById("videoPlayer");
@@ -428,6 +456,11 @@ function playYouTubeVideo(id){
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
  screen.append(frame);
+ const fsButton=document.createElement("button");
+ fsButton.type="button";fsButton.className="video-fullscreen-btn";
+ fsButton.setAttribute("aria-label","Katta ekran");fsButton.title="Katta ekran";fsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+ fsButton.onclick=toggleVideoFullscreen;
+ screen.append(fsButton);
  p.append(screen);
  document.body.classList.add("video-playing");
  setVideoSnowPlaying(false);
@@ -436,13 +469,15 @@ function playYouTubeVideo(id){
 }
 function closeVideoPlayer(){
  const p=document.getElementById("videoPlayer");
- try{viewPayYTPlayer?.destroy?.();}catch(e){}
- viewPayYTPlayer=null;
- setVideoSnowPlaying(false);
+ p.classList.remove("vp-fullscreen");
+ document.body.classList.remove("vp-fullscreen");
+ try{if(tg?.unlockOrientation)tg.unlockOrientation();}catch(e){}
+ try{if(tg?.exitFullscreen)tg.exitFullscreen();}catch(e){}
  p.innerHTML="";
  p.style.display="none";
  p.classList.remove("video-player-active");
  document.body.classList.remove("video-playing");
+ setVideoSnowPlaying(false);
 }
 
 function updateHomeUserCard(user,data){
@@ -559,7 +594,7 @@ async function searchVideos(){
    let c=document.createElement("div");c.className="video-card";
    let t=document.createElement("b");t.textContent=x.title||"Video";
    let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=false;v.style.cssText="width:100%;max-height:80vh;background:#000";screen.append(v);p.append(screen);v.play().catch(()=>{})};
+   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=false;v.style.cssText="width:100%;max-height:80vh;background:#000";screen.append(v);let fsButton=document.createElement("button");fsButton.type="button";fsButton.className="video-fullscreen-btn";fsButton.textContent="⛶ Katta ekran";fsButton.onclick=toggleVideoFullscreen;screen.append(fsButton);p.append(screen);v.play().catch(()=>{})};
    c.append(t,b);box.append(c);
   }
   if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
