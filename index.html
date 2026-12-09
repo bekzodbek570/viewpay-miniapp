@@ -7,100 +7,202 @@
 <title>ViewPay Ultra</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--gold:#e5bd70;--muted:#b8c7dc;--line:#344c70}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183b5b,#071329 55%,#030817);color:#f6f8ff;font:14px Arial,sans-serif}
-header{height:58px;position:sticky;top:0;z-index:100;background:#09172bea;border-bottom:1px solid #927548;display:flex;align-items:center;justify-content:space-between;padding:0 16px;backdrop-filter:blur(12px)}
+:root{--bg:#050817;--panel:#111e39;--line:#344c70;--muted:#b8c7dc;--gold:#e5bd70;--cyan:#9cecff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183b5b,#071329 55%,#030817);color:#f6f8ff;font:14px Arial,sans-serif;padding-bottom:25px}
+header{height:58px;position:sticky;top:0;z-index:5;background:#09172bea;border-bottom:1px solid #927548;display:flex;align-items:center;justify-content:space-between;padding:0 16px;backdrop-filter:blur(12px)}
 .brand{font-size:22px;font-weight:900}.brand span{color:var(--gold)}#headerStatus{font-size:11px;color:#57e0ae}
-.page{display:none;max-width:680px;margin:auto;padding:16px 15px 35px;min-height:calc(100vh - 58px)}.page.active{display:block}
-button,.btn{cursor:pointer}.btn{border:0;border-radius:11px;background:linear-gradient(100deg,#a62e48,#d44b59);padding:12px 15px;color:white;font-weight:bold}
-.btn.secondary{background:#253c63;border:1px solid #48648d}.btn.gold{background:#9b7135}
+.page{display:none;max-width:680px;margin:auto;padding:15px}.page.active{display:block}
+h1,h2,h3,p{margin-top:0}.welcome{text-align:center;font-size:22px;font-weight:bold;margin:14px 0 6px}.sub{text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+.panel,.card,.stat,.task,.video-card,.music-card{background:linear-gradient(145deg,#173456,#0b1931);border:1px solid var(--line);border-radius:17px;box-shadow:0 7px 22px #0003}
+.location{margin-top:15px;padding:14px;display:flex;align-items:center;gap:12px;border:1px solid #94764a;border-radius:16px;background:#102945}
+.flag{font-size:32px}.location small,.stat small{display:block;color:var(--muted);font-size:10px}.location strong{display:block;margin-top:5px}.tier{margin-left:auto;background:#6339b8;padding:8px 10px;border-radius:10px;font-size:11px;font-weight:bold}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}.stat{padding:13px}.stat b{display:block;font-size:18px;margin-top:6px}
+.main-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.main-menu button{min-height:100px;padding:10px 4px;border:1px solid #486789;border-radius:17px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:white;font-weight:bold;font-size:12px}
+.main-menu button span{display:block;font-size:29px;margin-bottom:9px}.main-menu button:active{transform:scale(.97)}
+.main-menu .admin-menu{border-color:var(--gold);background:linear-gradient(145deg,#65491f,#192c46)}
+.banner,.newyear{margin-top:13px;padding:15px;border-radius:17px;border:1px solid #b38d55;background:linear-gradient(110deg,#76213a,#173d5c,#82602f)}
+.banner{display:flex;justify-content:space-between;align-items:center}.banner h3{margin:0 0 5px;font-size:15px}.banner p{margin:0;color:#f3dcb6;font-size:11px}
+button,.btn{cursor:pointer}.btn{border:0;border-radius:11px;background:linear-gradient(100deg,#a62e48,#d44b59);padding:11px 14px;color:white;font-weight:bold}.btn.secondary{background:#253c63;border:1px solid #48648d}.btn.gold{background:#9b7135}
 input,textarea,select{width:100%;margin:7px 0 10px;padding:12px;border-radius:11px;border:1px solid #4a6384;background:#07142b;color:white;font:inherit;outline:none}
-textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--muted);font-size:12px;line-height:1.5}
-.section-title{display:flex;align-items:center;margin:10px 0 15px;font-size:19px;font-weight:800}
-.back-btn{position:fixed;top:calc(68px + env(safe-area-inset-top));left:max(15px,calc((100vw - 680px)/2 + 15px));z-index:950;padding:10px 15px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:white;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0008}
-.page:not(#videos){padding-top:76px}
-.video-intro,.panel,.card,.video-card,.music-card{background:linear-gradient(145deg,#173456,#0b1931);border:1px solid var(--line);border-radius:17px;box-shadow:0 7px 22px #0003}
-.video-intro{padding:18px;margin-bottom:14px}.video-intro h1{font-size:25px;margin:0 0 7px}
-.video-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:16px}
-.video-menu button{min-height:112px;padding:14px 8px;border:1px solid #486789;border-radius:17px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:white;font-weight:bold;font-size:14px}
-.video-menu button span{display:block;font-size:31px;margin-bottom:9px}.video-menu button:active{transform:scale(.97)}
-.video-menu button.youtube{border-color:#d65a64;background:linear-gradient(145deg,#8b2637,#301c35)}
-.search-row{display:flex;gap:8px;align-items:center}.search-row input{min-width:0}
-.video-card{padding:13px;margin:10px 0}.video-card b{display:block}.video-card small{display:block;color:var(--muted);margin:6px 0}
-.empty{text-align:center;color:var(--muted);padding:20px;font-size:13px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.card h3{font-size:14px;margin-bottom:7px}
-.music-card{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0}.music-card .info{flex:1;min-width:0}.music-card small{display:block;color:var(--muted);margin-top:5px}
+textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:16px}.section-title small{color:var(--cyan);font-size:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.card h3{font-size:13px;margin-bottom:7px}
+.balance{padding:23px;text-align:center;border-radius:18px;background:linear-gradient(130deg,#7a1e39,#b8863e)}.balance strong{display:block;font-size:30px;margin:8px}
+.task{padding:13px;margin:9px 0}.task b{font-size:13px}.task p{font-size:11px;color:var(--muted);margin:6px 0}
 .list-item{padding:11px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:12px}.list-item strong{color:#5ce0ae}
-.toast{display:none;position:fixed;bottom:18px;left:8%;width:84%;z-index:2000;text-align:center;padding:12px;border:1px solid var(--gold);border-radius:12px;background:#172b4b}
+.video-card{margin:10px 0;padding:12px}.video-card b,.music-card b{display:block;font-size:13px}.video-card small,.music-card small{display:block;color:var(--muted);font-size:10px;margin:6px 0}
+.music-card{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0}.music-card img{width:56px;height:56px;object-fit:cover;border-radius:9px}.music-card .info{flex:1;min-width:0}
+.empty{text-align:center;color:var(--muted);padding:18px;font-size:12px}.toast{display:none;position:fixed;bottom:18px;left:8%;width:84%;z-index:20;text-align:center;padding:12px;border:1px solid var(--gold);border-radius:12px;background:#172b4b}
 #snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
-.book-library{background:radial-gradient(ellipse at 50% 0%,#174638 0%,#092a24 48%,#061e1a 100%);color:#f7f1df;padding-bottom:90px}
-.book-tabs{display:flex;gap:9px;align-items:center;margin:4px 0 25px}.book-tab{border:0;border-radius:18px;padding:12px 15px;background:#e9eee9;color:#263b35;font-weight:800}.book-tab.active{background:#168ed0;color:white}
-.book-fav{margin-left:auto;border:0;border-radius:17px;background:#ed3e70;color:white;font-size:23px;width:52px;height:46px}
-.book-hero h1{font:900 34px/1.05 Georgia,serif;margin:0 0 8px;color:#fff8e9}.book-hero p{color:#a9c2b8;margin-bottom:20px}
-.book-search-wrap{display:flex;align-items:center;gap:10px;padding:0 13px;border-radius:20px;background:#183d34;border:1px solid #245347;margin-bottom:24px}
-.book-search-wrap span{font-size:25px;color:#9cbdb1}.book-search-wrap input{border:0;background:transparent;margin:0;padding:15px 0}
-.book-shelf-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 13px}.book-shelf-head h2{font:bold 22px Georgia,serif;margin:0;color:#f7e6b7}
-.book-shelf-head span{font-size:12px;color:#a9c2b8}
-.book-category-strip,.book-strip{display:flex;gap:12px;overflow-x:auto;padding:2px 1px 13px;scroll-snap-type:x mandatory;scrollbar-width:none}
-.book-category{flex:0 0 78%;min-height:108px;text-align:left;scroll-snap-align:start;border:1px solid #456e57;border-radius:22px;padding:16px;background:linear-gradient(135deg,#174b3b,#102e27);color:#f6eacb}
-.book-category b,.book-category small{display:block;margin-top:8px}.book-category small{color:#b5cabe}
-.book-card{flex:0 0 142px;scroll-snap-align:start;color:#f5f0df}.book-cover{height:195px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;border:1px solid #d6c28a;color:#f8edca;font:bold 17px Georgia,serif;background:linear-gradient(145deg,#8b4d36,#233f35 65%,#132b25)}
-.book-card h3{font:bold 15px Georgia,serif;margin:9px 0 4px;line-height:1.25}.book-card small{color:#abc3b8}
-.book-bottom{position:sticky;bottom:0;margin:20px -15px -35px;display:flex;justify-content:space-around;background:#071d1bf2;border-top:1px solid #315047;padding:10px 4px max(14px,env(safe-area-inset-bottom))}
-.book-bottom button{border:0;background:none;color:#a9c1b8;font-size:12px;font-weight:700}.book-bottom button b{display:block;font-size:23px}
-.book-reader{position:fixed;inset:0;z-index:1500;background:#f7efdf;color:#29251f;overflow:hidden;display:none}
-.reader-toolbar{position:fixed;top:0;left:0;right:0;z-index:1502;min-height:58px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;background:#f7efdf;border-bottom:1px solid #e4d8c3}
-.reader-toolbar button{border:0;background:transparent;color:#302a22;font-size:23px;min-width:38px;min-height:38px}.reader-name{flex:1;text-align:center;font-weight:800}
-.reader-pages{position:absolute;top:58px;bottom:0;left:0;right:0;overflow:auto;background:#fffdf8}
-.reader-page-text{padding:28px 24px 60px;font:italic 19px/1.9 Georgia,serif;white-space:pre-wrap;min-height:100vh}
-#bookFrame{width:100%;height:100%;border:0;background:white}
-@media(max-width:370px){.video-menu{gap:7px}.video-menu button{font-size:12px;min-height:100px}}
+@media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
-/* Asosiy xizmatlar menyusi: Video markazidan keyin qolgan bo‘limlar */
-.service-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
-.service-menu button{min-height:94px;padding:10px 4px;border:1px solid #486789;border-radius:16px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:#fff;font-size:12px;font-weight:700}
-.service-menu button span{display:block;font-size:27px;margin-bottom:8px}
-.service-menu button:active{transform:scale(.97)}
-.service-menu .admin-menu{border-color:#e5bd70;background:linear-gradient(145deg,#65491f,#192c46)}
-@media(max-width:370px){.service-menu{gap:7px}.service-menu button{font-size:11px;min-height:86px}}
+/* Orqaga tugmasi sahifa aylantirilganda ham yuqorida qotib turadi */
+.page:not(#home){padding-top:68px}
+.back-btn{position:fixed;top:calc(66px + env(safe-area-inset-top));left:max(15px,calc((100vw - 680px)/2 + 15px));z-index:900;display:inline-flex;align-items:center;gap:7px;margin:0;padding:11px 16px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate}
+body.reader-open .back-btn{display:none!important}
+.back-btn:active{transform:scale(.97)}
+
+
+\n
+/* Full-screen New Year welcome animation */
+#newYearIntro{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#1b3767 0%,#0c1c3d 48%,#030817 100%);color:#fff;transition:none}
+#newYearIntro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.ny-stars,.ny-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ny-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#e8f4ff;box-shadow:0 0 9px 2px #b9dcff;animation:nyTwinkle 2.5s ease-in-out infinite alternate}
+@keyframes nyTwinkle{from{opacity:.25;transform:scale(.65)}to{opacity:1;transform:scale(1.35)}}
+.ny-content{position:relative;z-index:2;width:min(92vw,480px);min-height:100%;height:auto;max-height:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 16px 42px;text-align:center}
+.ny-tree{width:min(75vw,310px);height:min(57vh,470px);min-height:300px;filter:drop-shadow(0 0 22px #6d5bff45);overflow:visible}
+.ny-tree .tree-part{fill:#123d56;stroke:#277c83;stroke-width:2;opacity:.95}
+.ny-tree .garland{fill:none;stroke:#d8b85d;stroke-width:2.4;stroke-linecap:round;opacity:.9}
+.ny-tree .bulb{stroke:#ffffffaa;stroke-width:1;animation:nyBulb 1.2s ease-in-out infinite alternate}
+.ny-tree .bulb:nth-of-type(3n){animation-delay:.4s}.ny-tree .bulb:nth-of-type(4n){animation-delay:.8s}
+@keyframes nyBulb{from{opacity:.4;filter:drop-shadow(0 0 1px currentColor)}to{opacity:1;filter:drop-shadow(0 0 8px currentColor)}}
+.ny-star-top{fill:#e63dc5;stroke:#ffb4fa;stroke-width:1.5;filter:drop-shadow(0 0 13px #ed45e8);transform-origin:180px 26px;animation:nyStarPulse 2s ease-in-out infinite}
+@keyframes nyStarPulse{50%{transform:scale(1.12) rotate(7deg)}}
+.ny-greeting{font-size:clamp(19px,5vw,25px);font-weight:700;color:#dcecff;margin:0 0 8px;text-shadow:0 2px 12px #8fcfff55}.ny-title{font-size:clamp(30px,8vw,43px);font-weight:900;letter-spacing:.5px;margin:8px 0 12px;text-shadow:0 3px 18px #c8e8ff55}
+.ny-count{display:inline-block;border:1px solid #927c48;border-radius:30px;background:#332d2a99;color:#f4d47d;padding:10px 20px;font-weight:800;font-size:15px}
+.ny-enter{margin-top:26px;border:1px solid #ffffff50;border-radius:30px;padding:14px 28px;background:linear-gradient(110deg,#ffffff22,#d8eaff35);color:white;font-size:15px;font-weight:800;box-shadow:0 6px 25px #0003}
+.ny-enter:active{transform:scale(.97)}
+.ny-snowflake{position:absolute;top:-24px;color:#fff;text-shadow:0 0 8px #cde8ff;animation:nyFall linear infinite}
+@keyframes nyFall{to{transform:translate3d(35px,110vh,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ny-star,.ny-tree .bulb,.ny-star-top,.ny-snowflake{animation:none!important}}
+
+@media(max-height:700px){.ny-tree{height:42vh;min-height:220px}.ny-title{font-size:30px}.ny-enter{margin-top:16px}}
+
+body.intro-open{overflow:hidden!important;height:100vh}
+body.intro-open>header,
+body.intro-open>section,
+body.intro-open>#snow,
+body.intro-open>#winterMusic{display:none!important}
+body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
+
+
+.user-mini{display:flex;align-items:center;gap:10px;margin:3px 0 15px;padding:10px 12px;border:1px solid #3d587b;border-radius:15px;background:linear-gradient(120deg,#132c4a,#0b1b32)}
+.user-mini img,.user-mini .avatar-fallback{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;border:2px solid #d5b36b;background:#24466a}
+.user-mini .avatar-fallback{display:flex;align-items:center;justify-content:center;font-size:20px}
+.user-mini-info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.user-mini-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-mini-sub{font-size:10px;color:#b8c7dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+/* Modern green reading-library design */
+.book-library{position:relative;overflow:hidden;max-width:760px;min-height:calc(100vh - 58px);padding:14px 15px 105px;background:radial-gradient(ellipse at 50% 0%,#174638 0%,#092a24 48%,#061e1a 100%);color:#f7f1df}
+.book-library:before{content:"";position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;background:radial-gradient(circle at 8% 50%,#f25b7b 0 5px,transparent 12px),radial-gradient(circle at 22% 30%,#e9c95f 0 5px,transparent 12px),radial-gradient(circle at 42% 50%,#67d98b 0 5px,transparent 12px),radial-gradient(circle at 63% 35%,#f4d16a 0 5px,transparent 12px),radial-gradient(circle at 84% 45%,#e95a83 0 5px,transparent 12px);filter:drop-shadow(0 0 7px #e9d17a)}
+.book-tabs{display:flex;gap:9px;align-items:center;position:relative;z-index:1;margin:4px 0 34px}.book-tab{border:0;border-radius:18px;padding:13px 17px;background:#e9eee9;color:#263b35;font-weight:800;font-size:14px}.book-tab.active{background:#168ed0;color:white}.book-fav{margin-left:auto;border:0;border-radius:17px;background:#ed3e70;color:white;font-size:25px;width:58px;height:48px}
+.book-hero h1{font-family:Georgia,serif;font-size:36px;line-height:1.05;margin:0 0 8px;color:#fff8e9}.book-hero p{color:#a9c2b8;font-size:14px;margin:0 0 25px}
+.book-search-wrap{display:flex;align-items:center;gap:10px;padding:0 15px;border-radius:22px;background:#183d34;border:1px solid #245347;margin-bottom:28px}.book-search-wrap span{font-size:29px;color:#9cbdb1}.book-search-wrap input{border:0!important;background:transparent!important;margin:0!important;padding:17px 0!important;font-size:15px}
+.book-shelf-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 14px}.book-shelf-head h2{font: bold 23px Georgia,serif;margin:0;color:#f7e6b7}.book-shelf-head span{font-size:12px;color:#a9c2b8}
+.book-category-strip,.book-strip{display:flex;gap:12px;overflow-x:auto;padding:2px 1px 13px;scroll-snap-type:x mandatory;scrollbar-width:none}.book-category-strip::-webkit-scrollbar,.book-strip::-webkit-scrollbar{display:none}
+.book-category{flex:0 0 78%;min-height:112px;text-align:left;scroll-snap-align:start;border:1px solid #456e57;border-radius:23px;padding:17px;background:linear-gradient(135deg,#174b3b,#102e27);color:#f6eacb}.book-category b,.book-category small{display:block;margin-top:8px}.book-category small{color:#b5cabe;font-size:12px}
+.book-card{flex:0 0 142px;scroll-snap-align:start;color:#f5f0df}.book-cover{height:205px;border-radius:17px 17px 13px 13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;box-shadow:0 7px 16px #0005;border:1px solid #d6c28a;color:#f8edca;font: bold 18px Georgia,serif;background:linear-gradient(145deg,#8b4d36,#233f35 65%,#132b25)}.book-cover span{font-size:36px;display:block;margin-bottom:10px}.book-card h3{font: bold 15px Georgia,serif;margin:10px 0 4px;line-height:1.25}.book-card small{color:#abc3b8;font-size:12px}
+.book-alphabet{position:absolute;right:1px;top:285px;z-index:2;display:flex;flex-direction:column;gap:5px;max-height:68vh;overflow:auto;padding:8px 5px;border-radius:18px;background:#071e1caa;color:#d4e3db;font-size:10px;text-align:center}
+.book-reader{position:fixed!important;inset:0;z-index:1000;background:#f7efdf;color:#29251f;overflow:hidden;border:0;border-radius:0;display:none}
+.reader-toolbar{position:fixed;top:0;left:0;right:0;z-index:1004;min-height:58px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f7efdf;border-bottom:1px solid #e4d8c3;color:#302a22;padding-top:max(9px,env(safe-area-inset-top))}
+.reader-toolbar .reader-name{flex:1;text-align:center;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-toolbar button{border:0;background:transparent;color:#302a22;font-size:24px;min-width:38px;min-height:38px}
+.reader-subbar{display:none!important}
+.reader-subbar button{border:0;background:transparent;color:#514638;font-size:23px}
+.reader-pages{position:absolute;top:calc(58px + env(safe-area-inset-top));bottom:82px;left:0;right:0;overflow-y:auto;overscroll-behavior:contain;padding:0 0 18px;background:#f7efdf;color:#29251f}
+.reader-page-text{max-width:720px;margin:0 auto;padding:28px 25px 50px;font:italic 19px/1.9 Georgia,serif;white-space:pre-wrap;color:#29251f;background:#fffdf8;min-height:75vh;box-shadow:0 2px 8px #6d583322}
+#bookFrame{display:block;width:100%;height:100%;min-height:100%;border:0;background:#fff}
+.reader-progress{position:fixed;z-index:1005;bottom:0;left:0;right:0;background:#f7efdf;color:#756b5c;padding:10px 18px max(13px,env(safe-area-inset-bottom));border-top:1px solid #e3d7c2}
+.reader-progress input{width:100%;margin:0 0 7px;accent-color:#9e2936}
+.reader-progress-line{display:flex;justify-content:space-between;font-size:12px}
+.reader-tools-panel{display:none;position:fixed;z-index:1006;top:calc(66px + env(safe-area-inset-top));right:12px;background:#fffaf0;color:#302a22;padding:12px;border-radius:12px;box-shadow:0 5px 24px #0003}
+.reader-tools-panel button{border:0;background:#eadfc9;padding:8px 12px;border-radius:8px;margin:3px;color:#302a22}
+.book-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#071d1bdc;border-top:1px solid #315047;padding:10px 4px max(14px,env(safe-area-inset-bottom));backdrop-filter:blur(14px)}.book-bottom button{border:0;background:none;color:#a9c1b8;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}.book-bottom button b{font-size:25px}.book-bottom button.active{color:#e6bd56}
+#books .empty{color:#b5cabe;padding:20px}
+
+
+/* Video markazi kategoriyalari */
+.video-intro{padding:18px;margin:8px 0 16px}
+.video-intro h1{font-size:26px;margin:0 0 8px}
+.video-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}
+.video-menu button{min-height:112px;padding:12px 8px;border:1px solid #486789;border-radius:18px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:#fff;font-size:14px;font-weight:800}
+.video-menu button span{display:block;font-size:35px;margin-bottom:10px}
+.video-menu button.youtube{background:linear-gradient(145deg,#8b2444,#381b39);border-color:#d45a70}
+.video-menu button:active{transform:scale(.97)}
+@media(max-width:370px){.video-menu{gap:8px}.video-menu button{min-height:98px;font-size:12px}}
 
 </style>
 </head>
 <body>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
-<audio id="winterMusic" src="winter.mp3" loop preload="none"></audio>
-<div id="snow" aria-hidden="true"></div>
 
-<!-- Asosiy menyu: Home tugmasi yo‘q -->
-<section class="page active" id="videos">
- <div class="video-intro"><h1>🎬 ViewPay Ultra</h1><div class="muted">Kerakli xizmatni tanlang.</div></div>
- <div class="service-menu">
-  <button onclick="go('videoCategories')"><span>🎬</span>Video</button>
+<div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
+ <div class="ny-stars" id="nyStars"></div>
+ <div class="ny-snow" id="nySnow"></div>
+ <div class="ny-content">
+  <svg class="ny-tree" viewBox="0 0 360 470" aria-label="Chiroqlar bilan bezatilgan archa">
+   <path class="tree-part" d="M180 65 L115 175 L145 165 L85 255 L135 242 L60 350 L300 350 L225 242 L275 255 L215 165 L245 175 Z"/>
+   <path class="garland" d="M143 155 Q185 185 225 164 Q180 210 120 235 Q180 270 252 245 Q185 305 92 326 Q180 352 270 327"/>
+   <g>
+    <circle class="bulb" cx="153" cy="174" r="6" fill="#ff4e72" style="color:#ff4e72"/>
+    <circle class="bulb" cx="194" cy="181" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="218" cy="169" r="5" fill="#55e6ff" style="color:#55e6ff"/>
+    <circle class="bulb" cx="135" cy="233" r="6" fill="#61f29a" style="color:#61f29a"/>
+    <circle class="bulb" cx="177" cy="244" r="6" fill="#ff5cbd" style="color:#ff5cbd"/>
+    <circle class="bulb" cx="223" cy="249" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="101" cy="322" r="6" fill="#55e6ff" style="color:#55e6ff"/>
+    <circle class="bulb" cx="145" cy="339" r="6" fill="#ff4e72" style="color:#ff4e72"/>
+    <circle class="bulb" cx="195" cy="340" r="6" fill="#ffd34e" style="color:#ffd34e"/>
+    <circle class="bulb" cx="251" cy="323" r="6" fill="#61f29a" style="color:#61f29a"/>
+   </g>
+   <path d="M165 350 L165 405 L195 405 L195 350" fill="#76502e" stroke="#bd8b50" stroke-width="3"/>
+   <path class="ny-star-top" d="M180 12 L191 40 L221 41 L198 60 L206 89 L180 72 L154 89 L162 60 L139 41 L169 40 Z"/>
+  </svg>
+  <div class="ny-greeting" id="nyGreeting">Assalomu alaykum!</div>
+  <div class="ny-title">Yangi yil muborak!</div>
+  <div class="ny-count" id="nyCountdown">Yangi yilga tayyorgarlik 🎄</div>
+  <button class="ny-enter" type="button" onclick="closeNewYearIntro()">O‘tkazib yuborish ›</button>
+ </div>
+</div>
+
+<div id="snow" aria-hidden="true"></div>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
+<audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
+
+<section class="page active" id="home">
+ <div class="user-mini">
+  <img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none">
+  <div id="homeUserFallback" class="avatar-fallback">👤</div>
+  <div class="user-mini-info">
+   <div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div>
+   <div class="user-mini-sub" id="homeUserMeta">@username · ViewPay'ga ulangan sana aniqlanmagan</div>
+  </div>
+ </div>
+ <div class="welcome" id="welcome">Xush kelibsiz!</div>
+ <div class="sub">ViewPay Ultra platformasiga xush kelibsiz</div>
+ <div class="newyear"><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati ViewPay Ultra bilan!</div></div>
+ <div class="main-menu">
+  <button onclick="go('videos')"><span>🎬</span>Video</button>
   <button onclick="go('ai')"><span>🤖</span>AI xizmat</button>
   <button onclick="go('music')"><span>🎵</span>Music</button>
   <button onclick="go('translator')"><span>🌐</span>Tarjimon</button>
   <button onclick="go('books')"><span>📚</span>Kitoblar</button>
+  <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
  </div>
- <div class="panel" style="padding:14px;margin-top:16px"><b>ViewPay Ultra</b><p class="muted" style="margin:6px 0 0">Barcha xizmatlar bitta joyda.</p></div>
+ <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
+ <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videoCategories">
- <div class="video-intro"><h1>🎬 Kinolar</h1><div class="muted">Kerakli video turini tanlang.</div></div>
+<section class="page" id="videos">
+ <div class="video-intro panel"><h1>🎬 Video markazi</h1><div class="muted">Kerakli video turini tanlang.</div></div>
  <div class="video-menu">
   <button onclick="openVideoCategory('translated')"><span>🌐</span>Tarjima kino</button>
   <button onclick="openVideoCategory('uzbek')"><span>🇺🇿</span>O‘zbek kino</button>
-  <button onclick="openVideoCategory('cartoon')"><span>🧸</span>Multik</button>
+  <button onclick="openVideoCategory('cartoon')"><span>🎬</span>Multik</button>
+  <button onclick="openVideoCategory('animation')"><span>🧸</span>Multfilm</button>
   <button class="youtube" onclick="openVideoCategory('youtube')"><span>▶️</span>YouTube</button>
  </div>
 </section>
-
 <section class="page" id="videoCategory">
- <div class="section-title" id="videoCategoryTitle">🎬 Kinolar</div>
+ <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Tanlangan bo‘limdan qidiring.</p>
- <div class="search-row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
+ <div style="display:flex;gap:7px"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoResults" class="empty">Video nomini kiriting.</div>
 </section>
 
@@ -113,7 +215,7 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 
 <section class="page" id="music">
  <div class="section-title">🎵 ViewPay Music</div><div class="muted">YouTube musiqalarini qidirish</div>
- <div class="search-row"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
+ <div style="display:flex;gap:7px"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
  <div id="musicResults" class="empty">Musiqa nomini kiriting.</div>
 </section>
 
@@ -121,14 +223,21 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
  <div class="section-title">🌐 Tarjimon</div><div class="panel" style="padding:16px">
  <label class="muted">Qaysi tildan?</label><select id="fromLang"><option>Avtomatik aniqlash</option><option>O‘zbek</option><option>Rus</option><option>Ingliz</option><option>Turk</option><option>Nemis</option><option>Arab</option><option>Qozoq</option></select>
  <label class="muted">Qaysi tilga?</label><select id="toLang"><option>Rus</option><option>O‘zbek</option><option>Ingliz</option><option>Turk</option><option>Nemis</option><option>Arab</option><option>Qozoq</option></select>
- <textarea id="translateText" rows="5" placeholder="Tarjima qilinadigan matn..."></textarea><button class="btn" id="translateBtn" onclick="translateTextNow()">Tarjima qilish</button>
- <div id="translateResult" class="panel" style="padding:12px;margin-top:12px">Tarjima natijasi shu yerda.</div><button class="btn secondary" style="margin-top:8px" onclick="copyTranslation()">Nusxalash</button></div>
+ <textarea id="translateText" rows="5" placeholder="Tarjima qilinadigan matn..."></textarea>
+ <button class="btn" id="translateBtn" onclick="translateTextNow()">Tarjima qilish</button>
+ <div id="translateResult" class="panel" style="padding:12px;margin-top:12px">Tarjima natijasi shu yerda.</div>
+ <button class="btn secondary" style="margin-top:8px" onclick="copyTranslation()">Nusxalash</button></div>
 </section>
 
 <section class="page book-library" id="books">
- <div class="book-tabs"><button class="book-tab active" onclick="bookTab('categories',this)">☰ Bo‘limlar</button><button class="book-tab" onclick="bookTab('all',this)">Kitoblar</button><button class="book-fav" onclick="bookTab('saved',this)">♥</button></div>
+ <div class="book-tabs">
+  <button class="book-tab active" onclick="bookTab('categories',this)">☰ Bo‘limlar</button>
+  <button class="book-tab" onclick="bookTab('all',this)">Kitoblar</button>
+  <button class="book-fav" onclick="bookTab('saved',this)" aria-label="Sevimlilar">♥</button>
+ </div>
  <div class="book-hero"><h1>Bugun nima<br>o‘qiymiz?</h1><p id="bookCount">Kitoblar yuklanmoqda...</p></div>
  <div class="book-search-wrap"><span>⌕</span><input id="bookSearch" placeholder="Kitob, muallif yoki janr" oninput="filterBooks()"></div>
+ <div class="book-alphabet" id="bookAlphabet">A<br>B<br>D<br>E<br>F<br>G<br>H<br>I<br>J<br>K<br>L<br>M<br>N<br>O<br>P<br>Q<br>R<br>S<br>T<br>U<br>V<br>Y<br>Z</div>
  <div id="bookShowcase">
   <div class="book-shelf-head"><h2>Kitob bo‘limlari</h2><span>Hammasi</span></div>
   <div class="book-category-strip" id="bookCategories">
@@ -140,81 +249,275 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
    <button class="book-category" onclick="selectBookCategory('Chet tillar')">🌍 <b>Chet tillar</b><small>Til o‘rganish</small></button>
    <button class="book-category" onclick="selectBookCategory('Bolalar kitoblari')">🧒 <b>Bolalar kitoblari</b><small>Bolalar uchun</small></button>
   </div>
-  <div class="book-shelf-head"><h2>Haftalik TOP-10</h2><span>Ko‘p o‘qilgan</span></div><div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div>
+  <div class="book-shelf-head"><h2>Haftalik TOP-10</h2><span>Ko‘p o‘qilgan</span></div>
+  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div>
  </div>
  <div id="bookListTitle" class="book-shelf-head" style="display:none"><h2>Barcha kitoblar</h2><span onclick="selectBookCategory('')">Barchasi</span></div>
- <div id="bookReader" class="book-reader"><div class="reader-toolbar"><button onclick="closeBookReader()">‹</button><div class="reader-name" id="readerTitle">Kitob</div><button onclick="changeReaderFont(1)">Aa</button></div><div class="reader-pages" id="readerPages"><iframe id="bookFrame" title="Kitob sahifalari"></iframe></div></div>
- <nav class="book-bottom"><button onclick="bookTab('categories',this)"><b>▥</b>Kutubxona</button><button onclick="bookTab('all',this)"><b>⌕</b>Qidiruv</button><button onclick="bookTab('saved',this)"><b>♧</b>Javonim</button></nav>
+ <div id="bookReader" class="book-reader" style="display:none">
+  <div class="reader-toolbar"><button onclick="closeBookReader()" aria-label="Orqaga">‹</button><div class="reader-name" id="readerTitle">Kitob</div><button onclick="toggleReaderTools()" aria-label="Mundarija">☰</button><button onclick="changeReaderFont(1)" aria-label="Shrift">Aa</button></div>
+  <div class="reader-subbar"><button onclick="closeBookReader()">‹</button><span id="readerSubtitle">Elektron kitob</span><button onclick="toggleReaderTools()">☷</button></div>
+  <div class="reader-pages" id="readerPages"><iframe id="bookFrame" title="Kitob sahifalari" loading="lazy"></iframe></div>
+  <div class="reader-tools-panel" id="readerTools"><button onclick="changeReaderFont(-1)">A−</button><button onclick="changeReaderFont(1)">A+</button><button onclick="closeBookReader()">Yopish</button></div>
+  <div class="reader-progress"><input id="readerSlider" type="range" min="1" max="100" value="1" oninput="readerSeek(this.value)"><div class="reader-progress-line"><span id="readerPageCount">1-bet</span><span id="readerPercent">1%</span></div></div>
+ </div>
+ <nav class="book-bottom"><button class="active" onclick="bookTab('categories',this)"><b>▥</b>Kutubxona</button><button onclick="document.getElementById('bookSearch').focus();bookTab('all',this)"><b>⌕</b>Qidiruv</button><button onclick="bookTab('saved',this)"><b>♧</b>Javonim</button></nav>
 </section>
 
-<section class="page" id="profile"><div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div><div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div></section>
+
+
+<section class="page" id="profile">
+ <div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><div style="font-size:36px">👤</div><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div>
+ <div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div>
+</section>
+
+
+
+
+
+
 <section class="page" id="admin"><div class="section-title">🛡 Admin panel</div><div class="panel" style="padding:16px"><h3>Administrator</h3><p class="muted">Admin boshqaruv API hali ulanmagan.</p></div></section>
 <div class="toast" id="toast"></div>
 
 <script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
-const ADMIN_ID="8728511614";let currentUser=null,activeVideoCategory="";
-const categoryInfo={
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();setTimeout(()=>{if(typeof setNewYearGreeting==='function')setNewYearGreeting()},0);
+const ADMIN_ID="8728511614";let currentUser=null;
+const countryFlags={UZ:"🇺🇿",RU:"🇷🇺",KZ:"🇰🇿",TR:"🇹🇷",DE:"🇩🇪",GB:"🇬🇧",US:"🇺🇸",FR:"🇫🇷",IT:"🇮🇹",ES:"🇪🇸",NO:"🇳🇴",SE:"🇸🇪",CA:"🇨🇦",AE:"🇦🇪",UA:"🇺🇦",PL:"🇵🇱",NL:"🇳🇱",JP:"🇯🇵",CN:"🇨🇳",IN:"🇮🇳"};
+function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
+function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
+function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
+function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
+let activeVideoCategory="";
+const videoCategoryInfo={
+ translated:{title:"🌐 Tarjima kino",description:"Tarjima qilingan kinolarni nomi bo‘yicha qidiring."},
+ uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek kinolarini nomi bo‘yicha qidiring."},
  cartoon:{title:"🎬 Multik",description:"Multik videolarini qidiring."},
- translated:{title:"🌐 Tarjima kino",description:"O‘zbek tiliga tarjima qilingan kinolarni qidiring."},
- uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek kinolarini qidiring."},
+ animation:{title:"🧸 Multfilm",description:"Multfilmlarni nomi bo‘yicha qidiring."},
  youtube:{title:"▶️ YouTube",description:"YouTube videolarini qidiring."}
 };
-function toast(s){const e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
-function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
-function go(id){const page=document.getElementById(id);if(!page)return;if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p===page));window.scrollTo(0,0)}
-function openVideoCategory(key){const info=categoryInfo[key];if(!info)return;activeVideoCategory=key;document.getElementById("videoCategoryTitle").textContent=info.title;document.getElementById("videoCategoryDescription").textContent=info.description;document.getElementById("videoQuery").value="";document.getElementById("videoResults").textContent="Video nomini kiriting.";document.getElementById("videoPlayer").style.display="none";go("videoCategory")}
-function addBackButtons(){document.querySelectorAll(".page:not(#videos)").forEach(page=>{if(page.querySelector(":scope > .back-btn"))return;const b=document.createElement("button");b.className="back-btn";b.type="button";b.textContent="← Orqaga";b.onclick=()=>go(page.id==="videoCategory"?"videoCategories":"videos");page.insertBefore(b,page.firstChild)})}addBackButtons();
-function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
+function openVideoCategory(key){
+ const info=videoCategoryInfo[key];if(!info)return;
+ activeVideoCategory=key;
+ document.getElementById("videoCategoryTitle").textContent=info.title;
+ document.getElementById("videoCategoryDescription").textContent=info.description;
+ document.getElementById("videoQuery").value="";
+ document.getElementById("videoResults").textContent="Video nomini kiriting.";
+ document.getElementById("videoPlayer").style.display="none";
+ go("videoCategory");
+}
+
+function updateHomeUserCard(user,data){
+ const photo=document.getElementById("homeUserPhoto");
+ const fallback=document.getElementById("homeUserFallback");
+ const nameEl=document.getElementById("homeUserName");
+ const metaEl=document.getElementById("homeUserMeta");
+ if(!photo||!fallback||!nameEl||!metaEl)return;
+ const fullName=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.username||"Telegram foydalanuvchisi";
+ nameEl.textContent=fullName;
+ if(user.photo_url){
+  photo.src=user.photo_url;photo.style.display="block";fallback.style.display="none";
+  photo.onerror=()=>{photo.style.display="none";fallback.style.display="flex"};
+ }else{photo.style.display="none";fallback.style.display="flex"}
+ const handle=user.username?"@"+user.username:"Telegram foydalanuvchisi";
+ // Telegram does not expose account creation date. Use the app's first-registration timestamp if backend supplies it.
+ const joined=data.created_at||data.createdAt||data.registered_at||data.joined_at||data.created;
+ if(joined){
+  const date=new Date(joined);
+  if(!Number.isNaN(date.getTime())){
+   const days=Math.max(0,Math.floor((Date.now()-date.getTime())/86400000));
+   const duration=days===0?"bugun ulangan":days===1?"1 kundan beri":days+" kundan beri";
+   metaEl.textContent=handle+" · ViewPay'ga "+duration;
+   return;
+  }
+ }
+ metaEl.textContent=handle+" · ViewPay'ga ulangan sana aniqlanmagan";
+}
+
+function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElementById("country").textContent=d.country_name||c||"Aniqlanmadi";document.getElementById("flag").textContent=countryFlags[c]||"🌍";document.getElementById("region").textContent=d.country_name||c||"—";document.getElementById("tier").textContent=d.tier?"TIER "+d.tier:"TIER —"}
 async function loadUser(){
- const u=tg?.initDataUnsafe?.user||{};
- // Menyu tugmalari API javobiga bog‘liq bo‘lmasin: Telegram ID orqali darhol tekshiriladi.
- const admin=String(u.id||"")===ADMIN_ID;
- const profileBtn=document.getElementById("profileMenuBtn");
- const adminBtn=document.getElementById("adminMenuBtn");
- if(profileBtn)profileBtn.style.display=admin?"block":"none";
- if(adminBtn)adminBtn.style.display=admin?"block":"none";
- if(!tg?.initData){document.getElementById("headerStatus").textContent="● Telegram kerak";return}
+ if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
+ try{let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});let d=await r.json();if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
+ let u=tg.initDataUnsafe?.user||{},admin=isAdmin();updateHomeUserCard(u,d);document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
+ document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
+ let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
+ document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
+ }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
+}
+async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
+async function translateTextNow(){let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
+function copyTranslation(){let t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
+let bookCatalog=[];
+let bookCategory="";
+let bookCurrentTab="categories";
+async function loadBooks(){
+ const box=document.getElementById("bookResults");if(!box)return;
+ box.textContent="Kitoblar yuklanmoqda...";
+ try{const response=await fetch("/books.json?v="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("books.json topilmadi (HTTP "+response.status+")");const data=await response.json();if(!Array.isArray(data))throw new Error("books.json ro‘yxat shaklida bo‘lishi kerak");bookCatalog=data.filter(b=>b&&typeof b.title==="string");document.getElementById("bookCount").textContent="1 tilda · "+bookCatalog.length+" ta kitob";renderBooks();}
+ catch(error){box.textContent="Kitoblar bazasini yuklab bo‘lmadi: "+error.message;}
+}
+function bookTab(tab,button){
+ bookCurrentTab=tab;document.querySelectorAll(".book-tab").forEach(b=>b.classList.remove("active"));if(button&&button.classList.contains("book-tab"))button.classList.add("active");
+ const cats=document.getElementById("bookCategories"),show=document.getElementById("bookShowcase"),title=document.getElementById("bookListTitle"),search=document.getElementById("bookSearch");
+ if(tab==="categories"){bookCategory="";cats.style.display="flex";show.style.display="block";title.style.display="none";search.placeholder="Kitob, muallif yoki janr";}
+ else if(tab==="saved"){bookCategory="__saved__";cats.style.display="none";show.style.display="block";title.style.display="flex";title.querySelector("h2").textContent="Javonim";}
+ else{bookCategory="";cats.style.display="none";show.style.display="block";title.style.display="flex";title.querySelector("h2").textContent="Barcha kitoblar";}
+ renderBooks();
+}
+function selectBookCategory(name){bookCategory=bookCategory===name?"":name;document.getElementById("bookCategories").style.display="none";document.getElementById("bookListTitle").style.display="flex";document.getElementById("bookListTitle").querySelector("h2").textContent=bookCategory||"Barcha kitoblar";renderBooks();}
+function filterBooks(){bookTab("all");renderBooks();}
+function renderBooks(){
+ const box=document.getElementById("bookResults"),search=document.getElementById("bookSearch");if(!box||!search)return;
+ const q=search.value.trim().toLocaleLowerCase("uz");let found=bookCatalog.filter(b=>(!bookCategory||bookCategory==="__saved__"||b.category===bookCategory)&&[b.title,b.author,b.description,b.category].join(" ").toLocaleLowerCase("uz").includes(q));
+ if(bookCategory==="__saved__")found=[];
+ box.innerHTML="";
+ if(!found.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=bookCategory==="__saved__"?"Javoningiz hozircha bo‘sh.":"Bu bo‘limda hozircha kitob yo‘q.";box.append(empty);return;}
+ found.forEach((book,i)=>{const card=document.createElement("article");card.className="book-card";card.setAttribute("role","button");card.setAttribute("tabindex","0");card.setAttribute("aria-label",(book.title||"Kitob")+" — o‘qishni ochish");card.style.cursor="pointer";card.onclick=()=>openBook(book);card.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openBook(book);}};const cover=document.createElement("div");cover.className="book-cover";if(book.cover){const img=document.createElement("img");img.src=book.cover;img.alt=book.title||"Kitob muqovasi";img.loading="lazy";img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:15px";cover.style.padding="0";cover.innerHTML="";cover.append(img);}else{const icon=document.createElement("div");icon.innerHTML="<span>📖</span>";const name=document.createElement("div");name.textContent=book.title;cover.append(icon,name);}const h=document.createElement("h3");h.textContent=book.title;const a=document.createElement("small");a.textContent=book.author||"Muallif ko‘rsatilmagan";card.append(cover,h,a);box.append(card);});
+}
+let readerReturnScroll=0,readerFontSize=19,readerActiveBook=null;
+function openBook(book){
+ readerActiveBook=book;readerReturnScroll=window.scrollY;const reader=document.getElementById("bookReader"),frame=document.getElementById("bookFrame"),pages=document.getElementById("readerPages");
+ document.getElementById("readerTitle").textContent=book.title||"Kitob";document.getElementById("readerSubtitle").textContent=(book.author||"Muallif noma’lum")+" · "+(book.category||"Kitob");
+ frame.removeAttribute("src");frame.srcdoc="";pages.innerHTML="";
+ if(book.pdf){frame.src=book.pdf+(book.pdf.includes('#')?'&':'#')+'toolbar=0&navpanes=0&view=FitH';pages.appendChild(frame);document.getElementById('readerSlider').max=100;document.getElementById('readerPageCount').textContent='PDF kitob';document.getElementById('readerPercent').textContent='';}
+ else {const text=String(book.text||"Kitob matni hali kiritilmagan.");const article=document.createElement('article');article.className='reader-page-text';article.id='readerText';article.textContent=text;pages.appendChild(article);document.getElementById('readerSlider').max=100;document.getElementById('readerSlider').value=1;document.getElementById('readerPageCount').textContent='1-bet';document.getElementById('readerPercent').textContent='1%';}
+ document.getElementById("bookShowcase").style.display="none";document.getElementById("bookListTitle").style.display="none";document.getElementById("bookSearch").style.display="none";document.getElementById("bookAlphabet").style.display="none";document.querySelector(".book-bottom").style.display="none";
+ reader.style.display="block";document.body.classList.add("reader-open");document.body.style.overflow='hidden';reader.scrollTop=0;
+}
+function closeBookReader(){const reader=document.getElementById("bookReader");reader.style.display="none";document.body.classList.remove("reader-open");document.getElementById("bookFrame").removeAttribute("src");document.getElementById("bookFrame").srcdoc="";document.getElementById("bookShowcase").style.display="block";document.getElementById("bookSearch").style.display="flex";document.getElementById("bookAlphabet").style.display="flex";document.querySelector(".book-bottom").style.display="flex";document.body.style.overflow='';renderBooks();window.scrollTo(0,readerReturnScroll);}
+function toggleReaderTools(){const p=document.getElementById('readerTools');p.style.display=p.style.display==='block'?'none':'block';}
+function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
+function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
+async function searchVideos(){
+ let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
+ if(!q)return toast("Video nomini yozing");
+ box.textContent="Qidirilmoqda...";
+ if(activeVideoCategory==="youtube"){
+  try{
+   let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
+   let d=await r.json();if(!r.ok)throw Error(d.error||"YouTube qidiruv xatosi");
+   box.innerHTML="";
+   (d.items||d.videos||[]).forEach(v=>{
+    let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video";
+    let c=document.createElement("div");c.className="video-card";
+    let b=document.createElement("b");b.textContent=title;
+    let btn=document.createElement("button");btn.className="btn";btn.textContent="▶ YouTube’da ochish";btn.onclick=()=>openVideo(id);
+    c.append(b,btn);box.append(c);
+   });
+   if(!box.children.length)box.textContent="Natija topilmadi.";
+  }catch(e){box.textContent="Xatolik: "+e.message}
+  return;
+ }
  try{
-  const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});
-  const d=await r.json();
-  if(!r.ok)throw Error(d.error||"Ma’lumot olinmadi");
-  currentUser=d;
-  if(d.admin&&adminBtn)adminBtn.style.display="block";
-  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";
-  document.getElementById("profileUsername").textContent=u.username?"@"+u.username:"";
-  document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";
-  document.getElementById("profileTier").textContent=d.tier||"—";
-  document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";
-  document.getElementById("profileBalance").textContent=money(d.balance_uzs??d.balance??0);
-  document.getElementById("headerStatus").textContent="● Ulandi";
- }catch(e){
-  document.getElementById("headerStatus").textContent="● API xatosi";
-  console.error("/api/me:",e);
+  let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";
+  let r=await fetch(u),d=await r.json();box.innerHTML="";
+  let docs=d.response?.docs||[];
+  for(let x of docs){
+   let mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(x.identifier)),m=await mr.json();
+   let f=(m.files||[]).find(z=>/\.mp4$/i.test(z.name||""));
+   let lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();
+   if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;
+   let url="https://archive.org/download/"+encodeURIComponent(x.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");
+   let c=document.createElement("div");c.className="video-card";
+   let t=document.createElement("b");t.textContent=x.title||"Video";
+   let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
+   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
+   c.append(t,b);box.append(c);
+  }
+  if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
+ }catch(e){box.textContent="Qidiruv xatosi: "+e.message}
+}
+function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
+
+
+// Menyu fonida mayin qishki musiqa: birinchi foydalanuvchi harakatida boshlanadi.
+// Brauzer/Telegram autoplay cheklovi sababli ovozli audio birinchi tegishdan oldin bloklanishi mumkin.
+(function setupWinterBackgroundMusic(){
+ const audio=document.getElementById("winterMusic");
+ if(!audio)return;
+ audio.loop=true;
+ audio.volume=0;
+ let started=false;
+ async function startMusic(){
+  if(started)return;
+  try{
+   await audio.play();
+   started=true;
+   let target=0.18;
+   const fade=setInterval(()=>{
+    if(audio.volume<target){audio.volume=Math.min(target,audio.volume+0.015)}
+    else clearInterval(fade);
+   },180);
+   document.removeEventListener("pointerdown",startMusic,true);
+   document.removeEventListener("touchstart",startMusic,true);
+   document.removeEventListener("keydown",startMusic,true);
+  }catch(e){
+   // Fayl topilmasa yoki autoplay bloklansa, keyingi foydalanuvchi harakatida qayta urinadi.
+  }
+ }
+ document.addEventListener("pointerdown",startMusic,true);
+ document.addEventListener("touchstart",startMusic,true);
+ document.addEventListener("keydown",startMusic,true);
+})();
+// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
+document.querySelectorAll(".page:not(#home)").forEach(page=>{
+ if(!page.querySelector(":scope > .back-btn")){
+  const back=document.createElement("button");
+  back.type="button";
+  back.className="back-btn";
+  back.textContent="← Orqaga";
+  back.addEventListener("click",()=>go(page.id==="videoCategory"?"videos":"home"));
+  page.insertBefore(back,page.firstChild);
+ }
+});
+
+
+document.body.classList.add("intro-open");
+function setNewYearGreeting(){
+ const user=window.Telegram?.WebApp?.initDataUnsafe?.user||{};
+ const name=(user.first_name||user.username||"mehmon").trim();
+ const greeting=document.getElementById("nyGreeting");
+ if(greeting){
+  greeting.textContent="Assalomu alaykum, "+name+"!";
+  if(user.username) greeting.title="@"+user.username;
  }
 }
-async function sendAIRequest(){const q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
-async function translateTextNow(){const q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{const prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
-function copyTranslation(){const t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
-async function searchVideos(){
- const q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");if(!q)return toast("Video nomini yozing");box.textContent="Qidirilmoqda...";
- if(activeVideoCategory==="youtube"){try{const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube qidiruv xatosi");box.innerHTML="";const items=d.items||d.videos||[];items.forEach(v=>{const id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video",channel=v.snippet?.channelTitle||"YouTube";const c=document.createElement("div");c.className="video-card";const b=document.createElement("b");b.textContent=title;const s=document.createElement("small");s.textContent=channel;const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ YouTube’da ochish";btn.onclick=()=>openVideo(id);c.append(b,s,btn);box.append(c)});if(!items.length)box.textContent="Natija topilmadi."}catch(e){box.textContent="Xatolik: "+e.message}return}
- try{const u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=20&output=json";const r=await fetch(u),d=await r.json();box.innerHTML="";for(const item of d.response?.docs||[]){const mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(item.identifier)),m=await mr.json(),f=(m.files||[]).find(x=>/\.mp4$/i.test(x.name||"")),lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;const url="https://archive.org/download/"+encodeURIComponent(item.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");const c=document.createElement("div");c.className="video-card";const b=document.createElement("b");b.textContent=item.title||"Video";const s=document.createElement("small");s.textContent="Internet Archive · ochiq litsenziyali MP4";const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tomosha qilish";btn.onclick=()=>{const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";const v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};c.append(b,s,btn);box.append(c)}if(!box.children.length)box.textContent="Ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring."}catch(e){box.textContent="Qidiruv xatosi: "+e.message}
+setNewYearGreeting();
+function closeNewYearIntro(){
+ const intro=document.getElementById("newYearIntro");
+ // "O‘tkazib yuborish" bosilishi bilan intro darhol yo‘qoladi.
+ if(intro)intro.remove();
+ document.body.classList.remove("intro-open");
+ document.documentElement.style.overflow="";
+ document.body.style.overflow="";
+ window.scrollTo(0,0);
+ document.documentElement.scrollTop=0;
+ document.body.scrollTop=0;
 }
-function openVideo(id){if(!id)return;const url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
-async function searchMusic(){const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");if(!q)return toast("Musiqa nomini yozing");box.textContent="Qidirilmoqda...";try{const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});const d=await r.json();if(!r.ok)throw Error(d.error||"Qidiruv xatosi");box.innerHTML="";(d.items||d.videos||[]).forEach(v=>{const id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube";const c=document.createElement("div");c.className="music-card";const info=document.createElement("div");info.className="info";const b=document.createElement("b");b.textContent=title;const s=document.createElement("small");s.textContent=v.snippet?.channelTitle||"YouTube";const btn=document.createElement("button");btn.className="btn";btn.textContent="Ochish";btn.onclick=()=>openVideo(id);info.append(b,s);c.append(info,btn);box.append(c)});if(!box.children.length)box.textContent="Natija topilmadi"}catch(e){box.textContent=e.message}}
-let bookCatalog=[],bookCategory="",readerReturnScroll=0,readerFontSize=19;
-async function loadBooks(){const box=document.getElementById("bookResults");try{const r=await fetch("/books.json?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("books.json topilmadi");const d=await r.json();if(!Array.isArray(d))throw Error("books.json ro‘yxat bo‘lishi kerak");bookCatalog=d.filter(b=>b&&typeof b.title==="string");document.getElementById("bookCount").textContent="1 tilda · "+bookCatalog.length+" ta kitob";renderBooks()}catch(e){box.textContent="Kitoblar bazasini yuklab bo‘lmadi: "+e.message}}
-function bookTab(tab,button){document.querySelectorAll(".book-tab").forEach(x=>x.classList.remove("active"));if(button?.classList.contains("book-tab"))button.classList.add("active");bookCategory=tab==="saved"?"__saved__":"";document.getElementById("bookCategories").style.display=tab==="categories"?"flex":"none";document.getElementById("bookListTitle").style.display=tab==="categories"?"none":"flex";document.getElementById("bookListTitle").querySelector("h2").textContent=tab==="saved"?"Javonim":"Barcha kitoblar";renderBooks()}
-function selectBookCategory(n){bookCategory=n;document.getElementById("bookCategories").style.display="none";document.getElementById("bookListTitle").style.display="flex";document.getElementById("bookListTitle").querySelector("h2").textContent=n||"Barcha kitoblar";renderBooks()}
-function filterBooks(){bookCategory="";document.getElementById("bookCategories").style.display="none";document.getElementById("bookListTitle").style.display="flex";document.getElementById("bookListTitle").querySelector("h2").textContent="Qidiruv natijalari";renderBooks()}
-function renderBooks(){const box=document.getElementById("bookResults"),q=document.getElementById("bookSearch").value.trim().toLocaleLowerCase("uz");let found=bookCatalog.filter(b=>(!bookCategory||bookCategory==="__saved__"||b.category===bookCategory)&&[b.title,b.author,b.description,b.category].join(" ").toLocaleLowerCase("uz").includes(q));if(bookCategory==="__saved__")found=[];box.innerHTML="";if(!found.length){box.className="empty";box.textContent=bookCategory==="__saved__"?"Javoningiz hozircha bo‘sh.":"Bu bo‘limda hozircha kitob yo‘q.";return}box.className="book-strip";found.forEach(book=>{const c=document.createElement("article");c.className="book-card";const cover=document.createElement("div");cover.className="book-cover";if(book.cover){const img=document.createElement("img");img.src=book.cover;img.alt=book.title;img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:15px";cover.append(img)}else cover.textContent="📖 "+book.title;const h=document.createElement("h3");h.textContent=book.title;const a=document.createElement("small");a.textContent=book.author||"Muallif ko‘rsatilmagan";c.append(cover,h,a);c.onclick=()=>openBook(book);box.append(c)})}
-function openBook(book){readerReturnScroll=window.scrollY;document.getElementById("readerTitle").textContent=book.title||"Kitob";const pages=document.getElementById("readerPages"),frame=document.getElementById("bookFrame");pages.innerHTML="";frame.removeAttribute("src");frame.srcdoc="";if(book.pdf){frame.src=book.pdf;pages.append(frame)}else{const a=document.createElement("article");a.className="reader-page-text";a.id="readerText";a.textContent=book.text||"Kitob matni hali kiritilmagan.";pages.append(a)}document.getElementById("bookReader").style.display="block";document.body.classList.add("reader-open");document.body.style.overflow="hidden"}
-function closeBookReader(){document.getElementById("bookReader").style.display="none";document.body.classList.remove("reader-open");document.body.style.overflow="";document.getElementById("bookFrame").removeAttribute("src");window.scrollTo(0,readerReturnScroll)}
-function changeReaderFont(d){readerFontSize=Math.max(14,Math.min(30,readerFontSize+d));const t=document.getElementById("readerText");if(t)t.style.fontSize=readerFontSize+"px"}
-(function(){const audio=document.getElementById("winterMusic");const start=()=>audio.play().catch(()=>{});document.addEventListener("pointerdown",start,{once:true})})();
-(function(){const s=document.getElementById("snow");for(let i=0;i<28;i++){const f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
-loadUser();loadBooks();
+(function setupNewYearIntro(){
+ const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
+ if(!stars||!snow)return;
+ for(let i=0;i<65;i++){
+  const s=document.createElement("i");s.className="ny-star";
+  s.style.left=(Math.random()*100)+"%";s.style.top=(Math.random()*100)+"%";
+  s.style.animationDelay=(Math.random()*3)+"s";s.style.opacity=(.3+Math.random()*.7);
+  stars.appendChild(s);
+ }
+ for(let i=0;i<32;i++){
+  const f=document.createElement("span");f.className="ny-snowflake";f.textContent=["❄","❅","✦"][i%3];
+  f.style.left=(Math.random()*100)+"%";f.style.fontSize=(9+Math.random()*13)+"px";
+  f.style.animationDuration=(7+Math.random()*12)+"s";f.style.animationDelay=(-Math.random()*18)+"s";
+  snow.appendChild(f);
+ }
+ const now=new Date(),year=now.getFullYear();
+ let target=new Date(year,11,31,23,59,59,999);
+ if(now>target)target=new Date(year+1,11,31,23,59,59,999);
+ const days=Math.ceil((target-now)/86400000);
+ const el=document.getElementById("nyCountdown");
+ if(el)el.textContent="Yangi yilga "+days+" kun qoldi";
+})();
+
+loadUser();
+loadBooks();
+(function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
 </body>
- </html>
+</html>
