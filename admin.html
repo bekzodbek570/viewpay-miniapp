@@ -1,24 +1,191 @@
-<!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ViewPay Ultra Admin</title>
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ViewPay Admin</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5fb;color:#101828;font-family:Arial,system-ui;padding-bottom:95px}.wrap{max-width:760px;margin:auto;padding:16px}.top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 18px}.brand{display:flex;gap:11px;align-items:center}.logo{width:57px;height:57px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#20b7f4,#0649cc);color:white;font-size:22px;font-weight:900}.title{font-size:19px;font-weight:900}.admin{background:#fff0c8;color:#a45a00;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:800}.id{color:#667085;font-size:13px;margin-top:5px}.gear{border:0;background:#fff;border-radius:50%;width:50px;height:50px;font-size:23px;box-shadow:0 5px 16px #0001}.hero{text-align:center;padding:10px 0 17px}.muted{color:#687080}.amount{font-size:clamp(39px,9vw,61px);font-weight:900;letter-spacing:-2px;margin:4px}.online{display:inline-block;border:1.5px solid #087cf0;border-radius:30px;background:white;color:#139746;padding:7px 17px;font-weight:800}.shortcuts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 17px}.shortcut{border:0;background:none;font-size:10px;font-weight:800;padding:3px 0}.bubble{width:61px;height:61px;border-radius:50%;margin:0 auto 7px;background:#fff;display:grid;place-items:center;color:#087cf0;font-size:26px;box-shadow:0 5px 15px #20305015}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat,.panel{background:#fff;border-radius:20px;padding:14px;box-shadow:0 5px 17px #2030500c}.stat{min-height:110px}.statrow{display:flex;align-items:center;gap:9px}.ico{width:42px;height:42px;flex:none;border-radius:14px;background:#e8f3ff;color:#087cf0;display:grid;place-items:center;font-size:21px}.value{font-size:clamp(20px,5vw,27px);font-weight:900;overflow-wrap:anywhere}.label{font-size:12px;color:#687080;margin-top:3px}.growth{display:inline-block;margin:8px 0 0 50px;background:#e5f8e9;color:#16843b;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:800}.banner{margin:16px 0;background:linear-gradient(110deg,#0643b9,#087ff0 65%,#19baf2);border-radius:23px;padding:19px;color:#fff;min-height:165px}.tag{display:inline-block;background:#1bb3f5;border-radius:30px;padding:5px 13px;font-weight:800}.banner h2{font-size:23px;margin:12px 0 5px}.banner p{margin:0;color:#e4f1ff;font-size:13px}.banner button{margin-top:14px;border:0;border-radius:30px;background:#fff;color:#075acb;font-weight:850;padding:10px 17px}.panel{margin-top:14px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.panel h3{font-size:19px;margin:0}.link{border:0;background:none;color:#087cf0;font-weight:800}.notice{font-size:12px;color:#687080;line-height:1.5}.userrow{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eef0f4;font-size:13px}.userrow:last-child{border:0}.userrow small{display:block;color:#687080;margin-top:4px}.right{margin-left:auto;text-align:right;font-weight:850;color:#087cf0;white-space:nowrap}.country{color:#176fd0;font-weight:750}.refresh{background:#eaf3ff;color:#087cf0;border:0;border-radius:12px;padding:10px 13px;font-weight:800}nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;padding:8px 6px max(11px,env(safe-area-inset-bottom));box-shadow:0 -5px 20px #1b2e4a10}nav button{flex:1;border:0;background:white;border-radius:30px;padding:8px 3px;font-size:10px;font-weight:800}nav button.active{background:#e8f2ff;color:#087cf0}nav span{display:block;font-size:21px;margin-bottom:3px}.section{display:none}.section.active{display:block}@media(max-width:380px){.bubble{width:53px;height:53px}.shortcut{font-size:9px}.growth{margin-left:0}.title{font-size:16px}}
-</style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">VP</div><div><div class="title">ViewPay Ultra Admin <span style="color:#1685f8">✓</span></div><div><b id="adminName">Administrator</b> <span class="admin">👑 Admin</span></div><div class="id">🟢 ID: <span id="adminId">—</span></div></div></div><button class="gear" onclick="show('settings')">⚙</button></header>
-<div id="dashboard" class="section active"><div class="hero"><div class="muted"><b>Platforma balansi</b></div><div class="amount" id="platformBalance">$—</div><div class="online">🟢 Platforma Online</div></div>
-<div class="shortcuts"><button class="shortcut" onclick="show('users')"><div class="bubble">👥</div>Foydalanuvchilar</button><button class="shortcut" onclick="show('finance')"><div class="bubble">▤</div>Daromad</button><button class="shortcut" onclick="show('ads')"><div class="bubble">▶</div>Reklama</button><button class="shortcut" onclick="show('stats')"><div class="bubble">▥</div>Statistika</button><button class="shortcut" onclick="show('settings')"><div class="bubble">▦</div>Sozlamalar</button></div>
-<div class="grid"><div class="stat"><div class="statrow"><div class="ico">👥</div><div><div class="value" id="totalUsers">—</div><div class="label">Jami foydalanuvchilar</div></div></div></div><div class="stat"><div class="statrow"><div class="ico">▶</div><div><div class="value">—</div><div class="label">Reels ko‘rishlar</div></div></div><div class="label">Hisoblagich ulanmagan</div></div><div class="stat"><div class="statrow"><div class="ico">▣</div><div><div class="value" id="userBalance">$—</div><div class="label">Foydalanuvchilar balansi</div></div></div></div><div class="stat"><div class="statrow"><div class="ico">▤</div><div><div class="value" id="totalBalance">$—</div><div class="label">Balanslar yig‘indisi</div></div></div></div></div>
-<div class="banner"><span class="tag">ViewPay Ultra</span><h2>Admin Boshqaruv Markazi</h2><p>Foydalanuvchilar · Daromad · Reklama · Hisobot</p><button onclick="show('users')">Boshqarish →</button></div>
-<div class="panel"><div class="panelhead"><h3>So‘nggi faolliklar</h3><button class="link" onclick="show('users')">Barchasini ko‘rish →</button></div><p class="notice">Faolliklar jurnali hali ulanmagan. Foydalanuvchilar ro‘yxatini ko‘rish uchun bo‘limni oching.</p></div></div>
-<div id="users" class="section"><div class="panel"><div class="panelhead"><h3>Foydalanuvchilar</h3><button class="refresh" onclick="load()">↻ Yangilash</button></div><p class="notice">Davlat IP orqali aniqlanadi. VPN ishlatilganda natija farq qilishi mumkin.</p><div id="userList">Yuklanmoqda…</div></div></div>
-<div id="finance" class="section"><div class="panel"><h3>Moliyaviy ma’lumotlar</h3><p class="notice">Hozircha foydalanuvchilar balanslari yig‘indisi ko‘rsatiladi. Platforma daromadi va pul yechish moduli hali ulanmagan.</p><div class="value" id="financeBalance">$—</div></div></div>
-<div id="ads" class="section"><div class="panel"><h3>Reklama boshqaruvi</h3><p class="notice">Reklama yaratish va boshqarish moduli keyingi bosqichda ulanadi.</p></div></div>
-<div id="stats" class="section"><div class="panel"><h3>Statistika</h3><div class="grid"><div class="stat"><div class="value" id="statsUsers">—</div><div class="label">Foydalanuvchilar</div></div><div class="stat"><div class="value" id="statsBalance">$—</div><div class="label">Balanslar yig‘indisi</div></div></div><p class="notice">Davlatlar kesimidagi statistika IP aniqlash integratsiyasidan keyin ko‘rinadi.</p></div></div>
-<div id="settings" class="section"><div class="panel"><h3>Admin sozlamalari</h3><p>Admin ID: <b>8728511614</b></p><p class="notice">Bu bo‘lim faqat administrator uchun.</p></div></div></div>
-<nav><button class="active" onclick="show('dashboard')"><span>⌂</span>Asosiy</button><button onclick="show('users')"><span>♟</span>Foydalanuvchilar</button><button onclick="show('finance')"><span>▣</span>Moliyaviy</button><button onclick="show('ads')"><span>▶</span>Reklama</button><button onclick="show('settings')"><span>♙</span>Profil</button></nav>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #1b2a4a 0%, #0b1322 100%);
+    color: #e8edf5;
+    min-height: 100vh;
+    padding: 16px 16px 32px;
+  }
+  h1 { font-size: 22px; margin: 8px 0 16px; }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .card .label { font-size: 13px; opacity: 0.7; }
+  .card .value { font-size: 22px; font-weight: 700; margin-top: 4px; word-break: break-all; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: #e8edf5;
+    border-radius: 12px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tab.active { background: #f5d37a; color: #1b1b1b; border-color: #f5d37a; font-weight: 600; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .row .muted { opacity: 0.6; font-size: 12px; }
+  .status { text-align: center; opacity: 0.7; padding: 20px 0; }
+  .error { color: #ff8a8a; text-align: center; padding: 20px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>🛡️ Admin panel</h1>
+
+<div class="stats">
+  <div class="card"><div class="label">Foydalanuvchilar</div><div class="value" id="total-users">-</div></div>
+  <div class="card"><div class="label">Umumiy balans</div><div class="value" id="total-balance">-</div></div>
+  <div class="card"><div class="label">Faollik yozuvlari</div><div class="value" id="total-activity">-</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="users">Foydalanuvchilar</button>
+  <button class="tab" data-tab="activity">Faollik</button>
+</div>
+
+<div id="status" class="status">Yuklanmoqda...</div>
+<div id="error" class="error hidden"></div>
+
+<div id="tab-users" class="list hidden"></div>
+<div id="tab-activity" class="list hidden"></div>
+
 <script>
-const tg=window.Telegram?.WebApp,ADMIN='8728511614',me=tg?.initDataUnsafe?.user,usd=n=>'$'+Number(n||0).toFixed(2);
-function show(id){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',['dashboard','users','finance','ads','settings'][i]===id));if(id==='users')load()}
-async function load(){let list=document.getElementById('userList');list.textContent='Yuklanmoqda…';try{let r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData||''})}),j=await r.json();if(!r.ok)throw Error(j.error||'Ma’lumot olinmadi');let n=Number(j.totalUsers||0),bal=usd(j.totalBalance);['totalUsers','statsUsers'].forEach(id=>document.getElementById(id).textContent=n.toLocaleString('en-US'));['platformBalance','totalBalance','userBalance','financeBalance','statsBalance'].forEach(id=>document.getElementById(id).textContent=bal);list.innerHTML='';(j.users||[]).forEach(u=>{let row=document.createElement('div');row.className='userrow';let left=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');b.textContent=u.username?'@'+u.username:'Telegram foydalanuvchi';sm.textContent='ID: '+u.telegram_id;left.append(b,sm);let right=document.createElement('div');right.className='right';let money=document.createElement('div');money.textContent=usd(u.balance);let c=document.createElement('small');c.className='country';c.textContent=u.country_code?'🌍 '+u.country_code+' · '+(u.country_name||''):'🌍 Davlat aniqlanmagan';right.append(money,c);row.append(left,right);list.append(row)});if(!j.users?.length)list.textContent='Foydalanuvchilar topilmadi.'}catch(e){list.textContent=e.message}}
-if(tg){tg.ready();tg.expand()}if(me){document.getElementById('adminName').textContent=[me.first_name,me.last_name].filter(Boolean).join(' ')||'Administrator';document.getElementById('adminId').textContent=me.id}if(!me||String(me.id)!==ADMIN){document.body.innerHTML='<div style="font:600 18px Arial;text-align:center;padding:60px 20px">⛔ Bu sahifa faqat administrator uchun.</div>'}else load();
-</script></body></html>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const API_URL = "/api/admin";
+
+  const $ = (id) => document.getElementById(id);
+
+  // Foydalanuvchi kiritgan matnni xavfsiz ko'rsatish uchun
+  function esc(value) {
+    return String(value ?? "-")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtDate(value) {
+    if (!value) return "-";
+    return new Date(value).toLocaleString("uz-UZ");
+  }
+
+  function showError(message) {
+    $("status").classList.add("hidden");
+    $("error").textContent = message;
+    $("error").classList.remove("hidden");
+  }
+
+  function renderUsers(users) {
+    if (!users.length) {
+      return `<div class="status">Foydalanuvchilar yo‘q</div>`;
+    }
+    return users.map(u => `
+      <div class="row">
+        <div><b>@${esc(u.username)}</b></div>
+        <div>ID: ${esc(u.telegram_id)}</div>
+        <div>Balans: ${esc(u.balance)}</div>
+        <div class="muted">${fmtDate(u.created_at)}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderActivity(items) {
+    if (!items.length) {
+      return `<div class="status">Faollik yozuvlari yo‘q</div>`;
+    }
+    return items.map(a => `
+      <div class="row">
+        <div><b>${esc(a.action)}</b> — ID: ${esc(a.telegram_id)}</div>
+        <div>${esc(typeof a.details === "object" ? JSON.stringify(a.details) : a.details)}</div>
+        <div class="muted">${fmtDate(a.created_at)}</div>
+      </div>
+    `).join("");
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === name);
+    });
+    $("tab-users").classList.toggle("hidden", name !== "users");
+    $("tab-activity").classList.toggle("hidden", name !== "activity");
+  }
+
+  async function loadAdminData() {
+    const initData = tg?.initData || "";
+
+    if (!initData) {
+      showError("Bu sahifani faqat Telegram ichidan oching.");
+      return;
+    }
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        showError(data.error || `Xatolik (${res.status})`);
+        return;
+      }
+
+      $("total-users").textContent = data.totalUsers;
+      $("total-balance").textContent = data.totalBalance;
+      $("total-activity").textContent = data.totalActivity;
+
+      $("tab-users").innerHTML = renderUsers(data.users);
+      $("tab-activity").innerHTML = renderActivity(data.activity);
+
+      $("status").classList.add("hidden");
+      $("error").classList.add("hidden");
+      switchTab("users");
+    } catch (err) {
+      console.error(err);
+      showError("Serverga ulanishda xato");
+    }
+  }
+
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  loadAdminData();
+</script>
+</body>
+</html>
