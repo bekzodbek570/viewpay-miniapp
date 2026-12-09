@@ -166,7 +166,33 @@ function go(id){const page=document.getElementById(id);if(!page)return;if((id===
 function openVideoCategory(key){const info=categoryInfo[key];if(!info)return;activeVideoCategory=key;document.getElementById("videoCategoryTitle").textContent=info.title;document.getElementById("videoCategoryDescription").textContent=info.description;document.getElementById("videoQuery").value="";document.getElementById("videoResults").textContent="Video nomini kiriting.";document.getElementById("videoPlayer").style.display="none";go("videoCategory")}
 function addBackButtons(){document.querySelectorAll(".page:not(#videos)").forEach(page=>{if(page.querySelector(":scope > .back-btn"))return;const b=document.createElement("button");b.className="back-btn";b.type="button";b.textContent="← Orqaga";b.onclick=()=>go(page.id==="videoCategory"?"videoCategories":"videos");page.insertBefore(b,page.firstChild)})}addBackButtons();
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
-async function loadUser(){if(!tg?.initData){document.getElementById("headerStatus").textContent="● Telegram kerak";return}try{const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const d=await r.json();if(!r.ok)throw Error(d.error||"Ma’lumot olinmadi");currentUser=d;const u=tg.initDataUnsafe?.user||{};const admin=isAdmin();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=admin?"block":"none";document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=u.username?"@"+u.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("profileBalance").textContent=money(d.balance_uzs??d.balance??0);document.getElementById("headerStatus").textContent="● Ulandi"}catch(e){document.getElementById("headerStatus").textContent="● Xatolik";console.error(e)}}
+async function loadUser(){
+ const u=tg?.initDataUnsafe?.user||{};
+ // Menyu tugmalari API javobiga bog‘liq bo‘lmasin: Telegram ID orqali darhol tekshiriladi.
+ const admin=String(u.id||"")===ADMIN_ID;
+ const profileBtn=document.getElementById("profileMenuBtn");
+ const adminBtn=document.getElementById("adminMenuBtn");
+ if(profileBtn)profileBtn.style.display=admin?"block":"none";
+ if(adminBtn)adminBtn.style.display=admin?"block":"none";
+ if(!tg?.initData){document.getElementById("headerStatus").textContent="● Telegram kerak";return}
+ try{
+  const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error||"Ma’lumot olinmadi");
+  currentUser=d;
+  if(d.admin&&adminBtn)adminBtn.style.display="block";
+  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";
+  document.getElementById("profileUsername").textContent=u.username?"@"+u.username:"";
+  document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";
+  document.getElementById("profileTier").textContent=d.tier||"—";
+  document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";
+  document.getElementById("profileBalance").textContent=money(d.balance_uzs??d.balance??0);
+  document.getElementById("headerStatus").textContent="● Ulandi";
+ }catch(e){
+  document.getElementById("headerStatus").textContent="● API xatosi";
+  console.error("/api/me:",e);
+ }
+}
 async function sendAIRequest(){const q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
 async function translateTextNow(){const q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{const prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
 function copyTranslation(){const t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
@@ -191,4 +217,4 @@ function changeReaderFont(d){readerFontSize=Math.max(14,Math.min(30,readerFontSi
 loadUser();loadBooks();
 </script>
 </body>
-</html>
+ </html>
