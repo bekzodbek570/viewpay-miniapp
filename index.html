@@ -56,6 +56,15 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .reader-page-text{padding:28px 24px 60px;font:italic 19px/1.9 Georgia,serif;white-space:pre-wrap;min-height:100vh}
 #bookFrame{width:100%;height:100%;border:0;background:white}
 @media(max-width:370px){.video-menu{gap:7px}.video-menu button{font-size:12px;min-height:100px}}
+
+/* Asosiy xizmatlar menyusi: Video markazidan keyin qolgan bo‘limlar */
+.service-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.service-menu button{min-height:94px;padding:10px 4px;border:1px solid #486789;border-radius:16px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:#fff;font-size:12px;font-weight:700}
+.service-menu button span{display:block;font-size:27px;margin-bottom:8px}
+.service-menu button:active{transform:scale(.97)}
+.service-menu .admin-menu{border-color:#e5bd70;background:linear-gradient(145deg,#65491f,#192c46)}
+@media(max-width:370px){.service-menu{gap:7px}.service-menu button{font-size:11px;min-height:86px}}
+
 </style>
 </head>
 <body>
@@ -63,21 +72,32 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 <audio id="winterMusic" src="winter.mp3" loop preload="none"></audio>
 <div id="snow" aria-hidden="true"></div>
 
-<!-- Home sahifasi olib tashlandi: ilova Video markazidan boshlanadi. -->
+<!-- Asosiy menyu: Home tugmasi yo‘q -->
 <section class="page active" id="videos">
- <div class="video-intro"><h1>🎬 Video markazi</h1><div class="muted">Kerakli video turini tanlang.</div></div>
+ <div class="video-intro"><h1>🎬 ViewPay Ultra</h1><div class="muted">Kerakli xizmatni tanlang.</div></div>
+ <div class="service-menu">
+  <button onclick="go('videoCategories')"><span>🎬</span>Video</button>
+  <button onclick="go('ai')"><span>🤖</span>AI xizmat</button>
+  <button onclick="go('music')"><span>🎵</span>Music</button>
+  <button onclick="go('translator')"><span>🌐</span>Tarjimon</button>
+  <button onclick="go('books')"><span>📚</span>Kitoblar</button>
+  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
+ </div>
+ <div class="panel" style="padding:14px;margin-top:16px"><b>ViewPay Ultra</b><p class="muted" style="margin:6px 0 0">Barcha xizmatlar bitta joyda.</p></div>
+</section>
+
+<section class="page" id="videoCategories">
+ <div class="video-intro"><h1>🎬 Kinolar</h1><div class="muted">Kerakli video turini tanlang.</div></div>
  <div class="video-menu">
-  <button onclick="openVideoCategory('cartoon')"><span>🎬</span>Multik</button>
   <button onclick="openVideoCategory('translated')"><span>🌐</span>Tarjima kino</button>
   <button onclick="openVideoCategory('uzbek')"><span>🇺🇿</span>O‘zbek kino</button>
-  <button onclick="openVideoCategory('animation')"><span>🧸</span>Multfilm</button>
+  <button onclick="openVideoCategory('cartoon')"><span>🧸</span>Multik</button>
   <button class="youtube" onclick="openVideoCategory('youtube')"><span>▶️</span>YouTube</button>
  </div>
- <div class="panel" style="padding:14px;margin-top:16px"><b>ViewPay Ultra</b><p class="muted" style="margin:6px 0 0">Video bo‘limi. Kategoriyani tanlang.</p></div>
 </section>
 
 <section class="page" id="videoCategory">
- <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
+ <div class="section-title" id="videoCategoryTitle">🎬 Kinolar</div>
  <p class="muted" id="videoCategoryDescription">Tanlangan bo‘limdan qidiring.</p>
  <div class="search-row"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
@@ -138,16 +158,15 @@ const categoryInfo={
  cartoon:{title:"🎬 Multik",description:"Multik videolarini qidiring."},
  translated:{title:"🌐 Tarjima kino",description:"O‘zbek tiliga tarjima qilingan kinolarni qidiring."},
  uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek kinolarini qidiring."},
- animation:{title:"🧸 Multfilm",description:"Bolalar va oilaviy multfilmlarni qidiring."},
  youtube:{title:"▶️ YouTube",description:"YouTube videolarini qidiring."}
 };
 function toast(s){const e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
 function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
 function go(id){const page=document.getElementById(id);if(!page)return;if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p===page));window.scrollTo(0,0)}
 function openVideoCategory(key){const info=categoryInfo[key];if(!info)return;activeVideoCategory=key;document.getElementById("videoCategoryTitle").textContent=info.title;document.getElementById("videoCategoryDescription").textContent=info.description;document.getElementById("videoQuery").value="";document.getElementById("videoResults").textContent="Video nomini kiriting.";document.getElementById("videoPlayer").style.display="none";go("videoCategory")}
-function addBackButtons(){document.querySelectorAll(".page:not(#videos)").forEach(page=>{if(page.querySelector(":scope > .back-btn"))return;const b=document.createElement("button");b.className="back-btn";b.type="button";b.textContent="← Orqaga";b.onclick=()=>go(page.id==="videoCategory"?"videos":"videos");page.insertBefore(b,page.firstChild)})}addBackButtons();
+function addBackButtons(){document.querySelectorAll(".page:not(#videos)").forEach(page=>{if(page.querySelector(":scope > .back-btn"))return;const b=document.createElement("button");b.className="back-btn";b.type="button";b.textContent="← Orqaga";b.onclick=()=>go(page.id==="videoCategory"?"videoCategories":"videos");page.insertBefore(b,page.firstChild)})}addBackButtons();
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
-async function loadUser(){if(!tg?.initData){document.getElementById("headerStatus").textContent="● Telegram kerak";return}try{const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const d=await r.json();if(!r.ok)throw Error(d.error||"Ma’lumot olinmadi");currentUser=d;const u=tg.initDataUnsafe?.user||{};document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=u.username?"@"+u.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("profileBalance").textContent=money(d.balance_uzs??d.balance??0);document.getElementById("headerStatus").textContent="● Ulandi"}catch(e){document.getElementById("headerStatus").textContent="● Xatolik";console.error(e)}}
+async function loadUser(){if(!tg?.initData){document.getElementById("headerStatus").textContent="● Telegram kerak";return}try{const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const d=await r.json();if(!r.ok)throw Error(d.error||"Ma’lumot olinmadi");currentUser=d;const u=tg.initDataUnsafe?.user||{};const admin=isAdmin();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=admin?"block":"none";document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=u.username?"@"+u.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("profileBalance").textContent=money(d.balance_uzs??d.balance??0);document.getElementById("headerStatus").textContent="● Ulandi"}catch(e){document.getElementById("headerStatus").textContent="● Xatolik";console.error(e)}}
 async function sendAIRequest(){const q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
 async function translateTextNow(){const q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{const prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});const d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
 function copyTranslation(){const t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
