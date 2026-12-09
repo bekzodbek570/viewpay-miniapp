@@ -169,6 +169,16 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 @keyframes vpSantaPoint{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
 @keyframes vpSantaWalk{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
 @media(prefers-reduced-motion:reduce){.vp-santa-runner.show,.vp-santa-arm,.vp-santa-leg-left,.vp-santa-leg-right{animation-duration:1ms}}
+
+.music-language-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.music-language-tabs button,.music-artist-chip{border:1px solid #486789;border-radius:12px;background:#102744;color:#fff;padding:10px 5px;font-weight:700;font-size:12px}
+.music-language-tabs button.active{background:linear-gradient(120deg,#8b632d,#31547a);border-color:#e5bd70}
+.music-artist-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.music-artist-chip{padding:8px 11px;border-radius:18px}
+.music-now-playing{margin:12px 0;padding:12px;border:1px solid #b18b4d;border-radius:16px;background:#09182d}
+.music-now-playing b{display:block;margin-bottom:8px}
+.music-now-playing iframe{display:block;width:100%;height:190px;border:0;border-radius:10px;background:#000}
+
 </style>
 </head>
 <body>
@@ -257,9 +267,22 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 </section>
 
 <section class="page" id="music">
- <div class="section-title">🎵 ViewPay Music</div><div class="muted">YouTube musiqalarini qidirish</div>
- <div style="display:flex;gap:7px"><input id="musicQuery" placeholder="Qo‘shiq yoki ijrochi"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
- <div id="musicResults" class="empty">Musiqa nomini kiriting.</div>
+ <div class="section-title">🎵 ViewPay Music</div>
+ <p class="muted">Mamlakat tilini tanlang, ijrochini yoki qo‘shiqni qidiring. Musiqa shu bot ichida tinglanadi.</p>
+ <div class="music-language-tabs" id="musicLanguageTabs">
+  <button class="active" onclick="setMusicLanguage('uz',this)">🇺🇿 O‘zbek</button>
+  <button onclick="setMusicLanguage('ru',this)">🇷🇺 Rus</button>
+  <button onclick="setMusicLanguage('tg',this)">🇹🇯 Tojik</button>
+  <button onclick="setMusicLanguage('tr',this)">🇹🇷 Turk</button>
+ </div>
+ <div class="panel" style="padding:12px;margin:10px 0">
+  <b id="musicArtistHeading">🇺🇿 O‘zbek san’atkorlari</b>
+  <p class="muted" style="margin:6px 0">San’atkor nomini tanlang yoki qidiruvga yozing. Ro‘yxatni qidiruv orqali kengaytirish mumkin.</p>
+  <div id="musicArtistList" class="music-artist-list"></div>
+ </div>
+ <div style="display:flex;gap:7px"><input id="musicQuery" placeholder="Qo‘shiq yoki san’atkor nomi" onkeydown="if(event.key==='Enter')searchMusic()"><button class="btn" onclick="searchMusic()">Qidirish</button></div>
+ <div id="musicNowPlaying" class="music-now-playing" style="display:none"></div>
+ <div id="musicResults" class="empty">Tilni va san’atkorni tanlang yoki qo‘shiq nomini kiriting.</div>
 </section>
 
 <section class="page" id="translator">
@@ -350,10 +373,10 @@ function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
- translated:{title:"🌐 Tarjima kino",description:"O‘zbek tiliga tarjima qilingan kinolar.",query:"o‘zbek tilida tarjima kino to‘liq film"},
- uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek tilida suratga olingan filmlar.",query:"o‘zbek kino to‘liq film"},
- cartoon:{title:"🎬 Multik",description:"O‘zbek tilidagi multik va multfilmlar.",query:"o‘zbek tilida multik multfilm"},
- youtube:{title:"▶️ YouTube",description:"YouTube’dagi eng yangi videolar. Qidiruvdan ham foydalanishingiz mumkin.",query:""}
+ translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
+ uzbek:{title:"🇺🇿 O‘zbek filmlari",description:"Faqat o‘zbek tilida suratga olingan milliy filmlar.",query:"o‘zbek filmi to‘liq o‘zbek kino"},
+ cartoon:{title:"🎬 Multfilmlar",description:"Faqat multfilmlar. Har birining nomi va rasmi alohida ko‘rsatiladi.",query:"o‘zbek tilida multfilm multik to‘liq"},
+ youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
 function openVideoCategory(key){
  stopActiveVideo();
@@ -397,6 +420,58 @@ function formatVideoDuration(value){
  const h=Number(match[1]||0),m=Number(match[2]||0),s=Number(match[3]||0);
  return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`;
 }
+const musicLanguageInfo={
+ uz:{label:"🇺🇿 O‘zbek",query:"uzbek music",artists:["Yulduz Usmonova","Shahzoda","Rayhon","Sevara Nazarkhan","Munisa Rizayeva","Lola","Ziyoda","Jasur Umirov","Botir Qodirov","Ozoda Nursaidova","Sardor Rahimxon","Sogdiana","Konsta","Shoxrux","Ulug‘bek Rahmatullayev","Via Marokand","Doston Ergashev","Jaloliddin Ahmadaliyev","Xamdam Sobirov","Mango guruhi"]},
+ ru:{label:"🇷🇺 Rus",query:"русская музыка",artists:["Баста","Полина Гагарина","Дима Билан","Zivert","ANNA ASTI","Мот","Егор Крид","SHAMAN","Люся Чеботина","Сергей Лазарев","Григорий Лепс","МакSим"]},
+ tg:{label:"🇹🇯 Tojik",query:"тоҷикӣ мусиқӣ",artists:["Шабнами Сурайё","Фарзонаи Хуршед","Садриддин Начмиддин","Зафар Абдуалимов","Парвина Шукрулло","Меҳрнигори Рустам","Далер Назаров","Нигина Амонкулова"]},
+ tr:{label:"🇹🇷 Turk",query:"Türkçe müzik",artists:["Tarkan","Sezen Aksu","Sertab Erener","Hadise","Edis","Murat Boz","Simge","Mabel Matiz","İbrahim Tatlıses","Kenan Doğulu","Ajda Pekkan"]}
+};
+let activeMusicLanguage="uz";
+function renderMusicArtists(){
+ const info=musicLanguageInfo[activeMusicLanguage],list=document.getElementById("musicArtistList");
+ document.getElementById("musicArtistHeading").textContent=info.label+" san’atkorlari";
+ list.innerHTML="";
+ info.artists.forEach(artist=>{const b=document.createElement("button");b.className="music-artist-chip";b.type="button";b.textContent=artist;b.onclick=()=>{document.getElementById("musicQuery").value=artist;searchMusic()};list.append(b)});
+}
+function setMusicLanguage(lang,button){
+ if(!musicLanguageInfo[lang])return;activeMusicLanguage=lang;
+ document.querySelectorAll("#musicLanguageTabs button").forEach(b=>b.classList.toggle("active",b===button));
+ renderMusicArtists();
+ const input=document.getElementById("musicQuery");input.placeholder=musicLanguageInfo[lang].label+" — qo‘shiq yoki san’atkor";
+ document.getElementById("musicResults").innerHTML='<div class="empty">'+musicLanguageInfo[lang].label+' musiqasini tanlang yoki qidiring.</div>';
+}
+function playMusicInside(id,title,artist){
+ if(!id)return toast("Musiqa havolasi topilmadi");
+ const player=document.getElementById("musicNowPlaying");player.style.display="block";player.innerHTML="";
+ const heading=document.createElement("b");heading.textContent="🎵 Hozir tinglanmoqda: "+title;
+ const meta=document.createElement("small");meta.className="muted";meta.textContent=artist||"YouTube Music";
+ const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
+ player.append(heading,meta,frame);player.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function searchMusic(){
+ const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");
+ if(!q)return toast("Qo‘shiq yoki san’atkor nomini yozing");
+ box.innerHTML='<div class="empty">🎵 '+musicLanguageInfo[activeMusicLanguage].label+' musiqasi qidirilmoqda...</div>';
+ try{
+  const langQuery=musicLanguageInfo[activeMusicLanguage].query;
+  const items=await requestYouTubeVideos(q+" "+langQuery+" official audio song", "relevance");
+  box.innerHTML="";const seen=new Set();
+  items.forEach(v=>{
+   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");if(!id||seen.has(id))return;seen.add(id);
+   const sn=v.snippet||{},title=sn.title||v.title||"Noma’lum qo‘shiq",channel=sn.channelTitle||v.channelTitle||"YouTube Music";
+   const thumb=sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||v.thumbnail||"";
+   const card=document.createElement("div");card.className="music-card";
+   if(thumb){const img=document.createElement("img");img.src=thumb;img.alt=title;img.loading="lazy";card.append(img)}
+   const info=document.createElement("div");info.className="info";const name=document.createElement("b");name.textContent=title;
+   const meta=document.createElement("small");meta.textContent=channel+" · "+musicLanguageInfo[activeMusicLanguage].label;info.append(name,meta);
+   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";btn.onclick=()=>playMusicInside(id,title,channel);
+   card.append(info,btn);box.append(card);
+  });
+  if(!box.children.length)box.innerHTML='<div class="empty">Qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';
+ }catch(e){box.innerHTML='<div class="empty">Musiqa qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
+}
+renderMusicArtists();
+
 async function requestYouTubeVideos(query,order="relevance"){
  const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
  const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
