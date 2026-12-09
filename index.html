@@ -49,6 +49,9 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .page:not(#home){padding-top:68px}
 .back-btn{position:fixed;top:calc(66px + env(safe-area-inset-top));left:max(15px,calc((100vw - 680px)/2 + 15px));z-index:900;display:inline-flex;align-items:center;gap:7px;margin:0;padding:11px 16px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate}
 body.reader-open .back-btn{display:none!important}
+/* Video ko‘rilayotganda qorni ekranga tushmaydi */
+body.video-active #snow{display:none!important}
+body.video-active #snow span{animation-play-state:paused!important}
 .back-btn:active{transform:scale(.97)}
 
 
@@ -149,8 +152,16 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .video-player-controls button{border:1px solid #58708e;border-radius:10px;background:#172b49;color:#fff;padding:9px 12px;font-weight:700}
 .video-player-wrap:fullscreen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center}
 .video-player-wrap:fullscreen iframe{width:100vw;height:100vh;aspect-ratio:auto}
+.video-player-wrap:fullscreen{position:fixed;inset:0;z-index:999999}
+.video-fullscreen-fab{position:absolute;right:10px;bottom:10px;z-index:4;border:0;border-radius:10px;background:#111c;color:#fff;padding:10px 13px;font-size:17px}
 @media (orientation:landscape){.video-player-wrap:fullscreen iframe{width:100vw;height:100vh}}
 
+
+/* ViewPay Santa announcement animation */
+.vp-santa-runner{position:fixed;left:12px;bottom:-120px;z-index:99990;display:none;align-items:center;gap:8px;pointer-events:none;animation:vpSantaRise 7s ease-in-out forwards}
+.vp-santa-runner.show{display:flex}.vp-santa-emoji{font-size:58px;filter:drop-shadow(0 5px 8px #0008)}
+.vp-santa-bubble{max-width:210px;background:#fff;color:#15233a;border-radius:16px;padding:10px 13px;font-size:13px;font-weight:800;box-shadow:0 5px 20px #0006}
+@keyframes vpSantaRise{0%{transform:translateY(0)}12%{transform:translateY(-120px)}55%{transform:translateY(-55vh)}85%{transform:translateY(-72vh);opacity:1}100%{transform:translateY(-80vh);opacity:0}}
 </style>
 </head>
 <body>
@@ -306,6 +317,8 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
  <div class="section-title">📚 Faol istoryalar</div><div id="adminStoriesList" class="empty">Yuklanmoqda...</div>
 </section>
 
+<div id="vpSantaRunner" class="vp-santa-runner" onclick="openSantaChat()" role="button" tabindex="0"><span class="vp-santa-emoji">🎅</span><span class="vp-santa-bubble">Ho-ho-ho! Istorya ko‘rmaysizmi? Yangi yangiliklar bor!</span></div>
+<div id="santaChat" class="story-viewer" style="z-index:100020;align-items:flex-end" onclick="if(event.target===this)closeSantaChat()"><div class="panel" style="width:min(100%,520px);max-height:82vh;overflow:auto;padding:16px;border-radius:22px 22px 0 0;background:#102542;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎅 Qorbobo yordamchi</b><button onclick="closeSantaChat()" style="background:none;border:0;color:white;font-size:24px">✕</button></div><div id="santaChatMessages" style="padding:12px 0;min-height:110px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="santaChoose('kino')">🎬 Kino ko‘raman</button><button class="btn" onclick="santaChoose('musiqa')">🎵 Musiqa eshitaman</button><button class="btn secondary" onclick="santaChoose('istorya')">✨ Istoryalarni ko‘rsat</button></div><div style="display:flex;gap:7px;margin-top:12px"><input id="santaChatInput" placeholder="Qorboboga yozing..." style="margin:0;flex:1" onkeydown="if(event.key==='Enter')sendSantaChat()"><button class="btn gold" onclick="sendSantaChat()">Yuborish</button></div><small style="display:block;color:#aabbd0;margin-top:9px">Hozircha sinov rejimi: Telegram profilingizdagi ism bilan murojaat qiladi.</small></div></div>
 <div id="storyCreate" class="story-create"><div class="story-camera-top"><button class="story-camera-tool" onclick="closeStoryCreator()">‹</button><b id="storyCameraHeading">Story yaratish</b><button class="story-camera-tool" onclick="switchStoryCamera()">↻</button></div><div class="story-camera-stage" id="storyCameraStage"><video id="storyCameraVideo" autoplay muted playsinline></video><div id="storyCameraHint" style="position:absolute;color:#aaa;text-align:center;padding:20px">Kamerani yoqish yoki galereyadan media tanlash</div></div><div class="story-publish-bar" id="storyPublishBar"><input id="storyTitle" maxlength="100" placeholder="Sarlavha (ixtiyoriy)"><button class="btn gold" onclick="publishStory()">Joylash</button></div><div class="story-camera-bottom"><button class="story-camera-tool" onclick="document.getElementById('storyGalleryInput').click()">▣</button><button class="story-shutter" id="storyShutter" onclick="storyShutterAction()"></button><button class="story-camera-tool" onclick="switchStoryCamera()">⟳</button></div><div class="story-camera-modes"><button id="storyLiveMode" onclick="setStoryMode('live')">Jonli efir</button><button id="storyPhotoMode" class="active" onclick="setStoryMode('photo')">Foto</button><button id="storyVideoMode" onclick="setStoryMode('video')">Video</button></div><input id="storyGalleryInput" type="file" accept="image/*,video/*" hidden onchange="onStoryGallery(this)"><div style="display:flex;gap:8px;padding-bottom:8px"><input id="storyContent" maxlength="3000" placeholder="Izoh yozing (ixtiyoriy)" style="margin:0"><button class="btn secondary" onclick="clearStorySelection()">Tozalash</button></div></div>
 <div id="storyViewer" class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-view-card" id="storyViewCard"></div></div>
 <div class="toast" id="toast"></div>
@@ -326,6 +339,7 @@ const videoCategoryInfo={
  youtube:{title:"▶️ YouTube",description:"YouTube’dagi eng yangi videolar. Qidiruvdan ham foydalanishingiz mumkin.",query:""}
 };
 function openVideoCategory(key){
+ stopActiveVideo();
  const info=videoCategoryInfo[key];if(!info)return;
  activeVideoCategory=key;
  document.getElementById("videoCategoryTitle").textContent=info.title;
@@ -398,16 +412,24 @@ async function toggleVideoLandscape(){
 }
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
+ document.body.classList.add("video-active");
  const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
  const wrap=document.createElement("div");wrap.className="video-player-wrap";
  const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1";frame.title="YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";frame.allowFullscreen=true;wrap.append(frame);
+ const full=document.createElement("button");full.type="button";full.className="video-fullscreen-fab";full.textContent="⛶";full.title="To‘liq ekran";full.onclick=toggleVideoLandscape;wrap.append(full);
  const controls=document.createElement("div");controls.className="video-player-controls";
- const full=document.createElement("button");full.type="button";full.textContent="⛶ To‘liq ekran / gorizontal";full.onclick=toggleVideoLandscape;controls.append(full);
+ const fullLabel=document.createElement("button");fullLabel.type="button";fullLabel.textContent="⛶ To‘liq ekran / gorizontal";fullLabel.onclick=toggleVideoLandscape;controls.append(fullLabel);
  p.append(wrap,controls);
- document.addEventListener("fullscreenchange",()=>{try{screen.orientation?.unlock?.();}catch(e){}},{once:true});
+ document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){try{screen.orientation?.unlock?.();}catch(e){}}});
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+function santaUserName(){const u=tg?.initDataUnsafe?.user||{};return u.first_name||u.username||'do‘stim'}
+function santaSay(text,who='santa'){const box=document.getElementById('santaChatMessages');const d=document.createElement('div');d.style.cssText='padding:10px 12px;border-radius:13px;margin:7px 0;max-width:90%;'+(who==='user'?'margin-left:auto;background:#225c91':'background:#1b3a5e');d.textContent=text;box.appendChild(d);box.scrollTop=box.scrollHeight}
+function openSantaChat(){const modal=document.getElementById('santaChat');modal.classList.add('open');const box=document.getElementById('santaChatMessages');if(!box.dataset.started){santaSay('Ho-ho-ho, '+santaUserName()+'! Qalaysiz? Bugun nima qilamiz: kino ko‘ramizmi yoki musiqa eshitamizmi?');box.dataset.started='1'}}
+function closeSantaChat(){document.getElementById('santaChat').classList.remove('open')}
+function santaChoose(kind){if(kind==='kino'){santaSay('Ajoyib! Sizga kino va multfilm bo‘limini ochyapman.');closeSantaChat();go('videos');return}if(kind==='musiqa'){santaSay('Marhamat! Musiqa bo‘limiga o‘tamiz. Qo‘shiq nomini kiriting.');closeSantaChat();go('music');document.getElementById('musicQuery')?.focus();return}if(kind==='istorya'){santaSay('Yangi istoryalarni yuqoridagi doirachalardan ochishingiz mumkin.');return}}
+function sendSantaChat(){const input=document.getElementById('santaChatInput'),v=input.value.trim();if(!v)return;input.value='';santaSay(v,'user');const q=v.toLowerCase();if(q.includes('kino')||q.includes('film')||q.includes('mult'))santaChoose('kino');else if(q.includes('musiqa')||q.includes('qo‘shiq')||q.includes('ashula'))santaChoose('musiqa');else if(q.includes('istorya')||q.includes('story'))santaChoose('istorya');else santaSay('Tushundim, '+santaUserName()+'. Kino ko‘rishni yoki musiqa eshitishni tanlang. Hozircha men sinov rejimidaman.')}
 function updateHomeUserCard(user,data){
  const photo=document.getElementById("homeUserPhoto");
  const fallback=document.getElementById("homeUserFallback");
@@ -440,6 +462,7 @@ let storyItems=[];let activeStory=null;
 async function storiesApi(action,extra={}){const r=await fetch('/api/stories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData,action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Istorya xatosi');return d}
 function storyInitial(s){return (s.title||s.content||'✨').trim().slice(0,1).toUpperCase()}
 async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');storyItems=d.stories||[];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('')}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
+function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el||!storyItems.length)return;if(sessionStorage.getItem('vpSantaShown')==='1')return;sessionStorage.setItem('vpSantaShown','1');el.classList.add('show');try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istorya ko‘rmaysizmi? Yangi yangiliklar bor! Kiring, tomosha qiling!');u.lang='uz-UZ';u.rate=0.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7200)}
 function escapeStoryHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function escapeStoryAttr(v){return escapeStoryHtml(v)}
 async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
 function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'ViewPay yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${media}<div class="story-text">${escapeStoryHtml(s.content||'')}</div>${s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}
@@ -461,7 +484,6 @@ function storyShutterAction(){if(storyCameraMode==='live'){toast('Jonli efir uch
 async function publishStory(){if(!storyMediaBlob)return toast('Avval foto/video oling yoki galereyadan tanlang');const b=document.querySelector('#storyPublishBar button');b.disabled=true;try{const ext=storyMediaBlob.type.includes('png')?'png':storyMediaBlob.type.includes('webm')?'webm':storyMediaBlob.type.includes('mp4')?'mp4':'jpg';const file=new File([storyMediaBlob],`story-${Date.now()}.${ext}`,{type:storyMediaBlob.type||'image/jpeg'});const mediaUrl=await uploadStoryFile(file);await storiesApi('create',{title:document.getElementById('storyTitle').value,content:document.getElementById('storyContent').value,media_type:file.type.startsWith('video/')?'video':'image',media_url:mediaUrl});toast('Story barcha foydalanuvchilarga joylandi');closeStoryCreator();await loadStories();await loadAdminStories()}catch(e){toast(e.message)}finally{b.disabled=false}}
 function previewStoryFile(input){const f=input.files&&input.files[0],box=document.getElementById('storyMediaPreview');box.innerHTML='';if(!f)return;const url=URL.createObjectURL(f);box.innerHTML=f.type.startsWith('image/')?`<img src="${url}" style="max-width:100%;max-height:220px;border-radius:12px">`:`<video src="${url}" controls playsinline style="max-width:100%;max-height:220px;border-radius:12px"></video>`;document.getElementById('storyMediaType').value=f.type.startsWith('image/')?'image':'video'}
 async function uploadStoryFile(file){if(file.size>3*1024*1024)throw new Error('Fayl 3 MB dan kichik bo‘lishi kerak. Videoni siqib qayta tanlang.');const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('Faylni o‘qib bo‘lmadi'));r.readAsDataURL(file)});const d=await storiesApi('upload',{file_name:file.name,mime_type:file.type,base64});return d.url}
-async function publishStory(){const b=document.getElementById('publishStoryBtn');b.disabled=true;try{const file=document.getElementById('storyMediaFile').files[0];let mediaUrl=document.getElementById('storyMediaUrl').value.trim();let mediaType=document.getElementById('storyMediaType').value;if(file){mediaUrl=await uploadStoryFile(file);mediaType=file.type.startsWith('image/')?'image':'video'}await storiesApi('create',{title:document.getElementById('storyTitle').value,content:document.getElementById('storyContent').value,media_type:mediaType,media_url:mediaUrl,link_url:document.getElementById('storyLinkUrl').value});['storyTitle','storyContent','storyMediaUrl','storyLinkUrl','storyMediaFile'].forEach(id=>document.getElementById(id).value='');document.getElementById('storyMediaPreview').innerHTML='';document.getElementById('storyMediaType').value='none';toast('Istorya barcha foydalanuvchilarga joylandi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}finally{b.disabled=false}}
 async function loadAdminStories(){const box=document.getElementById('adminStoriesList');if(!box)return;try{const d=await storiesApi('list');const items=d.stories||[];if(!items.length){box.innerHTML='<div class="empty">Faol istoryalar yo‘q</div>';return}box.innerHTML=items.map(s=>`<div class="story-admin-item"><b>${escapeStoryHtml(s.title||'Sarlavhasiz istorya')}</b><br><small>${new Date(s.created_at).toLocaleString('uz-UZ')} · 48 soatlik</small><div class="story-admin-actions" style="display:flex;gap:7px;margin-top:9px;flex-wrap:wrap"><button onclick="showStoryAdminDetails(${s.id})">👁 Ko‘rganlar / 💬 Kommentariya</button><button onclick="deleteStory(${s.id})">🗑 O‘chirish</button></div><div id="storyAdminDetails${s.id}"></div></div>`).join('')}catch(e){box.textContent=e.message}}
 async function showStoryAdminDetails(id){const box=document.getElementById('storyAdminDetails'+id);box.textContent='Yuklanmoqda...';try{const d=await storiesApi('admin_details',{story_id:id});box.innerHTML=`<div class="story-admin-details"><b>❤️ Yoqdi (${d.likes.length}):</b><br>${d.likes.length?d.likes.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''}`).join('<br>'):'Hali like yo‘q'}<br><br><b>👁 Ko‘rganlar (${d.views.length}):</b><br>${d.views.length?d.views.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''} · ${new Date(v.created_at).toLocaleString('uz-UZ')}`).join('<br>'):'Hali ko‘rganlar yo‘q'}<hr style="border-color:#344c70"><b>💬 Kommentariyalar (${d.comments.length}):</b><br>${d.comments.length?d.comments.map(c=>`<p><b>${escapeStoryHtml(c.display_name||'Foydalanuvchi')}</b> ${c.username?'(@'+escapeStoryHtml(c.username)+')':''}<br>${escapeStoryHtml(c.content)}<br><small>${new Date(c.created_at).toLocaleString('uz-UZ')}</small></p>`).join(''):'Kommentariya yo‘q'}</div>`}catch(e){box.textContent=e.message}}
 async function deleteStory(id){if(!confirm('Istorya va unga tegishli like/commentariyalarni o‘chirasizmi?'))return;try{await storiesApi('delete',{story_id:id});toast('Istorya o‘chirildi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}}
@@ -552,7 +574,7 @@ async function searchVideos(){
    let c=document.createElement("div");c.className="video-card";
    let t=document.createElement("b");t.textContent=x.title||"Video";
    let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
+   b.onclick=()=>{document.body.classList.add("video-active");let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
    c.append(t,b);box.append(c);
   }
   if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
@@ -651,7 +673,24 @@ function closeNewYearIntro(){
 loadUser();
 loadBooks();
 loadStories();
-const originalGo=go;go=function(id){originalGo(id);if(id==="admin")loadAdminStories()};
+const originalGo=go;
+function stopActiveVideo(){
+ const player=document.getElementById("videoPlayer");
+ if(player){
+  player.querySelectorAll("video,audio").forEach(m=>{try{m.pause();m.currentTime=0;m.removeAttribute("src");m.load?.()}catch(e){}});
+  player.querySelectorAll("iframe").forEach(f=>{try{f.src="about:blank"}catch(e){}});
+  player.innerHTML="";player.style.display="none";
+ }
+ document.body.classList.remove("video-active");
+ try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+ try{screen.orientation?.unlock?.()}catch(e){}
+}
+go=function(id){
+ const current=document.querySelector(".page.active")?.id;
+ if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
+ originalGo(id);
+ if(id==="admin")loadAdminStories();
+};
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
 </body>
