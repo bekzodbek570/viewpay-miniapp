@@ -41,11 +41,15 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .back-btn{display:inline-flex;align-items:center;gap:7px;margin:2px 0 14px;padding:9px 13px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700}
 .back-btn:active{transform:scale(.97)}
 
-</style>
+
+.music-toggle{border:1px solid #987a4b;border-radius:10px;background:#183451;color:#fff;padding:8px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.music-toggle:active{transform:scale(.96)}
+\n</style>
 </head>
 <body>
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div style="display:flex;align-items:center;gap:12px"><button id="winterMusicBtn" class="music-toggle" type="button" onclick="toggleWinterMusic()">🎵 Musiqa</button><div id="headerStatus">● Ulanmoqda</div></div></header>
+<audio id="winterMusic" src="winter.mp3" loop preload="none"></audio>
 
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
@@ -139,7 +143,7 @@ async function loadUser(){
  let u=tg.initDataUnsafe?.user||{},admin=isAdmin();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
  let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
- document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(d.telegram_id||u.id||"");document.getElementById("headerStatus").textContent="● Ulandi";
+ document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
  }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
 }
 async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
@@ -151,7 +155,30 @@ async function searchVideos(){let q=document.getElementById("videoQuery").value.
 async function searchMusic(){let q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");if(!q)return toast("Musiqa nomini yozing");box.textContent="Qidirilmoqda...";try{let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});let d=await r.json();if(!r.ok)throw Error(d.error||"Qidiruv xatosi");box.innerHTML="";let arr=d.items||d.videos||[];arr.forEach(v=>{let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube";let c=document.createElement("div");c.className="music-card";let info=document.createElement("div");info.className="info";let b=document.createElement("b");b.textContent=title;let s=document.createElement("small");s.textContent=v.snippet?.channelTitle||"YouTube";info.append(b,s);let btn=document.createElement("button");btn.className="btn";btn.textContent="Ochish";btn.onclick=()=>openVideo(id);c.append(info,btn);box.append(c)});if(!arr.length)box.textContent="Natija topilmadi"}catch(e){box.textContent=e.message}}
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
 
-// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
+
+let winterMusicOn=false;
+async function toggleWinterMusic(){
+ const audio=document.getElementById("winterMusic");
+ const button=document.getElementById("winterMusicBtn");
+ if(!audio||!button)return;
+ if(!winterMusicOn){
+  try{
+   audio.volume=0.22;
+   await audio.play();
+   winterMusicOn=true;
+   button.textContent="⏸ To‘xtatish";
+   toast("❄️ Qishki musiqa yoqildi");
+  }catch(error){
+   toast("Musiqa fayli topilmadi. winter.mp3 faylini saytga yuklang.");
+  }
+ }else{
+  audio.pause();
+  winterMusicOn=false;
+  button.textContent="🎵 Musiqa";
+  toast("Musiqa to‘xtatildi");
+ }
+}
+\n// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
 document.querySelectorAll(".page:not(#home)").forEach(page=>{
  if(!page.querySelector(":scope > .back-btn")){
   const back=document.createElement("button");
