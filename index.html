@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#050817">
 <title>ViewPay Ultra</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://www.youtube.com/iframe_api"></script>
 <style>
 :root{--bg:#050817;--panel:#111e39;--line:#344c70;--muted:#b8c7dc;--gold:#e5bd70;--cyan:#9cecff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183b5b,#071329 55%,#030817);color:#f6f8ff;font:14px Arial,sans-serif;padding-bottom:25px}
@@ -35,46 +34,12 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .video-card{margin:10px 0;padding:12px}.video-card b,.music-card b{display:block;font-size:13px}.video-card small,.music-card small{display:block;color:var(--muted);font-size:10px;margin:6px 0}
 .music-card{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0}.music-card img{width:56px;height:56px;object-fit:cover;border-radius:9px}.music-card .info{flex:1;min-width:0}
 .empty{text-align:center;color:var(--muted);padding:18px;font-size:12px}.toast{display:none;position:fixed;bottom:18px;left:8%;width:84%;z-index:20;text-align:center;padding:12px;border:1px solid var(--gold);border-radius:12px;background:#172b4b}
-#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
-body.video-is-playing #snow{display:none!important}
-#videoPlayer.video-player-active{position:relative;z-index:20;padding:42px 10px 10px!important}
-.video-player-screen{width:100%;background:#000;border-radius:12px;overflow:hidden;line-height:0}
-.video-player-screen iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
-
-.video-player-screen{position:relative}
-.video-fullscreen-btn{position:absolute;right:5px;bottom:48px;z-index:12;width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:#0008;color:#fff;cursor:pointer;opacity:.96;backdrop-filter:blur(2px)}.video-fullscreen-btn svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.video-fullscreen-btn:active{transform:scale(.92)}
-#videoPlayer.vp-fullscreen{position:fixed!important;inset:0!important;z-index:2147483646!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#videoPlayer.vp-fullscreen .video-player-screen{width:100%!important;height:100%!important;max-height:100%!important;border-radius:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#videoPlayer.vp-fullscreen .video-player-screen iframe{width:100%!important;height:100%!important;aspect-ratio:auto!important;max-height:100%!important}
-#videoPlayer.vp-fullscreen .video-fullscreen-btn{top:max(10px,env(safe-area-inset-top));bottom:auto;right:10px}
-body.vp-fullscreen{overflow:hidden!important}
-/* Agar telefon landshaftga o‘tmasa, video oynasini 90° yonboshlab ko‘rsatamiz */
-@media (orientation:portrait){
- #videoPlayer.vp-fullscreen .video-player-screen{
-  position:absolute!important;left:50%!important;top:50%!important;
-  width:100vh!important;height:100vw!important;max-width:none!important;max-height:none!important;
-  transform:translate(-50%,-50%) rotate(90deg)!important;
- }
- #videoPlayer.vp-fullscreen .video-player-screen iframe{
-  width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;
- }
-}
-@media (orientation:landscape){
- #videoPlayer.vp-fullscreen .video-player-screen{
-  position:relative!important;left:auto!important;top:auto!important;
-  width:100vw!important;height:100vh!important;transform:none!important;
- }
-}
-body.vp-fullscreen #snow{display:none!important}
-
-.video-player-screen:fullscreen{width:100vw;height:100vh;height:100dvh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
-.video-player-screen:fullscreen iframe{width:100%;height:100%;aspect-ratio:auto}
-.video-player-screen:-webkit-full-screen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
-.video-player-screen:-webkit-full-screen iframe{width:100%;height:100%;aspect-ratio:auto}
-body.video-playing{overflow-x:hidden}
-
-#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
+
+/* ViewPay Stories */
+.story-section{margin:17px 0 8px}.story-strip{display:flex;gap:12px;overflow-x:auto;padding:5px 1px 12px;scrollbar-width:none}.story-strip::-webkit-scrollbar{display:none}.story-bubble{flex:0 0 76px;border:0;background:transparent;color:#fff;text-align:center;padding:0}.story-ring{width:66px;height:66px;border-radius:50%;padding:3px;margin:0 auto 6px;background:linear-gradient(135deg,#f6c65c,#e54883,#8b5cf6);display:flex;align-items:center;justify-content:center}.story-ring.seen{background:#65758d}.story-ring img,.story-ring .story-initial{width:100%;height:100%;border:3px solid #0a1830;border-radius:50%;object-fit:cover;background:#173456;display:flex;align-items:center;justify-content:center;font-size:25px}.story-bubble small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#dce7f7}.story-viewer{position:fixed;inset:0;z-index:100000;background:#030711f5;display:none;align-items:center;justify-content:center;padding:15px}.story-viewer.open{display:flex}.story-view-card{width:min(100%,520px);max-height:92dvh;overflow:auto;border:1px solid #526783;border-radius:20px;background:#0b1930;padding:14px;position:relative}.story-progress{height:3px;background:#43516a;border-radius:8px;margin-bottom:14px}.story-progress span{display:block;height:100%;background:#fff;border-radius:8px}.story-media{width:100%;max-height:58dvh;object-fit:contain;border-radius:13px;background:#02050c}.story-text{white-space:pre-wrap;line-height:1.55;margin:12px 0}.story-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.story-actions button,.story-admin-actions button{border:1px solid #526783;border-radius:11px;padding:9px 12px;background:#172d4d;color:white}.story-comment-input{display:flex;gap:7px;align-items:center}.story-comment-input input{flex:1;min-width:0}.story-admin-item{padding:12px;border:1px solid #3d5578;border-radius:13px;margin:9px 0;background:#102441}.story-admin-item small{color:#b8c7dc}.story-admin-details{margin-top:9px;padding:10px;border-radius:10px;background:#07152a;font-size:12px;line-height:1.6}
+
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
 /* Orqaga tugmasi sahifa aylantirilganda ham yuqorida qotib turadi */
@@ -169,7 +134,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .video-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
 .video-result-card{overflow:hidden;border:1px solid #486789;border-radius:15px;background:linear-gradient(145deg,#173456,#0b1931);color:#fff}
 .video-result-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#09172b}
-.video-result-info{padding:10px}.video-result-info b{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:normal;font-size:12px;line-height:1.5;max-height:none}.video-result-info small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
+.video-result-info{padding:10px}.video-result-info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4}.video-result-info small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px}
 .video-result-card button{margin:0 10px 10px;width:calc(100% - 20px)}
 @media(max-width:370px){.video-results-grid{gap:8px}.video-result-info{padding:8px}}
 
@@ -221,6 +186,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
  </div>
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
  <div class="sub">ViewPay Ultra platformasiga xush kelibsiz</div>
+ <div class="story-section"><div class="section-title">✨ Yangiliklar va istoryalar <small>48 soat</small></div><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div>
  <div class="newyear"><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati ViewPay Ultra bilan!</div></div>
  <div class="main-menu">
   <button onclick="go('videos')"><span>🎬</span>Video</button>
@@ -321,7 +287,19 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 
 
 
-<section class="page" id="admin"><div class="section-title">🛡 Admin panel</div><div class="panel" style="padding:16px"><h3>Administrator</h3><p class="muted">Admin boshqaruv API hali ulanmagan.</p></div></section>
+<section class="page" id="admin">
+ <div class="section-title">🛡 Admin panel — Istoryalar</div>
+ <div class="panel" style="padding:15px;margin-bottom:13px"><h3>➕ Yangi istorya joylash</h3>
+  <label class="muted">Sarlavha</label><input id="storyTitle" maxlength="100" placeholder="Masalan: Yangi funksiya qo‘shildi">
+  <label class="muted">Matn</label><textarea id="storyContent" rows="4" maxlength="3000" placeholder="Yangilik haqida yozing..."></textarea>
+  <label class="muted">Media turi</label><select id="storyMediaType"><option value="none">Media yo‘q</option><option value="image">Rasm</option><option value="video">Video</option></select>
+  <label class="muted">Rasm yoki video HTTPS havolasi (ixtiyoriy)</label><input id="storyMediaUrl" type="url" placeholder="https://...">
+  <label class="muted">Qo‘shimcha havola (ixtiyoriy)</label><input id="storyLinkUrl" type="url" placeholder="https://...">
+  <button class="btn gold" id="publishStoryBtn" onclick="publishStory()">📢 Istoryani joylash</button><p class="muted">Istorya barcha foydalanuvchilarga ko‘rinadi va 48 soatdan keyin butunlay o‘chadi.</p>
+ </div>
+ <div class="section-title">📚 Faol istoryalar</div><div id="adminStoriesList" class="empty">Yuklanmoqda...</div>
+</section>
+<div id="storyViewer" class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-view-card" id="storyViewCard"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -352,18 +330,13 @@ function openVideoCategory(key){
  go("videoCategory");
  loadCategoryVideos(key);
 }
-function decodeYouTubeText(value){
- const decoder=document.createElement("textarea");
- decoder.innerHTML=String(value??"");
- return decoder.value;
-}
 function renderYouTubeVideos(items){
  const box=document.getElementById("videoResults");box.innerHTML="";
  if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
  const grid=document.createElement("div");grid.className="video-results-grid";
  items.forEach(v=>{
   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
-  const snippet=v.snippet||{};const title=decodeYouTubeText(snippet.title||v.title||"Video");
+  const snippet=v.snippet||{};const title=snippet.title||v.title||"Video";
   const thumb=snippet.thumbnails?.high?.url||snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
   const channel=snippet.channelTitle||v.channelTitle||"YouTube";
   const duration=v.contentDetails?.duration||v.duration||"";
@@ -408,96 +381,11 @@ async function searchVideos(){
  try{const items=await requestYouTubeVideos(q,"relevance");renderYouTubeVideos(items);}
  catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
-let viewPayYTPlayer=null;
-function setVideoSnowPlaying(isPlaying){
- document.body.classList.toggle("video-is-playing",!!isPlaying);
-}
-function connectYouTubePlayerState(frame){
- // IFrame API mavjud bo‘lganda player holatiga qarab qor animatsiyasini boshqaradi.
- const init=()=>{
-  if(!window.YT?.Player||!frame||!frame.isConnected)return;
-  try{
-   if(viewPayYTPlayer&&viewPayYTPlayer.destroy)viewPayYTPlayer.destroy();
-   viewPayYTPlayer=new YT.Player(frame,{
-    events:{
-     onStateChange:(event)=>{
-      // 1 = playing; 2 = paused; 0 = ended; 3 = buffering.
-      setVideoSnowPlaying(event.data===1);
-     },
-     onReady:()=>setVideoSnowPlaying(false)
-    }
-   });
-  }catch(e){setVideoSnowPlaying(false);}
- };
- if(window.YT?.Player)init();
- else{
-  const previous=window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady=function(){
-   if(typeof previous==="function")previous();
-   init();
-  };
- }
-}
-async function toggleVideoFullscreen(){
- const p=document.getElementById("videoPlayer");
- if(!p)return;
- const entering=!p.classList.contains("vp-fullscreen");
- p.classList.toggle("vp-fullscreen",entering);
- document.body.classList.toggle("vp-fullscreen",entering);
- const btn=p.querySelector(".video-fullscreen-btn");
- if(btn){btn.setAttribute("aria-label",entering?"Kichraytirish":"Katta ekran");btn.title=entering?"Kichraytirish":"Katta ekran";}
- if(entering){
-  // Avval Telegram oynasini fullscreen qilamiz, keyin landshaft yo‘nalishini so‘raymiz.
-  try{if(tg?.requestFullscreen)await tg.requestFullscreen();}catch(e){}
-  try{
-   if(tg?.lockOrientation)tg.lockOrientation();
-   else if(window.screen?.orientation?.lock)await window.screen.orientation.lock("landscape");
-  }catch(e){}
- }else{
-  try{if(tg?.unlockOrientation)tg.unlockOrientation();else window.screen?.orientation?.unlock?.();}catch(e){}
-  try{if(tg?.exitFullscreen)await tg.exitFullscreen();}catch(e){}
- }
-}
-
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
- const p=document.getElementById("videoPlayer");
- p.style.display="block";
- p.classList.add("video-player-active");
- p.innerHTML="";
- const screen=document.createElement("div");
- screen.id="videoPlayerScreen";
- screen.className="video-player-screen";
- const frame=document.createElement("iframe");
- frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=0&fs=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
- frame.title="YouTube video";
- frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
- frame.setAttribute("allowfullscreen","");
- frame.setAttribute("webkitallowfullscreen","");
- frame.setAttribute("mozallowfullscreen","");
- screen.append(frame);
- const fsButton=document.createElement("button");
- fsButton.type="button";fsButton.className="video-fullscreen-btn";
- fsButton.setAttribute("aria-label","Katta ekran");fsButton.title="Katta ekran";fsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
- fsButton.onclick=toggleVideoFullscreen;
- screen.append(fsButton);
- p.append(screen);
- document.body.classList.add("video-playing");
- setVideoSnowPlaying(false);
- connectYouTubePlayerState(frame);
+ const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
+ const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1";frame.title="YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:12px";p.append(frame);
  p.scrollIntoView({behavior:"smooth",block:"start"});
-}
-function closeVideoPlayer(){
- const p=document.getElementById("videoPlayer");
- p.classList.remove("vp-fullscreen");
- document.body.classList.remove("vp-fullscreen");
- try{if(tg?.unlockOrientation)tg.unlockOrientation();}catch(e){}
- try{if(tg?.exitFullscreen)tg.exitFullscreen();}catch(e){}
- p.innerHTML="";
- p.style.display="none";
- p.classList.remove("video-player-active");
- document.body.classList.remove("video-playing");
- setVideoSnowPlaying(false);
 }
 
 function updateHomeUserCard(user,data){
@@ -528,6 +416,21 @@ function updateHomeUserCard(user,data){
 }
 
 function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElementById("country").textContent=d.country_name||c||"Aniqlanmadi";document.getElementById("flag").textContent=countryFlags[c]||"🌍";document.getElementById("region").textContent=d.country_name||c||"—";document.getElementById("tier").textContent=d.tier?"TIER "+d.tier:"TIER —"}
+let storyItems=[];let activeStory=null;
+async function storiesApi(action,extra={}){const r=await fetch('/api/stories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData,action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Istorya xatosi');return d}
+function storyInitial(s){return (s.title||s.content||'✨').trim().slice(0,1).toUpperCase()}
+async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');storyItems=d.stories||[];if(!storyItems.length){strip.innerHTML='<div class="empty">Hozircha yangi istoryalar yo‘q</div>';return}strip.innerHTML=storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('')}catch(e){strip.innerHTML='<div class="empty">Istoryalar yuklanmadi</div>'}}
+function escapeStoryHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function escapeStoryAttr(v){return escapeStoryHtml(v)}
+async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
+function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'ViewPay yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${media}<div class="story-text">${escapeStoryHtml(s.content||'')}</div>${s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}
+function closeStory(){const v=document.getElementById('storyViewer');v.classList.remove('open');const video=v.querySelector('video');if(video)video.pause();activeStory=null}
+async function toggleStoryLike(){if(!activeStory)return;try{const d=await storiesApi('like',{story_id:activeStory.id});activeStory.liked=d.liked;activeStory.likes=d.likes;renderStoryViewer();const i=storyItems.findIndex(x=>x.id===activeStory.id);if(i>=0){storyItems[i].liked=d.liked;storyItems[i].likes=d.likes}}catch(e){toast(e.message)}}
+async function sendStoryComment(){const input=document.getElementById('storyCommentInput');const content=input?.value.trim();if(!content)return toast('Kommentariya yozing');try{await storiesApi('comment',{story_id:activeStory.id,content});input.value='';toast('Kommentariya adminga yuborildi')}catch(e){toast(e.message)}}
+async function publishStory(){const b=document.getElementById('publishStoryBtn');b.disabled=true;try{await storiesApi('create',{title:document.getElementById('storyTitle').value,content:document.getElementById('storyContent').value,media_type:document.getElementById('storyMediaType').value,media_url:document.getElementById('storyMediaUrl').value,link_url:document.getElementById('storyLinkUrl').value});['storyTitle','storyContent','storyMediaUrl','storyLinkUrl'].forEach(id=>document.getElementById(id).value='');document.getElementById('storyMediaType').value='none';toast('Istorya barcha foydalanuvchilarga joylandi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}finally{b.disabled=false}}
+async function loadAdminStories(){const box=document.getElementById('adminStoriesList');if(!box)return;try{const d=await storiesApi('list');const items=d.stories||[];if(!items.length){box.innerHTML='<div class="empty">Faol istoryalar yo‘q</div>';return}box.innerHTML=items.map(s=>`<div class="story-admin-item"><b>${escapeStoryHtml(s.title||'Sarlavhasiz istorya')}</b><br><small>${new Date(s.created_at).toLocaleString('uz-UZ')} · 48 soatlik</small><div class="story-admin-actions" style="display:flex;gap:7px;margin-top:9px;flex-wrap:wrap"><button onclick="showStoryAdminDetails(${s.id})">👁 Ko‘rganlar / 💬 Kommentariya</button><button onclick="deleteStory(${s.id})">🗑 O‘chirish</button></div><div id="storyAdminDetails${s.id}"></div></div>`).join('')}catch(e){box.textContent=e.message}}
+async function showStoryAdminDetails(id){const box=document.getElementById('storyAdminDetails'+id);box.textContent='Yuklanmoqda...';try{const d=await storiesApi('admin_details',{story_id:id});box.innerHTML=`<div class="story-admin-details"><b>❤️ Yoqdi (${d.likes.length}):</b><br>${d.likes.length?d.likes.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''}`).join('<br>'):'Hali like yo‘q'}<br><br><b>👁 Ko‘rganlar (${d.views.length}):</b><br>${d.views.length?d.views.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''} · ${new Date(v.created_at).toLocaleString('uz-UZ')}`).join('<br>'):'Hali ko‘rganlar yo‘q'}<hr style="border-color:#344c70"><b>💬 Kommentariyalar (${d.comments.length}):</b><br>${d.comments.length?d.comments.map(c=>`<p><b>${escapeStoryHtml(c.display_name||'Foydalanuvchi')}</b> ${c.username?'(@'+escapeStoryHtml(c.username)+')':''}<br>${escapeStoryHtml(c.content)}<br><small>${new Date(c.created_at).toLocaleString('uz-UZ')}</small></p>`).join(''):'Kommentariya yo‘q'}</div>`}catch(e){box.textContent=e.message}}
+async function deleteStory(id){if(!confirm('Istorya va unga tegishli like/commentariyalarni o‘chirasizmi?'))return;try{await storiesApi('delete',{story_id:id});toast('Istorya o‘chirildi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}}
+
 async function loadUser(){
  if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
  try{let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});let d=await r.json();if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
@@ -614,7 +517,7 @@ async function searchVideos(){
    let c=document.createElement("div");c.className="video-card";
    let t=document.createElement("b");t.textContent=x.title||"Video";
    let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=false;v.style.cssText="width:100%;max-height:80vh;background:#000";screen.append(v);let fsButton=document.createElement("button");fsButton.type="button";fsButton.className="video-fullscreen-btn";fsButton.textContent="⛶ Katta ekran";fsButton.onclick=toggleVideoFullscreen;screen.append(fsButton);p.append(screen);v.play().catch(()=>{})};
+   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
    c.append(t,b);box.append(c);
   }
   if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
@@ -712,6 +615,8 @@ function closeNewYearIntro(){
 
 loadUser();
 loadBooks();
+loadStories();
+const originalGo=go;go=function(id){originalGo(id);if(id==="admin")loadAdminStories()};
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
 </body>
