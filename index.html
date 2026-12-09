@@ -67,6 +67,14 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 @media(prefers-reduced-motion:reduce){.ny-star,.ny-tree .bulb,.ny-star-top,.ny-snowflake{animation:none!important}}
 
 @media(max-height:700px){.ny-tree{height:42vh;min-height:220px}.ny-title{font-size:30px}.ny-enter{margin-top:16px}}
+
+body.intro-open{overflow:hidden!important;height:100vh}
+body.intro-open>header,
+body.intro-open>section,
+body.intro-open>#snow,
+body.intro-open>#winterMusic{display:none!important}
+body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
+
 </style>
 </head>
 <body>
@@ -250,9 +258,11 @@ document.querySelectorAll(".page:not(#home)").forEach(page=>{
 });
 
 
+document.body.classList.add("intro-open");
 function closeNewYearIntro(){
  const intro=document.getElementById("newYearIntro");
  if(intro)intro.classList.add("hide");
+ document.body.classList.remove("intro-open");
 }
 (function setupNewYearIntro(){
  const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
