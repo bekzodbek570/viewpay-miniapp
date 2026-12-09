@@ -34,7 +34,18 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .video-card{margin:10px 0;padding:12px}.video-card b,.music-card b{display:block;font-size:13px}.video-card small,.music-card small{display:block;color:var(--muted);font-size:10px;margin:6px 0}
 .music-card{display:flex;align-items:center;gap:10px;padding:10px;margin:8px 0}.music-card img{width:56px;height:56px;object-fit:cover;border-radius:9px}.music-card .info{flex:1;min-width:0}
 .empty{text-align:center;color:var(--muted);padding:18px;font-size:12px}.toast{display:none;position:fixed;bottom:18px;left:8%;width:84%;z-index:20;text-align:center;padding:12px;border:1px solid var(--gold);border-radius:12px;background:#172b4b}
-#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+body.video-playing #snow{display:none!important}
+#videoPlayer.video-player-active{position:relative;z-index:20;padding:42px 10px 10px!important}
+.video-player-actions{position:absolute;top:7px;right:8px;left:8px;display:flex;justify-content:space-between;gap:8px;z-index:5}
+.video-player-actions button{border:1px solid #6b86a8;border-radius:9px;background:#102744;color:#fff;padding:8px 11px;font-size:12px;font-weight:700}
+.video-player-screen{width:100%;background:#000;border-radius:12px;overflow:hidden;line-height:0}
+.video-player-screen iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.video-player-screen:fullscreen{width:100vw;height:100vh;height:100dvh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
+.video-player-screen:fullscreen iframe{width:100%;height:100%;aspect-ratio:auto}
+.video-player-screen:-webkit-full-screen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
+.video-player-screen:-webkit-full-screen iframe{width:100%;height:100%;aspect-ratio:auto}
+body.video-playing{overflow-x:hidden}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
@@ -130,7 +141,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .video-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
 .video-result-card{overflow:hidden;border:1px solid #486789;border-radius:15px;background:linear-gradient(145deg,#173456,#0b1931);color:#fff}
 .video-result-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#09172b}
-.video-result-info{padding:10px}.video-result-info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4}.video-result-info small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px}
+.video-result-info{padding:10px}.video-result-info b{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:normal;font-size:12px;line-height:1.5;max-height:none}.video-result-info small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
 .video-result-card button{margin:0 10px 10px;width:calc(100% - 20px)}
 @media(max-width:370px){.video-results-grid{gap:8px}.video-result-info{padding:8px}}
 
@@ -313,13 +324,18 @@ function openVideoCategory(key){
  go("videoCategory");
  loadCategoryVideos(key);
 }
+function decodeYouTubeText(value){
+ const decoder=document.createElement("textarea");
+ decoder.innerHTML=String(value??"");
+ return decoder.value;
+}
 function renderYouTubeVideos(items){
  const box=document.getElementById("videoResults");box.innerHTML="";
  if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
  const grid=document.createElement("div");grid.className="video-results-grid";
  items.forEach(v=>{
   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
-  const snippet=v.snippet||{};const title=snippet.title||v.title||"Video";
+  const snippet=v.snippet||{};const title=decodeYouTubeText(snippet.title||v.title||"Video");
   const thumb=snippet.thumbnails?.high?.url||snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
   const channel=snippet.channelTitle||v.channelTitle||"YouTube";
   const duration=v.contentDetails?.duration||v.duration||"";
@@ -366,10 +382,62 @@ async function searchVideos(){
 }
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
- const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
- const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1";frame.title="YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:12px";p.append(frame);
+ const p=document.getElementById("videoPlayer");
+ p.style.display="block";
+ p.classList.add("video-player-active");
+ p.innerHTML="";
+
+ const actions=document.createElement("div");
+ actions.className="video-player-actions";
+ const close=document.createElement("button");
+ close.type="button";close.textContent="✕ Yopish";
+ close.onclick=closeVideoPlayer;
+ const expand=document.createElement("button");
+ expand.type="button";expand.textContent="⛶ Katta ekran";
+ expand.onclick=()=>enterVideoFullscreen();
+ actions.append(close,expand);
+
+ const screen=document.createElement("div");
+ screen.id="videoPlayerScreen";
+ screen.className="video-player-screen";
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1";
+ frame.title="YouTube video";
+ frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+ frame.allowFullscreen=true;
+ screen.append(frame);
+ p.append(actions,screen);
+ document.body.classList.add("video-playing");
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
+async function enterVideoFullscreen(){
+ const screen=document.getElementById("videoPlayerScreen");
+ if(!screen)return;
+ try{
+  if(screen.requestFullscreen)await screen.requestFullscreen();
+  else if(screen.webkitRequestFullscreen)screen.webkitRequestFullscreen();
+  else if(screen.webkitEnterFullscreen){const frame=screen.querySelector("iframe");frame?.webkitEnterFullscreen?.();}
+  else {toast("Bu qurilmada to‘liq ekran qo‘llab-quvvatlanmaydi");return;}
+  try{await screen.orientation?.lock?.("landscape");}catch(e){}
+ }catch(e){toast("Katta ekran ochilmadi. YouTube ichidagi ⛶ tugmasini bosing.");}
+}
+function closeVideoPlayer(){
+ const p=document.getElementById("videoPlayer");
+ const screen=document.getElementById("videoPlayerScreen");
+ if(document.fullscreenElement&&screen){
+  document.exitFullscreen?.().catch?.(()=>{});
+ }
+ p.innerHTML="";
+ p.style.display="none";
+ p.classList.remove("video-player-active");
+ document.body.classList.remove("video-playing");
+ try{screen?.orientation?.unlock?.();}catch(e){}
+}
+document.addEventListener("fullscreenchange",()=>{
+ if(!document.fullscreenElement){
+  try{screen?.orientation?.unlock?.();}catch(e){}
+ }
+});
 
 function updateHomeUserCard(user,data){
  const photo=document.getElementById("homeUserPhoto");
@@ -485,7 +553,7 @@ async function searchVideos(){
    let c=document.createElement("div");c.className="video-card";
    let t=document.createElement("b");t.textContent=x.title||"Video";
    let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
+   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let actions=document.createElement("div");actions.className="video-player-actions";let close=document.createElement("button");close.textContent="✕ Yopish";close.onclick=closeVideoPlayer;let expand=document.createElement("button");expand.textContent="⛶ Katta ekran";expand.onclick=()=>enterVideoFullscreen();actions.append(close,expand);let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.cssText="width:100%;max-height:75vh;background:#000";screen.append(v);p.append(actions,screen);v.play().catch(()=>{})};
    c.append(t,b);box.append(c);
   }
   if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
