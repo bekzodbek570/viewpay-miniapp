@@ -45,7 +45,33 @@ body.video-playing #snow{display:none!important}
 .video-player-screen:fullscreen iframe{width:100%;height:100%;aspect-ratio:auto}
 .video-player-screen:-webkit-full-screen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
 .video-player-screen:-webkit-full-screen iframe{width:100%;height:100%;aspect-ratio:auto}
-body.video-playing{overflow-x:hidden}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
+body.video-playing{overflow-x:hidden}
+
+/* Telegram Mini App ichida video uchun to‘liq ekran */
+#videoPlayer.app-video-fullscreen{
+ position:fixed!important;inset:0!important;z-index:2147483646!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;margin:0!important;padding:54px 0 0!important;
+ border:0!important;border-radius:0!important;background:#000!important;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+}
+#videoPlayer.app-video-fullscreen .video-player-actions{
+ position:absolute!important;top:max(8px,env(safe-area-inset-top))!important;
+ left:10px!important;right:10px!important;z-index:10!important;
+}
+#videoPlayer.app-video-fullscreen .video-player-screen{
+ width:100%!important;height:100%!important;max-height:100%!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border-radius:0!important;background:#000!important;overflow:hidden!important;
+}
+#videoPlayer.app-video-fullscreen .video-player-screen iframe,
+#videoPlayer.app-video-fullscreen .video-player-screen video{
+ width:100%!important;height:100%!important;max-height:100%!important;
+ aspect-ratio:auto!important;object-fit:contain!important;border:0!important;
+}
+body.app-video-fullscreen{overflow:hidden!important;height:100vh!important;height:100dvh!important}
+body.app-video-fullscreen #snow{display:none!important}
+#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
@@ -394,7 +420,7 @@ function playYouTubeVideo(id){
  close.onclick=closeVideoPlayer;
  const expand=document.createElement("button");
  expand.type="button";expand.textContent="⛶ Katta ekran";
- expand.onclick=()=>enterVideoFullscreen();
+ expand.onclick=()=>p.classList.contains("app-video-fullscreen")?exitVideoFullscreen():enterVideoFullscreen();
  actions.append(close,expand);
 
  const screen=document.createElement("div");
@@ -411,33 +437,46 @@ function playYouTubeVideo(id){
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function enterVideoFullscreen(){
- const screen=document.getElementById("videoPlayerScreen");
- if(!screen)return;
- try{
-  if(screen.requestFullscreen)await screen.requestFullscreen();
-  else if(screen.webkitRequestFullscreen)screen.webkitRequestFullscreen();
-  else if(screen.webkitEnterFullscreen){const frame=screen.querySelector("iframe");frame?.webkitEnterFullscreen?.();}
-  else {toast("Bu qurilmada to‘liq ekran qo‘llab-quvvatlanmaydi");return;}
-  try{await screen.orientation?.lock?.("landscape");}catch(e){}
- }catch(e){toast("Katta ekran ochilmadi. YouTube ichidagi ⛶ tugmasini bosing.");}
-}
-function closeVideoPlayer(){
  const p=document.getElementById("videoPlayer");
  const screen=document.getElementById("videoPlayerScreen");
- if(document.fullscreenElement&&screen){
-  document.exitFullscreen?.().catch?.(()=>{});
- }
+ if(!p||!screen)return;
+
+ // Telegram Mini App'ning o‘z fullscreen API'si ishlatiladi.
+ // Brauzer ichidagi iframe elementiga requestFullscreen yuborish Telegram'da ko‘pincha bloklanadi.
+ p.classList.add("app-video-fullscreen");
+ document.body.classList.add("app-video-fullscreen");
+ const expand=p.querySelector(".video-player-actions button:last-child");
+ if(expand)expand.textContent="⤢ Kichraytirish";
+
+ try{
+  if(tg?.requestFullscreen) await tg.requestFullscreen();
+ }catch(e){ /* CSS fullscreen baribir ishlaydi */ }
+
+ try{
+  if(tg?.lockOrientation) tg.lockOrientation();
+  else if(screen.orientation?.lock) await screen.orientation.lock("landscape");
+ }catch(e){ /* Qurilma aylantirishni qo‘llamasa, video fullscreen qoladi */ }
+}
+async function exitVideoFullscreen(){
+ const p=document.getElementById("videoPlayer");
+ if(!p)return;
+ p.classList.remove("app-video-fullscreen");
+ document.body.classList.remove("app-video-fullscreen");
+ const expand=p.querySelector(".video-player-actions button:last-child");
+ if(expand)expand.textContent="⛶ Katta ekran";
+ try{if(tg?.unlockOrientation)tg.unlockOrientation();else screen.orientation?.unlock?.();}catch(e){}
+ try{if(tg?.exitFullscreen)await tg.exitFullscreen();}catch(e){}
+}
+
+function closeVideoPlayer(){
+ const p=document.getElementById("videoPlayer");
+ exitVideoFullscreen();
  p.innerHTML="";
  p.style.display="none";
- p.classList.remove("video-player-active");
- document.body.classList.remove("video-playing");
- try{screen?.orientation?.unlock?.();}catch(e){}
+ p.classList.remove("video-player-active","app-video-fullscreen");
+ document.body.classList.remove("video-playing","app-video-fullscreen");
 }
-document.addEventListener("fullscreenchange",()=>{
- if(!document.fullscreenElement){
-  try{screen?.orientation?.unlock?.();}catch(e){}
- }
-});
+
 
 function updateHomeUserCard(user,data){
  const photo=document.getElementById("homeUserPhoto");
@@ -553,7 +592,7 @@ async function searchVideos(){
    let c=document.createElement("div");c.className="video-card";
    let t=document.createElement("b");t.textContent=x.title||"Video";
    let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let actions=document.createElement("div");actions.className="video-player-actions";let close=document.createElement("button");close.textContent="✕ Yopish";close.onclick=closeVideoPlayer;let expand=document.createElement("button");expand.textContent="⛶ Katta ekran";expand.onclick=()=>enterVideoFullscreen();actions.append(close,expand);let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.cssText="width:100%;max-height:75vh;background:#000";screen.append(v);p.append(actions,screen);v.play().catch(()=>{})};
+   b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.classList.add("video-player-active");p.innerHTML="";document.body.classList.add("video-playing");let actions=document.createElement("div");actions.className="video-player-actions";let close=document.createElement("button");close.textContent="✕ Yopish";close.onclick=closeVideoPlayer;let expand=document.createElement("button");expand.textContent="⛶ Katta ekran";expand.onclick=()=>p.classList.contains("app-video-fullscreen")?exitVideoFullscreen():enterVideoFullscreen();actions.append(close,expand);let screen=document.createElement("div");screen.id="videoPlayerScreen";screen.className="video-player-screen";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.cssText="width:100%;max-height:75vh;background:#000";screen.append(v);p.append(actions,screen);v.play().catch(()=>{})};
    c.append(t,b);box.append(c);
   }
   if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
