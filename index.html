@@ -145,9 +145,13 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 @media(max-width:370px){.video-results-grid{gap:8px}.video-result-info{padding:8px}}
 
 
-/* YouTube native player; fullscreen is handled by the iframe player controls */
+/* YouTube player with an in-app landscape fallback for Telegram WebView */
 .video-player-wrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
 .video-player-wrap iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.video-landscape-btn{position:absolute;z-index:6;right:10px;top:10px;padding:9px 12px;border:1px solid #ffffff99;border-radius:12px;background:#102746dd;color:#fff;font-weight:800;font-size:13px;backdrop-filter:blur(6px)}
+.video-player-wrap.vp-landscape{position:fixed!important;z-index:2147483000!important;left:50%!important;top:50%!important;width:100dvh!important;height:100vw!important;max-width:none!important;margin:0!important;border-radius:0!important;overflow:hidden!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important}
+.video-player-wrap.vp-landscape iframe{width:100%!important;height:100%!important;aspect-ratio:auto!important;border:0!important}
+.video-player-wrap.vp-landscape .video-landscape-btn{position:fixed;right:12px;top:12px}
 
 
 /* ViewPay Santa: full-body character that rises and points at Stories */
@@ -504,6 +508,22 @@ async function searchVideos(){
  try{const items=await requestYouTubeVideos(q,"relevance");renderYouTubeVideos(items);}
  catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
+async function toggleVideoLandscape(wrap,button){
+ if(!wrap)return;
+ const entering=!wrap.classList.contains("vp-landscape");
+ if(entering){
+  wrap.classList.add("vp-landscape");
+  document.body.style.overflow="hidden";
+  if(button)button.textContent="↙ Gorizontal";
+  try{await screen.orientation?.lock?.("landscape");}catch(e){/* CSS rotation fallback remains active. */}
+ }else{
+  wrap.classList.remove("vp-landscape");
+  document.body.style.overflow="";
+  if(button)button.textContent="⛶ Gorizontal";
+  try{screen.orientation?.unlock?.();}catch(e){}
+ }
+}
+
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
  document.body.classList.add("video-active");
@@ -517,11 +537,8 @@ function playYouTubeVideo(id){
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
  wrap.append(frame);
- const hint=document.createElement("div");
- hint.className="muted";
- hint.style.cssText="font-size:12px;padding:8px 2px";
- hint.textContent="To‘liq ekran uchun YouTube pleerining pastki o‘ngidagi ⛶ tugmasini bosing.";
- p.append(wrap,hint);
+ const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
+ p.append(wrap);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
