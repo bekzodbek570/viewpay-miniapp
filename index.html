@@ -157,11 +157,18 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 @media (orientation:landscape){.video-player-wrap:fullscreen iframe{width:100vw;height:100vh}}
 
 
-/* ViewPay Santa announcement animation */
-.vp-santa-runner{position:fixed;left:12px;bottom:-120px;z-index:99990;display:none;align-items:center;gap:8px;pointer-events:auto;cursor:pointer}
-.vp-santa-runner.show{display:flex;animation:vpSantaRise 7s ease-in-out forwards}.vp-santa-emoji{font-size:58px;filter:drop-shadow(0 5px 8px #0008)}
-.vp-santa-bubble{max-width:210px;background:#fff;color:#15233a;border-radius:16px;padding:10px 13px;font-size:13px;font-weight:800;box-shadow:0 5px 20px #0006}
-@keyframes vpSantaRise{0%{transform:translateY(0)}12%{transform:translateY(-120px)}55%{transform:translateY(-55vh)}85%{transform:translateY(-72vh);opacity:1}100%{transform:translateY(-80vh);opacity:0}}
+/* ViewPay Santa: full-body character that rises and points at Stories */
+.vp-santa-runner{position:fixed;left:10px;bottom:12px;z-index:99990;display:none;align-items:center;gap:9px;pointer-events:auto;cursor:pointer;transform:translateY(130%);filter:drop-shadow(0 5px 9px #0007)}
+.vp-santa-runner.show{display:flex;animation:vpSantaRise 7.5s cubic-bezier(.2,.8,.25,1) forwards}
+.vp-santa-art{width:112px;height:150px;flex:0 0 112px;overflow:visible}
+.vp-santa-arm{transform-box:fill-box;transform-origin:top center;animation:vpSantaPoint .8s ease-in-out infinite alternate}
+.vp-santa-leg-left{transform-box:fill-box;transform-origin:top center;animation:vpSantaWalk .38s ease-in-out infinite alternate}
+.vp-santa-leg-right{transform-box:fill-box;transform-origin:top center;animation:vpSantaWalk .38s ease-in-out infinite alternate-reverse}
+.vp-santa-bubble{max-width:205px;background:#fff;color:#15233a;border-radius:16px;padding:10px 13px;font-size:13px;font-weight:800;box-shadow:0 5px 20px #0006;line-height:1.35}
+@keyframes vpSantaRise{0%{transform:translateY(130%);opacity:0}12%{transform:translateY(0);opacity:1}28%{transform:translateY(-13vh)}58%{transform:translateY(-43vh)}78%{transform:translateY(-50vh);opacity:1}100%{transform:translateY(-58vh);opacity:0}}
+@keyframes vpSantaPoint{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+@keyframes vpSantaWalk{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
+@media(prefers-reduced-motion:reduce){.vp-santa-runner.show,.vp-santa-arm,.vp-santa-leg-left,.vp-santa-leg-right{animation-duration:1ms}}
 </style>
 </head>
 <body>
@@ -314,10 +321,20 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 <section class="page" id="admin">
  <div class="section-title">🛡 Admin panel — Istoryalar</div>
  <p class="muted">Yangi istorya bosh sahifadagi «Mening hikoyam +» tugmasi orqali kamera yoki galereyadan joylanadi.</p>
+ <div class="panel" style="padding:14px;margin:12px 0"><b>🎅 Qorbobo e’loni</b><p class="muted" style="margin:7px 0 12px">Qorbobo ekranning pastidan chiqib, istoryalar tomonga ko‘tariladi va ularni ko‘rishni taklif qiladi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="adminShowSanta()">🎅 Qorboboni ishga tushirish</button><button class="btn secondary" onclick="adminHideSanta()">To‘xtatish</button></div><small class="muted" style="display:block;margin-top:9px">Hozircha bu tugma joriy ochilgan ilovada ishlaydi.</small></div>
  <div class="section-title">📚 Faol istoryalar</div><div id="adminStoriesList" class="empty">Yuklanmoqda...</div>
 </section>
 
-<div id="vpSantaRunner" class="vp-santa-runner" onclick="openSantaChat()" role="button" tabindex="0"><span class="vp-santa-emoji">🎅</span><span class="vp-santa-bubble">Ho-ho-ho! Istorya ko‘rmaysizmi? Yangi yangiliklar bor!</span></div>
+<div id="vpSantaRunner" class="vp-santa-runner" onclick="openSantaChat()" role="button" tabindex="0" aria-label="Qorbobo bilan suhbatlashish">
+<svg class="vp-santa-art" viewBox="0 0 120 160" aria-hidden="true">
+ <ellipse cx="60" cy="151" rx="34" ry="6" fill="#000" opacity=".25"/>
+ <g class="vp-santa-leg-left"><path d="M47 111 L43 139 L57 144 L64 119" fill="#263b61" stroke="#15233a" stroke-width="3"/><path d="M42 137 Q32 139 31 148 Q45 155 61 149 L61 143 L51 138Z" fill="#171b25" stroke="#d7dce5" stroke-width="2"/></g>
+ <g class="vp-santa-leg-right"><path d="M68 113 L76 139 L91 140 L83 111" fill="#263b61" stroke="#15233a" stroke-width="3"/><path d="M76 137 Q68 144 72 151 Q87 155 101 148 L96 141 L86 138Z" fill="#171b25" stroke="#d7dce5" stroke-width="2"/></g>
+ <path d="M32 65 Q60 49 88 65 L98 116 Q60 131 22 116Z" fill="#c91f35" stroke="#8e1427" stroke-width="3"/><path d="M25 111 Q60 122 95 111 L98 121 Q60 135 22 122Z" fill="#fff"/><path d="M50 68 L60 113 L70 68" fill="#fff" opacity=".95"/>
+ <path d="M30 74 L13 100 L21 107 L42 86" fill="#c91f35" stroke="#8e1427" stroke-width="3"/><circle cx="18" cy="105" r="8" fill="#fff"/>
+ <g class="vp-santa-arm"><path d="M84 73 L100 48 L108 20" fill="none" stroke="#c91f35" stroke-width="13" stroke-linecap="round"/><path d="M108 20 L111 9" stroke="#f2c7a5" stroke-width="9" stroke-linecap="round"/><path d="M102 39 L112 42" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M104 10 L111 2 L117 11" fill="none" stroke="#f2c7a5" stroke-width="4" stroke-linecap="round"/></g>
+ <circle cx="60" cy="43" r="27" fill="#f2c7a5"/><path d="M35 41 Q35 8 64 12 Q89 14 87 43 Q74 29 62 30 Q48 30 35 41Z" fill="#fff"/><path d="M34 38 Q60 25 86 39 L84 50 Q60 39 36 51Z" fill="#fff"/><circle cx="50" cy="42" r="3" fill="#202638"/><circle cx="69" cy="42" r="3" fill="#202638"/><path d="M53 54 Q60 60 68 54" fill="none" stroke="#8e3b35" stroke-width="2.5" stroke-linecap="round"/><path d="M32 27 Q34 5 61 5 Q87 5 91 27 L79 31 Q60 20 42 32Z" fill="#c91f35"/><path d="M30 27 Q60 17 91 27 L89 35 Q60 27 32 36Z" fill="#fff"/><circle cx="62" cy="6" r="7" fill="#fff"/><path d="M43 58 Q60 75 78 58 Q75 82 60 82 Q46 79 43 58Z" fill="#fff"/>
+</svg><span class="vp-santa-bubble">Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! 👆</span></div>
 <div id="santaChat" class="story-viewer" style="z-index:100020;align-items:flex-end" onclick="if(event.target===this)closeSantaChat()"><div class="panel" style="width:min(100%,520px);max-height:82vh;overflow:auto;padding:16px;border-radius:22px 22px 0 0;background:#102542;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎅 Qorbobo yordamchi</b><button onclick="closeSantaChat()" style="background:none;border:0;color:white;font-size:24px">✕</button></div><div id="santaChatMessages" style="padding:12px 0;min-height:110px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="santaChoose('kino')">🎬 Kino ko‘raman</button><button class="btn" onclick="santaChoose('musiqa')">🎵 Musiqa eshitaman</button><button class="btn secondary" onclick="santaChoose('istorya')">✨ Istoryalarni ko‘rsat</button></div><div style="display:flex;gap:7px;margin-top:12px"><input id="santaChatInput" placeholder="Qorboboga yozing..." style="margin:0;flex:1" onkeydown="if(event.key==='Enter')sendSantaChat()"><button class="btn gold" onclick="sendSantaChat()">Yuborish</button></div><small style="display:block;color:#aabbd0;margin-top:9px">Hozircha sinov rejimi: Telegram profilingizdagi ism bilan murojaat qiladi.</small></div></div>
 <div id="storyCreate" class="story-create"><div class="story-camera-top"><button class="story-camera-tool" onclick="closeStoryCreator()">‹</button><b id="storyCameraHeading">Story yaratish</b><button class="story-camera-tool" onclick="switchStoryCamera()">↻</button></div><div class="story-camera-stage" id="storyCameraStage"><video id="storyCameraVideo" autoplay muted playsinline></video><div id="storyCameraHint" style="position:absolute;color:#aaa;text-align:center;padding:20px">Kamerani yoqish yoki galereyadan media tanlash</div></div><div class="story-publish-bar" id="storyPublishBar"><input id="storyTitle" maxlength="100" placeholder="Sarlavha (ixtiyoriy)"><button class="btn gold" onclick="publishStory()">Joylash</button></div><div class="story-camera-bottom"><button class="story-camera-tool" onclick="document.getElementById('storyGalleryInput').click()">▣</button><button class="story-shutter" id="storyShutter" onclick="storyShutterAction()"></button><button class="story-camera-tool" onclick="switchStoryCamera()">⟳</button></div><div class="story-camera-modes"><button id="storyLiveMode" onclick="setStoryMode('live')">Jonli efir</button><button id="storyPhotoMode" class="active" onclick="setStoryMode('photo')">Foto</button><button id="storyVideoMode" onclick="setStoryMode('video')">Video</button></div><input id="storyGalleryInput" type="file" accept="image/*,video/*" hidden onchange="onStoryGallery(this)"><div style="display:flex;gap:8px;padding-bottom:8px"><input id="storyContent" maxlength="3000" placeholder="Izoh yozing (ixtiyoriy)" style="margin:0"><button class="btn secondary" onclick="clearStorySelection()">Tozalash</button></div></div>
 <div id="storyViewer" class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-view-card" id="storyViewCard"></div></div>
@@ -461,34 +478,10 @@ function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElem
 let storyItems=[];let activeStory=null;
 async function storiesApi(action,extra={}){const r=await fetch('/api/stories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData,action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Istorya xatosi');return d}
 function storyInitial(s){return (s.title||s.content||'✨').trim().slice(0,1).toUpperCase()}
-async function loadStories(){
- const strip=document.getElementById('storyStrip');
- if(!strip)return;
- try{
-  const d=await storiesApi('list');
-  storyItems=d.stories||[];
-  const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;
-  strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('');
- }catch(e){
-  strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>';
- }
-}
-function showViewPaySanta(){
- const el=document.getElementById('vpSantaRunner');
- if(!el)return;
- el.classList.remove('show');
- void el.offsetWidth;
- el.classList.add('show');
- try{
-  if('speechSynthesis' in window){
-   window.speechSynthesis.cancel();
-   const u=new SpeechSynthesisUtterance('Ho-ho-ho! Assalomu alaykum! Kino ko‘ramizmi yoki musiqa eshitamizmi?');
-   u.lang='uz-UZ';u.rate=0.92;window.speechSynthesis.speak(u);
-  }
- }catch(e){}
- clearTimeout(window.vpSantaHideTimer);
- window.vpSantaHideTimer=setTimeout(()=>el.classList.remove('show'),7200);
-}
+async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');storyItems=d.stories||[];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
+function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
+function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
+function adminHideSanta(){const el=document.getElementById('vpSantaRunner');if(el)el.classList.remove('show');try{window.speechSynthesis?.cancel()}catch(e){}toast('Qorbobo to‘xtatildi')}
 function escapeStoryHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function escapeStoryAttr(v){return escapeStoryHtml(v)}
 async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
 function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'ViewPay yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${media}<div class="story-text">${escapeStoryHtml(s.content||'')}</div>${s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}
@@ -699,8 +692,6 @@ function closeNewYearIntro(){
 loadUser();
 loadBooks();
 loadStories();
-// Qorboboni istorya API javobidan mustaqil ravishda ko‘rsatamiz.
-setTimeout(showViewPaySanta,1200);
 const originalGo=go;
 function stopActiveVideo(){
  const player=document.getElementById("videoPlayer");
