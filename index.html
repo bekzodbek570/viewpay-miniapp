@@ -126,6 +126,14 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .video-menu button:active{transform:scale(.97)}
 @media(max-width:370px){.video-menu{gap:8px}.video-menu button{min-height:98px;font-size:12px}}
 
+
+.video-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
+.video-result-card{overflow:hidden;border:1px solid #486789;border-radius:15px;background:linear-gradient(145deg,#173456,#0b1931);color:#fff}
+.video-result-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#09172b}
+.video-result-info{padding:10px}.video-result-info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4}.video-result-info small{display:block;color:#b8c7dc;font-size:10px;margin-top:6px}
+.video-result-card button{margin:0 10px 10px;width:calc(100% - 20px)}
+@media(max-width:370px){.video-results-grid{gap:8px}.video-result-info{padding:8px}}
+
 </style>
 </head>
 <body>
@@ -194,16 +202,15 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
   <button onclick="openVideoCategory('translated')"><span>🌐</span>Tarjima kino</button>
   <button onclick="openVideoCategory('uzbek')"><span>🇺🇿</span>O‘zbek kino</button>
   <button onclick="openVideoCategory('cartoon')"><span>🎬</span>Multik</button>
-  <button onclick="openVideoCategory('animation')"><span>🧸</span>Multfilm</button>
   <button class="youtube" onclick="openVideoCategory('youtube')"><span>▶️</span>YouTube</button>
  </div>
 </section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
- <p class="muted" id="videoCategoryDescription">Tanlangan bo‘limdan qidiring.</p>
+ <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
  <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
- <div style="display:flex;gap:7px"><input id="videoQuery" placeholder="Video nomini yozing"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
- <div id="videoResults" class="empty">Video nomini kiriting.</div>
+ <div id="youtubeSearchBar" style="display:none;gap:7px;align-items:center"><input id="videoQuery" placeholder="YouTube’dan video qidiring" style="flex:1"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
+ <div id="videoResults" class="empty">Videolar yuklanmoqda...</div>
 </section>
 
 <section class="page" id="ai">
@@ -288,21 +295,80 @@ function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
- translated:{title:"🌐 Tarjima kino",description:"Tarjima qilingan kinolarni nomi bo‘yicha qidiring."},
- uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek kinolarini nomi bo‘yicha qidiring."},
- cartoon:{title:"🎬 Multik",description:"Multik videolarini qidiring."},
- animation:{title:"🧸 Multfilm",description:"Multfilmlarni nomi bo‘yicha qidiring."},
- youtube:{title:"▶️ YouTube",description:"YouTube videolarini qidiring."}
+ translated:{title:"🌐 Tarjima kino",description:"O‘zbek tiliga tarjima qilingan kinolar.",query:"o‘zbek tilida tarjima kino to‘liq film"},
+ uzbek:{title:"🇺🇿 O‘zbek kino",description:"O‘zbek tilida suratga olingan filmlar.",query:"o‘zbek kino to‘liq film"},
+ cartoon:{title:"🎬 Multik",description:"O‘zbek tilidagi multik va multfilmlar.",query:"o‘zbek tilida multik multfilm"},
+ youtube:{title:"▶️ YouTube",description:"YouTube’dagi eng yangi videolar. Qidiruvdan ham foydalanishingiz mumkin.",query:""}
 };
 function openVideoCategory(key){
  const info=videoCategoryInfo[key];if(!info)return;
  activeVideoCategory=key;
  document.getElementById("videoCategoryTitle").textContent=info.title;
  document.getElementById("videoCategoryDescription").textContent=info.description;
+ const searchBar=document.getElementById("youtubeSearchBar");
+ searchBar.style.display=key==="youtube"?"flex":"none";
  document.getElementById("videoQuery").value="";
- document.getElementById("videoResults").textContent="Video nomini kiriting.";
+ const box=document.getElementById("videoResults");box.innerHTML="<div class=\"empty\">Videolar yuklanmoqda...</div>";
  document.getElementById("videoPlayer").style.display="none";
  go("videoCategory");
+ loadCategoryVideos(key);
+}
+function renderYouTubeVideos(items){
+ const box=document.getElementById("videoResults");box.innerHTML="";
+ if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
+ const grid=document.createElement("div");grid.className="video-results-grid";
+ items.forEach(v=>{
+  const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
+  const snippet=v.snippet||{};const title=snippet.title||v.title||"Video";
+  const thumb=snippet.thumbnails?.high?.url||snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
+  const channel=snippet.channelTitle||v.channelTitle||"YouTube";
+  const duration=v.contentDetails?.duration||v.duration||"";
+  const card=document.createElement("article");card.className="video-result-card";
+  if(thumb){const img=document.createElement("img");img.src=thumb;img.alt=title;img.loading="lazy";card.append(img);}
+  const info=document.createElement("div");info.className="video-result-info";
+  const name=document.createElement("b");name.textContent=title;
+  const meta=document.createElement("small");meta.textContent=channel+(duration?" · "+formatVideoDuration(duration):"");
+  info.append(name,meta);card.append(info);
+  const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tomosha qilish";btn.onclick=()=>playYouTubeVideo(id);
+  card.append(btn);grid.append(card);
+ });
+ box.append(grid);
+}
+function formatVideoDuration(value){
+ if(typeof value==="number") {const m=Math.floor(value/60),s=value%60;return m+":"+String(s).padStart(2,"0")}
+ const match=String(value).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+ if(!match)return String(value);
+ const h=Number(match[1]||0),m=Number(match[2]||0),s=Number(match[3]||0);
+ return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`;
+}
+async function requestYouTubeVideos(query,order="relevance"){
+ const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
+ const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
+ return d.items||d.videos||[];
+}
+async function loadCategoryVideos(key){
+ const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
+ box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
+ try{
+  // YouTube qidiruv faqat YouTube bo‘limida ko‘rinadi. Qolgan bo‘limlar tayyor mavzu bilan avtomatik yuklanadi.
+  const items=await requestYouTubeVideos(key==="youtube"?"uzbekistan latest videos":info.query,key==="youtube"?"date":"relevance");
+  renderYouTubeVideos(items);
+ }catch(e){box.innerHTML='<div class="empty">Videolarni yuklab bo‘lmadi: '+escapeVideoText(e.message)+'. Serverdagi /api/youtube YouTube Data API bilan ulanganini tekshiring.</div>';}
+}
+function escapeVideoText(text){return String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function searchVideos(){
+ if(activeVideoCategory!=="youtube")return;
+ const q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
+ if(!q)return toast("YouTube qidiruviga so‘z yozing");
+ box.innerHTML='<div class="empty">YouTube’dan qidirilmoqda...</div>';
+ try{const items=await requestYouTubeVideos(q,"relevance");renderYouTubeVideos(items);}
+ catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
+}
+function playYouTubeVideo(id){
+ if(!id)return toast("Video havolasi topilmadi");
+ const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
+ const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1";frame.title="YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:12px";p.append(frame);
+ p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function updateHomeUserCard(user,data){
