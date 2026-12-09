@@ -48,6 +48,23 @@ body.video-is-playing #snow{display:none!important}
 #videoPlayer.vp-fullscreen .video-player-screen iframe{width:100%!important;height:100%!important;aspect-ratio:auto!important;max-height:100%!important}
 #videoPlayer.vp-fullscreen .video-fullscreen-btn{top:max(10px,env(safe-area-inset-top));bottom:auto;right:10px}
 body.vp-fullscreen{overflow:hidden!important}
+/* Agar telefon landshaftga o‘tmasa, video oynasini 90° yonboshlab ko‘rsatamiz */
+@media (orientation:portrait){
+ #videoPlayer.vp-fullscreen .video-player-screen{
+  position:absolute!important;left:50%!important;top:50%!important;
+  width:100vh!important;height:100vw!important;max-width:none!important;max-height:none!important;
+  transform:translate(-50%,-50%) rotate(90deg)!important;
+ }
+ #videoPlayer.vp-fullscreen .video-player-screen iframe{
+  width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;
+ }
+}
+@media (orientation:landscape){
+ #videoPlayer.vp-fullscreen .video-player-screen{
+  position:relative!important;left:auto!important;top:auto!important;
+  width:100vw!important;height:100vh!important;transform:none!important;
+ }
+}
 body.vp-fullscreen #snow{display:none!important}
 
 .video-player-screen:fullscreen{width:100vw;height:100vh;height:100dvh;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
@@ -429,16 +446,19 @@ async function toggleVideoFullscreen(){
  document.body.classList.toggle("vp-fullscreen",entering);
  const btn=p.querySelector(".video-fullscreen-btn");
  if(btn){btn.setAttribute("aria-label",entering?"Kichraytirish":"Katta ekran");btn.title=entering?"Kichraytirish":"Katta ekran";}
- try{
-  if(entering){
-   if(tg?.requestFullscreen)await tg.requestFullscreen();
-   try{if(tg?.lockOrientation)tg.lockOrientation();}catch(e){}
-  }else{
-   try{if(tg?.unlockOrientation)tg.unlockOrientation();}catch(e){}
-   if(tg?.exitFullscreen)await tg.exitFullscreen();
-  }
- }catch(e){/* CSS to‘liq ekran Telegram API cheklovida ham ishlaydi */}
+ if(entering){
+  // Avval Telegram oynasini fullscreen qilamiz, keyin landshaft yo‘nalishini so‘raymiz.
+  try{if(tg?.requestFullscreen)await tg.requestFullscreen();}catch(e){}
+  try{
+   if(tg?.lockOrientation)tg.lockOrientation();
+   else if(window.screen?.orientation?.lock)await window.screen.orientation.lock("landscape");
+  }catch(e){}
+ }else{
+  try{if(tg?.unlockOrientation)tg.unlockOrientation();else window.screen?.orientation?.unlock?.();}catch(e){}
+  try{if(tg?.exitFullscreen)await tg.exitFullscreen();}catch(e){}
+ }
 }
+
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
  const p=document.getElementById("videoPlayer");
