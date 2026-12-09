@@ -145,16 +145,9 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 @media(max-width:370px){.video-results-grid{gap:8px}.video-result-info{padding:8px}}
 
 
-/* Video player fullscreen + landscape */
+/* YouTube native player; fullscreen is handled by the iframe player controls */
 .video-player-wrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
 .video-player-wrap iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
-.video-player-controls{display:flex;justify-content:flex-end;gap:8px;margin:8px 0 2px}
-.video-player-controls button{border:1px solid #58708e;border-radius:10px;background:#172b49;color:#fff;padding:9px 12px;font-weight:700}
-.video-player-wrap:fullscreen{width:100vw;height:100vh;border-radius:0;display:flex;align-items:center;justify-content:center}
-.video-player-wrap:fullscreen iframe{width:100vw;height:100vh;aspect-ratio:auto}
-.video-player-wrap:fullscreen{position:fixed;inset:0;z-index:999999}
-.video-fullscreen-fab{position:absolute;right:10px;bottom:10px;z-index:4;border:0;border-radius:10px;background:#111c;color:#fff;padding:10px 13px;font-size:17px}
-@media (orientation:landscape){.video-player-wrap:fullscreen iframe{width:100vw;height:100vh}}
 
 
 /* ViewPay Santa: full-body character that rises and points at Stories */
@@ -177,7 +170,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .music-artist-chip{padding:8px 11px;border-radius:18px}
 .music-now-playing{margin:12px 0;padding:12px;border:1px solid #b18b4d;border-radius:16px;background:#09182d}
 .music-now-playing b{display:block;margin-bottom:8px}
-.music-now-playing iframe{display:block;width:100%;height:190px;border:0;border-radius:10px;background:#000}
+.music-now-playing audio{display:block;width:100%;margin-top:10px;height:46px}.music-now-playing .audio-meta{color:var(--muted);font-size:11px;margin-top:5px}
 
 </style>
 </head>
@@ -440,35 +433,51 @@ function setMusicLanguage(lang,button){
  const input=document.getElementById("musicQuery");input.placeholder=musicLanguageInfo[lang].label+" — qo‘shiq yoki san’atkor";
  document.getElementById("musicResults").innerHTML='<div class="empty">'+musicLanguageInfo[lang].label+' musiqasini tanlang yoki qidiring.</div>';
 }
-function playMusicInside(id,title,artist){
- if(!id)return toast("Musiqa havolasi topilmadi");
- const player=document.getElementById("musicNowPlaying");player.style.display="block";player.innerHTML="";
+const AUDIUS_API="https://discoveryprovider.audius.co/v1";
+const AUDIUS_APP="ViewPayUltra";
+let activeMusicAudio=null;
+async function audiusRequest(path){
+ const r=await fetch(AUDIUS_API+path,{headers:{"Accept":"application/json"}});
+ if(!r.ok)throw new Error("Audio katalogiga ulanib bo‘lmadi ("+r.status+")");
+ const d=await r.json();if(d&&d.data!==undefined)return d.data;throw new Error("Audio katalogidan noto‘g‘ri javob keldi");
+}
+function playMusicInside(id,title,artist,artwork){
+ if(!id)return toast("MP3 trek ID topilmadi");
+ const player=document.getElementById("musicNowPlaying");
+ if(activeMusicAudio){activeMusicAudio.pause();activeMusicAudio.removeAttribute("src");activeMusicAudio.load();}
+ player.style.display="block";player.innerHTML="";
  const heading=document.createElement("b");heading.textContent="🎵 Hozir tinglanmoqda: "+title;
- const meta=document.createElement("small");meta.className="muted";meta.textContent=artist||"YouTube Music";
- const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1";frame.title=title;frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;
- player.append(heading,meta,frame);player.scrollIntoView({behavior:"smooth",block:"nearest"});
+ const meta=document.createElement("div");meta.className="audio-meta";meta.textContent=artist||"ViewPay Music · MP3 audio";
+ if(artwork){const img=document.createElement("img");img.src=artwork;img.alt="";img.style.cssText="width:64px;height:64px;object-fit:cover;border-radius:10px;margin:5px 0";player.append(img);}
+ const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.playsInline=true;
+ audio.src=AUDIUS_API+"/tracks/"+encodeURIComponent(id)+"/stream?app_name="+encodeURIComponent(AUDIUS_APP);
+ audio.addEventListener("error",()=>toast("Bu trekni hozir ijro etib bo‘lmadi. Boshqa MP3 trekni tanlang."),{once:true});
+ player.append(heading,meta,audio);activeMusicAudio=audio;
+ audio.play().catch(()=>{toast("Ijro etish uchun pleerdagi ▶ tugmasini bosing")});
+ player.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");
  if(!q)return toast("Qo‘shiq yoki san’atkor nomini yozing");
- box.innerHTML='<div class="empty">🎵 '+musicLanguageInfo[activeMusicLanguage].label+' musiqasi qidirilmoqda...</div>';
+ box.innerHTML='<div class="empty">🎵 '+musicLanguageInfo[activeMusicLanguage].label+' MP3 musiqasi qidirilmoqda...</div>';
  try{
   const langQuery=musicLanguageInfo[activeMusicLanguage].query;
-  const items=await requestYouTubeVideos(q+" "+langQuery+" official audio song", "relevance");
+  const query=encodeURIComponent(q+" "+langQuery);
+  const tracks=await audiusRequest("/tracks/search?query="+query+"&limit=20&sort_method=relevant");
   box.innerHTML="";const seen=new Set();
-  items.forEach(v=>{
-   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");if(!id||seen.has(id))return;seen.add(id);
-   const sn=v.snippet||{},title=sn.title||v.title||"Noma’lum qo‘shiq",channel=sn.channelTitle||v.channelTitle||"YouTube Music";
-   const thumb=sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||v.thumbnail||"";
+  (Array.isArray(tracks)?tracks:[]).forEach(t=>{
+   const id=t.id;if(!id||seen.has(String(id)))return;seen.add(String(id));
+   const title=t.title||"Noma’lum qo‘shiq",artist=t.user?.name||t.artist||"Noma’lum ijrochi";
+   const artwork=t.artwork?.["150x150"]||t.artwork?.["480x480"]||t.user?.avatar||"";
    const card=document.createElement("div");card.className="music-card";
-   if(thumb){const img=document.createElement("img");img.src=thumb;img.alt=title;img.loading="lazy";card.append(img)}
+   if(artwork){const img=document.createElement("img");img.src=artwork;img.alt=title;img.loading="lazy";card.append(img)}
    const info=document.createElement("div");info.className="info";const name=document.createElement("b");name.textContent=title;
-   const meta=document.createElement("small");meta.textContent=channel+" · "+musicLanguageInfo[activeMusicLanguage].label;info.append(name,meta);
-   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";btn.onclick=()=>playMusicInside(id,title,channel);
+   const meta=document.createElement("small");meta.textContent=artist+" · "+musicLanguageInfo[activeMusicLanguage].label+" · MP3";info.append(name,meta);
+   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";btn.onclick=()=>playMusicInside(id,title,artist,artwork);
    card.append(info,btn);box.append(card);
   });
-  if(!box.children.length)box.innerHTML='<div class="empty">Qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';
- }catch(e){box.innerHTML='<div class="empty">Musiqa qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
+  if(!box.children.length)box.innerHTML='<div class="empty">Bu katalogda mos audio trek topilmadi. Boshqa nom bilan qidiring. Hamma mashhur qo‘shiqlar bu ochiq katalogda bo‘lmasligi mumkin.</div>';
+ }catch(e){box.innerHTML='<div class="empty">MP3 qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
 renderMusicArtists();
 
@@ -495,24 +504,24 @@ async function searchVideos(){
  try{const items=await requestYouTubeVideos(q,"relevance");renderYouTubeVideos(items);}
  catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
-async function toggleVideoLandscape(){
- const wrap=document.querySelector("#videoPlayer .video-player-wrap");if(!wrap)return;
- try{
-  if(!document.fullscreenElement){await wrap.requestFullscreen();try{await screen.orientation?.lock?.("landscape");}catch(e){}}
-  else{await document.exitFullscreen();try{screen.orientation?.unlock?.();}catch(e){}}
- }catch(e){toast("To‘liq ekran rejimi brauzer tomonidan qo‘llab-quvvatlanmadi");}
-}
 function playYouTubeVideo(id){
  if(!id)return toast("Video havolasi topilmadi");
  document.body.classList.add("video-active");
  const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
  const wrap=document.createElement("div");wrap.className="video-player-wrap";
- const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1";frame.title="YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";frame.allowFullscreen=true;wrap.append(frame);
- const full=document.createElement("button");full.type="button";full.className="video-fullscreen-fab";full.textContent="⛶";full.title="To‘liq ekran";full.onclick=toggleVideoLandscape;wrap.append(full);
- const controls=document.createElement("div");controls.className="video-player-controls";
- const fullLabel=document.createElement("button");fullLabel.type="button";fullLabel.textContent="⛶ To‘liq ekran / gorizontal";fullLabel.onclick=toggleVideoLandscape;controls.append(fullLabel);
- p.append(wrap,controls);
- document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement){try{screen.orientation?.unlock?.();}catch(e){}}});
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&fs=1&rel=0";
+ frame.title="YouTube video";
+ frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+ frame.setAttribute("allowfullscreen","");
+ frame.setAttribute("webkitallowfullscreen","");
+ frame.setAttribute("mozallowfullscreen","");
+ wrap.append(frame);
+ const hint=document.createElement("div");
+ hint.className="muted";
+ hint.style.cssText="font-size:12px;padding:8px 2px";
+ hint.textContent="To‘liq ekran uchun YouTube pleerining pastki o‘ngidagi ⛶ tugmasini bosing.";
+ p.append(wrap,hint);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
