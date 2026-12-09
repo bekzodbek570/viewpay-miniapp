@@ -37,6 +37,10 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 #snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
+
+.back-btn{display:inline-flex;align-items:center;gap:7px;margin:2px 0 14px;padding:9px 13px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700}
+.back-btn:active{transform:scale(.97)}
+
 </style>
 </head>
 <body>
@@ -58,14 +62,7 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
  </div>
  <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
- <div class="stats"><div class="stat"><small>Hamyon balansi</small><b id="homeBalance">0 so‘m</b></div><div class="stat"><small>Hudud</small><b id="region">—</b></div></div>
- <div class="banner"><div><h3>Do‘stlaringizni taklif qiling</h3><p>Referal havolangizni ulashing</p></div><button class="btn" onclick="go('referral')">Taklif</button></div>
- <div class="section-title">Platforma bo‘limlari</div>
- <div class="grid2">
-  <div class="card"><h3>🏆 Reyting</h3><div class="muted">Top foydalanuvchilar</div><button class="btn secondary" style="margin-top:9px" onclick="go('leaderboard')">Ko‘rish</button></div>
-  <div class="card"><h3>🎁 Vazifalar</h3><div class="muted">Topshiriqlar va bonuslar</div><button class="btn secondary" style="margin-top:9px" onclick="go('tasks')">Ko‘rish</button></div>
-  <div class="card"><h3>💳 Hamyon</h3><div class="muted">Balans va hisob</div><button class="btn secondary" style="margin-top:9px" onclick="go('wallet')">Ochish</button></div>
- </div>
+ <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
 <section class="page" id="videos">
@@ -112,28 +109,18 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
  <div class="section-title" id="bookListTitle">Kitoblar ro‘yxati</div><div id="bookResults" class="panel"><div class="empty">Kitoblar PDF bazasi hali ulanmagan. Kategoriya tanlang.</div></div>
 </section>
 
-<section class="page" id="wallet">
- <div class="section-title">💳 Mening hamyonim</div><div class="balance"><small>UMUMIY BALANS</small><strong id="walletBalance">0 so‘m</strong><small>UZS</small></div>
- <div class="panel" style="padding:15px;margin-top:12px"><h3>💸 Pul yechish</h3><p class="muted">Pul yechish API hali ulanmagan.</p><input id="withdrawAmount" type="number" placeholder="Summa (UZS)"><input id="withdrawDetails" placeholder="Karta rekviziti"><button class="btn" disabled>Hali ulanmagan</button></div>
- <div class="section-title">Hisob harakatlari</div><div class="panel empty">Tranzaksiyalar hozircha mavjud emas.</div>
-</section>
+
 
 <section class="page" id="profile">
  <div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><div style="font-size:36px">👤</div><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div>
  <div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div>
- <div class="grid2" style="margin-top:12px"><button class="btn secondary" onclick="go('wallet')">Hamyon</button><button class="btn secondary" onclick="go('referral')">Referal</button></div>
 </section>
 
-<section class="page" id="referral">
- <div class="section-title">👥 Referal tizimi</div><div class="panel" style="padding:16px"><h3>Do‘stingizni taklif qiling</h3><p class="muted">Havolani do‘stlaringizga yuboring.</p><input id="refLink" readonly><button class="btn" onclick="copyReferral()">Havolani nusxalash</button></div>
-</section>
 
-<section class="page" id="tasks">
- <div class="section-title">🎁 Vazifalar</div><div class="task"><b>📢 Telegram kanaliga obuna</b><p>@Bkbloger kanaliga o‘ting.</p><button class="btn secondary" onclick="openChannel()">Kanalni ochish</button></div>
- <div class="task"><b>👥 Do‘st taklif qilish</b><p>Referal havolangizni ulashing.</p><button class="btn secondary" onclick="go('referral')">Taklif qilish</button></div>
-</section>
 
-<section class="page" id="leaderboard"><div class="section-title">🏆 Reyting</div><div class="panel empty">Reyting jadvali backendga ulanmagan.</div></section>
+
+
+
 <section class="page" id="admin"><div class="section-title">🛡 Admin panel</div><div class="panel" style="padding:16px"><h3>Administrator</h3><p class="muted">Admin boshqaruv API hali ulanmagan.</p></div></section>
 <div class="toast" id="toast"></div>
 
@@ -151,7 +138,7 @@ async function loadUser(){
  try{let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});let d=await r.json();if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
  let u=tg.initDataUnsafe?.user||{},admin=isAdmin();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
- let b=money(d.balance_uzs??d.balance??0);["homeBalance","walletBalance","profileBalance"].forEach(id=>document.getElementById(id).textContent=b);
+ let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("refLink").value="https://t.me/ViewPayUzBot?start="+(d.telegram_id||u.id||"");document.getElementById("headerStatus").textContent="● Ulandi";
  }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
 }
@@ -163,8 +150,19 @@ function filterBooks(){let q=document.getElementById("bookSearch").value.toLower
 async function searchVideos(){let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");if(!q)return toast("Video nomini yozing");box.textContent="Qidirilmoqda...";try{let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";let r=await fetch(u),d=await r.json();box.innerHTML="";let docs=d.response?.docs||[];for(let x of docs){let mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(x.identifier));let m=await mr.json();let f=(m.files||[]).find(z=>/\\.mp4$/i.test(z.name||""));let lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;let url="https://archive.org/download/"+encodeURIComponent(x.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");let c=document.createElement("div");c.className="video-card";let t=document.createElement("b");t.textContent=x.title||"Video";let s=document.createElement("small");s.textContent="Ochiq litsenziyali MP4";let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};c.append(t,s,b);box.append(c)}if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi."}catch(e){box.textContent="Qidiruv xatosi: "+e.message}}
 async function searchMusic(){let q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");if(!q)return toast("Musiqa nomini yozing");box.textContent="Qidirilmoqda...";try{let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});let d=await r.json();if(!r.ok)throw Error(d.error||"Qidiruv xatosi");box.innerHTML="";let arr=d.items||d.videos||[];arr.forEach(v=>{let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube";let c=document.createElement("div");c.className="music-card";let info=document.createElement("div");info.className="info";let b=document.createElement("b");b.textContent=title;let s=document.createElement("small");s.textContent=v.snippet?.channelTitle||"YouTube";info.append(b,s);let btn=document.createElement("button");btn.className="btn";btn.textContent="Ochish";btn.onclick=()=>openVideo(id);c.append(info,btn);box.append(c)});if(!arr.length)box.textContent="Natija topilmadi"}catch(e){box.textContent=e.message}}
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
-function copyReferral(){let t=document.getElementById("refLink").value;navigator.clipboard?.writeText(t).then(()=>toast("Havola nusxalandi")).catch(()=>toast(t))}
-function openChannel(){tg?.openTelegramLink?tg.openTelegramLink("https://t.me/Bkbloger"):window.open("https://t.me/Bkbloger","_blank")}
+
+// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
+document.querySelectorAll(".page:not(#home)").forEach(page=>{
+ if(!page.querySelector(":scope > .back-btn")){
+  const back=document.createElement("button");
+  back.type="button";
+  back.className="back-btn";
+  back.textContent="← Orqaga";
+  back.addEventListener("click",()=>go("home"));
+  page.insertBefore(back,page.firstChild);
+ }
+});
+
 loadUser();
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
