@@ -261,8 +261,21 @@ document.querySelectorAll(".page:not(#home)").forEach(page=>{
 document.body.classList.add("intro-open");
 function closeNewYearIntro(){
  const intro=document.getElementById("newYearIntro");
- if(intro)intro.classList.add("hide");
+ // Splash yopilganda sahifani majburan eng yuqoriga qaytaramiz.
+ window.scrollTo({top:0,left:0,behavior:"instant"});
+ document.documentElement.scrollTop=0;
+ document.body.scrollTop=0;
  document.body.classList.remove("intro-open");
+ if(intro){
+  intro.classList.add("hide");
+  setTimeout(()=>{intro.style.display="none";},850);
+ }
+ // Telegram WebApp ichida ham scroll pozitsiyasini yuqoriga tiklash.
+ setTimeout(()=>{
+  window.scrollTo(0,0);
+  document.documentElement.scrollTop=0;
+  document.body.scrollTop=0;
+ },60);
 }
 (function setupNewYearIntro(){
  const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
