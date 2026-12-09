@@ -4,18 +4,17 @@ import { createClient } from "@supabase/supabase-js";
 const ADMIN_ID = "8728511614";
 
 const EUROPE = new Set([
-  "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ",
-  "DK","EE","FI","FR","DE","GR","HU","IS","IE","IT",
-  "XK","LV","LI","LT","LU","MT","MD","MC","ME","NL",
-  "MK","NO","PL","PT","RO","SM","RS","SK","SI",
-  "ES","SE","CH","UA","GB","VA"
+  "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ","DK","EE",
+  "FI","FR","DE","GR","HU","IS","IE","IT","XK","LV","LI","LT",
+  "LU","MT","MD","MC","ME","NL","MK","NO","PL","PT","RO","SM",
+  "RS","SK","SI","ES","SE","CH","UA","GB","VA"
 ]);
 
 const ASIA = new Set([
-  "AF","AM","AZ","BH","BD","BT","BN","KH","CN","GE",
-  "IN","ID","IR","IQ","IL","JP","JO","KZ","KW","KG",
-  "LA","LB","MY","MV","MN","MM","NP","KP","KR","LK",
-  "SY","TW","TJ","TH","TL","TR","TM","AE","UZ","VN","YE"
+  "AF","AM","AZ","BH","BD","BT","BN","KH","CN","GE","IN","ID",
+  "IR","IQ","IL","JP","JO","KZ","KW","KG","LA","LB","MY","MV",
+  "MN","MM","NP","KP","KR","LK","SY","TW","TJ","TH","TL","TR",
+  "TM","AE","UZ","VN","YE"
 ]);
 
 function getTier(code) {
@@ -38,18 +37,13 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "POST kerak" });
   }
 
-  const {
-    TELEGRAM_BOT_TOKEN,
-    SUPABASE_URL,
-    SUPABASE_SECRET_KEY
-  } = process.env;
+  const { TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
 
   if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
     return res.status(500).json({ error: "Server sozlamalari yetishmaydi" });
   }
 
   const { initData } = req.body || {};
-
   if (!initData) {
     return res.status(400).json({ error: "Telegram ma'lumoti topilmadi" });
   }
@@ -63,15 +57,11 @@ export default async function handler(req, res) {
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
-  const secret = crypto
-    .createHmac("sha256", "WebAppData")
-    .update(TELEGRAM_BOT_TOKEN)
-    .digest();
+  const secret = crypto.createHmac("sha256", "WebAppData")
+    .update(TELEGRAM_BOT_TOKEN).digest();
 
-  const calculated = crypto
-    .createHmac("sha256", secret)
-    .update(dataCheckString)
-    .digest("hex");
+  const calculated = crypto.createHmac("sha256", secret)
+    .update(dataCheckString).digest("hex");
 
   const received = Buffer.from(hash || "", "hex");
   const expected = Buffer.from(calculated, "hex");
@@ -89,7 +79,6 @@ export default async function handler(req, res) {
   }
 
   let user;
-
   try {
     user = JSON.parse(params.get("user") || "{}");
   } catch {
@@ -101,11 +90,7 @@ export default async function handler(req, res) {
   }
 
   const isAdmin = String(user.id) === ADMIN_ID;
-
-  const countryCode = String(
-    req.headers["x-vercel-ip-country"] || ""
-  ).toUpperCase() || null;
-
+  const countryCode = String(req.headers["x-vercel-ip-country"] || "").toUpperCase() || null;
   const countryName = getCountryName(countryCode);
   const tier = countryCode ? getTier(countryCode) : null;
 
@@ -119,9 +104,7 @@ export default async function handler(req, res) {
       country_code: countryCode,
       country_name: countryName,
       tier
-    }, {
-      onConflict: "telegram_id"
-    })
+    }, { onConflict: "telegram_id" })
     .select(`
       telegram_id,
       username,
@@ -130,7 +113,8 @@ export default async function handler(req, res) {
       country_name,
       tier,
       referrals_count,
-      referral_earnings
+      referral_earnings,
+      created_at
     `)
     .single();
 
@@ -141,6 +125,7 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     ...data,
+    created_at: data.created_at || null,
     balance_uzs: Number(data.balance || 0),
     referrals_count: Number(data.referrals_count || 0),
     referral_earnings: Number(data.referral_earnings || 0),
