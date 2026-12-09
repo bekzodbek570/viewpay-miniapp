@@ -176,6 +176,10 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .music-now-playing b{display:block;margin-bottom:8px}
 .music-now-playing audio{display:block;width:100%;margin-top:10px;height:46px}.music-now-playing .audio-meta{color:var(--muted);font-size:11px;margin-top:5px}
 
+
+/* ViewPay Tanishuv */
+.dating-wrap{max-width:620px;margin:0 auto;padding-bottom:24px}.dating-hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,#47204d,#182e52);border:1px solid #79517e}.dating-hero h2{margin:0 0 7px}.dating-hero p{margin:0;color:#e3d8ed;font-size:12px}.dating-tabs{display:flex;gap:8px;margin:12px 0}.dating-tabs button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid #466080;background:#142b49;color:#fff;font-weight:700}.dating-tabs button.active{background:#9e477c;border-color:#e2a4c7}.dating-card{padding:14px;border:1px solid #405a79;border-radius:17px;background:#102542;margin:10px 0}.dating-avatar{height:150px;border-radius:14px;background:linear-gradient(135deg,#573b68,#23496b);display:grid;place-items:center;font-size:58px;margin-bottom:10px}.dating-field{display:grid;gap:5px;margin:9px 0}.dating-field label{font-size:12px;color:#c5d3e4}.dating-actions{display:flex;gap:8px}.dating-actions button{flex:1}.dating-note{font-size:11px;color:#b8c7dc;line-height:1.5}.dating-pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#244565;font-size:10px;margin:3px 4px 3px 0}
+
 </style>
 </head>
 <body>
@@ -232,6 +236,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
   <button onclick="go('music')"><span>🎵</span>Music</button>
   <button onclick="go('translator')"><span>🌐</span>Tarjimon</button>
   <button onclick="go('books')"><span>📚</span>Kitoblar</button>
+  <button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button>
   <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
  </div>
@@ -328,6 +333,28 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 
 
 
+
+<section class="page" id="dating">
+ <div class="dating-wrap">
+  <div class="dating-hero"><h2>❤️ ViewPay Tanishuv</h2><p>Yangi insonlar bilan tanishing. O‘zaro rozilik bo‘lsa, suhbatni boshlang.</p></div>
+  <div class="dating-tabs"><button class="active" id="datingTabProfile" onclick="datingTab('profile')">👤 Profilim</button><button id="datingTabDiscover" onclick="datingTab('discover')">💘 Tanishish</button><button id="datingTabMatches" onclick="datingTab('matches')">💬 Mosliklar</button></div>
+  <div id="datingProfilePanel" class="dating-card">
+   <h3>Profil yaratish</h3><p class="dating-note">Faqat 18 yoshdan kattalar. Telefon raqamingiz boshqa foydalanuvchilarga ko‘rsatilmaydi.</p>
+   <div class="dating-field"><label>Ismingiz</label><input id="datingName" maxlength="35" placeholder="Ismingiz"></div>
+   <div class="dating-field"><label>Yoshingiz (18+)</label><input id="datingAge" type="number" min="18" max="99" placeholder="Masalan, 25"></div>
+   <div class="dating-field"><label>Shahar</label><input id="datingCity" maxlength="50" placeholder="Masalan, Toshkent"></div>
+   <div class="dating-field"><label>O‘zingiz haqingizda</label><textarea id="datingBio" maxlength="240" rows="3" placeholder="Qiziqishlaringiz, nimalarni yoqtirasiz..."></textarea></div>
+   <div class="dating-field"><label>Kim bilan tanishmoqchisiz?</label><select id="datingLooking"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select></div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="datingAdult" type="checkbox" style="width:auto"> 18 yoshdan kattaman va qoidalarga roziman</label>
+   <button class="btn gold" style="width:100%" onclick="datingSaveProfile()">Profilni saqlash</button>
+   <p class="dating-note" id="datingProfileStatus">Profil hozircha faqat ushbu qurilmada saqlanadi.</p>
+  </div>
+  <div id="datingDiscoverPanel" class="dating-card" style="display:none"><h3>💘 Sizga mos odamlar</h3><div class="dating-note">Haqiqiy foydalanuvchilarni ko‘rsatish, like/match va chatni ulash uchun server bazasi kerak. Hozircha boshqa odamlarning soxta profillari ko‘rsatilmaydi.</div><button class="btn" style="margin-top:12px;width:100%" onclick="datingTab('profile')">Avval profilimni to‘ldiraman</button></div>
+  <div id="datingMatchesPanel" class="dating-card" style="display:none"><h3>💬 O‘zaro mosliklar</h3><div class="dating-note">Hozircha mosliklar yo‘q. Bu bo‘lim serverdagi haqiqiy matchlar bilan ulanadi.</div></div>
+  <div class="dating-note" style="padding:8px">🔒 Xavfsizlik: manzil va telefon raqamingizni profilingizga yozmang. Shubhali foydalanuvchini bloklash va shikoyat qilish funksiyalari server bilan ulanishda qo‘shiladi.</div>
+ </div>
+</section>
+
 <section class="page" id="profile">
  <div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><div style="font-size:36px">👤</div><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div>
  <div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div>
@@ -367,6 +394,11 @@ const countryFlags={UZ:"🇺🇿",RU:"🇷🇺",KZ:"🇰🇿",TR:"🇹🇷",DE:"
 function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
+
+function datingTab(which){['profile','discover','matches'].forEach(k=>{document.getElementById('dating'+(k==='profile'?'Profile':k==='discover'?'Discover':'Matches')+'Panel').style.display=k===which?'block':'none';document.getElementById('datingTab'+(k==='profile'?'Profile':k==='discover'?'Discover':'Matches')).classList.toggle('active',k===which)})}
+function datingInit(){try{const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');if(p){datingName.value=p.name||'';datingAge.value=p.age||'';datingCity.value=p.city||'';datingBio.value=p.bio||'';datingLooking.value=p.looking||'any';datingAdult.checked=true;datingProfileStatus.textContent='Profilingiz ushbu qurilmada saqlangan.'}}catch(e){}}
+function datingSaveProfile(){const name=datingName.value.trim(),age=Number(datingAge.value),city=datingCity.value.trim(),bio=datingBio.value.trim();if(!name||!city)return toast('Ism va shaharni kiriting');if(!Number.isInteger(age)||age<18||age>99||!datingAdult.checked)return toast('Faqat 18+ foydalanuvchilar ro‘yxatdan o‘tadi');const p={name,age,city,bio,looking:datingLooking.value,updatedAt:Date.now()};localStorage.setItem('vpDatingProfile',JSON.stringify(p));datingProfileStatus.textContent='Profil ushbu qurilmada saqlandi. Boshqa foydalanuvchilarga hali ko‘rinmaydi.';toast('Profil saqlandi')}
+
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
