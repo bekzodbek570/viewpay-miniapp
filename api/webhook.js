@@ -547,6 +547,25 @@ export default async function handler(req, res) {
 
       if (error) throw error;
 
+      // VIEWPAY ADMIN: /start hodisasini qayd etish
+      const { error: activityError } = await db
+        .from("viewpay_activity_logs")
+        .insert({
+          telegram_id: m.from.id,
+          action: "bot_start",
+          details: {
+            username: m.from.username || null,
+            first_name: m.from.first_name || null,
+            last_name: m.from.last_name || null,
+            referral_id: referrerId,
+            chat_type: m.chat.type || null
+          }
+        });
+
+      if (activityError) {
+        console.error("Admin activity log error:", activityError);
+      }
+
       await tg("sendMessage", {
         chat_id: m.chat.id,
         text: "👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun @Bkbloger kanaliga obuna bo‘ling va tekshiring.",
