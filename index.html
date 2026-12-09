@@ -177,7 +177,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 </section>
 
 <section class="page" id="books">
- <div class="section-title">📚 Kitoblar katalogi</div><input id="bookSearch" placeholder="Kategoriya qidirish..." oninput="filterBooks()">
+ <div class="section-title">📚 Kitoblar katalogi</div><input id="bookSearch" placeholder="Kitob nomi yoki muallifini qidiring..." oninput="filterBooks()">
  <div class="grid2" id="bookCategories">
   <button class="card" onclick="selectBookCategory('Badiiy kitoblar')"><h3>📖 Badiiy kitoblar</h3><div class="muted">Roman, hikoya, she’r</div></button>
   <button class="card" onclick="selectBookCategory('Biznes va moliya')"><h3>💼 Biznes va moliya</h3><div class="muted">Biznes, iqtisod, moliya</div></button>
@@ -187,7 +187,10 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
   <button class="card" onclick="selectBookCategory('Chet tillar')"><h3>🌍 Chet tillar</h3><div class="muted">Til o‘rganish</div></button>
   <button class="card" onclick="selectBookCategory('Bolalar kitoblari')"><h3>🧒 Bolalar kitoblari</h3><div class="muted">Bolalar uchun</div></button>
  </div>
- <div class="section-title" id="bookListTitle">Kitoblar ro‘yxati</div><div id="bookResults" class="panel"><div class="empty">Kitoblar PDF bazasi hali ulanmagan. Kategoriya tanlang.</div></div>
+ <div class="section-title" id="bookListTitle">Barcha kitoblar</div>
+ <button class="btn secondary" onclick="selectBookCategory('')" style="margin-bottom:10px">Barcha kitoblar</button>
+ <div id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div>
+ <div id="bookReader" style="display:none" class="panel"><div style="padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><b id="readerTitle">Kitob</b><button class="btn secondary" onclick="closeBookReader()">✕ Yopish</button></div><iframe id="bookFrame" title="Kitob o‘qish" style="width:100%;height:70vh;border:0;background:white" loading="lazy"></iframe><div style="padding:10px" class="muted">PDF ochilmasa, «Yangi oynada ochish» tugmasini bosing.</div></div>
 </section>
 
 
@@ -254,8 +257,82 @@ async function loadUser(){
 async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
 async function translateTextNow(){let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
 function copyTranslation(){let t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
-function selectBookCategory(n){document.getElementById("bookListTitle").textContent="📚 "+n;document.getElementById("bookResults").innerHTML='<div class="empty">'+n+' katalogi tanlandi. PDF kitoblar bazasi hali ulanmagan.</div>'}
-function filterBooks(){let q=document.getElementById("bookSearch").value.toLowerCase(),n=0;document.querySelectorAll("#bookCategories button").forEach(b=>{let ok=b.textContent.toLowerCase().includes(q);b.style.display=ok?"block":"none";if(ok)n++});document.getElementById("bookResults").innerHTML='<div class="empty">'+(n?"Mos kategoriyalar yuqorida.":"Kategoriya topilmadi.")+'</div>'}
+let bookCatalog=[];
+let bookCategory="";
+async function loadBooks(){
+ const box=document.getElementById("bookResults");
+ if(!box)return;
+ box.textContent="Kitoblar yuklanmoqda...";
+ try{
+  const response=await fetch("/books.json?v="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("books.json topilmadi (HTTP "+response.status+")");
+  const data=await response.json();
+  if(!Array.isArray(data))throw new Error("books.json ichida JSON ro‘yxati bo‘lishi kerak");
+  bookCatalog=data.filter(book=>book&&typeof book.title==="string");
+  renderBooks();
+ }catch(error){
+  box.textContent="Kitoblar bazasini yuklab bo‘lmadi: "+error.message;
+ }
+}
+function selectBookCategory(name){
+ bookCategory=bookCategory===name?"":name;
+ renderBooks();
+}
+function filterBooks(){renderBooks()}
+function renderBooks(){
+ const search=document.getElementById("bookSearch");
+ const box=document.getElementById("bookResults");
+ const title=document.getElementById("bookListTitle");
+ if(!search||!box||!title)return;
+ const query=search.value.trim().toLocaleLowerCase("uz");
+ const found=bookCatalog.filter(book=>
+  (!bookCategory||book.category===bookCategory)&&
+  [book.title,book.author,book.description,book.category].join(" ").toLocaleLowerCase("uz").includes(query)
+ );
+ title.textContent=bookCategory?"📚 "+bookCategory:"Barcha kitoblar";
+ box.innerHTML="";
+ if(!found.length){
+  const empty=document.createElement("div");empty.className="empty";
+  empty.textContent=bookCatalog.length?"Bu bo‘limda hozircha kitob yo‘q.":"Kitoblar topilmadi. books.json faylini tekshiring.";
+  box.append(empty);return;
+ }
+ found.forEach(book=>{
+  const card=document.createElement("div");card.className="panel";card.style.cssText="padding:14px;margin:10px 0";
+  const heading=document.createElement("h3");heading.textContent="📖 "+book.title;
+  const author=document.createElement("div");author.className="muted";author.textContent=(book.author||"Muallif ko‘rsatilmagan")+(book.category?" · "+book.category:"");
+  const description=document.createElement("p");description.className="muted";description.textContent=book.description||"";
+  const button=document.createElement("button");button.className="btn";button.textContent=book.pdf?"📄 PDF / O‘qish":"📖 O‘qish";button.onclick=()=>openBook(book);
+  card.append(heading,author,description,button);box.append(card);
+ });
+}
+function openBook(book){
+ const reader=document.getElementById("bookReader");
+ const frame=document.getElementById("bookFrame");
+ const title=document.getElementById("readerTitle");
+ if(!reader||!frame||!title)return;
+ title.textContent=book.title||"Kitob";
+ frame.removeAttribute("src");
+ if(book.pdf){
+  frame.src=book.pdf;
+ }else{
+  const safeText=String(book.text||"Kitob matni hali kiritilmagan.");
+  const html="<!doctype html><html lang='uz'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font:18px/1.7 Arial,sans-serif;padding:22px;white-space:pre-wrap;color:#172033'>"+safeText.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+"</body></html>";
+  frame.srcdoc=html;
+ }
+ reader.style.display="block";
+ document.getElementById("bookResults").style.display="none";
+ document.getElementById("bookCategories").style.display="none";
+ document.getElementById("bookSearch").style.display="none";
+ document.getElementById("bookListTitle").style.display="none";
+ reader.scrollIntoView({block:"start"});
+}
+function closeBookReader(){
+ document.getElementById("bookReader").style.display="none";
+ document.getElementById("bookFrame").removeAttribute("src");
+ document.getElementById("bookFrame").srcdoc="";
+ ["bookResults","bookCategories","bookSearch","bookListTitle"].forEach(id=>document.getElementById(id).style.display="");
+ renderBooks();
+}
 async function searchVideos(){let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");if(!q)return toast("Video nomini yozing");box.textContent="Qidirilmoqda...";try{let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";let r=await fetch(u),d=await r.json();box.innerHTML="";let docs=d.response?.docs||[];for(let x of docs){let mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(x.identifier));let m=await mr.json();let f=(m.files||[]).find(z=>/\\.mp4$/i.test(z.name||""));let lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;let url="https://archive.org/download/"+encodeURIComponent(x.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");let c=document.createElement("div");c.className="video-card";let t=document.createElement("b");t.textContent=x.title||"Video";let s=document.createElement("small");s.textContent="Ochiq litsenziyali MP4";let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";b.onclick=()=>{let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};c.append(t,s,b);box.append(c)}if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi."}catch(e){box.textContent="Qidiruv xatosi: "+e.message}}
 async function searchMusic(){let q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");if(!q)return toast("Musiqa nomini yozing");box.textContent="Qidirilmoqda...";try{let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});let d=await r.json();if(!r.ok)throw Error(d.error||"Qidiruv xatosi");box.innerHTML="";let arr=d.items||d.videos||[];arr.forEach(v=>{let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube";let c=document.createElement("div");c.className="music-card";let info=document.createElement("div");info.className="info";let b=document.createElement("b");b.textContent=title;let s=document.createElement("small");s.textContent=v.snippet?.channelTitle||"YouTube";info.append(b,s);let btn=document.createElement("button");btn.className="btn";btn.textContent="Ochish";btn.onclick=()=>openVideo(id);c.append(info,btn);box.append(c)});if(!arr.length)box.textContent="Natija topilmadi"}catch(e){box.textContent=e.message}}
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
@@ -349,6 +426,7 @@ function closeNewYearIntro(){
 })();
 
 loadUser();
+loadBooks();
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
 </body>
