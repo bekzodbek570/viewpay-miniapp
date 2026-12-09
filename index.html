@@ -42,14 +42,12 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .back-btn:active{transform:scale(.97)}
 
 
-.music-toggle{border:1px solid #987a4b;border-radius:10px;background:#183451;color:#fff;padding:8px 10px;font-size:11px;font-weight:700;white-space:nowrap}
-.music-toggle:active{transform:scale(.96)}
 \n</style>
 </head>
 <body>
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div style="display:flex;align-items:center;gap:12px"><button id="winterMusicBtn" class="music-toggle" type="button" onclick="toggleWinterMusic()">🎵 Musiqa</button><div id="headerStatus">● Ulanmoqda</div></div></header>
-<audio id="winterMusic" src="winter.mp3" loop preload="none"></audio>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
+<audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
 <section class="page active" id="home">
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
@@ -156,29 +154,36 @@ async function searchMusic(){let q=document.getElementById("musicQuery").value.t
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
 
 
-let winterMusicOn=false;
-async function toggleWinterMusic(){
+// Menyu fonida mayin qishki musiqa: birinchi foydalanuvchi harakatida boshlanadi.
+// Brauzer/Telegram autoplay cheklovi sababli ovozli audio birinchi tegishdan oldin bloklanishi mumkin.
+(function setupWinterBackgroundMusic(){
  const audio=document.getElementById("winterMusic");
- const button=document.getElementById("winterMusicBtn");
- if(!audio||!button)return;
- if(!winterMusicOn){
+ if(!audio)return;
+ audio.loop=true;
+ audio.volume=0;
+ let started=false;
+ async function startMusic(){
+  if(started)return;
   try{
-   audio.volume=0.22;
    await audio.play();
-   winterMusicOn=true;
-   button.textContent="⏸ To‘xtatish";
-   toast("❄️ Qishki musiqa yoqildi");
-  }catch(error){
-   toast("Musiqa fayli topilmadi. winter.mp3 faylini saytga yuklang.");
+   started=true;
+   let target=0.18;
+   const fade=setInterval(()=>{
+    if(audio.volume<target){audio.volume=Math.min(target,audio.volume+0.015)}
+    else clearInterval(fade);
+   },180);
+   document.removeEventListener("pointerdown",startMusic,true);
+   document.removeEventListener("touchstart",startMusic,true);
+   document.removeEventListener("keydown",startMusic,true);
+  }catch(e){
+   // Fayl topilmasa yoki autoplay bloklansa, keyingi foydalanuvchi harakatida qayta urinadi.
   }
- }else{
-  audio.pause();
-  winterMusicOn=false;
-  button.textContent="🎵 Musiqa";
-  toast("Musiqa to‘xtatildi");
  }
-}
-\n// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
+ document.addEventListener("pointerdown",startMusic,true);
+ document.addEventListener("touchstart",startMusic,true);
+ document.addEventListener("keydown",startMusic,true);
+})();
+// Har bir ichki sahifaning yuqori chapida Orqaga tugmasi.
 document.querySelectorAll(".page:not(#home)").forEach(page=>{
  if(!page.querySelector(":scope > .back-btn")){
   const back=document.createElement("button");
