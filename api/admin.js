@@ -1,6 +1,7 @@
-
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
+
+const ADMIN_ID = "8728511614";
 
 function verifyTelegram(initData, botToken) {
   const params = new URLSearchParams(initData || "");
@@ -32,7 +33,9 @@ function verifyTelegram(initData, botToken) {
   }
 
   const authDate = Number(params.get("auth_date"));
-  if (!authDate || Date.now() / 1000 - authDate > 86400) {
+  const now = Date.now() / 1000;
+
+  if (!authDate || now - authDate > 86400 || authDate > now + 60) {
     return null;
   }
 
@@ -48,42 +51,76 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "POST kerak" });
   }
 
-  const adminId = process.env.ADMIN_TELEGRAM_ID;
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const {
+    TELEGRAM_BOT_TOKEN,
+    SUPABASE_URL,
+    SUPABASE_SECRET_KEY
+  } = process.env;
 
-  if (!adminId || !botToken) {
-    return res.status(500).json({ error: "Admin sozlamalari yo‘q" });
+  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+    return res.status(500).json({
+      error: "Server sozlamalari yetishmaydi"
+    });
   }
 
-  const user = verifyTelegram(req.body?.initData, botToken);
-
-  if (!user?.id || String(user.id) !== String(adminId)) {
-    return res.status(403).json({ error: "Ruxsat yo‘q" });
-  }
-
-  const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SECRET_KEY
+  const user = verifyTelegram(
+    req.body?.initData,
+    TELEGRAM_BOT_TOKEN
   );
 
-  const { data, error } = await supabase
-    .from("users")
-    .select("telegram_id, username, balance, created_at")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    return res.status(500).json({ error: "Ma'lumotlarni olishda xato" });
+  if (!user?.id || String(user.id) !== ADMIN_ID) {
+    return res.status(403).json({
+      error: "Admin ruxsati yo‘q"
+    });
   }
 
-  const users = data || [];
-  const totalBalance = users.reduce(
+  const db = createClient(
+    SUPABASE_URL,
+    SUPABASE_SECRET_KEY
+  );
+
+  // Foydalanuvchilar
+  const { data: users, error: usersError } = await db
+    .from("users")
+    .select("telegram_id, username, balance, created_at")
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (usersError) {
+    console.error("Users error:", usersError);
+    return res.status(500).json({
+      error: "Foydalanuvchilarni olishda xato"
+    });
+  }
+
+  // Oxirgi faolliklar
+  const { data: activity, error: activityError } = await db
+    .from("viewpay_activity_logs")
+    .select("telegram_id, action, details, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (activityError) {
+    console.error("Activity error:", activityError);
+    return res.status(500).json({
+      error: "Faollik tarixini olishda xato"
+    });
+  }
+
+  const userList = users || [];
+  const activityList = activity || [];
+
+  const totalBalance = userList.reduce(
     (sum, item) => sum + Number(item.balance || 0),
     0
   );
 
   return res.status(200).json({
-    totalUsers: users.length,
+    success: true,
+    totalUsers: userList.length,
     totalBalance,
-    users
+    totalActivity: activityList.length,
+    users: userList,
+    activity: activityList
   });
 }
