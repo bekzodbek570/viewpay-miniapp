@@ -518,8 +518,9 @@ const datingDistricts={
 const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','profilePhoto','faceSelfie','consent'];
 let datingProfilePhotoData='',datingSelfieData='',datingFaceStream=null;
 function datingEnsureOnboarding(){
- const done=localStorage.getItem('vpDatingOnboardingDone')==='1'||!!localStorage.getItem('vpDatingProfile');
- if(done)localStorage.setItem('vpDatingOnboardingDone','1');
+ // Faqat 3-versiyadagi to‘liq ro‘yxatdan o‘tish yakunlangan bo‘lsa asosiy bo‘lim ochiladi.
+ // Eski 1/2-versiya belgisi bo‘lgan foydalanuvchilar ham yangi bosqichlarni ko‘radi.
+ const done=localStorage.getItem('vpDatingOnboardingVersion')==='3' && localStorage.getItem('vpDatingOnboardingDone')==='1';
  const overlay=document.getElementById('datingOnboarding'),main=document.getElementById('datingMainWrap');
  if(!overlay||!main)return;
  if(done){overlay.style.display='none';main.style.display='block';return;}
@@ -590,7 +591,9 @@ async function datingFinishOnboarding(){
   await datingApi('/api/dating-profile',{profile});
   localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
   localStorage.setItem('vpDatingOnboardingDone','1');
-  datingStopFaceCamera();document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
+  localStorage.setItem('vpDatingOnboardingVersion','3');
+  datingStopFaceCamera();document.body.classList.remove('dating-language-screen');document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
+  datingTab('discover');
   toast('Anketa saqlandi! Tanishuvga xush kelibsiz.');
  }catch(e){toast('Saqlashda xato: '+e.message)}
 }
@@ -635,6 +638,9 @@ function datingTab(which){
  if(which==='matches')datingLoadMatches();
 }
 function datingInit(){
+ datingEnsureOnboarding();
+ // Yangi foydalanuvchi tanishuvga kirganda profil formasi emas, katalog ochiladi.
+ if(localStorage.getItem('vpDatingOnboardingVersion')==='3' && localStorage.getItem('vpDatingOnboardingDone')==='1')datingTab('discover');
  const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');
  if(p){
   datingName.value=p.name||'';datingAge.value=p.age||'';datingGender.value=p.gender||'';
