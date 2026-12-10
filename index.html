@@ -37,6 +37,7 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 #snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}#snow span{position:absolute;top:-25px;color:white;animation:fall linear infinite;text-shadow:0 0 7px #bdeaff}
 @keyframes fall{to{transform:translate(30px,110vh) rotate(360deg)}}
 
+.dating-verified{display:inline-flex;align-items:center;gap:4px;margin:3px 4px 3px 0;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:900;letter-spacing:.3px;border:1px solid #65baff;background:linear-gradient(120deg,#123f73,#1767a6);color:#eaf7ff;box-shadow:0 0 10px #2c9cff44}.dating-verified .check{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#32a9ff;color:white;font-size:10px}.dating-admin-profile{border-color:#d6b66c!important;box-shadow:0 0 0 1px #d6b66c55,0 8px 22px #0004!important}.dating-admin-item{padding:12px;border:1px solid #3d5578;border-radius:13px;margin:9px 0;background:#102441}.dating-admin-item .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.dating-admin-item .actions button{flex:1;min-width:105px}
 /* ViewPay Stories */
 .story-section{margin:17px 0 8px}.story-strip{display:flex;gap:12px;overflow-x:auto;padding:5px 1px 12px;scrollbar-width:none}.story-strip::-webkit-scrollbar{display:none}.story-bubble{flex:0 0 76px;border:0;background:transparent;color:#fff;text-align:center;padding:0}.story-ring{width:66px;height:66px;border-radius:50%;padding:3px;margin:0 auto 6px;background:linear-gradient(135deg,#f6c65c,#e54883,#8b5cf6);display:flex;align-items:center;justify-content:center}.story-ring.seen{background:#65758d}.story-ring img,.story-ring .story-initial{width:100%;height:100%;border:3px solid #0a1830;border-radius:50%;object-fit:cover;background:#173456;display:flex;align-items:center;justify-content:center;font-size:25px}.story-bubble small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#dce7f7}.story-viewer{position:fixed;inset:0;z-index:100000;background:#030711f5;display:none;align-items:center;justify-content:center;padding:15px}.story-viewer.open{display:flex}.story-view-card{width:min(100%,520px);max-height:92dvh;overflow:auto;border:1px solid #526783;border-radius:20px;background:#0b1930;padding:14px;position:relative}.story-progress{height:3px;background:#43516a;border-radius:8px;margin-bottom:14px}.story-progress span{display:block;height:100%;background:#fff;border-radius:8px}.story-media{width:100%;max-height:58dvh;object-fit:contain;border-radius:13px;background:#02050c}.story-text{white-space:pre-wrap;line-height:1.55;margin:12px 0}.story-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.story-actions button,.story-admin-actions button{border:1px solid #526783;border-radius:11px;padding:9px 12px;background:#172d4d;color:white}.story-comment-input{display:flex;gap:7px;align-items:center}.story-comment-input input{flex:1;min-width:0}.story-admin-item{padding:12px;border:1px solid #3d5578;border-radius:13px;margin:9px 0;background:#102441}.story-admin-item small{color:#b8c7dc}.story-admin-details{margin-top:9px;padding:10px;border-radius:10px;background:#07152a;font-size:12px;line-height:1.6}
 
@@ -381,6 +382,10 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
  <div class="section-title">🛡 Admin panel — Istoryalar</div>
  <p class="muted">Yangi istorya bosh sahifadagi «Mening hikoyam +» tugmasi orqali kamera yoki galereyadan joylanadi.</p>
  <div class="panel" style="padding:14px;margin:12px 0"><b>🎅 Qorbobo e’loni</b><p class="muted" style="margin:7px 0 12px">Qorbobo ekranning pastidan chiqib, istoryalar tomonga ko‘tariladi va ularni ko‘rishni taklif qiladi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="adminShowSanta()">🎅 Qorboboni ishga tushirish</button><button class="btn secondary" onclick="adminHideSanta()">To‘xtatish</button></div><small class="muted" style="display:block;margin-top:9px">Hozircha bu tugma joriy ochilgan ilovada ishlaydi.</small></div>
+ <div class="section-title">❤️ Tanishuv profillari</div>
+ <p class="muted">Foydalanuvchi profilini yashirish, spam deb belgilash yoki o‘chirish.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn gold" onclick="loadDatingAdminProfiles()">🔄 Profillarni yangilash</button></div>
+ <div id="datingAdminProfiles" class="empty">Yuklanmoqda...</div>
  <div class="section-title">📚 Faol istoryalar</div><div id="adminStoriesList" class="empty">Yuklanmoqda...</div>
 </section>
 
@@ -417,9 +422,10 @@ async function datingApi(path,payload={}){
   '/api/dating-discover':'discover',
   '/api/dating-like':'like',
   '/api/dating-matches':'matches',
-  '/api/dating-chat':'chat'
+  '/api/dating-chat':'chat',
+  '/api/dating-admin':'admin_list'
  };
- const action=actions[path];
+ const action=payload.admin_action||actions[path];
  if(!action)throw new Error('Noma’lum tanishuv amali');
  const r=await fetch('/api/dating',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...payload})});
  let d={};try{d=await r.json()}catch(e){}
@@ -473,15 +479,46 @@ async function datingLoadDiscover(){
   if(!profiles.length){box.textContent='Hozircha sizga mos faol profil topilmadi. Keyinroq qayta urinib ko‘ring.';return}
   box.innerHTML='';
   profiles.forEach(x=>{
-   const card=document.createElement('article');card.className='dating-card';
+   const card=document.createElement('article');card.className='dating-card'+(x.is_admin?' dating-admin-profile':'');
    const avatar=document.createElement('div');avatar.className='dating-avatar';avatar.textContent=x.gender==='female'?'👩':'👨';
    const title=document.createElement('h3');title.textContent=(x.display_name||'Foydalanuvchi')+', '+x.age;
+   const badges=document.createElement('div');
+   if(x.is_admin)badges.innerHTML='<span class="dating-verified">ADMIN <span class="check">✓</span></span>';
+   if(x.is_premium)badges.innerHTML+='<span class="dating-verified">👑 PREMIUM <span class="check">✓</span></span>';
    const city=document.createElement('div');city.className='dating-note';city.textContent='📍 '+(x.city||'Shahar ko‘rsatilmagan');
    const bio=document.createElement('p');bio.className='dating-note';bio.textContent=x.bio||'Hozircha ma’lumot yo‘q.';
    const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async()=>{like.disabled=true;try{const result=await datingApi('/api/dating-like',{target_id:x.telegram_id});toast(result.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(result.matched)datingTab('matches');else card.remove()}catch(e){like.disabled=false;toast(e.message)}};
-   card.append(avatar,title,city,bio,like);box.append(card);
+   card.append(avatar,title,badges,city,bio,like);box.append(card);
   });
  }catch(e){box.textContent='Xatolik: '+e.message}
+}
+async function loadDatingAdminProfiles(){
+ const box=document.getElementById('datingAdminProfiles');if(!box)return;
+ if(!isAdmin()){box.textContent='Bu bo‘lim faqat administrator uchun.';return}
+ box.textContent='Profillar yuklanmoqda...';
+ try{
+  const d=await datingApi('/api/dating-admin');const profiles=d.profiles||[];
+  if(!profiles.length){box.textContent='Tanishuv profillari hozircha yo‘q.';return}
+  box.innerHTML='';
+  profiles.forEach(p=>{
+   const item=document.createElement('div');item.className='dating-admin-item';
+   const title=document.createElement('b');title.textContent=(p.display_name||'Nomsiz')+' · '+(p.age||'—');
+   const meta=document.createElement('div');meta.className='muted';meta.textContent=(p.city||'Shahar yo‘q')+' · ID: '+p.telegram_id+' · '+(p.is_active?'Faol':'Yashirilgan')+(p.is_spam?' · SPAM':'');
+   const bio=document.createElement('p');bio.className='muted';bio.textContent=p.bio||'Bio yo‘q';
+   const actions=document.createElement('div');actions.className='actions';
+   const hide=document.createElement('button');hide.className='btn secondary';hide.textContent=p.is_active?'🙈 Yashirish':'👁 Faollashtirish';hide.onclick=()=>datingAdminAction('admin_hide',{target_id:p.telegram_id,hidden:!!p.is_active});
+   const spam=document.createElement('button');spam.className='btn gold';spam.textContent=p.is_spam?'Spamdan chiqarish':'🚫 Spam';spam.onclick=()=>datingAdminAction('admin_spam',{target_id:p.telegram_id,is_spam:!p.is_spam});
+   const del=document.createElement('button');del.className='btn';del.textContent='🗑 O‘chirish';del.onclick=()=>datingAdminAction('admin_delete',{target_id:p.telegram_id});
+   actions.append(hide,spam,del);item.append(title,meta,bio,actions);box.append(item);
+  });
+ }catch(e){box.textContent='Xatolik: '+e.message}
+}
+async function datingAdminAction(action,payload){
+ if(!isAdmin())return toast('Ruxsat yo‘q');
+ const prompts={admin_hide:'Profil holatini o‘zgartirasizmi?',admin_spam:'Spam belgisini o‘zgartirasizmi?',admin_delete:'Profilni butunlay o‘chirishni tasdiqlaysizmi?'};
+ if(!confirm(prompts[action]||'Davom etasizmi?'))return;
+ try{await datingApi('/api/dating-admin',{...payload,admin_action:action});toast('Amal bajarildi');await loadDatingAdminProfiles()}
+ catch(e){toast(e.message)}
 }
 async function datingLoadMatches(){
  const box=document.getElementById('datingMatchesList');box.textContent='Mosliklar yuklanmoqda...';
@@ -975,7 +1012,7 @@ go=function(id){
  const current=document.querySelector(".page.active")?.id;
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
  originalGo(id);
- if(id==="admin")loadAdminStories();
+ if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
