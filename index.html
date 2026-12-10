@@ -359,7 +359,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </div>
 
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand">ViewPay <span>Ultra</span></div><div id="headerStatus">● Ulanmoqda</div></header>
+<header><div class="brand">ViewPay <span>Ultra</span></div><div style="display:flex;align-items:center;gap:10px"><button type="button" class="vp-ai-btn" onclick="openSantaChat()" aria-label="AI yordamchi">🤖 AI</button><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
 <section class="page active" id="home">
@@ -588,6 +588,7 @@ const datingDistricts={
 const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','faceSelfie','profilePhoto','consent'];
 let datingProfilePhotoData='',datingSelfieData='',datingFaceStream=null;
 function datingSetWizardLock(locked){
+ try{if(locked)tg?.disableVerticalSwipes?.();else tg?.enableVerticalSwipes?.();}catch(e){}
  document.body.classList.toggle('dating-wizard-locked',!!locked);
  document.documentElement.classList.toggle('dating-wizard-locked',!!locked);
 }
@@ -669,7 +670,8 @@ const FACE_MIN_SCORE=80;
 async function datingVerifyFace(){
  const b64=s=>String(s||'').split(',')[1]||'';
  const box=document.getElementById('datingProfileStatus');
- const show=(msg,ok)=>{if(!box)return toast(msg);box.textContent=msg;box.style.cssText='display:block!important;padding:10px!important;border-radius:10px!important;font-weight:700!important;border:1px solid '+(ok?'#b9dcc6':'#f2b8b5')+'!important;background:'+(ok?'#edf7f0':'#fff0ee')+'!important;color:'+(ok?'#27382e':'#b42318')+'!important'};
+ const show=(msg,ok)=>{toast(msg);if(!box)return;box.textContent=msg;box.style.cssText='display:block!important;padding:10px!important;border-radius:10px!important;font-weight:700!important;border:1px solid '+(ok?'#b9dcc6':'#f2b8b5')+'!important;background:'+(ok?'#edf7f0':'#fff0ee')+'!important;color:'+(ok?'#27382e':'#b42318')+'!important'};
+ if(FACE_CHECK_URL.includes('YOUR-PROJECT')){toast('TEST: yuz tekshiruvi sozlanmagan, o‘tkazib yuborildi');return true}
  show('Yuz solishtirilmoqda...',true);
  try{
   const r=await fetch(FACE_CHECK_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+FACE_CHECK_ANON},body:JSON.stringify({selfie:b64(datingSelfieData),profile:b64(datingProfilePhotoData)})});
@@ -1035,25 +1037,44 @@ function playMusicInside(id,title,artist,artwork){
 async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");
  if(!q)return toast("Qo‘shiq yoki san’atkor nomini yozing");
- box.innerHTML='<div class="empty">🎵 '+musicLanguageInfo[activeMusicLanguage].label+' MP3 musiqasi qidirilmoqda...</div>';
+ const label=musicLanguageInfo[activeMusicLanguage].label;
+ box.innerHTML='<div class="empty">🎵 '+label+' qo‘shiqlari qidirilmoqda...</div>';
  try{
-  const langQuery=musicLanguageInfo[activeMusicLanguage].query;
-  const query=encodeURIComponent(q+" "+langQuery);
-  const tracks=await audiusRequest("/tracks/search?query="+query+"&limit=20&sort_method=relevant");
-  box.innerHTML="";const seen=new Set();
-  (Array.isArray(tracks)?tracks:[]).forEach(t=>{
-   const id=t.id;if(!id||seen.has(String(id)))return;seen.add(String(id));
-   const title=t.title||"Noma’lum qo‘shiq",artist=t.user?.name||t.artist||"Noma’lum ijrochi";
-   const artwork=t.artwork?.["150x150"]||t.artwork?.["480x480"]||t.user?.avatar||"";
+  const items=await requestYouTubeVideos(q+" "+musicLanguageInfo[activeMusicLanguage].query,"relevance");
+  const list=(Array.isArray(items)?items:[]).filter(v=>!!(v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"")));
+  box.innerHTML="";
+  if(!list.length){box.innerHTML='<div class="empty">Bu so‘z bo‘yicha qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';return}
+  const grid=document.createElement("div");
+  list.forEach(v=>{
+   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
+   const snippet=v.snippet||{};const title=snippet.title||v.title||"Qo‘shiq";
+   const thumb=snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
+   const channel=snippet.channelTitle||v.channelTitle||"";
    const card=document.createElement("div");card.className="music-card";
-   if(artwork){const img=document.createElement("img");img.src=artwork;img.alt=title;img.loading="lazy";card.append(img)}
-   const info=document.createElement("div");info.className="info";const name=document.createElement("b");name.textContent=title;
-   const meta=document.createElement("small");meta.textContent=artist+" · "+musicLanguageInfo[activeMusicLanguage].label+" · MP3";info.append(name,meta);
-   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";btn.onclick=()=>playMusicInside(id,title,artist,artwork);
-   card.append(info,btn);box.append(card);
+   if(thumb){const img=document.createElement("img");img.src=thumb;img.alt=title;img.loading="lazy";card.append(img)}
+   const info=document.createElement("div");info.className="info";
+   const name=document.createElement("b");name.textContent=title;
+   const meta=document.createElement("small");meta.textContent=channel+" · "+label;
+   info.append(name,meta);
+   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";
+   btn.onclick=()=>playMusicYouTube(id,title,channel);
+   card.append(info,btn);grid.append(card);
   });
-  if(!box.children.length)box.innerHTML='<div class="empty">Bu katalogda mos audio trek topilmadi. Boshqa nom bilan qidiring. Hamma mashhur qo‘shiqlar bu ochiq katalogda bo‘lmasligi mumkin.</div>';
- }catch(e){box.innerHTML='<div class="empty">MP3 qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
+  box.append(grid);
+ }catch(e){box.innerHTML='<div class="empty">Qidiruvda xato: '+escapeVideoText(e.message)+'</div>';}
+}
+function playMusicYouTube(id,title,artist){
+ if(activeMusicAudio){activeMusicAudio.pause();}
+ const player=document.getElementById("musicNowPlaying");
+ player.style.display="block";player.innerHTML="";
+ const heading=document.createElement("b");heading.textContent="🎵 Hozir ijro etilmoqda: "+title;
+ const frame=document.createElement("iframe");
+ frame.src="https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&rel=0";
+ frame.allow="autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;
+ frame.style.cssText="width:100%;height:215px;border:0;border-radius:12px;margin-top:8px";
+ const meta=document.createElement("div");meta.className="audio-meta";meta.textContent=artist||"";
+ player.append(heading,meta,frame);
+ player.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 renderMusicArtists();
 
@@ -1119,7 +1140,18 @@ function santaSay(text,who='santa'){const box=document.getElementById('santaChat
 function openSantaChat(){const modal=document.getElementById('santaChat');modal.classList.add('open');const box=document.getElementById('santaChatMessages');if(!box.dataset.started){santaSay('Ho-ho-ho, '+santaUserName()+'! Qalaysiz? Bugun nima qilamiz: kino ko‘ramizmi yoki musiqa eshitamizmi?');box.dataset.started='1'}}
 function closeSantaChat(){document.getElementById('santaChat').classList.remove('open')}
 function santaChoose(kind){if(kind==='kino'){santaSay('Ajoyib! Sizga kino va multfilm bo‘limini ochyapman.');closeSantaChat();go('videos');return}if(kind==='musiqa'){santaSay('Marhamat! Musiqa bo‘limiga o‘tamiz. Qo‘shiq nomini kiriting.');closeSantaChat();go('music');document.getElementById('musicQuery')?.focus();return}if(kind==='istorya'){santaSay('Yangi istoryalarni yuqoridagi doirachalardan ochishingiz mumkin.');return}}
-function sendSantaChat(){const input=document.getElementById('santaChatInput'),v=input.value.trim();if(!v)return;input.value='';santaSay(v,'user');const q=v.toLowerCase();if(q.includes('kino')||q.includes('film')||q.includes('mult'))santaChoose('kino');else if(q.includes('musiqa')||q.includes('qo‘shiq')||q.includes('ashula'))santaChoose('musiqa');else if(q.includes('istorya')||q.includes('story'))santaChoose('istorya');else santaSay('Tushundim, '+santaUserName()+'. Kino ko‘rishni yoki musiqa eshitishni tanlang. Hozircha men sinov rejimidaman.')}
+const AI_CHAT_URL='https://YOUR-PROJECT.supabase.co/functions/v1/ai-chat';
+const AI_CHAT_ANON='YOUR_SUPABASE_ANON_KEY';
+async function askAiAssistant(text){
+ if(AI_CHAT_URL.includes('YOUR-PROJECT')){santaSay('AI hali ulanmagan: fayldagi AI_CHAT_URL ni kiriting.');return}
+ try{
+  const r=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AI_CHAT_ANON},body:JSON.stringify({message:text,name:santaUserName()})});
+  const j=await r.json();
+  if(!r.ok||!j.ok||!j.reply)throw new Error(j.error||'server');
+  santaSay(j.reply);
+ }catch(e){santaSay('Javob olishda xato bo‘ldi. Bir ozdan keyin qayta urinib ko‘ring.')}
+}
+function sendSantaChat(){const input=document.getElementById('santaChatInput'),v=input.value.trim();if(!v)return;input.value='';santaSay(v,'user');const q=v.toLowerCase();if(q.includes('kino')||q.includes('film')||q.includes('mult'))santaChoose('kino');else if(q.includes('musiqa')||q.includes('qo‘shiq')||q.includes('ashula'))santaChoose('musiqa');else if(q.includes('istorya')||q.includes('story'))santaChoose('istorya');else askAiAssistant(v)}
 function updateHomeUserCard(user,data){
  const photo=document.getElementById("homeUserPhoto");
  const fallback=document.getElementById("homeUserFallback");
@@ -1363,8 +1395,9 @@ function closeNewYearIntro(){
 })();
 
 // Tanishuv anketa bosqichlarida sahifa barmoq bilan yuqoriga-pastga surilmaydi.
-/* FIX: touchmove bloklanmaydi, ro'yxat qo'l bilan scroll bo'ladi */
-/* FIX: wheel bloklanmaydi */
+document.addEventListener('touchmove',function(e){if(!document.body.classList.contains('dating-wizard-locked'))return;if(e.target.closest&&e.target.closest('#wizRegionList,#wizDistrictList,#wizCountryList'))return;e.preventDefault();},{passive:false});
+document.addEventListener('wheel',function(e){if(!document.body.classList.contains('dating-wizard-locked'))return;if(e.target.closest&&e.target.closest('#wizRegionList,#wizDistrictList,#wizCountryList'))return;e.preventDefault();},{passive:false});
+
 document.addEventListener('keydown',function(e){if(!document.body.classList.contains('dating-wizard-locked'))return;if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))e.preventDefault();},{passive:false});
 loadUser();
 loadBooks();
@@ -1640,29 +1673,19 @@ body.dating-wizard-locked #wizRegionList,body.dating-wizard-locked #wizDistrictL
 body.dating-wizard-locked #wizRegionList .dating-wizard-option,body.dating-wizard-locked #wizDistrictList .dating-wizard-option,body.dating-wizard-locked #wizCountryList .dating-wizard-option{touch-action:pan-y!important;pointer-events:auto!important;}
 body.dating-wizard-locked .dating-onboard-actions{position:relative!important;z-index:30!important;}
 
-/* FINAL2: butun sahifa oddiy scroll bilan aylanadi; 12 ta viloyatning hammasi ko'rinadi */
-html.dating-wizard-locked,html.dating-wizard-locked body{position:static!important;inset:auto!important;height:auto!important;min-height:100%!important;overflow:auto!important;overscroll-behavior:auto!important;width:auto!important;}
-body.dating-wizard-locked #dating{position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:8px 10px 24px!important;}
-body.dating-wizard-locked #datingOnboarding{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column!important;}
-body.dating-wizard-locked #datingWizardContent{flex:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;display:block!important;touch-action:auto!important;}
-body.dating-wizard-locked #wizRegionList,body.dating-wizard-locked #wizDistrictList,body.dating-wizard-locked #wizCountryList{flex:none!important;height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;}
-body.dating-wizard-locked .dating-onboard-actions{position:sticky!important;bottom:0!important;z-index:40!important;background:#fff!important;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))!important;}
 
-/* Face ID uslubidagi yuz skaneri */
-.vp-faceid{display:flex;flex-direction:column;align-items:center;gap:12px;margin:10px 0}
-.vp-faceid-frame{position:relative;width:250px;height:300px;padding:14px;box-sizing:border-box}
-.vp-faceid-view{position:relative;width:100%;height:100%;border-radius:50%/44%;overflow:hidden;background:#0b0f14;box-shadow:0 0 0 2px #1e2a24 inset}
-.vp-faceid-view video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
-.vp-faceid-scan{position:absolute;left:8%;right:8%;height:3px;top:0;background:linear-gradient(90deg,transparent,#3fe08f,transparent);box-shadow:0 0 14px #3fe08f;animation:vpFaceScan 2.2s ease-in-out infinite}
-@keyframes vpFaceScan{0%{top:6%}50%{top:90%}100%{top:6%}}
-.vp-fc{position:absolute;width:34px;height:34px;border:0 solid #ffffff;transition:border-color .3s}
-.vp-tl{top:0;left:0;border-top-width:4px;border-left-width:4px;border-top-left-radius:10px}
-.vp-tr{top:0;right:0;border-top-width:4px;border-right-width:4px;border-top-right-radius:10px}
-.vp-bl{bottom:0;left:0;border-bottom-width:4px;border-left-width:4px;border-bottom-left-radius:10px}
-.vp-br{bottom:0;right:0;border-bottom-width:4px;border-right-width:4px;border-bottom-right-radius:10px}
-.vp-faceid-frame.ok .vp-fc{border-color:#3fe08f}
-.vp-faceid-frame.ok .vp-faceid-scan{display:none}
-.vp-faceid-text{font-size:15px;font-weight:700;color:#27382e;text-align:center}
+/* FINAL3: sahifa joyida turadi, faqat viloyat/tuman/davlat ro'yxati ichida scroll bo'ladi */
+html.dating-wizard-locked,html.dating-wizard-locked body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;}
+body.dating-wizard-locked #dating{position:absolute!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;}
+body.dating-wizard-locked #datingOnboarding{height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;}
+body.dating-wizard-locked #datingWizardContent{flex:1 1 0%!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;}
+body.dating-wizard-locked #datingWizardContent>.dating-wizard-input{flex:0 0 auto!important;}
+body.dating-wizard-locked #wizRegionList,body.dating-wizard-locked #wizDistrictList,body.dating-wizard-locked #wizCountryList{display:block!important;flex:1 1 0%!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;touch-action:pan-y!important;padding:2px 3px 16px!important;}
+body.dating-wizard-locked .dating-onboard-actions{position:relative!important;flex:0 0 auto!important;background:#fff!important;z-index:30!important;}
+
+/* Yuqori panelda AI tugmasi */
+.vp-ai-btn{border:1px solid #e5bd70;border-radius:14px;padding:7px 12px;background:linear-gradient(120deg,#8b632d,#31547a);color:#fff;font-size:13px;font-weight:800;box-shadow:0 3px 10px #0005;white-space:nowrap}
+.vp-ai-btn:active{transform:scale(.96)}
 </style>
 
 </body>
