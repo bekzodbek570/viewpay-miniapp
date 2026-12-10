@@ -389,15 +389,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videos">
- <div class="video-intro panel"><h1>🎬 Video markazi</h1><div class="muted">Kerakli video turini tanlang.</div></div>
- <div class="video-menu">
-  <button onclick="openVideoCategory('translated')"><span>🌐</span>Tarjima kino</button>
-  <button onclick="openVideoCategory('uzbek')"><span>🇺🇿</span>O‘zbek kino</button>
-  <button onclick="openVideoCategory('cartoon')"><span>🎬</span>Multik</button>
-  <button class="youtube" onclick="openVideoCategory('youtube')"><span>▶️</span>YouTube</button>
- </div>
-</section>
+<section class="page" id="videos"><div class="vh-top"><h1>🎬 Video markazi</h1><p>Kino, multfilm va YouTube videolari</p></div><div class="vh-search"><span>🔍</span><input id="vhSearch" placeholder="Video nomi yoki kalit so‘z..." onkeydown="if(event.key==='Enter')vhSearchGo()"></div><div class="vh-icons"><button onclick="openVideoCategory('translated')"><i style="background:linear-gradient(135deg,#4f8cff,#2a5bd7)">🌐</i>Tarjima</button><button onclick="openVideoCategory('uzbek')"><i style="background:linear-gradient(135deg,#f4b860,#d9822b)">🇺🇿</i>O‘zbek</button><button onclick="openVideoCategory('cartoon')"><i style="background:linear-gradient(135deg,#ff9bd2,#e05aa0)">🧸</i>Multik</button><button onclick="openVideoCategory('youtube')"><i style="background:linear-gradient(135deg,#ff5d6c,#c8102e)">▶️</i>YouTube</button></div><div class="vh-hero" onclick="openVideoCategory('uzbek')"><div><small>🏆 Tavsiya</small><h2>O‘zbek kinolari</h2><p>Milliy filmlarni bir joyda ko‘ring</p><button type="button">Ko‘rish →</button></div><span class="vh-hero-ic">🎬</span></div><div class="vh-sec">Bo‘limlar</div><div class="vh-cards"><button class="vh-card c1" onclick="openVideoCategory('translated')"><span>🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button class="vh-card c2" onclick="openVideoCategory('uzbek')"><span>🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button class="vh-card c3" onclick="openVideoCategory('cartoon')"><span>🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button class="vh-card c4" onclick="openVideoCategory('youtube')"><span>▶️</span><b>YouTube</b><small>Qidiruv bilan</small></button></div></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -479,7 +471,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 
 
-<section class="page" id="dating"><nav class="vp-tabbar" id="vpTabbar"><button type="button" onclick="vpTab('home',this)"><b>🏠</b>Bosh sahifa</button><button type="button" class="active" data-vp="discover" onclick="vpTab('discover',this)"><b>💬</b>Tanishuvlar</button><button type="button" onclick="vpTab('ai',this)"><b>✨</b>AI Sovchi</button><button type="button" data-vp="matches" onclick="vpTab('matches',this)"><b>✉️</b>So‘rovlar</button><button type="button" data-vp="profile" onclick="vpTab('profile',this)"><b>👤</b>Profil</button></nav>
+<section class="page" id="dating"><nav class="vp-tabbar" id="vpTabbar"><button type="button" class="active" onclick="vpTab('discover',this)"><b>🔍</b>Katalog</button><button type="button" onclick="vpTab('matches',this)"><b>💬</b>Xabarlar</button><button type="button" onclick="vpTab('saved',this)"><b>🔖</b>Saqlangan</button><button type="button" onclick="vpTab('profile',this)"><b>👤</b>Men</button></nav>
  <div id="datingOnboarding" class="dating-onboarding" style="display:none">
   <div class="dating-onboard-top"><button class="btn secondary" id="datingWizardBack" onclick="datingWizardBack()" style="padding:8px 12px;font-size:13px;min-height:0;flex:0 0 auto;width:auto">← Orqaga</button><span>❤️ ViewPay Tanishuv</span><span id="datingStepCount">1 / 10</span></div>
   <div class="dating-progress"><span id="datingProgressBar"></span></div>
@@ -516,8 +508,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
    <p class="dating-note" id="datingProfileStatus">Profil serverga saqlanadi va boshqa foydalanuvchilarga ko‘rinadi.</p>
   </div>
   <div id="datingDiscoverPanel" class="dating-card" style="display:none">
-   <div class="section-title"><b>💘 Sizga mos odamlar</b><button class="btn secondary" onclick="datingLoadDiscover()">Yangilash</button></div>
-   <div id="datingDiscoverList" class="empty">Profillar yuklanmoqda...</div>
+   <div class="section-title"><b>💘 Sizga mos odamlar</b><div class="vp-view-tools"><div class="vp-view-toggle"><button type="button" data-m="big" onclick="vpSetView('big',this)" aria-label="Katta">▢</button><button type="button" data-m="list" onclick="vpSetView('list',this)" aria-label="Ro‘yxat">☰</button><button type="button" data-m="grid" class="active" onclick="vpSetView('grid',this)" aria-label="To‘r">▦</button></div><button class="btn secondary" onclick="datingLoadDiscover()">Yangilash</button></div></div>
+   <div class="vp-filter" id="vpFilter"><div class="vp-filter-row"><label>Yosh</label><div class="vp-filter-age"><input id="vpAgeMin" type="number" min="18" max="99" placeholder="dan"><span>—</span><input id="vpAgeMax" type="number" min="18" max="99" placeholder="gacha"></div></div><div class="vp-filter-row"><label>Viloyat</label><select id="vpRegion" onchange="vpRegionChanged()"><option value="">Barchasi</option></select></div><div class="vp-filter-row"><label>Tuman/shahar</label><select id="vpDistrict"><option value="">Barchasi</option></select></div><div class="vp-filter-btns"><button class="btn" type="button" onclick="datingLoadDiscover()">🔍 Qidirish</button><button class="btn secondary" type="button" onclick="vpResetFilter()">Tozalash</button></div></div><div id="datingDiscoverList" class="empty">Profillar yuklanmoqda...</div>
   </div>
   <div id="datingMatchesPanel" class="dating-card" style="display:none">
    <div class="section-title"><b>💬 O‘zaro mosliklar</b><button class="btn secondary" onclick="datingLoadMatches()">Yangilash</button></div>
@@ -664,9 +656,32 @@ function renderMyCard(){
  const menu=document.createElement('div');menu.className='vp-mycard-menu';
  menu.innerHTML='<div class="vp-menu-head">Sozlamalar</div>';
  const mItem=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='vp-menu-item';b.innerHTML='<span></span>'+label+'<i>›</i>';b.onclick=fn;return b};
- menu.append(mItem('Profil ma‘lumotlarini tahrirlash',datingEditProfile),mItem('Rasmlarni yangilash',datingEditProfile));
+ const mIcon=(icon,label,fn)=>{const b=document.createElement("button");b.type="button";b.className="vp-menu-item";b.innerHTML='<span>'+icon+'</span>'+label+'<i>›</i>';b.onclick=fn;return b};const soon=name=>()=>toast(name+": tez orada ishga tushadi");menu.append(mIcon("✏️","Profil ma‘lumotlarini tahrirlash",datingEditProfile),mIcon("🖼️","Rasmlarni yangilash",datingEditProfile),mIcon("⚙️","Umumiy sozlamalar",soon("Umumiy sozlamalar")),mIcon("🤖","Taskin yordamchisi",()=>openSantaChat()),mIcon("💳","Mening kartalarim",soon("Kartalar")),mIcon("🧾","To‘lovlar tarixi",soon("To‘lovlar tarixi")),mIcon("🚫","Bloklanganlar",soon("Bloklanganlar")),mIcon("💌","Admin bilan bog‘lanish",soon("Admin bilan bog‘lanish")));
  const note=document.createElement('p');note.className='vp-mycard-note';note.textContent=info.missing.length?'To‘ldirilmagan: '+info.missing.join(', '):'Profil to‘liq to‘ldirildi ✓';
- box.append(title,card,bar,rows,menu,note);
+ const tipMap={
+  'Ism':'Ismingizni to‘liq yozing.',
+  'Tug‘ilgan sana':'Tug‘ilgan sanangizni kiriting, yosh avtomatik hisoblanadi.',
+  'Davlat':'Yashash davlatingizni tanlang.',
+  'Viloyat':'Yashash viloyatingizni kiriting, shunda sizga yaqin odamlar tez topiladi.',
+  'Tuman/shahar':'Tuman yoki shaharingizni tanlang.',
+  'Oilaviy holat':'Oilaviy holatingizni tanlang, bu juftlik topishda muhim.',
+  'Tug‘ilgan joy':'Tug‘ilgan joyingizni yozing.',
+  'Jins':'Jinsingizni tanlang.',
+  'Profil rasmi':'Yuzingiz aniq ko‘rinadigan asosiy rasm yuklang. Bu eng muhim qadam.',
+  'Jonli selfi':'Jonli selfi oling, profil ishonchli chiqadi.'
+ };
+ const tips=info.missing.map(m=>tipMap[m]).filter(Boolean);
+ const shown=(tips.length?tips:['Profilingiz to‘liq. Qo‘shimcha rasmlar yuklab, ko‘proq e’tibor oling.']).slice(0,3);
+ const ai=document.createElement('div');ai.className='vp-ai';
+ const aiHead=document.createElement('button');aiHead.type='button';aiHead.className='vp-ai-head';
+ aiHead.innerHTML='<span class="vp-ai-ic">🪄</span><span class="vp-ai-txt"><b>AI maslahati</b><small>Profilingizni kuchaytirish bo‘yicha '+shown.length+' ta tavsiya</small></span><i>›</i>';
+ const aiList=document.createElement('ul');aiList.className='vp-ai-list';aiList.style.display='none';
+ shown.forEach(t=>{const li=document.createElement('li');li.textContent=t;aiList.append(li)});
+ aiHead.onclick=()=>{const open=aiList.style.display==='none';aiList.style.display=open?'block':'none';aiHead.querySelector('i').textContent=open?'⌄':'›'};
+ ai.append(aiHead,aiList);
+ const visit=document.createElement('div');visit.className='vp-visit';
+ visit.innerHTML='<div class="vp-visit-head"><b>👀 Kim profilimni ko‘rdi</b><span id="vpVisitCount">—</span></div><div id="vpVisitors" class="vp-visit-list">Yuklanmoqda...</div>';
+ box.append(title,card,bar,ai,visit,rows,menu,note);
 }
 function datingEditProfile(){
  datingSetWizardLock(true);
@@ -842,6 +857,7 @@ async function datingApi(path,payload={}){
  return d;
 }
 function vpTab(which,btn){
+ if(which==='saved'){toast('Saqlangan profillar tez orada ishga tushadi');return}
  if(which==='home'){if(typeof go==='function')go('home');return}
  if(which==='ai'){openSantaChat();return}
  datingTab(which);
@@ -854,6 +870,7 @@ function datingTab(which){
   document.getElementById('datingTab'+cap).classList.toggle('active',k===which);
  });
  if(which==='discover')datingLoadDiscover();
+ if(which==='profile')vpLoadVisitors();
  if(which==='matches')datingLoadMatches();
 }
 function datingInit(){
@@ -897,6 +914,72 @@ async function vpRequestPhoto(x,btn){
   else{toast(r&&r.message?r.message:'So‘rov yuborildi. Ruxsat berilgach rasm ochiladi.');btn.textContent='So‘rov yuborildi'}
  }catch(e){btn.disabled=false;toast(e.message||'So‘rov yuborilmadi')}
 }
+function vpInitFilter(){
+ const rs=document.getElementById('vpRegion');
+ if(rs&&rs.options.length<=1&&typeof datingRegions!=='undefined'){datingRegions.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;rs.append(o)})}
+}
+function vpRegionChanged(){
+ const r=document.getElementById('vpRegion').value;const ds=document.getElementById('vpDistrict');
+ ds.innerHTML='<option value="">Barchasi</option>';
+ ((typeof datingDistricts!=='undefined'&&datingDistricts[r])||[]).forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;ds.append(o)});
+}
+function vpResetFilter(){
+ ['vpAgeMin','vpAgeMax'].forEach(i=>document.getElementById(i).value='');
+ document.getElementById('vpRegion').value='';vpRegionChanged();
+ datingLoadDiscover();
+}
+function vpFilterProfiles(list){
+ const minA=parseInt(document.getElementById('vpAgeMin')?.value,10);
+ const maxA=parseInt(document.getElementById('vpAgeMax')?.value,10);
+ const reg=document.getElementById('vpRegion')?.value||'';
+ const dis=document.getElementById('vpDistrict')?.value||'';
+ const regKey=reg?reg.split(' ')[0]:'';
+ return list.filter(x=>{
+  const age=Number(x.age);
+  if(!isNaN(minA)&&(!age||age<minA))return false;
+  if(!isNaN(maxA)&&(!age||age>maxA))return false;
+  const city=String(x.city||'');
+  if(regKey&&!city.includes(regKey))return false;
+  if(dis&&!city.includes(dis.split(' ')[0]))return false;
+  return true;
+ });
+}
+async function vpLoadVisitors(){
+ const box=document.getElementById('vpVisitors');
+ if(!box)return;
+ box.textContent='Yuklanmoqda...';
+ try{
+  const d=await datingApi('/api/dating-visitors',{});
+  const list=Array.isArray(d.visitors)?d.visitors:[];
+  const cnt=document.getElementById('vpVisitCount');
+  if(cnt)cnt.textContent=list.length+' kishi';
+  if(!list.length){box.innerHTML='<div class="vp-visit-empty">Hozircha hech kim profilingizni ko‘rmadi. Profil to‘liq bo‘lsa, ko‘proq ko‘rishlar bo‘ladi.</div>';return}
+  box.innerHTML='';
+  list.forEach(v=>{
+   const row=document.createElement('div');row.className='vp-visit-row';
+   const av=document.createElement('div');av.className='vp-visit-av';
+   const ok=typeof v.photo_url==='string'&&(v.photo_url.startsWith('https://')||v.photo_url.startsWith('data:image/'));
+   if(ok){const im=document.createElement('img');im.src=v.photo_url;im.alt='';av.append(im)}else av.textContent=v.gender==='female'?'👩':'👨';
+   const info=document.createElement('div');info.className='vp-visit-info';
+   const nm=document.createElement('b');nm.textContent=(v.display_name||'Foydalanuvchi')+(v.age?', '+v.age:'');
+   const meta=document.createElement('small');
+   meta.textContent=[v.city||'',v.viewed_at?new Date(v.viewed_at).toLocaleDateString('uz-UZ'):''].filter(Boolean).join(' · ');
+   info.append(nm,meta);row.append(av,info);box.append(row);
+  });
+ }catch(e){box.innerHTML='<div class="vp-visit-empty">Mehmonlar ro‘yxatini yuklab bo‘lmadi.</div>'}
+}
+function vpSetView(m,btn){
+ window.vpViewMode=m;
+ document.querySelectorAll('.vp-view-toggle button').forEach(b=>b.classList.toggle('active',b===btn));
+ const box=document.getElementById('datingDiscoverList');
+ if(box){box.classList.remove('vp-view-big','vp-view-list','vp-view-grid');box.classList.add('vp-view-'+m)}
+}
+function vpRank(x){
+ // Tartib: admin > premium > oddiy. Bu belgilar serverdan kelishi kerak (klientga ishonilmaydi).
+ if(x&&x.is_admin)return 3;
+ if(x&&x.is_premium)return 2;
+ return 0;
+}
 async function datingLoadDiscover(){
  const box=document.getElementById('datingDiscoverList');
  box.textContent='Profillar yuklanmoqda...';
@@ -911,13 +994,14 @@ async function datingLoadDiscover(){
    const key=String(x.profile_key||'');
    if(key && !unique.has(key))unique.set(key,x);
   });
-  const profiles=[...unique.values()];
+  window.vpDiscoverAll=[...unique.values()];vpInitFilter();
+  const profiles=vpFilterProfiles(window.vpDiscoverAll).sort((a,b)=>vpRank(b)-vpRank(a));
   if(!profiles.length){
-   box.textContent='Hozircha faol profil topilmadi. Boshqa foydalanuvchilar profil yaratgach, shu yerda ko‘rinadi.';
+   box.textContent=(window.vpDiscoverAll&&window.vpDiscoverAll.length)?'Filtrga mos profil topilmadi. Filtrni o‘zgartiring.':'Hozircha faol profil topilmadi. Boshqa foydalanuvchilar profil yaratgach, shu yerda ko‘rinadi.';
    return;
   }
   box.innerHTML='';
-  box.className='dating-grid';
+  box.className='dating-grid vp-view-'+(window.vpViewMode||'grid');
   profiles.forEach(x=>{
    const card=document.createElement('article');card.className='dating-person-card';
    const photo=document.createElement('div');photo.className='dating-person-photo';
@@ -940,6 +1024,7 @@ async function datingLoadDiscover(){
 }
 let datingSelectedProfile=null;
 function datingOpenDetail(x){
+ try{if(x&&x.profile_key)datingApi('/api/dating-view',{profile_key:x.profile_key}).catch(()=>{})}catch(e){}
  datingSelectedProfile=x;const root=document.getElementById('datingDetail'),box=document.getElementById('datingDetailContent');if(!root||!box)return;
  const safe=v=>datingEscape(v||'Ko‘rsatilmagan');const photo=typeof x.photo_url==='string'&&(x.photo_url.startsWith('https://')||x.photo_url.startsWith('data:image/'))?x.photo_url:'';
  const image=photo?'<img src="'+datingEscape(photo)+'" alt="Profil rasmi">':(x.gender==='female'?'👩':'👨');
@@ -1050,6 +1135,12 @@ const videoCategoryInfo={
  cartoon:{title:"🎬 Multfilmlar",description:"Faqat multfilmlar. Har birining nomi va rasmi alohida ko‘rsatiladi.",query:"o‘zbek tilida multfilm multik to‘liq"},
  youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
+function vhSearchGo(){
+ const q=document.getElementById('vhSearch').value.trim();
+ if(!q)return toast('Video nomini yozing');
+ openVideoCategory('youtube');
+ setTimeout(()=>{const vq=document.getElementById('videoQuery');if(vq){vq.value=q;searchVideos()}},200);
+}
 function openVideoCategory(key){
  stopActiveVideo();
  const info=videoCategoryInfo[key];if(!info)return;
@@ -1139,30 +1230,40 @@ async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");
  if(!q)return toast("Qo‘shiq yoki san’atkor nomini yozing");
  const label=musicLanguageInfo[activeMusicLanguage].label;
- box.innerHTML='<div class="empty">🎵 '+label+' qo‘shiqlari qidirilmoqda...</div>';
+ box.innerHTML='<div class="empty">🎵 '+label+' MP3 musiqasi qidirilmoqda...</div>';
  try{
-  const items=await requestYouTubeVideos(q+" "+musicLanguageInfo[activeMusicLanguage].query,"relevance");
-  const list=(Array.isArray(items)?items:[]).filter(v=>!!(v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"")));
+  const langQuery=musicLanguageInfo[activeMusicLanguage].query;
+  const attempts=[q,q+" "+langQuery];
+  let tracks=[];
+  for(const term of attempts){
+   const found=await audiusRequest("/tracks/search?query="+encodeURIComponent(term)+"&limit=30&sort_method=relevant");
+   tracks=(Array.isArray(found)?found:[]).filter(t=>t&&t.id&&t.is_streamable!==false);
+   if(tracks.length)break;
+  }
   box.innerHTML="";
-  if(!list.length){box.innerHTML='<div class="empty">Bu so‘z bo‘yicha qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';return}
-  const grid=document.createElement("div");
-  list.forEach(v=>{
-   const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
-   const snippet=v.snippet||{};const title=snippet.title||v.title||"Qo‘shiq";
-   const thumb=snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
-   const channel=snippet.channelTitle||v.channelTitle||"";
-   const card=document.createElement("div");card.className="music-card";
-   if(thumb){const img=document.createElement("img");img.src=thumb;img.alt=title;img.loading="lazy";card.append(img)}
-   const info=document.createElement("div");info.className="info";
+  if(!tracks.length){box.innerHTML='<div class="empty">Bu so‘z bo‘yicha MP3 qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';return}
+  const list=document.createElement("div");list.className="mp3-list";
+  const seen=new Set();
+  tracks.forEach(t=>{
+   const id=String(t.id);if(seen.has(id))return;seen.add(id);
+   const title=t.title||"Noma’lum qo‘shiq",artist=t.user?.name||"Noma’lum ijrochi";
+   const artwork=t.artwork?.["150x150"]||t.artwork?.["480x480"]||"";
+   const card=document.createElement("div");card.className="mp3-card";
+   const top=document.createElement("div");top.className="mp3-top";
+   if(artwork){const img=document.createElement("img");img.src=artwork;img.alt="";img.loading="lazy";top.append(img)}
+   const info=document.createElement("div");info.className="mp3-info";
    const name=document.createElement("b");name.textContent=title;
-   const meta=document.createElement("small");meta.textContent=channel+" · "+label;
-   info.append(name,meta);
-   const btn=document.createElement("button");btn.className="btn";btn.textContent="▶ Tinglash";
-   btn.onclick=()=>playMusicYouTube(id,title,channel);
-   card.append(info,btn);grid.append(card);
+   const meta=document.createElement("small");meta.textContent=artist;
+   const badge=document.createElement("span");badge.className="mp3-badge";badge.textContent="MP3";
+   info.append(name,meta,badge);top.append(info);
+   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.playsInline=true;
+   audio.src=AUDIUS_API+"/tracks/"+encodeURIComponent(id)+"/stream?app_name="+encodeURIComponent(AUDIUS_APP);
+   audio.addEventListener("play",()=>{document.querySelectorAll("#musicResults audio").forEach(a=>{if(a!==audio)a.pause()})});
+   audio.addEventListener("error",()=>toast("Bu MP3 hozir ijro etilmaydi"),{once:true});
+   card.append(top,audio);list.append(card);
   });
-  box.append(grid);
- }catch(e){box.innerHTML='<div class="empty">Qidiruvda xato: '+escapeVideoText(e.message)+'</div>';}
+  box.append(list);
+ }catch(e){box.innerHTML='<div class="empty">MP3 qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
 function playMusicYouTube(id,title,artist){
  if(activeMusicAudio){activeMusicAudio.pause();}
@@ -1284,12 +1385,36 @@ function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElem
 let storyItems=[];let activeStory=null;
 async function storiesApi(action,extra={}){const r=await fetch('/api/stories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData,action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Istorya xatosi');return d}
 function storyInitial(s){return (s.title||s.content||'✨').trim().slice(0,1).toUpperCase()}
-async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');storyItems=d.stories||[];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
+// Ilovaga yangi yangilik qo‘shilganda, u istoriyalar qatorida avtomatik chiqadi.
+// Yangi yangilik qo‘shish uchun ro‘yxatning boshiga yangi element yozing (eng yangisi birinchi).
+const VP_APP_UPDATES=[
+ {id:'2026-12-10-ai',title:'🆕 Yangilik',text:'AI yordamchi, profil tavsiyalari, "Kim profilimni ko‘rdi" va katalog ko‘rinish rejimlari qo‘shildi.'}
+];
+const APP_UPDATES_URL='https://YOUR-PROJECT.supabase.co/functions/v1/app-updates';
+let vpUpdateCache;
+async function vpFetchLatestUpdate(){
+ if(vpUpdateCache!==undefined)return vpUpdateCache;
+ if(APP_UPDATES_URL.includes('YOUR-PROJECT')){vpUpdateCache=VP_APP_UPDATES[0]||null;return vpUpdateCache}
+ try{
+  const r=await fetch(APP_UPDATES_URL);
+  const j=await r.json();
+  vpUpdateCache=j.update||VP_APP_UPDATES[0]||null;
+ }catch(e){vpUpdateCache=VP_APP_UPDATES[0]||null}
+ return vpUpdateCache;
+}
+async function vpUpdateStories(){
+ let seen='';
+ try{seen=localStorage.getItem('vpSeenUpdate')||''}catch(e){}
+ const u=await vpFetchLatestUpdate();
+ if(!u||!u.id||u.id===seen)return [];
+ return [{id:'upd-'+u.id,_update:true,title:u.title||'🆕 Yangilik',content:u.text||'',media_type:'',media_url:'',display_name:'ViewPay Ultra',avatar_url:'',created_at:new Date().toISOString(),likes:0,liked:false,viewed:false}];
+}
+async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');storyItems=[...(await vpUpdateStories()),...(d.stories||[])];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'ViewPay yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
 function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
 function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
 function adminHideSanta(){const el=document.getElementById('vpSantaRunner');if(el)el.classList.remove('show');try{window.speechSynthesis?.cancel()}catch(e){}toast('Qorbobo to‘xtatildi')}
 function escapeStoryHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function escapeStoryAttr(v){return escapeStoryHtml(v)}
-async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
+async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}if(activeStory._update){try{localStorage.setItem('vpSeenUpdate',String(activeStory.id).replace(/^upd-/,''))}catch(e){}}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
 function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'ViewPay yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${media}<div class="story-text">${escapeStoryHtml(s.content||'')}</div>${s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}
 function closeStory(){const v=document.getElementById('storyViewer');v.classList.remove('open');const video=v.querySelector('video');if(video)video.pause();activeStory=null}
 async function toggleStoryLike(){if(!activeStory)return;try{const d=await storiesApi('like',{story_id:activeStory.id});activeStory.liked=d.liked;activeStory.likes=d.likes;renderStoryViewer();const i=storyItems.findIndex(x=>x.id===activeStory.id);if(i>=0){storyItems[i].liked=d.liked;storyItems[i].likes=d.likes}}catch(e){toast(e.message)}}
@@ -1882,6 +2007,94 @@ header .brand span{color:#e5bd70!important}
 .vp-lock small{font-size:12px;font-weight:700;text-shadow:0 1px 4px #0008}
 .vp-ask-btn{margin-top:6px;border:0;border-radius:12px;padding:7px 12px;background:#2f865d;color:#fff;font-weight:800;font-size:12px}
 .vp-ask-btn:disabled{background:#6b7f74}
+
+/* Qidiruv filtri */
+.vp-filter{background:#fff;border:1px solid #f1e6df;border-radius:18px;padding:12px 14px;margin:10px 0}
+.vp-filter-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.vp-filter-row label{width:92px;flex:0 0 92px;font-size:13px;color:#5b5049;font-weight:700}
+.vp-filter-row select,.vp-filter-row input{flex:1;min-width:0;margin:0;padding:9px 10px;font-size:14px}
+.vp-filter-age{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.vp-filter-age input{flex:1;min-width:0;margin:0;padding:9px 10px;font-size:14px}
+.vp-filter-age span{color:#8a7f76}
+.vp-filter-btns{display:flex;gap:8px;margin-top:6px}
+.vp-filter-btns button{flex:1}
+
+/* AI maslahati kartasi */
+.vp-ai{margin-top:12px;background:#f3f1ec;border:1px solid #e6e1d8;border-radius:18px;overflow:hidden}
+.vp-ai-head{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:14px;text-align:left;color:#2b2622}
+.vp-ai-ic{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+.vp-ai-txt{flex:1;min-width:0}
+.vp-ai-txt b{display:block;font-size:15px}
+.vp-ai-txt small{display:block;color:#8a7f76;font-size:12px;margin-top:2px}
+.vp-ai-head i{font-style:normal;color:#b9ada3;font-size:22px}
+.vp-ai-list{margin:0;padding:0 14px 14px 64px;font-size:13px;line-height:1.5;color:#4e453f}
+.vp-ai-list li{margin-bottom:8px}
+
+/* Kim profilimni ko‘rdi */
+.vp-visit{margin-top:12px;background:#fff;border:1px solid #f1e6df;border-radius:18px;padding:12px 14px}
+.vp-visit-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:15px;color:#1d1a17}
+.vp-visit-head span{font-size:12px;color:#8a7f76;font-weight:700}
+.vp-visit-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f5ece6}
+.vp-visit-av{width:46px;height:46px;flex:0 0 46px;border-radius:50%;overflow:hidden;background:#f3ebe5;display:flex;align-items:center;justify-content:center;font-size:22px}
+.vp-visit-av img{width:100%;height:100%;object-fit:cover;display:block}
+.vp-visit-info{flex:1;min-width:0}
+.vp-visit-info b{display:block;font-size:14px;color:#2b2622;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp-visit-info small{display:block;color:#8a7f76;font-size:12px;margin-top:2px}
+.vp-visit-empty{font-size:13px;color:#8a7f76;padding:10px 0;line-height:1.5}
+
+.vp-menu-item span{font-size:17px;display:flex;align-items:center;justify-content:center}
+
+/* Ko‘rinish rejimi: katta / ro‘yxat / to‘r */
+.vp-view-tools{display:flex;align-items:center;gap:8px}
+.vp-view-toggle{display:inline-flex;background:#f1ede7;border-radius:14px;padding:3px;gap:2px}
+.vp-view-toggle button{border:0;background:none;width:36px;height:32px;border-radius:10px;color:#8a7f76;font-size:16px}
+.vp-view-toggle button.active{background:#fff;color:#2f865d;box-shadow:0 1px 4px #0002}
+#datingDiscoverList.vp-view-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#datingDiscoverList.vp-view-big{display:grid;grid-template-columns:1fr;gap:14px}
+#datingDiscoverList.vp-view-big .dating-person-photo{height:340px!important}
+#datingDiscoverList.vp-view-list{display:grid;grid-template-columns:1fr;gap:10px}
+#datingDiscoverList.vp-view-list .dating-person-card{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px;padding:10px!important}
+#datingDiscoverList.vp-view-list .dating-person-photo{width:84px!important;height:84px!important;flex:0 0 84px!important;border-radius:50%!important}
+#datingDiscoverList.vp-view-list .dating-person-info{flex:1;min-width:0}
+
+/* MP3 ko‘rinishidagi qo‘shiqlar */
+.mp3-list{display:grid;gap:10px}
+.mp3-card{background:linear-gradient(145deg,#173456,#0b1931);border:1px solid #344c70;border-radius:16px;padding:12px}
+.mp3-top{display:flex;gap:12px;align-items:center}
+.mp3-top img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:0 0 56px}
+.mp3-info{flex:1;min-width:0}
+.mp3-info b{display:block;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp3-info small{display:block;color:#b8c7dc;font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp3-badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800;color:#0b1931;background:#e5bd70}
+.mp3-card audio{display:block;width:100%;height:44px;margin-top:10px}
+
+/* Video markazi: streaming uslubidagi dizayn */
+#videos{padding-bottom:30px}
+.vh-top h1{margin:6px 0 2px;font-size:26px;font-weight:900;color:#fff}
+.vh-top p{margin:0 0 14px;color:#a9c2b8;font-size:13px}
+.vh-search{display:flex;align-items:center;gap:10px;background:#16253d;border:1px solid #2f4a6e;border-radius:18px;padding:0 14px;margin-bottom:14px}
+.vh-search span{font-size:17px;opacity:.85}
+.vh-search input{flex:1;min-width:0;border:0!important;background:transparent!important;padding:14px 0!important;margin:0!important;font-size:15px}
+.vh-icons{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.vh-icons::-webkit-scrollbar{display:none}
+.vh-icons button{flex:0 0 auto;border:0;background:none;color:#e8f0fb;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.vh-icons i{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px;box-shadow:0 6px 16px #0005}
+.vh-hero{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:24px;padding:20px;background:linear-gradient(120deg,#2b1d4a,#0f2a4a 60%,#0b3b3a);border:1px solid #3d5a86;cursor:pointer;overflow:hidden;margin:8px 0 18px}
+.vh-hero small{color:#e5bd70;font-weight:800;font-size:12px}
+.vh-hero h2{margin:6px 0 4px;font-size:22px;color:#fff}
+.vh-hero p{margin:0 0 12px;color:#b8c7dc;font-size:13px}
+.vh-hero button{border:0;border-radius:14px;padding:9px 14px;background:#e5bd70;color:#1d1a17;font-weight:800;font-size:13px}
+.vh-hero-ic{font-size:72px;flex:0 0 auto;filter:drop-shadow(0 8px 16px #0008);transform:rotate(-8deg)}
+.vh-sec{font-size:17px;font-weight:800;color:#fff;margin:6px 2px 10px}
+.vh-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vh-card{border:0;border-radius:20px;padding:16px;text-align:left;color:#fff;min-height:128px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 18px #0006}
+.vh-card span{font-size:30px}
+.vh-card b{font-size:15px;margin-top:8px}
+.vh-card small{font-size:11px;opacity:.85;margin-top:3px}
+.vh-card.c1{background:linear-gradient(145deg,#2f6fe0,#1a3f8f)}
+.vh-card.c2{background:linear-gradient(145deg,#e0a33f,#a86d18)}
+.vh-card.c3{background:linear-gradient(145deg,#e86aa8,#9b2f6a)}
+.vh-card.c4{background:linear-gradient(145deg,#ff5d6c,#8f1027)}
 </style>
 
 </body>
