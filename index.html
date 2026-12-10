@@ -1383,6 +1383,68 @@ body.dating-wizard-locked .dating-onboard-actions{
 }
 </style>
 
+
+<style id="viewpay-fixed-card-inner-scroll-v2">
+/* Keep the onboarding card and header still; scroll only the long option list. */
+body.dating-wizard-locked #datingOnboarding{
+  height:calc(100dvh - var(--tg-safe-area-inset-top, 0px) - var(--tg-safe-area-inset-bottom, 0px) - 72px)!important;
+  min-height:0!important;
+  max-height:calc(100dvh - 72px)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+body.dating-wizard-locked #datingWizardContent{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overscroll-behavior:none!important;
+}
+body.dating-wizard-locked #datingWizardContent .dating-wizard-list,
+body.dating-wizard-locked #wizCountryList,
+body.dating-wizard-locked #wizRegionList,
+body.dating-wizard-locked #wizDistrictList{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  padding:2px 3px 14px!important;
+  scrollbar-width:thin!important;
+}
+body.dating-wizard-locked .dating-onboard-actions{
+  flex:0 0 auto!important;
+  position:relative!important;
+  z-index:20!important;
+  margin-top:8px!important;
+  padding:8px 0 2px!important;
+  background:#fff!important;
+}
+body.dating-wizard-locked .dating-onboarding>.dating-note{
+  flex:0 0 auto!important;
+  display:block!important;
+  margin:6px 0 0!important;
+  padding-bottom:2px!important;
+}
+body.dating-wizard-locked #datingWizardBack{
+  visibility:visible!important;
+  display:block!important;
+}
+/* Do not move the page when a user swipes the options list. */
+body.dating-wizard-locked,
+body.dating-wizard-locked #dating,
+body.dating-wizard-locked #datingOnboarding{
+  overscroll-behavior:none!important;
+}
+</style>
+
 </body>
 </html>
 
