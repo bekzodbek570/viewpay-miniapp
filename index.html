@@ -490,7 +490,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="dating-wrap" id="datingMainWrap">
   <div class="dating-hero"><h2>❤️ ViewPay Tanishuv</h2><p>18+ foydalanuvchilar uchun xavfsiz tanishuv. O‘zaro Like bo‘lsa, shaxsiy suhbat ochiladi.</p></div>
   <div class="dating-tabs"><button class="active" id="datingTabProfile" onclick="datingTab('profile')">👤 Profilim</button><button id="datingTabDiscover" onclick="datingTab('discover')">💘 Tanishish</button><button id="datingTabMatches" onclick="datingTab('matches')">💬 Mosliklar</button></div>
-  <div id="datingProfilePanel" class="dating-card">
+  <div class="vp-completion" id="vpCompletion"><div class="vp-completion-top"><b>Profil to‘ldirilishi</b><span id="vpCompletionPct">0%</span></div><div class="vp-completion-bar"><span id="vpCompletionFill"></span></div><small id="vpCompletionHint" class="muted"></small></div>
+  <div id="datingProfilePanel" class="dating-card"><div class="vp-mycard" id="vpMyCard"></div>
    <h3>Profil yaratish</h3><p class="dating-note">Faqat 18 yoshdan kattalar. Telefon raqamingiz va Telegram ID’ingiz boshqalarga ko‘rsatilmaydi.</p>
    <div class="dating-field"><label>Ismingiz</label><input id="datingName" maxlength="40" placeholder="Ismingiz"></div>
    <div class="dating-field"><label>Yoshingiz (18+)</label><input id="datingAge" type="number" min="18" max="99" placeholder="Masalan, 25"></div>
@@ -587,12 +588,13 @@ const datingDistricts={
 };
 const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','faceSelfie','profilePhoto','consent'];
 let datingProfilePhotoData='',datingSelfieData='',datingFaceStream=null;
+let datingExtraPhotos=[null,null];
 function datingSetWizardLock(locked){
  try{if(locked)tg?.disableVerticalSwipes?.();else tg?.enableVerticalSwipes?.();}catch(e){}
  document.body.classList.toggle('dating-wizard-locked',!!locked);
  document.documentElement.classList.toggle('dating-wizard-locked',!!locked);
 }
-function datingEnsureOnboarding(){
+function datingEnsureOnboarding(){ updateCompletion();
  // Faqat 3-versiyadagi to‘liq ro‘yxatdan o‘tish yakunlangan bo‘lsa asosiy bo‘lim ochiladi.
  // Eski 1/2-versiya belgisi bo‘lgan foydalanuvchilar ham yangi bosqichlarni ko‘radi.
  const done=localStorage.getItem('vpDatingOnboardingVersion')==='3' && localStorage.getItem('vpDatingOnboardingDone')==='1';
@@ -605,7 +607,72 @@ function datingWizardOption(value,title,sub='',icon=''){
  const selected=datingWizardData[datingWizardSteps[datingWizardIndex]]===value;
  return `<button type="button" class="dating-wizard-option ${selected?'selected':''}" onclick="datingWizardSelect('${String(value).replace(/'/g,"\\'")}')"><span class="wiz-icon">${icon}</span><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><span class="wiz-check">${selected?'✓':''}</span></button>`;
 }
+function datingCompletionInfo(){
+ const d=datingWizardData||{};
+ const items=[
+  ['Ism',10,!!(d.name&&d.name.trim().length>=2)],
+  ['Tug‘ilgan sana',10,!!d.birthdate],
+  ['Davlat',5,!!d.country],
+  ['Viloyat',10,!!d.region],
+  ['Tuman/shahar',10,!!d.district],
+  ['Oilaviy holat',10,!!d.family],
+  ['Tug‘ilgan joy',10,!!(d.birthplace&&d.birthplace.trim())],
+  ['Jins',5,!!d.gender],
+  ['Profil rasmi',15,!!datingProfilePhotoData],
+  ['Jonli selfi',15,!!datingSelfieData]
+ ];
+ const pct=items.reduce((s,i)=>s+(i[2]?i[1]:0),0);
+ const missing=items.filter(i=>!i[2]).map(i=>i[0]);
+ return {pct,missing};
+}
+function renderMyCard(){
+ const box=document.getElementById('vpMyCard');
+ if(!box)return;
+ const d=datingWizardData||{};
+ const age=d.birthdate?datingCalculateAge(d.birthdate):(d.age||'');
+ const famMap={never:'Birinchi marta oila qurmoqda',previous:'Avval oila qurgan',divorced:'Ajrashgan'};
+ const genderMap={male:'Erkak',female:'Ayol'};
+ const place=[d.district,d.region].filter(Boolean).join(', ')||'Manzil kiritilmagan';
+ box.innerHTML='';
+ const top=document.createElement('div');top.className='vp-mycard-top';
+ const photo=document.createElement('div');photo.className='vp-mycard-photo';
+ if(datingProfilePhotoData){const img=document.createElement('img');img.src=datingProfilePhotoData;img.alt='';photo.append(img)}
+ else{photo.textContent='👤'}
+ const info=document.createElement('div');info.className='vp-mycard-info';
+ const name=document.createElement('b');name.textContent=(d.name||'Ism kiritilmagan')+(age?', '+age:'');
+ const sub=document.createElement('small');sub.textContent=place;
+ info.append(name,sub);
+ top.append(photo,info);
+ const edit=document.createElement('button');edit.type='button';edit.className='vp-mycard-edit';edit.textContent='Tahrirlash';edit.onclick=datingEditProfile;
+ top.append(edit);
+ const rows=document.createElement('div');rows.className='vp-mycard-rows';
+ [['Jins',genderMap[d.gender]||'—'],['Oilaviy holat',famMap[d.family]||'—'],['Tug‘ilgan joy',d.birthplace||'—'],['Davlat',d.country||'—']].forEach(r=>{
+  const row=document.createElement('div');row.className='vp-mycard-row';
+  const k=document.createElement('span');k.textContent=r[0];const v=document.createElement('strong');v.textContent=r[1];
+  row.append(k,v);rows.append(row);
+ });
+ box.append(top,rows);
+}
+function datingEditProfile(){
+ datingSetWizardLock(true);
+ const overlay=document.getElementById('datingOnboarding'),main=document.getElementById('datingMainWrap');
+ if(!overlay||!main)return;
+ main.style.display='none';overlay.style.display='block';
+ datingWizardIndex=0;datingRenderWizard();
+}
+function updateCompletion(){
+ const box=document.getElementById('vpCompletion');
+ if(!box)return;
+ const {pct,missing}=datingCompletionInfo();
+ document.getElementById('vpCompletionPct').textContent=pct+'%';
+ const fill=document.getElementById('vpCompletionFill');
+ fill.style.width=pct+'%';
+ fill.style.background=pct>=100?'#2f865d':'#d4826a';
+ document.getElementById('vpCompletionHint').textContent=pct>=100?'Profil to‘liq to‘ldirildi ✓':'To‘ldirilmagan: '+missing.join(', ');
+ renderMyCard();
+}
 function datingRenderWizard(){
+ updateCompletion();
  datingSetWizardLock(true);
  const step=datingWizardSteps[datingWizardIndex],box=document.getElementById('datingWizardContent');
  document.body.classList.toggle('dating-language-screen',step==='language');
@@ -629,7 +696,7 @@ function datingRenderWizard(){
  if(step==='profileFor')html+=datingWizardOption('self','O‘zim uchun','O‘zim uchun juft qidiraman','👤')+datingWizardOption('relative','Qarindoshim uchun','Faqat uning xabardorligi va roziligi bilan','👥');
  if(step==='gender')html+=datingWizardOption('male','Men erkakman','','♂')+datingWizardOption('female','Men ayolman','','♀');
  if(step==='identity')html+=`<label>Profil egasining ismi</label><input id="wizName" class="dating-wizard-input" maxlength="40" placeholder="Ism" value="${datingWizardData.name}"><p id="wizAgeFromBirth" class="dating-note">Yosh tug‘ilgan sanangizdan avtomatik hisoblanadi.</p><label>Kim bilan tanishmoqchi?</label><select id="wizLooking" class="dating-wizard-input"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select>`;
- if(step==='profilePhoto')html+=`<p>Profilingizda yuzingiz aniq ko‘rinadigan haqiqiy rasmingiz bo‘lishi shart.</p><input id="wizProfilePhoto" type="file" accept="image/*" class="dating-wizard-input" onchange="datingChooseProfilePhoto(this)"><div id="wizProfilePhotoPreview" style="margin-top:12px">${datingProfilePhotoData?'<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">':'Rasm tanlanmagan'}</div>`;
+ if(step==='profilePhoto'){const cnt=(datingProfilePhotoData?1:0)+datingExtraPhotos.filter(Boolean).length;const slot=(i,src,main)=>`<label class="vp-photo-slot${main?' vp-photo-main':''}"><input type="file" accept="image/*" hidden onchange="${main?'datingChooseProfilePhoto(this)':'datingChooseExtraPhoto('+i+',this)'}">${src?'<img src="'+src+'" alt="">':(main?'<span class="vp-photo-plus">📷</span><b>Asosiy rasm</b><small>yuklang</small>':'<span class="vp-photo-plus">+</span>')}</label>`;html+=`<div class="vp-photo-grid">${slot(0,datingProfilePhotoData,true)}<div class="vp-photo-side">${slot(1,datingExtraPhotos[0],false)}${slot(2,datingExtraPhotos[1],false)}</div></div><div class="vp-photo-count">🖼 ${cnt} / 3 rasm</div><div class="vp-photo-req"><b>Rasm talablari</b><div class="vp-photo-reqlist"><span class="ok">✓ Yuz aniq ko‘rinsin</span><span class="ok">✓ Tabiiy yorug‘lik</span><span class="no">✕ Ko‘zoynak taqmang</span><span class="no">✕ Guruh rasmi emas</span></div></div>`;}
  if(step==='faceSelfie')html+=`<div class="vp-faceid"><div class="vp-faceid-frame" id="vpFaceFrame"><div class="vp-faceid-view"><video id="datingFaceVideo" autoplay muted playsinline></video><div class="vp-faceid-scan"></div></div><span class="vp-fc vp-tl"></span><span class="vp-fc vp-tr"></span><span class="vp-fc vp-bl"></span><span class="vp-fc vp-br"></span></div><div id="vpFaceIdText" class="vp-faceid-text">${datingSelfieData?'Yuz skanerlandi ✓':'Yuzingizni ramkaga joylang'}</div></div><canvas id="datingFaceCanvas" style="display:none"></canvas><img id="datingFacePreview" src="${datingSelfieData}" style="${datingSelfieData?'display:block':'display:none'};width:92px;height:112px;object-fit:cover;border-radius:14px;margin:8px auto 0"><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn secondary" onclick="datingStartFaceCamera()">Kamerani yoqish</button><button type="button" class="btn" onclick="datingCaptureFace()">Qayta skanerlash</button></div><p id="datingFaceStatus" class="dating-note">Kamera asosidagi jonli selfi. Haqiqiy biometrik yuzni solishtirish uchun tashqi verifikatsiya xizmati ulanishi shart.</p>`;
  if(step==='consent')html+=`<p>Profil faqat 18 yoshdan katta shaxs uchun yaratiladi. Boshqa odam nomidan profil ochsangiz, u bu haqda bilishi va rozilik berishi shart.</p><label class="dating-wizard-consent"><input type="checkbox" id="wizConsent"> Men profil egasining roziligini oldim va ma’lumotlar to‘g‘ri ekanini tasdiqlayman.</label><label class="dating-wizard-consent"><input type="checkbox" id="wizAgeConsent"> Profil egasi 18 yoshdan katta ekanini tasdiqlayman.</label>`;
  box.innerHTML=html;
@@ -661,7 +728,8 @@ function datingWizardBack(){
 }
 function datingCalculateAge(iso){if(!iso)return 0;const [y,m,d]=iso.split('-').map(Number);const now=new Date();let age=now.getFullYear()-y;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;return age;}
 function datingStopFaceCamera(){if(datingFaceStream){datingFaceStream.getTracks().forEach(t=>t.stop());datingFaceStream=null}}
-function datingChooseProfilePhoto(input){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');if(f.size>8*1024*1024)return toast('Rasm 8 MB dan kichik bo‘lsin');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);datingProfilePhotoData=c.toDataURL('image/jpeg',.82);document.getElementById('wizProfilePhotoPreview').innerHTML='<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">';datingWizardData.profilePhoto=true};im.src=r.result};r.readAsDataURL(f)}
+function datingChooseProfilePhoto(input){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');if(f.size>8*1024*1024)return toast('Rasm 8 MB dan kichik bo‘lsin');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);datingProfilePhotoData=c.toDataURL('image/jpeg',.82);datingWizardData.profilePhoto=true;datingRenderWizard()};im.src=r.result};r.readAsDataURL(f)}
+function datingChooseExtraPhoto(i,input){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');if(f.size>8*1024*1024)return toast('Rasm 8 MB dan kichik bo‘lsin');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);datingExtraPhotos[i-1]=c.toDataURL('image/jpeg',.82);datingRenderWizard()};im.src=r.result};r.readAsDataURL(f)}
 async function datingStartFaceCamera(){try{datingStopFaceCamera();if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera qo‘llanmaydi');datingFaceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=document.getElementById('datingFaceVideo');if(v){v.srcObject=datingFaceStream;v.style.display='block'}const st=document.getElementById('datingFaceStatus');if(st)st.textContent='Yuzingizni ramkaga joylang, skaner avtomatik ishlaydi.';const tx=document.getElementById('vpFaceIdText');if(tx&&!datingSelfieData)tx.textContent='Skanerlanmoqda...';if(!datingSelfieData)setTimeout(()=>{if(!datingSelfieData&&datingFaceStream&&datingWizardSteps[datingWizardIndex]==='faceSelfie')datingCaptureFace()},2500)}catch(e){const st=document.getElementById('datingFaceStatus');if(st)st.textContent='Kameraga ruxsat bering. HTTPS orqali ochilgan bo‘lishi kerak.';toast('Kamerani yoqib bo‘lmadi')}}
 function datingCaptureFace(){const v=document.getElementById('datingFaceVideo');if(!v||!datingFaceStream||!v.videoWidth)return toast('Avval kamerani yoqing');const c=document.getElementById('datingFaceCanvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);datingSelfieData=c.toDataURL('image/jpeg',.82);datingWizardData.faceSelfie=true;const im=document.getElementById('datingFacePreview');im.src=datingSelfieData;im.style.display='block';const fr=document.getElementById('vpFaceFrame');if(fr)fr.classList.add('ok');const tx2=document.getElementById('vpFaceIdText');if(tx2)tx2.textContent='Yuz skanerlandi ✓';document.getElementById('datingFaceStatus').textContent='Jonli selfi olindi. Yuzni profil rasmi bilan avtomatik biometrik solishtirish xizmati ulanmagan; profilni tasdiqlangan deb belgilab bo‘lmaydi.';datingStopFaceCamera()}
 const FACE_CHECK_URL='https://YOUR-PROJECT.supabase.co/functions/v1/compare-face';
@@ -1686,6 +1754,47 @@ body.dating-wizard-locked .dating-onboard-actions{position:relative!important;fl
 /* Yuqori panelda AI tugmasi */
 .vp-ai-btn{border:1px solid #e5bd70;border-radius:14px;padding:7px 12px;background:linear-gradient(120deg,#8b632d,#31547a);color:#fff;font-size:13px;font-weight:800;box-shadow:0 3px 10px #0005;white-space:nowrap}
 .vp-ai-btn:active{transform:scale(.96)}
+
+/* Profil to‘ldirilish darajasi */
+.vp-completion{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #ead9cf;color:#2b2622}
+.vp-completion-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+.vp-completion-top span{font-weight:800;color:#c8694e}
+.vp-completion-bar{height:8px;border-radius:8px;background:#f1e6df;overflow:hidden}
+.vp-completion-bar span{display:block;height:100%;width:0;border-radius:8px;background:#d4826a;transition:width .4s ease}
+#vpCompletionHint{display:block;margin-top:8px;font-size:12px;line-height:1.4}
+
+/* Mening profilim kartasi */
+.vp-mycard{margin:0 0 12px;padding:14px;border-radius:18px;background:#fff;border:1px solid #ead9cf;color:#2b2622}
+.vp-mycard-top{display:flex;align-items:center;gap:12px}
+.vp-mycard-photo{width:64px;height:64px;flex:0 0 64px;border-radius:50%;overflow:hidden;background:#f3ebe5;display:flex;align-items:center;justify-content:center;font-size:30px;border:2px solid #d6b66c}
+.vp-mycard-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.vp-mycard-info{flex:1;min-width:0}
+.vp-mycard-info b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp-mycard-info small{display:block;color:#7a6f66;font-size:12px;margin-top:3px}
+.vp-mycard-edit{border:1px solid #d4826a;background:transparent;color:#c8694e;border-radius:12px;padding:7px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+.vp-mycard-rows{margin-top:12px;border-top:1px solid #f1e6df}
+.vp-mycard-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f1e6df;font-size:13px}
+.vp-mycard-row span{color:#7a6f66}
+.vp-mycard-row strong{text-align:right;font-weight:600}
+
+/* Profil rasmlari: asosiy + 2 qo‘shimcha */
+.vp-photo-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin:8px 0 10px}
+.vp-photo-side{display:grid;grid-template-rows:1fr 1fr;gap:10px}
+.vp-photo-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;border:2px dashed #e7b3a4;border-radius:16px;background:#fff;color:#27382e;cursor:pointer;overflow:hidden;text-align:center}
+.vp-photo-main{min-height:230px;border-color:#d4826a}
+.vp-photo-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vp-photo-plus{font-size:26px;color:#8a7f76;line-height:1}
+.vp-photo-main .vp-photo-plus{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fbe9e3;font-size:24px}
+.vp-photo-slot b{font-size:14px}
+.vp-photo-slot small{font-size:12px;color:#8a7f76}
+.vp-photo-count{display:inline-block;margin:4px auto 10px;padding:6px 14px;border-radius:20px;background:#fbe9e3;color:#c8694e;font-weight:800;font-size:13px}
+.vp-photo-count{display:block;width:fit-content;margin-left:auto;margin-right:auto}
+.vp-photo-req{padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #f1e6df;font-size:13px}
+.vp-photo-req b{display:block;margin-bottom:8px;font-size:14px}
+.vp-photo-reqlist{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.vp-photo-reqlist span{display:block}
+.vp-photo-reqlist .ok{color:#2f865d}
+.vp-photo-reqlist .no{color:#c8413a}
 </style>
 
 </body>
