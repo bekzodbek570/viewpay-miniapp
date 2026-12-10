@@ -197,6 +197,8 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 .dating-detail-verified{color:#1688d6;font-size:18px}.dating-premium-tag{display:inline-block;background:#19845c;color:#fff;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:800}
 @media(max-width:360px){.dating-person-name{font-size:13px}.dating-person-actions button{font-size:10px}}
 
+
+.dating-onboarding{max-width:620px;margin:0 auto;padding:18px 16px 24px;min-height:calc(100dvh - 90px);background:#fffaf4;color:#202020;border-radius:22px;box-shadow:0 12px 35px #0003}.dating-onboard-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#b96c57;margin:4px 0 15px}.dating-progress{height:5px;border-radius:9px;background:#eadfd7;overflow:hidden;margin-bottom:28px}.dating-progress span{display:block;height:100%;width:10%;background:#df8066;transition:width .2s}.dating-wizard-title{font-size:25px;line-height:1.2;font-weight:850;margin:10px 0 8px;color:#171717}.dating-wizard-sub{color:#777;font-size:14px;line-height:1.5;margin-bottom:22px}.dating-wizard-option{display:flex;align-items:center;gap:12px;padding:16px;margin:10px 0;border:1px solid #e7e4df;border-radius:15px;background:#fff;color:#202020;text-align:left;width:100%;font-size:15px}.dating-wizard-option.selected{border:2px solid #d7836c;background:#fff1eb;color:#a95e4e}.dating-wizard-option small{display:block;color:#777;margin-top:4px;font-size:12px}.dating-wizard-option .wiz-icon{font-size:23px;width:35px;text-align:center}.dating-wizard-option .wiz-check{margin-left:auto;color:#d47760;font-size:20px}.dating-wizard-input{background:#fff!important;color:#222!important;border:1px solid #e1ddd8!important;border-radius:13px!important;padding:15px!important}.dating-onboard-actions{display:flex;gap:10px;margin-top:28px}.dating-onboard-actions button{flex:1;min-height:48px}.dating-onboarding .dating-note{color:#888;text-align:center;margin-top:18px}.dating-wizard-search{margin:8px 0 12px}.dating-wizard-list{max-height:46vh;overflow:auto}.dating-wizard-consent{display:flex;gap:10px;align-items:flex-start;color:#444;font-size:13px;line-height:1.45;margin:18px 0}.dating-wizard-consent input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#d77d65}
 </style>
 </head>
 <body>
@@ -352,7 +354,14 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 
 
 <section class="page" id="dating">
- <div class="dating-wrap">
+ <div id="datingOnboarding" class="dating-onboarding" style="display:none">
+  <div class="dating-onboard-top"><span>❤️ ViewPay Tanishuv</span><span id="datingStepCount">1 / 10</span></div>
+  <div class="dating-progress"><span id="datingProgressBar"></span></div>
+  <div id="datingWizardContent"></div>
+  <div class="dating-onboard-actions"><button class="btn secondary" id="datingWizardBack" onclick="datingWizardBack()">← Orqaga</button><button class="btn gold" id="datingWizardNext" onclick="datingWizardNext()">Davom etish →</button></div>
+  <p class="dating-note">🔒 Ma’lumotlaringiz faqat mos nomzodlarni topish uchun ishlatiladi. Telefon va Telegram ID oshkor qilinmaydi.</p>
+ </div>
+ <div class="dating-wrap" id="datingMainWrap">
   <div class="dating-hero"><h2>❤️ ViewPay Tanishuv</h2><p>18+ foydalanuvchilar uchun xavfsiz tanishuv. O‘zaro Like bo‘lsa, shaxsiy suhbat ochiladi.</p></div>
   <div class="dating-tabs"><button class="active" id="datingTabProfile" onclick="datingTab('profile')">👤 Profilim</button><button id="datingTabDiscover" onclick="datingTab('discover')">💘 Tanishish</button><button id="datingTabMatches" onclick="datingTab('matches')">💬 Mosliklar</button></div>
   <div id="datingProfilePanel" class="dating-card">
@@ -395,6 +404,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
   <p class="dating-note" style="padding:8px">🔒 Xavfsizlik: uy manzili, telefon, karta yoki maxfiy ma’lumotlarni yozmang. Noqulay vaziyatda suhbatni to‘xtating.</p>
  </div>
  <div id="datingDetail" class="dating-detail" aria-hidden="true"><div class="dating-detail-inner"><button class="dating-detail-back" onclick="datingCloseDetail()" aria-label="Orqaga">‹</button><div id="datingDetailContent"></div></div><div class="dating-detail-bottom"><button onclick="datingToggleSaved()" aria-label="Saqlash">♧</button><button onclick="datingShareCurrent()" aria-label="Ulashish">♧</button><button class="detail-main" onclick="datingDetailMessage()">💬 Xabar yozish</button></div></div>
+ </div>
 </section>
 
 <section class="page" id="profile">
@@ -440,6 +450,82 @@ const countryFlags={UZ:"🇺🇿",RU:"🇷🇺",KZ:"🇰🇿",TR:"🇹🇷",DE:"
 function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
 function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
+
+let datingWizardIndex=0;
+const datingWizardData={language:'uz',timing:'asap',country:'O‘zbekiston',region:'',district:'',family:'',birthplace:'',birthdate:'',profileFor:'self',gender:'',name:'',age:'',looking:'any',consent:false,representativeConsent:false};
+const datingRegions=['Andijon viloyati','Buxoro viloyati','Farg‘ona viloyati','Jizzax viloyati','Namangan viloyati','Navoiy viloyati','Qashqadaryo viloyati','Qoraqalpog‘iston Respublikasi','Samarqand viloyati','Sirdaryo viloyati','Surxondaryo viloyati','Toshkent viloyati','Toshkent shahri','Xorazm viloyati'];
+const datingDistricts={
+ 'Andijon viloyati':['Andijon shahar','Andijon tumani','Asaka tumani','Baliqchi tumani','Bo‘z tumani','Buloqboshi tumani','Izboskan tumani','Jalaquduq tumani','Marhamat tumani','Oltinko‘l tumani','Paxtaobod tumani','Qo‘rg‘ontepa tumani','Shahrixon tumani','Ulug‘nor tumani','Xo‘jaobod tumani'],
+ 'Namangan viloyati':['Namangan shahar','Chortoq tumani','Chust tumani','Kosonsoy tumani','Mingbuloq tumani','Namangan tumani','Norin tumani','Pop tumani','To‘raqo‘rg‘on tumani','Uchqo‘rg‘on tumani','Uychi tumani','Yangiqo‘rg‘on tumani'],
+ 'Farg‘ona viloyati':['Farg‘ona shahar','Qo‘qon shahar','Marg‘ilon shahar','Beshariq tumani','Bog‘dod tumani','Buvayda tumani','Dang‘ara tumani','Furqat tumani','Oltiariq tumani','Quva tumani','Rishton tumani','Toshloq tumani']
+};
+const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','consent'];
+function datingEnsureOnboarding(){
+ const done=localStorage.getItem('vpDatingOnboardingDone')==='1'||!!localStorage.getItem('vpDatingProfile');
+ if(done)localStorage.setItem('vpDatingOnboardingDone','1');
+ const overlay=document.getElementById('datingOnboarding'),main=document.getElementById('datingMainWrap');
+ if(!overlay||!main)return;
+ if(done){overlay.style.display='none';main.style.display='block';return;}
+ main.style.display='none';overlay.style.display='block';datingWizardIndex=0;datingRenderWizard();
+}
+function datingWizardOption(value,title,sub='',icon=''){
+ const selected=datingWizardData[datingWizardSteps[datingWizardIndex]]===value;
+ return `<button type="button" class="dating-wizard-option ${selected?'selected':''}" onclick="datingWizardSelect('${String(value).replace(/'/g,"\\'")}')"><span class="wiz-icon">${icon}</span><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><span class="wiz-check">${selected?'✓':''}</span></button>`;
+}
+function datingRenderWizard(){
+ const step=datingWizardSteps[datingWizardIndex],box=document.getElementById('datingWizardContent');
+ const titles={language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'O‘zingizning jinsingizni tanlang',identity:'Profil ma’lumotlari',consent:'Rozilik va xavfsizlik'};
+ let html=`<div class="dating-wizard-title">${titles[step]}</div><div class="dating-wizard-sub">${datingWizardIndex+1}-bosqich · Ma’lumotlar mos nomzodlarni topishga yordam beradi.</div>`;
+ if(step==='language')html+=datingWizardOption('uz','O‘zbek','Ilovani o‘zbek tilida ishlatish','🇺🇿')+datingWizardOption('ru','Русский','Использовать приложение на русском','🇷🇺')+datingWizardOption('en','English','Use the app in English','🇬🇧')+datingWizardOption('kaa','Qaraqalpaqsha','Qaraqalpaq tilinde','🌐');
+ if(step==='timing')html+=datingWizardOption('asap','Iloji boricha tezroq','Munosib inson topilsa, kechiktirmayman','⚡')+datingWizardOption('3m','3 oy ichida','Yaqin orada','▦')+datingWizardOption('6m','6 oy ichida','Yarim yil ichida','⌛')+datingWizardOption('1y','1 yil ichida','Bir yil mobaynida','◷');
+ if(step==='country'){html+='<input class="dating-wizard-input" id="wizCountrySearch" placeholder="Davlatni qidiring..." oninput="datingFilterCountries()"><div id="wizCountryList" class="dating-wizard-list">';['O‘zbekiston','Qozog‘iston','Qirg‘iziston','Tojikiston','Rossiya','Turkiya','Germaniya','Boshqa davlat'].forEach((v,i)=>html+=datingWizardOption(v,v,'', ['🇺🇿','🇰🇿','🇰🇬','🇹🇯','🇷🇺','🇹🇷','🇩🇪','🌍'][i]));html+='</div>';}
+ if(step==='region'){html+='<input class="dating-wizard-input" placeholder="Viloyatni qidiring..." oninput="datingFilterOptions(this,\'region\')"><div id="wizRegionList" class="dating-wizard-list">'+datingRegions.map(v=>datingWizardOption(v,v)).join('')+'</div>';}
+ if(step==='district'){const ds=datingDistricts[datingWizardData.region]||[datingWizardData.region+' markazi','Boshqa tuman/shahar'];html+='<input class="dating-wizard-input" placeholder="Tumanni qidiring..." oninput="datingFilterOptions(this,\'district\')"><div id="wizDistrictList" class="dating-wizard-list">'+ds.map(v=>datingWizardOption(v,v)).join('')+'</div>';}
+ if(step==='family')html+=datingWizardOption('never','Birinchi marta oila qurayapman','','♡')+datingWizardOption('previous','Avval ham oila qurganman','','⌂')+datingWizardOption('divorced','Ajrashganman','','');
+ if(step==='birthplace')html+=`<input id="wizBirthplace" class="dating-wizard-input" maxlength="100" placeholder="Tug‘ilgan viloyat, shahar yoki davlat" value="${datingWizardData.birthplace}">`;
+ if(step==='birthdate')html+=`<label>Yil</label><select id="wizBirthYear" class="dating-wizard-input"><option value="">Yilni tanlang</option>${Array.from({length:83},(_,i)=>2026-i).map(y=>`<option value="${y}">${y}</option>`).join('')}</select><label>Oy</label><select id="wizBirthMonth" class="dating-wizard-input"><option value="">Oy</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select><label>Kun</label><select id="wizBirthDay" class="dating-wizard-input"><option value="">Kun</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select>`;
+ if(step==='profileFor')html+=datingWizardOption('self','O‘zim uchun','O‘zim uchun juft qidiraman','👤')+datingWizardOption('relative','Qarindoshim uchun','Faqat uning xabardorligi va roziligi bilan','👥');
+ if(step==='gender')html+=datingWizardOption('male','Men erkakman','','♂')+datingWizardOption('female','Men ayolman','','♀');
+ if(step==='identity')html+=`<label>Profil egasining ismi</label><input id="wizName" class="dating-wizard-input" maxlength="40" placeholder="Ism" value="${datingWizardData.name}"><label>Yoshi (18+)</label><input id="wizAge" class="dating-wizard-input" type="number" min="18" max="99" placeholder="Yosh" value="${datingWizardData.age}"><label>Kim bilan tanishmoqchi?</label><select id="wizLooking" class="dating-wizard-input"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select>`;
+ if(step==='consent')html+=`<p>Profil faqat 18 yoshdan katta shaxs uchun yaratiladi. Boshqa odam nomidan profil ochsangiz, u bu haqda bilishi va rozilik berishi shart.</p><label class="dating-wizard-consent"><input type="checkbox" id="wizConsent"> Men profil egasining roziligini oldim va ma’lumotlar to‘g‘ri ekanini tasdiqlayman.</label><label class="dating-wizard-consent"><input type="checkbox" id="wizAgeConsent"> Profil egasi 18 yoshdan katta ekanini tasdiqlayman.</label>`;
+ box.innerHTML=html;
+ document.getElementById('datingStepCount').textContent=(datingWizardIndex+1)+' / '+datingWizardSteps.length;
+ document.getElementById('datingProgressBar').style.width=((datingWizardIndex+1)/datingWizardSteps.length*100)+'%';
+ document.getElementById('datingWizardBack').style.visibility=datingWizardIndex===0?'hidden':'visible';
+ document.getElementById('datingWizardNext').textContent=datingWizardIndex===datingWizardSteps.length-1?'Profilni saqlash ✓':'Davom etish →';
+ if(step==='identity'){document.getElementById('wizLooking').value=datingWizardData.looking;}
+}
+function datingWizardSelect(v){const step=datingWizardSteps[datingWizardIndex];datingWizardData[step]=v;datingRenderWizard()}
+function datingFilterCountries(){const q=document.getElementById('wizCountrySearch').value.toLowerCase();document.querySelectorAll('#wizCountryList .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
+function datingFilterOptions(input,type){const q=input.value.toLowerCase();const id=type==='region'?'wizRegionList':'wizDistrictList';document.querySelectorAll('#'+id+' .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
+function datingWizardBack(){if(datingWizardIndex>0){datingWizardIndex--;datingRenderWizard()}}
+async function datingWizardNext(){
+ const step=datingWizardSteps[datingWizardIndex];
+ if(step==='birthplace')datingWizardData.birthplace=document.getElementById('wizBirthplace').value.trim();
+ if(step==='birthdate'){const y=document.getElementById('wizBirthYear').value,m=document.getElementById('wizBirthMonth').value,d=document.getElementById('wizBirthDay').value;if(!y||!m||!d)return toast('Tug‘ilgan sanani to‘liq tanlang');const date=new Date(+y,+m-1,+d);if(date.getFullYear()!=+y||date.getMonth()!=+m-1||date.getDate()!=+d)return toast('Sana noto‘g‘ri');datingWizardData.birthdate=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+ if(step==='identity'){datingWizardData.name=document.getElementById('wizName').value.trim();datingWizardData.age=Number(document.getElementById('wizAge').value);datingWizardData.looking=document.getElementById('wizLooking').value;if(!datingWizardData.name||!Number.isInteger(datingWizardData.age)||datingWizardData.age<18||datingWizardData.age>99)return toast('Ism va 18+ yoshni to‘g‘ri kiriting');}
+ if(step==='consent'){datingWizardData.consent=document.getElementById('wizConsent').checked;datingWizardData.representativeConsent=document.getElementById('wizAgeConsent').checked;if(!datingWizardData.consent||!datingWizardData.representativeConsent)return toast('Rozilik va yosh tasdig‘i kerak');if(datingWizardData.profileFor==='relative'&&!datingWizardData.consent)return toast('Qarindoshingiz roziligini tasdiqlang');return datingFinishOnboarding();}
+ const required={language:'language',timing:'timing',country:'country',region:'region',district:'district',family:'family',profileFor:'profileFor',gender:'gender'};
+ if(required[step]&&!datingWizardData[step])return toast('Davom etish uchun tanlov qiling');
+ if(step==='profileFor'&&datingWizardData.profileFor==='relative'){/* guardian flow remains consent-gated */}
+ datingWizardIndex++;datingRenderWizard();
+}
+async function datingFinishOnboarding(){
+ const ageFromDate=datingWizardData.birthdate?Math.floor((Date.now()-new Date(datingWizardData.birthdate+'T00:00:00').getTime())/31557600000):Number(datingWizardData.age);
+ const age=Number(datingWizardData.age)||ageFromDate;
+ if(age<18)return toast('Faqat 18 yoshdan kattalar profil ochishi mumkin');
+ const city=[datingWizardData.district,datingWizardData.region,datingWizardData.country].filter(Boolean).join(', ');
+ Object.assign(datingName,{value:datingWizardData.name});Object.assign(datingAge,{value:String(age)});Object.assign(datingGender,{value:datingWizardData.gender});Object.assign(datingCity,{value:city});Object.assign(datingBio,{value:''});Object.assign(datingLooking,{value:datingWizardData.looking});datingAdult.checked=true;
+ try{
+  const profile={display_name:datingWizardData.name,age,gender:datingWizardData.gender,city,bio:'',looking_for:datingWizardData.looking,language:datingWizardData.language,marriage_timing:datingWizardData.timing,country:datingWizardData.country,region:datingWizardData.region,district:datingWizardData.district,family_status:datingWizardData.family,birthplace:datingWizardData.birthplace,birth_date:datingWizardData.birthdate,profile_for:datingWizardData.profileFor,owner_consent:datingWizardData.consent};
+  const status=document.getElementById('datingProfileStatus');status.textContent='Profil saqlanmoqda...';
+  await datingApi('/api/dating-profile',{profile});
+  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,looking:profile.looking_for}));
+  localStorage.setItem('vpDatingOnboardingDone','1');
+  document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
+  toast('Anketa saqlandi! Tanishuvga xush kelibsiz.');
+ }catch(e){toast('Saqlashda xato: '+e.message)}
+}
 
 let datingCurrentMatch=null;
 let datingChatTimer=null;
@@ -651,7 +737,7 @@ async function datingSendMessage(){
 }
 
 
-function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));window.scrollTo(0,0)}
+function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
