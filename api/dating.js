@@ -97,7 +97,7 @@ export default async function handler(req,res) {
     if(action==="profile"){
       const p=body.profile||{},name=String(p.display_name||"").trim(),age=Number(p.age),gender=String(p.gender||""),city=String(p.city||"").trim(),bio=String(p.bio||"").trim(),looking=String(p.looking_for||"any");
       if(!Number.isInteger(age)||age<18||age>99)return res.status(400).json({error:"Yosh 18 dan 99 gacha bo'lishi kerak"});
-      if(!["male","female"].includes(gender))return res.status(400).json({error:"Jinsni tanlang"});
+      if(gender!=="male")return res.status(403).json({error:"Hozircha faqat erkaklar profil ochishi mumkin"});
       if(!["any","men","women"].includes(looking))return res.status(400).json({error:"Tanlov noto'g'ri"});
       if(name.length<2||name.length>40||city.length<2||city.length>60||bio.length>300)return res.status(400).json({error:"Profil ma'lumotlarini tekshiring"});
       const oldProfile=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=is_spam`);
