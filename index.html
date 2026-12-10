@@ -181,6 +181,22 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 /* ViewPay Tanishuv */
 .dating-wrap{max-width:620px;margin:0 auto;padding-bottom:24px}.dating-hero{padding:18px;border-radius:20px;background:linear-gradient(135deg,#47204d,#182e52);border:1px solid #79517e}.dating-hero h2{margin:0 0 7px}.dating-hero p{margin:0;color:#e3d8ed;font-size:12px}.dating-tabs{display:flex;gap:8px;margin:12px 0}.dating-tabs button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid #466080;background:#142b49;color:#fff;font-weight:700}.dating-tabs button.active{background:#9e477c;border-color:#e2a4c7}.dating-card{padding:14px;border:1px solid #405a79;border-radius:17px;background:#102542;margin:10px 0}.dating-avatar{height:150px;border-radius:14px;background:linear-gradient(135deg,#573b68,#23496b);display:grid;place-items:center;font-size:58px;margin-bottom:10px}.dating-avatar img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}.dating-presence-online{color:#55e6a5!important;font-weight:800}.dating-presence-offline{color:#b8c7dc!important}.dating-field{display:grid;gap:5px;margin:9px 0}.dating-field label{font-size:12px;color:#c5d3e4}.dating-actions{display:flex;gap:8px}.dating-actions button{flex:1}.dating-note{font-size:11px;color:#b8c7dc;line-height:1.5}.dating-pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#244565;font-size:10px;margin:3px 4px 3px 0}
 
+
+/* ViewPay dating: TasKin-inspired catalog and detail */
+.dating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dating-person-card{padding:8px;border:1px solid #d7e3dc;border-radius:20px;background:#f4f8f4;color:#14251e;overflow:hidden;box-shadow:0 5px 16px #0002;min-width:0}
+.dating-person-photo{width:100%;aspect-ratio:3/4;border-radius:15px;overflow:hidden;background:linear-gradient(135deg,#59445a,#36566b);display:grid;place-items:center;font-size:54px;color:white}
+.dating-person-photo img{width:100%;height:100%;object-fit:cover}
+.dating-person-info{padding:9px 3px 4px}.dating-person-name{font-size:15px;font-weight:900;color:#14251e;display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 5px}
+.dating-person-meta{font-size:11px;color:#68776f;margin:3px 0}.dating-person-actions{display:flex;gap:6px;margin-top:9px}.dating-person-actions button{flex:1;min-width:0;padding:9px 5px;font-size:11px}
+.dating-detail{position:fixed;inset:0;z-index:100030;display:none;background:#f1f7f2;color:#18251e;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 15px calc(105px + env(safe-area-inset-bottom));}
+.dating-detail.open{display:block}.dating-detail-inner{max-width:620px;margin:0 auto}.dating-detail-back{position:sticky;top:8px;z-index:2;border:0;border-radius:50%;width:44px;height:44px;background:#26352d;color:#fff;font-size:24px}
+.dating-detail-photo{height:min(112vw,620px);max-height:68vh;border-radius:32px;overflow:hidden;background:linear-gradient(135deg,#6a4e52,#263a32);display:grid;place-items:center;color:#fff;font-size:70px;margin:10px 0 20px}.dating-detail-photo img{width:100%;height:100%;object-fit:cover}
+.dating-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.dating-detail-heading h2{font-size:28px;margin:5px 0;color:#14251e}.dating-detail-section{margin:22px 0}.dating-detail-label{font-size:11px;font-weight:800;letter-spacing:1px;color:#829087;margin-bottom:9px}.dating-detail-table{background:#e8f0e9;border-radius:20px;overflow:hidden}.dating-detail-row{display:flex;justify-content:space-between;gap:12px;padding:14px 15px;border-bottom:1px solid #d8e2d9;font-size:14px}.dating-detail-row:last-child{border:0}.dating-detail-row b{text-align:right}.dating-detail-bio{padding:16px;border-radius:20px;background:#e8f0e9;line-height:1.65;white-space:pre-wrap}.dating-detail-note{padding:13px;border-radius:16px;background:#dcebe2;color:#557267;font-size:12px;line-height:1.5}
+.dating-detail-bottom{position:fixed;bottom:0;left:0;right:0;z-index:3;background:#fff;padding:12px max(15px,calc((100vw - 620px)/2 + 15px)) calc(12px + env(safe-area-inset-bottom));display:flex;gap:9px;box-shadow:0 -5px 20px #0001}.dating-detail-bottom button{border-radius:30px;padding:14px 12px}.dating-detail-bottom .detail-main{flex:1;background:#32865d;color:#fff;border:0;font-weight:800;font-size:15px}
+.dating-detail-verified{color:#1688d6;font-size:18px}.dating-premium-tag{display:inline-block;background:#19845c;color:#fff;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:800}
+@media(max-width:360px){.dating-person-name{font-size:13px}.dating-person-actions button{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -347,6 +363,18 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
    <div class="dating-field"><label>Shahar</label><input id="datingCity" maxlength="60" placeholder="Masalan, Moskva"></div>
    <div class="dating-field"><label>O‘zingiz haqingizda</label><textarea id="datingBio" maxlength="300" rows="3" placeholder="Qiziqishlaringiz, nimalarni yoqtirasiz..."></textarea></div>
    <div class="dating-field"><label>Kim bilan tanishmoqchisiz?</label><select id="datingLooking"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select></div>
+   <details class="dating-extra-fields"><summary style="cursor:pointer;padding:12px;border-radius:12px;background:#1a3554;margin:10px 0">➕ Qo‘shimcha ma’lumotlar</summary>
+    <div class="dating-field"><label>Oilaviy holat</label><input id="datingFamily" maxlength="40" placeholder="Masalan, Bo‘ydoq / Turmush qurmagan"></div>
+    <div class="grid2"><div class="dating-field"><label>Bo‘yi (sm)</label><input id="datingHeight" type="number" min="100" max="230" placeholder="170"></div><div class="dating-field"><label>Vazni (kg)</label><input id="datingWeight" type="number" min="30" max="250" placeholder="65"></div></div>
+    <div class="dating-field"><label>Farzandlar</label><input id="datingChildren" type="number" min="0" max="20" placeholder="0"></div>
+    <div class="dating-field"><label>Ma’lumoti</label><input id="datingEducation" maxlength="60" placeholder="Masalan, Bakalavr"></div>
+    <div class="dating-field"><label>Kasbi</label><input id="datingOccupation" maxlength="60" placeholder="Kasbingiz"></div>
+    <div class="dating-field"><label>Din</label><input id="datingReligion" maxlength="40" placeholder="Ixtiyoriy"></div>
+    <div class="dating-field"><label>Mazhab</label><input id="datingMadhhab" maxlength="40" placeholder="Ixtiyoriy"></div>
+    <div class="dating-field"><label>Namoz</label><input id="datingPrayer" maxlength="40" placeholder="Ixtiyoriy"></div>
+    <div class="dating-field"><label>Hijob</label><input id="datingHijab" maxlength="40" placeholder="Ixtiyoriy"></div>
+    <div class="dating-field"><label>Qiziqishlar va o‘zingiz haqingizda</label><textarea id="datingInterests" rows="4" maxlength="1200" placeholder="Qiziqishlaringiz, maqsadlaringiz..."></textarea></div>
+   </details>
    <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="datingAdult" type="checkbox" style="width:auto"> 18 yoshdan kattaman va qoidalarga roziman</label>
    <button class="btn gold" style="width:100%" onclick="datingSaveProfile()">Profilni saqlash</button>
    <p class="dating-note" id="datingProfileStatus">Profil serverga saqlanadi va boshqa foydalanuvchilarga ko‘rinadi.</p>
@@ -366,6 +394,7 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
   </div>
   <p class="dating-note" style="padding:8px">🔒 Xavfsizlik: uy manzili, telefon, karta yoki maxfiy ma’lumotlarni yozmang. Noqulay vaziyatda suhbatni to‘xtating.</p>
  </div>
+ <div id="datingDetail" class="dating-detail" aria-hidden="true"><div class="dating-detail-inner"><button class="dating-detail-back" onclick="datingCloseDetail()" aria-label="Orqaga">‹</button><div id="datingDetailContent"></div></div><div class="dating-detail-bottom"><button onclick="datingToggleSaved()" aria-label="Saqlash">♧</button><button onclick="datingShareCurrent()" aria-label="Ulashish">♧</button><button class="detail-main" onclick="datingDetailMessage()">💬 Xabar yozish</button></div></div>
 </section>
 
 <section class="page" id="profile">
@@ -465,7 +494,8 @@ async function datingSaveProfile(){
   display_name:datingName.value.trim(),age:Number(datingAge.value),
   gender:datingGender.value,city:datingCity.value.trim(),
   bio:datingBio.value.trim(),looking_for:datingLooking.value,
-  photo_url:typeof telegramUser.photo_url==='string' && telegramUser.photo_url.startsWith('https://') ? telegramUser.photo_url : ''
+  photo_url:typeof telegramUser.photo_url==='string' && telegramUser.photo_url.startsWith('https://') ? telegramUser.photo_url : '',
+  family_status:datingFamily?.value.trim()||'',height_cm:Number(datingHeight?.value)||null,weight_kg:Number(datingWeight?.value)||null,children_count:Number(datingChildren?.value)||0,education:datingEducation?.value.trim()||'',occupation:datingOccupation?.value.trim()||'',religion:datingReligion?.value.trim()||'',madhhab:datingMadhhab?.value.trim()||'',prayer:datingPrayer?.value.trim()||'',hijab:datingHijab?.value.trim()||'',interests:datingInterests?.value.trim()||''
  };
  if(!profile.display_name||!profile.city)return toast('Ism va shaharni kiriting');
  if(!Number.isInteger(profile.age)||profile.age<18||profile.age>99||!datingAdult.checked)return toast('Faqat 18+ foydalanuvchilar ro‘yxatdan o‘tadi');
@@ -500,56 +530,43 @@ async function datingLoadDiscover(){
    return;
   }
   box.innerHTML='';
+  box.className='dating-grid';
   profiles.forEach(x=>{
-   const card=document.createElement('article');
-   card.className='dating-card'+(x.is_admin?' dating-admin-profile':'');
-   const avatar=document.createElement('div');
-   avatar.className='dating-avatar';
-   const photo=typeof x.photo_url==='string' && x.photo_url.startsWith('https://') ? x.photo_url : '';
-   if(photo){
-    const img=document.createElement('img');
-    img.src=photo;img.alt='Profil rasmi';img.loading='lazy';
-    img.onerror=()=>{img.remove();avatar.textContent=x.gender==='female'?'👩':'👨'};
-    avatar.append(img);
-   }else{
-    avatar.textContent=x.gender==='female'?'👩':'👨';
-   }
-   const title=document.createElement('h3');
-   title.textContent=(x.display_name||'Foydalanuvchi')+', '+(x.age||'—');
-   const badges=document.createElement('div');
-   if(x.is_admin)badges.innerHTML='<span class="dating-verified">ADMIN <span class="check">✓</span></span>';
-   else if(x.is_premium)badges.innerHTML='<span class="dating-verified">👑 PREMIUM <span class="check">✓</span></span>';
-   const city=document.createElement('div');
-   city.className='dating-note';
-   city.textContent='📍 '+(x.city||'Shahar ko‘rsatilmagan');
-   const presence=document.createElement('div');
-   presence.className='dating-note '+(x.is_online?'dating-presence-online':'dating-presence-offline');
-   if(x.is_online){
-    presence.textContent='🟢 Online';
-   }else if(x.last_seen){
-    const last=new Date(x.last_seen);
-    presence.textContent='⚪ Oxirgi faollik: '+last.toLocaleString('uz-UZ');
-   }else{
-    presence.textContent='⚪ Hali online bo‘lmagan';
-   }
-   const bio=document.createElement('p');
-   bio.className='dating-note';
-   bio.textContent=x.bio||'Hozircha ma’lumot yo‘q.';
-   const like=document.createElement('button');
-   like.className='btn';like.textContent='❤️ Like';
-   like.onclick=async()=>{
-    like.disabled=true;
-    try{
-     const result=await datingApi('/api/dating-like',{profile_key:x.profile_key});
-     toast(result.matched?'🎉 O‘zaro Match!':'Like yuborildi');
-     if(result.matched)datingTab('matches');
-    }catch(e){like.disabled=false;toast(e.message)}
-   };
-   card.append(avatar,title,badges,city,presence,bio,like);
-   box.append(card);
+   const card=document.createElement('article');card.className='dating-person-card';
+   const photo=document.createElement('div');photo.className='dating-person-photo';
+   const url=typeof x.photo_url==='string'&&x.photo_url.startsWith('https://')?x.photo_url:'';
+   if(url){const img=document.createElement('img');img.src=url;img.alt='Profil rasmi';img.loading='lazy';img.onerror=()=>{img.remove();photo.textContent=x.gender==='female'?'👩':'👨'};photo.append(img)}else photo.textContent=x.gender==='female'?'👩':'👨';
+   const info=document.createElement('div');info.className='dating-person-info';
+   const name=document.createElement('div');name.className='dating-person-name';name.textContent=(x.display_name||'Foydalanuvchi')+', '+(x.age||'—');
+   if(x.is_admin||x.is_premium){const v=document.createElement('span');v.className='dating-detail-verified';v.textContent='✓';v.title=x.is_admin?'ADMIN':'PREMIUM';name.append(v)}
+   const city=document.createElement('div');city.className='dating-person-meta';city.textContent='📍 '+(x.city||'Shahar ko‘rsatilmagan');
+   const online=document.createElement('div');online.className='dating-person-meta';online.textContent=x.is_online?'🟢 Online':(x.last_seen?'⚪ Oxirgi faollik: '+new Date(x.last_seen).toLocaleDateString('uz-UZ'):'⚪ Hali online bo‘lmagan');
+   const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async ev=>{ev.stopPropagation();like.disabled=true;try{const r=await datingApi('/api/dating-like',{profile_key:x.profile_key});toast(r.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(r.matched)datingTab('matches')}catch(e){like.disabled=false;toast(e.message)}};
+   const view=document.createElement('button');view.className='btn secondary';view.textContent='Ko‘rish';view.onclick=()=>datingOpenDetail(x);
+   info.append(name,city,online);const actions=document.createElement('div');actions.className='dating-person-actions';actions.append(like,view);info.append(actions);card.append(photo,info);card.onclick=()=>datingOpenDetail(x);box.append(card);
   });
  }catch(e){box.textContent='Xatolik: '+e.message}
 }
+let datingSelectedProfile=null;
+function datingOpenDetail(x){
+ datingSelectedProfile=x;const root=document.getElementById('datingDetail'),box=document.getElementById('datingDetailContent');if(!root||!box)return;
+ const safe=v=>datingEscape(v||'Ko‘rsatilmagan');const photo=typeof x.photo_url==='string'&&x.photo_url.startsWith('https://')?x.photo_url:'';
+ const image=photo?'<img src="'+datingEscape(photo)+'" alt="Profil rasmi">':(x.gender==='female'?'👩':'👨');
+ const badge=x.is_admin?'<span class="dating-verified">ADMIN ✓</span>':(x.is_premium?'<span class="dating-premium-tag">💎 PREMIUM ✓</span>':'');
+ const row=(label,value)=>value!==null&&value!==undefined&&String(value).trim()!==''?'<div class="dating-detail-row"><span>'+label+'</span><b>'+safe(value)+'</b></div>':'';
+ box.innerHTML='<div class="dating-detail-photo">'+image+'</div><div>'+badge+'</div><div class="dating-detail-heading"><h2>'+safe(x.display_name)+', '+safe(x.age)+'</h2><b style="color:#23875e">'+(x.is_online?'🟢 Online':'⚪ Offline')+'</b></div><div style="color:#68776f;margin:7px 0 18px">📍 '+safe(x.city)+'</div>'+
+ '<section class="dating-detail-section"><div class="dating-detail-label">SHAXSIY MA’LUMOTLAR</div><div class="dating-detail-table">'+row('Oilaviy holat',x.family_status)+row('Bo‘yi',x.height_cm?x.height_cm+' sm':'')+row('Vazni',x.weight_kg?x.weight_kg+' kg':'')+row('Farzandlar',x.children_count)+ '</div></section>'+
+ '<section class="dating-detail-section"><div class="dating-detail-label">TA’LIM VA KASB</div><div class="dating-detail-table">'+row('Ma’lumoti',x.education)+row('Kasb',x.occupation)+'</div></section>'+
+ '<section class="dating-detail-section"><div class="dating-detail-label">DIYONAT VA TURMUSH TARZI</div><div class="dating-detail-table">'+row('Din',x.religion)+row('Mazhab',x.madhhab)+row('Namoz',x.prayer)+row('Hijob',x.hijab)+'</div></section>'+
+ '<section class="dating-detail-section"><div class="dating-detail-label">O‘ZI HAQIDA</div><div class="dating-detail-bio">'+safe(x.interests||x.bio)+'</div></section>'+
+ '<div class="dating-detail-note">🔒 Telegram username, Telegram ID va telefon raqami boshqa foydalanuvchilarga ko‘rsatilmaydi.</div>';
+ root.classList.add('open');root.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+}
+function datingCloseDetail(){const root=document.getElementById('datingDetail');root.classList.remove('open');root.setAttribute('aria-hidden','true');document.body.style.overflow='';datingSelectedProfile=null}
+function datingDetailMessage(){if(!datingSelectedProfile)return;toast('Xabar yozish uchun avval o‘zaro Like va Match bo‘lishi kerak.');datingCloseDetail();datingTab('matches')}
+function datingToggleSaved(){toast('Saqlash funksiyasi keyingi bosqichda ulanadi')}
+function datingShareCurrent(){if(!datingSelectedProfile)return;const text=(datingSelectedProfile.display_name||'Profil')+' · ViewPay Tanishuv';if(navigator.share)navigator.share({title:'ViewPay Tanishuv',text}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('Nusxa olindi'))}
+
 async function loadDatingAdminProfiles(){
  const box=document.getElementById('datingAdminProfiles');if(!box)return;
  if(!isAdmin()){box.textContent='Bu bo‘lim faqat administrator uchun.';return}
