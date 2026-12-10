@@ -1,5 +1,7 @@
 import crypto from "crypto";
 
+const ADMIN_ID = "8728511614";
+
 function validateTelegram(initData, botToken) {
   if (!initData || !botToken) return null;
 
@@ -54,9 +56,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body || "{}")
-      : (req.body || {});
+    const body =
+      typeof req.body === "string"
+        ? JSON.parse(req.body || "{}")
+        : req.body || {};
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     const supabaseUrl = process.env.SUPABASE_URL;
@@ -79,6 +82,7 @@ export default async function handler(req, res) {
     }
 
     const me = String(user.id);
+    const admin = me === ADMIN_ID;
     const base = supabaseUrl.replace(/\/$/, "") + "/rest/v1";
 
     const headers = {
@@ -103,7 +107,9 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         console.error("Supabase:", response.status, raw);
-        throw new Error(`Ma'lumotlar bazasi xatosi: ${response.status}`);
+        throw new Error(
+          `Ma'lumotlar bazasi xatosi: ${response.status}`
+        );
       }
 
       if (!raw) return [];
@@ -115,13 +121,132 @@ export default async function handler(req, res) {
       }
     }
 
-    function pair(a, b) {
-      return a < b ? [a, b] : [b, a];
-    }
-
+    const enc = v => encodeURIComponent(String(v));
+    const pair = (a, b) => (a < b ? [a, b] : [b, a]);
     const action = String(body.action || "");
 
-    // 1. PROFIL SAQLASH
+    // ADMIN PANEL
+    // Faqat ADMIN_ID egasi admin amallarini bajara oladi.
+    if (
+      [
+        "admin_list",
+        "admin_hide",
+        "admin_spam",
+        "admin_delete"
+      ].includes(action)
+    ) {
+      if (!admin) {
+        return res.status(403).json({
+          error: "Bu amal faqat administrator uchun"
+        });
+      }
+
+      // Barcha tanishuv profillarini ko'rish
+      if (action === "admin_list") {
+        const profiles = await db(
+          "dating_profiles?select=telegram_id,display_name,age,gender,city,bio,is_active,is_spam,created_at&telegram_id=neq.8728511614&order=created_at.desc&limit=200"
+        );
+
+        return res.status(200).json({
+          success: true,
+          profiles
+        });
+      }
+
+      const target = String(body.target_id || "");
+
+      if (!target || target === ADMIN_ID) {
+        return res.status(400).json({
+          error: "Profil ID noto‘g‘ri yoki admin profilini o‘zgartirib bo‘lmaydi"
+        });
+      }
+
+      const exists = await db(
+        `dating_profiles?telegram_id=eq.${enc(target)}&select=telegram_id,is_spam`
+      );
+
+      if (!exists.length) {
+        return res.status(404).json({
+          error: "Profil topilmadi"
+        });
+      }
+
+      // Profilni yashirish yoki qayta ko'rsatish
+      if (action === "admin_hide") {
+        const hidden = !!body.hidden;
+        const isSpam = !!exists[0].is_spam;
+
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "PATCH",
+          {
+            is_active: !hidden && !isSpam
+          },
+          "return=minimal"
+        );
+
+        return res.status(200).json({
+          success: true,
+          hidden
+        });
+      }
+
+      // Spam deb belgilash yoki spamdan chiqarish
+      if (action === "admin_spam") {
+        const isSpam = !!body.is_spam;
+
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "PATCH",
+          {
+            is_spam: isSpam,
+            is_active: !isSpam
+          },
+          "return=minimal"
+        );
+
+        return res.status(200).json({
+          success: true,
+          is_spam: isSpam
+        });
+      }
+
+      // Profilni butunlay o'chirish
+      if (action === "admin_delete") {
+        const matchRows = await db(
+          `dating_matches?or=(user_one.eq.${enc(target)},user_two.eq.${enc(target)})&select=id`
+        );
+
+        for (const match of matchRows) {
+          await db(
+            `dating_messages?match_id=eq.${enc(match.id)}`,
+            "DELETE"
+          );
+        }
+
+        await db(
+          `dating_matches?or=(user_one.eq.${enc(target)},user_two.eq.${enc(target)})`,
+          "DELETE"
+        );
+
+        await db(
+          `dating_likes?or=(from_user.eq.${enc(target)},to_user.eq.${enc(target)})`,
+          "DELETE"
+        );
+
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "DELETE"
+        );
+
+        return res.status(200).json({
+          success: true,
+          deleted: true
+        });
+      }
+    }
+
+    // PROFILNI SAQLASH
     if (action === "profile") {
       const p = body.profile || {};
 
@@ -139,20 +264,36 @@ export default async function handler(req, res) {
       }
 
       if (!["male", "female"].includes(gender)) {
-        return res.status(400).json({ error: "Jinsni tanlang" });
+        return res.status(400).json({
+          error: "Jinsni tanlang"
+        });
       }
 
       if (!["any", "men", "women"].includes(looking)) {
-        return res.status(400).json({ error: "Tanlov noto'g'ri" });
+        return res.status(400).json({
+          error: "Tanlov noto'g'ri"
+        });
       }
 
       if (
-        name.length < 2 || name.length > 40 ||
-        city.length < 2 || city.length > 60 ||
+        name.length < 2 ||
+        name.length > 40 ||
+        city.length < 2 ||
+        city.length > 60 ||
         bio.length > 300
       ) {
         return res.status(400).json({
           error: "Profil ma'lumotlarini tekshiring"
+        });
+      }
+
+      const oldProfile = await db(
+        `dating_profiles?telegram_id=eq.${enc(me)}&select=is_spam`
+      );
+
+      if (oldProfile[0]?.is_spam) {
+        return res.status(403).json({
+          error: "Profilingiz spam sababli bloklangan"
         });
       }
 
@@ -178,13 +319,13 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. TANISHISH: MOS PROFILLARNI TOPISH
+    // PROFILLARNI KO'RISH
     if (action === "discover") {
       const requestedGender = String(body.gender || "any");
-      const city = String(body.city || "").trim();
+      const city = String(body.city || "");
 
       const mineRows = await db(
-        `dating_profiles?telegram_id=eq.${encodeURIComponent(me)}&select=telegram_id,gender,looking_for`
+        `dating_profiles?telegram_id=eq.${enc(me)}&select=telegram_id,gender,looking_for`
       );
 
       const mine = mineRows[0];
@@ -196,13 +337,18 @@ export default async function handler(req, res) {
       }
 
       const params = new URLSearchParams({
-        select: "telegram_id,display_name,age,gender,city,bio,looking_for",
+        select:
+          "telegram_id,display_name,age,gender,city,bio,looking_for",
         is_active: "eq.true",
+        is_spam: "eq.false",
         telegram_id: `neq.${me}`,
         limit: "100"
       });
 
-      if (requestedGender === "male" || requestedGender === "female") {
+      if (
+        requestedGender === "male" ||
+        requestedGender === "female"
+      ) {
         params.set("gender", `eq.${requestedGender}`);
       }
 
@@ -215,19 +361,25 @@ export default async function handler(req, res) {
         `dating_profiles?${params.toString()}`
       );
 
-      const compatible = profiles.filter(p => {
-        const seeks =
-          p.looking_for === "any" ||
-          (p.looking_for === "men" && mine.gender === "male") ||
-          (p.looking_for === "women" && mine.gender === "female");
+      const compatible = profiles
+        .filter(p => {
+          const seeks =
+            p.looking_for === "any" ||
+            (p.looking_for === "men" && mine.gender === "male") ||
+            (p.looking_for === "women" && mine.gender === "female");
 
-        const soughtByMe =
-          mine.looking_for === "any" ||
-          (mine.looking_for === "men" && p.gender === "male") ||
-          (mine.looking_for === "women" && p.gender === "female");
+          const soughtByMe =
+            mine.looking_for === "any" ||
+            (mine.looking_for === "men" && p.gender === "male") ||
+            (mine.looking_for === "women" && p.gender === "female");
 
-        return seeks && soughtByMe;
-      });
+          return seeks && soughtByMe;
+        })
+        .map(p => ({
+          ...p,
+          is_admin: String(p.telegram_id) === ADMIN_ID,
+          is_premium: String(p.telegram_id) === ADMIN_ID
+        }));
 
       return res.status(200).json({
         success: true,
@@ -236,7 +388,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3. LIKE VA MATCH
+    // LIKE
     if (action === "like") {
       const target = String(body.target_id || "");
 
@@ -247,7 +399,7 @@ export default async function handler(req, res) {
       }
 
       const targetRows = await db(
-        `dating_profiles?telegram_id=eq.${encodeURIComponent(target)}&is_active=eq.true&select=telegram_id`
+        `dating_profiles?telegram_id=eq.${enc(target)}&is_active=eq.true&is_spam=eq.false&select=telegram_id`
       );
 
       if (!targetRows.length) {
@@ -269,7 +421,7 @@ export default async function handler(req, res) {
       const [first, second] = pair(me, target);
 
       const matches = await db(
-        `dating_matches?user_one=eq.${encodeURIComponent(first)}&user_two=eq.${encodeURIComponent(second)}&select=id,user_one,user_two`
+        `dating_matches?user_one=eq.${enc(first)}&user_two=eq.${enc(second)}&select=id,user_one,user_two`
       );
 
       return res.status(200).json({
@@ -282,10 +434,10 @@ export default async function handler(req, res) {
       });
     }
 
-    // 4. MATCHLAR RO'YXATI
+    // MATCHLAR
     if (action === "matches") {
       const rows = await db(
-        `dating_matches?or=(user_one.eq.${encodeURIComponent(me)},user_two.eq.${encodeURIComponent(me)})&select=id,user_one,user_two&limit=100`
+        `dating_matches?or=(user_one.eq.${enc(me)},user_two.eq.${enc(me)})&select=id,user_one,user_two&limit=100`
       );
 
       if (!rows.length) {
@@ -295,34 +447,42 @@ export default async function handler(req, res) {
         });
       }
 
-      const ids = [...new Set(rows.map(m =>
-        String(m.user_one) === me
-          ? String(m.user_two)
-          : String(m.user_one)
-      ))];
+      const ids = [
+        ...new Set(
+          rows.map(m =>
+            String(m.user_one) === me
+              ? String(m.user_two)
+              : String(m.user_one)
+          )
+        )
+      ];
 
-      const inList = "(" + ids.map(id =>
-        `"${id.replace(/"/g, "")}"`
-      ).join(",") + ")";
+      const inList =
+        "(" +
+        ids.map(id => `"${id.replace(/"/g, "")}"`).join(",") +
+        ")";
 
       const profiles = await db(
-        `dating_profiles?telegram_id=in.${encodeURIComponent(inList)}&select=telegram_id,display_name,age,gender,city,bio`
+        `dating_profiles?telegram_id=in.${enc(inList)}&select=telegram_id,display_name,age,gender,city,bio`
       );
 
       const byId = new Map(
         profiles.map(p => [String(p.telegram_id), p])
       );
 
-      const matches = rows.map(m => {
-        const otherId = String(m.user_one) === me
-          ? String(m.user_two)
-          : String(m.user_one);
+      const matches = rows
+        .map(m => {
+          const otherId =
+            String(m.user_one) === me
+              ? String(m.user_two)
+              : String(m.user_one);
 
-        return {
-          id: m.id,
-          other_profile: byId.get(otherId) || null
-        };
-      }).filter(m => m.other_profile);
+          return {
+            id: m.id,
+            other_profile: byId.get(otherId) || null
+          };
+        })
+        .filter(m => m.other_profile);
 
       return res.status(200).json({
         success: true,
@@ -330,7 +490,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // 5. SHAXSIY CHAT
+    // CHAT
     if (action === "chat") {
       const matchId = String(body.match_id || "");
       const message = String(body.message || "").trim();
@@ -348,24 +508,27 @@ export default async function handler(req, res) {
       }
 
       const rows = await db(
-        `dating_matches?id=eq.${encodeURIComponent(matchId)}&select=id,user_one,user_two`
+        `dating_matches?id=eq.${enc(matchId)}&select=id,user_one,user_two`
       );
 
       const match = rows[0];
 
       if (
         !match ||
-        (String(match.user_one) !== me &&
-         String(match.user_two) !== me)
+        (
+          String(match.user_one) !== me &&
+          String(match.user_two) !== me
+        )
       ) {
         return res.status(403).json({
           error: "Bu suhbatga ruxsatingiz yo'q"
         });
       }
 
-      const other = String(match.user_one) === me
-        ? String(match.user_two)
-        : String(match.user_one);
+      const other =
+        String(match.user_one) === me
+          ? String(match.user_two)
+          : String(match.user_one);
 
       if (message) {
         await db(
@@ -381,7 +544,7 @@ export default async function handler(req, res) {
       }
 
       const messages = await db(
-        `dating_messages?match_id=eq.${encodeURIComponent(matchId)}&select=id,sender_id,receiver_id,message,timestamp&order=timestamp.asc&limit=100`
+        `dating_messages?match_id=eq.${enc(matchId)}&select=id,sender_id,receiver_id,message,timestamp&order=timestamp.asc&limit=100`
       );
 
       return res.status(200).json({
