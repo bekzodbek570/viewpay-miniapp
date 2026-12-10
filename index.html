@@ -479,7 +479,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 
 
-<section class="page" id="dating">
+<section class="page" id="dating"><nav class="vp-tabbar" id="vpTabbar"><button type="button" onclick="vpTab('home',this)"><b>🏠</b>Bosh sahifa</button><button type="button" class="active" data-vp="discover" onclick="vpTab('discover',this)"><b>💬</b>Tanishuvlar</button><button type="button" onclick="vpTab('ai',this)"><b>✨</b>AI Sovchi</button><button type="button" data-vp="matches" onclick="vpTab('matches',this)"><b>✉️</b>So‘rovlar</button><button type="button" data-vp="profile" onclick="vpTab('profile',this)"><b>👤</b>Profil</button></nav>
  <div id="datingOnboarding" class="dating-onboarding" style="display:none">
   <div class="dating-onboard-top"><button class="btn secondary" id="datingWizardBack" onclick="datingWizardBack()" style="padding:8px 12px;font-size:13px;min-height:0;flex:0 0 auto;width:auto">← Orqaga</button><span>❤️ ViewPay Tanishuv</span><span id="datingStepCount">1 / 10</span></div>
   <div class="dating-progress"><span id="datingProgressBar"></span></div>
@@ -597,7 +597,7 @@ function datingSetWizardLock(locked){
 function datingEnsureOnboarding(){ updateCompletion();
  // Faqat 3-versiyadagi to‘liq ro‘yxatdan o‘tish yakunlangan bo‘lsa asosiy bo‘lim ochiladi.
  // Eski 1/2-versiya belgisi bo‘lgan foydalanuvchilar ham yangi bosqichlarni ko‘radi.
- const done=localStorage.getItem('vpDatingOnboardingVersion')==='3' && localStorage.getItem('vpDatingOnboardingDone')==='1';
+ const done=window.vpDatingDoneMem===true || ((localStorage.getItem('vpDatingOnboardingVersion')==='3'||localStorage.getItem('vpDatingOnboardingVersion')==='4') && localStorage.getItem('vpDatingOnboardingDone')==='1');
  const overlay=document.getElementById('datingOnboarding'),main=document.getElementById('datingMainWrap');
  if(!overlay||!main)return;
  if(done){overlay.style.display='none';main.style.display='block';return;}
@@ -625,6 +625,8 @@ function datingCompletionInfo(){
  const missing=items.filter(i=>!i[2]).map(i=>i[0]);
  return {pct,missing};
 }
+// Premium belgisi: hozircha sinov uchun. Haqiqiy premium holati serverdan (to‘lov tasdig‘idan keyin) olinishi kerak.
+const VP_PREMIUM_BADGE=true;
 function renderMyCard(){
  const box=document.getElementById('vpMyCard');
  if(!box)return;
@@ -633,25 +635,38 @@ function renderMyCard(){
  const famMap={never:'Birinchi marta oila qurmoqda',previous:'Avval oila qurgan',divorced:'Ajrashgan'};
  const genderMap={male:'Erkak',female:'Ayol'};
  const place=[d.district,d.region].filter(Boolean).join(', ')||'Manzil kiritilmagan';
+ const info=datingCompletionInfo();
  box.innerHTML='';
- const top=document.createElement('div');top.className='vp-mycard-top';
+ const title=document.createElement('div');title.className='vp-profile-title';
+ title.innerHTML='<h2>Profil</h2><small>Profil va faollik</small>';
+ const card=document.createElement('div');card.className='vp-mycard-top';
  const photo=document.createElement('div');photo.className='vp-mycard-photo';
  if(datingProfilePhotoData){const img=document.createElement('img');img.src=datingProfilePhotoData;img.alt='';photo.append(img)}
  else{photo.textContent='👤'}
- const info=document.createElement('div');info.className='vp-mycard-info';
+ const txt=document.createElement('div');txt.className='vp-mycard-info';
+ const nameRow=document.createElement('div');nameRow.className='vp-name-row';
  const name=document.createElement('b');name.textContent=(d.name||'Ism kiritilmagan')+(age?', '+age:'');
+ nameRow.append(name);
+ if(VP_PREMIUM_BADGE){const chk=document.createElement('span');chk.className='vp-check';chk.textContent='✓';chk.title='Tasdiqlangan';nameRow.append(chk);}
  const sub=document.createElement('small');sub.textContent=place;
- info.append(name,sub);
- top.append(photo,info);
+ txt.append(nameRow,sub);
+ if(VP_PREMIUM_BADGE){const pr=document.createElement('span');pr.className='vp-premium-badge';pr.textContent='💎 Premium';txt.append(pr);}
  const edit=document.createElement('button');edit.type='button';edit.className='vp-mycard-edit';edit.textContent='Tahrirlash';edit.onclick=datingEditProfile;
- top.append(edit);
+ card.append(photo,txt,edit);
+ const bar=document.createElement('div');bar.className='vp-mycard-bar';
+ bar.innerHTML='<div class="vp-mycard-barline"><span style="width:'+info.pct+'%"></span></div><div class="vp-mycard-barlabel"><span>Profil to‘ldirilishi</span><b>'+info.pct+'%</b></div>';
  const rows=document.createElement('div');rows.className='vp-mycard-rows';
  [['Jins',genderMap[d.gender]||'—'],['Oilaviy holat',famMap[d.family]||'—'],['Tug‘ilgan joy',d.birthplace||'—'],['Davlat',d.country||'—']].forEach(r=>{
   const row=document.createElement('div');row.className='vp-mycard-row';
   const k=document.createElement('span');k.textContent=r[0];const v=document.createElement('strong');v.textContent=r[1];
   row.append(k,v);rows.append(row);
  });
- box.append(top,rows);
+ const menu=document.createElement('div');menu.className='vp-mycard-menu';
+ menu.innerHTML='<div class="vp-menu-head">Sozlamalar</div>';
+ const mItem=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='vp-menu-item';b.innerHTML='<span></span>'+label+'<i>›</i>';b.onclick=fn;return b};
+ menu.append(mItem('Profil ma‘lumotlarini tahrirlash',datingEditProfile),mItem('Rasmlarni yangilash',datingEditProfile));
+ const note=document.createElement('p');note.className='vp-mycard-note';note.textContent=info.missing.length?'To‘ldirilmagan: '+info.missing.join(', '):'Profil to‘liq to‘ldirildi ✓';
+ box.append(title,card,bar,rows,menu,note);
 }
 function datingEditProfile(){
  datingSetWizardLock(true);
@@ -788,8 +803,8 @@ async function datingFinishOnboarding(){
   if(status){status.textContent='Profil saqlanmoqda...';status.style.cssText='display:block!important;color:#315541!important;background:#edf5ef!important;padding:10px;border-radius:10px'}
   await datingApi('/api/dating-profile',{profile});
   localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
-  localStorage.setItem('vpDatingOnboardingDone','1');datingSetWizardLock(false);
-  localStorage.setItem('vpDatingOnboardingVersion','4');
+  window.vpDatingDoneMem=true;try{localStorage.setItem('vpDatingOnboardingDone','1')}catch(e){}datingSetWizardLock(false);
+  try{localStorage.setItem('vpDatingOnboardingVersion','4')}catch(e){}
   datingStopFaceCamera();document.body.classList.remove('dating-language-screen');document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
   datingTab('discover');
   toast('Anketa saqlandi! Tanishuvga xush kelibsiz.');
@@ -826,6 +841,12 @@ async function datingApi(path,payload={}){
  if(!r.ok)throw new Error(d.error||'Server xatosi ('+r.status+')');
  return d;
 }
+function vpTab(which,btn){
+ if(which==='home'){if(typeof go==='function')go('home');return}
+ if(which==='ai'){openSantaChat();return}
+ datingTab(which);
+ document.querySelectorAll('#vpTabbar button').forEach(b=>b.classList.toggle('active',b===btn));
+}
 function datingTab(which){
  ['profile','discover','matches'].forEach(k=>{
   const cap=k[0].toUpperCase()+k.slice(1);
@@ -838,7 +859,7 @@ function datingTab(which){
 function datingInit(){
  datingEnsureOnboarding();
  // Yangi foydalanuvchi tanishuvga kirganda profil formasi emas, katalog ochiladi.
- if(localStorage.getItem('vpDatingOnboardingVersion')==='3' && localStorage.getItem('vpDatingOnboardingDone')==='1')datingTab('discover');
+ if(window.vpDatingDoneMem===true || ((localStorage.getItem('vpDatingOnboardingVersion')==='3'||localStorage.getItem('vpDatingOnboardingVersion')==='4') && localStorage.getItem('vpDatingOnboardingDone')==='1'))datingTab('discover');
  const p=JSON.parse(localStorage.getItem('vpDatingProfile')||'null');
  if(p){
   datingName.value=p.name||'';datingAge.value=p.age||'';datingGender.value=p.gender||'';
@@ -868,6 +889,14 @@ async function datingSaveProfile(){
  }catch(e){status.textContent='Xatolik: '+e.message;toast(e.message)}
 }
 function datingEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function vpRequestPhoto(x,btn){
+ btn.disabled=true;
+ try{
+  const r=await datingApi('/api/dating-photo-request',{profile_key:x.profile_key});
+  if(r&&r.allowed){x.photo_unlocked=true;toast('Ruxsat berildi ✓');datingLoadDiscover()}
+  else{toast(r&&r.message?r.message:'So‘rov yuborildi. Ruxsat berilgach rasm ochiladi.');btn.textContent='So‘rov yuborildi'}
+ }catch(e){btn.disabled=false;toast(e.message||'So‘rov yuborilmadi')}
+}
 async function datingLoadDiscover(){
  const box=document.getElementById('datingDiscoverList');
  box.textContent='Profillar yuklanmoqda...';
@@ -892,8 +921,8 @@ async function datingLoadDiscover(){
   profiles.forEach(x=>{
    const card=document.createElement('article');card.className='dating-person-card';
    const photo=document.createElement('div');photo.className='dating-person-photo';
-   const url=typeof x.photo_url==='string'&&x.photo_url.startsWith('https://')?x.photo_url:'';
-   if(url){const img=document.createElement('img');img.src=url;img.alt='Profil rasmi';img.loading='lazy';img.onerror=()=>{img.remove();photo.textContent=x.gender==='female'?'👩':'👨'};photo.append(img)}else photo.textContent=x.gender==='female'?'👩':'👨';
+   const url=typeof x.photo_url==='string'&&(x.photo_url.startsWith('https://')||x.photo_url.startsWith('data:image/'))?x.photo_url:'';
+   if(url){const img=document.createElement('img');img.src=url;img.alt='Profil rasmi';img.decoding='async';img.onload=()=>img.classList.add('vp-img-ok');img.onerror=()=>{img.remove();const ph=photo.querySelector('.vp-ph')||photo;ph.textContent=x.gender==='female'?'👩':'👨'};photo.append(img)}else photo.textContent=x.gender==='female'?'👩':'👨';
    const info=document.createElement('div');info.className='dating-person-info';
    const name=document.createElement('div');name.className='dating-person-name';name.textContent=(x.display_name||'Foydalanuvchi')+', '+(x.age||'—');
    if(x.is_admin||x.is_premium){const v=document.createElement('span');v.className='dating-detail-verified';v.textContent=x.is_admin?'ADMIN ✓':'PREMIUM ✓';v.title=x.is_admin?'ADMIN':'PREMIUM';name.append(v)}
@@ -901,14 +930,18 @@ async function datingLoadDiscover(){
    const online=document.createElement('div');online.className='dating-person-meta';online.textContent=x.is_online?'🟢 Online':(x.last_seen?'⚪ Oxirgi faollik: '+new Date(x.last_seen).toLocaleDateString('uz-UZ'):'⚪ Hali online bo‘lmagan');
    const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async ev=>{ev.stopPropagation();like.disabled=true;try{const r=await datingApi('/api/dating-like',{profile_key:x.profile_key});toast(r.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(r.matched)datingTab('matches')}catch(e){like.disabled=false;toast(e.message)}};
    const view=document.createElement('button');view.className='btn secondary';view.textContent='Ko‘rish';view.onclick=()=>datingOpenDetail(x);
-   info.append(name,city,online);const actions=document.createElement('div');actions.className='dating-person-actions';actions.append(like,view);info.append(actions);card.append(photo,info);card.onclick=()=>datingOpenDetail(x);box.append(card);
+   info.append(name,city,online);const actions=document.createElement('div');actions.className='dating-person-actions';actions.append(like,view);info.append(actions);const unlockedPhoto=x.photo_unlocked===true||x.matched===true;
+   if(!unlockedPhoto){const inner=document.createElement('div');inner.className='vp-ph';while(photo.firstChild)inner.append(photo.firstChild);photo.append(inner);photo.classList.add('vp-locked');
+    const lock=document.createElement('div');lock.className='vp-lock';lock.innerHTML='<span>🔒</span><small>Rasm ruxsat bilan ochiladi</small>';
+    const rb=document.createElement('button');rb.type='button';rb.className='vp-ask-btn';rb.textContent='Ruxsat so‘rash';rb.onclick=ev=>{ev.stopPropagation();vpRequestPhoto(x,rb)};lock.append(rb);photo.append(lock);}
+   card.append(photo,info);card.onclick=()=>datingOpenDetail(x);box.append(card);
   });
  }catch(e){box.textContent='Xatolik: '+e.message}
 }
 let datingSelectedProfile=null;
 function datingOpenDetail(x){
  datingSelectedProfile=x;const root=document.getElementById('datingDetail'),box=document.getElementById('datingDetailContent');if(!root||!box)return;
- const safe=v=>datingEscape(v||'Ko‘rsatilmagan');const photo=typeof x.photo_url==='string'&&x.photo_url.startsWith('https://')?x.photo_url:'';
+ const safe=v=>datingEscape(v||'Ko‘rsatilmagan');const photo=typeof x.photo_url==='string'&&(x.photo_url.startsWith('https://')||x.photo_url.startsWith('data:image/'))?x.photo_url:'';
  const image=photo?'<img src="'+datingEscape(photo)+'" alt="Profil rasmi">':(x.gender==='female'?'👩':'👨');
  const badge=(x.is_admin?'<span class="dating-verified">ADMIN ✓</span>':'')+((x.is_premium||x.is_admin)?'<span class="dating-premium-tag">💎 PREMIUM ✓</span>':'');
  const row=(label,value)=>value!==null&&value!==undefined&&String(value).trim()!==''?'<div class="dating-detail-row"><span>'+label+'</span><b>'+safe(value)+'</b></div>':'';
@@ -1795,6 +1828,60 @@ body.dating-wizard-locked .dating-onboard-actions{position:relative!important;fl
 .vp-photo-reqlist span{display:block}
 .vp-photo-reqlist .ok{color:#2f865d}
 .vp-photo-reqlist .no{color:#c8413a}
+
+/* Pastki menyu (Tanishuv bo‘limi) */
+.vp-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-around;align-items:flex-start;padding:8px 4px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #f1e6df;box-shadow:0 -4px 14px #0001}
+.vp-tabbar button{flex:1;border:0;background:none;color:#8a7f76;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;min-width:0}
+.vp-tabbar button b{font-size:20px;line-height:1}
+.vp-tabbar button.active{color:#c8694e}
+#dating .dating-tabs{display:none!important}
+#dating{padding-bottom:92px}
+body.dating-wizard-locked .vp-tabbar,body.dating-language-screen .vp-tabbar{display:none!important}
+
+/* Profil ko‘rinishi (anketadan keyin) */
+#datingProfilePanel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#datingProfilePanel>*:not(#vpMyCard){display:none!important}
+#vpCompletion{display:none!important}
+.vp-profile-title h2{margin:0;font-size:26px;font-weight:700;color:#6f635a}
+.vp-profile-title small{display:block;color:#a89d94;font-size:13px;margin-top:4px}
+.vp-mycard{background:transparent!important;border:0!important;padding:0!important}
+.vp-mycard-top{background:#fff;border:1px solid #f1e6df;border-radius:20px;padding:14px;margin-top:14px;display:flex;align-items:center;gap:12px}
+.vp-mycard-edit{margin-left:auto}
+.vp-mycard-bar{background:#fff;border:1px solid #f1e6df;border-radius:18px;padding:12px 14px;margin-top:12px}
+.vp-mycard-barline{height:8px;border-radius:8px;background:#f1e6df;overflow:hidden}
+.vp-mycard-barline span{display:block;height:100%;background:#d4826a;border-radius:8px;transition:width .4s}
+.vp-mycard-barlabel{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#5b5049}
+.vp-mycard-barlabel b{color:#c8694e}
+.vp-mycard-rows{background:#fff;border:1px solid #f1e6df;border-radius:18px;padding:4px 14px;margin-top:12px}
+.vp-mycard-menu{background:#fff;border:1px solid #f1e6df;border-radius:18px;padding:6px 14px;margin-top:12px}
+.vp-menu-head{font-size:15px;font-weight:800;padding:10px 0 4px;color:#1d1a17}
+.vp-menu-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid #f5ece6;background:none;padding:13px 0;font-size:14px;color:#2b2622;text-align:left}
+.vp-menu-item span{width:34px;height:34px;border-radius:10px;background:#fbe9e3;flex:0 0 34px}
+.vp-menu-item i{margin-left:auto;font-style:normal;color:#b9ada3;font-size:20px}
+.vp-mycard-note{font-size:12px;color:#8a7f76;margin:12px 4px 4px}
+
+/* Brend yozuvi ochroq */
+header .brand{color:#f3f6fb!important;font-weight:800!important}
+header .brand span{color:#e5bd70!important}
+
+/* Premium va tasdiq belgisi */
+.vp-name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.vp-check{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:#2d7ff9;color:#fff;font-size:11px;font-weight:900}
+.vp-premium-badge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(120deg,#2f865d,#3fa77a)}
+
+/* Profil rasmlari darhol ko‘rinsin */
+.dating-person-photo img{opacity:1;transition:opacity .25s;display:block;width:100%;height:100%;object-fit:cover}
+
+/* Rasm ruxsatsiz xira va qulfli */
+.dating-person-photo{position:relative;overflow:hidden}
+.dating-person-photo .vp-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px}
+.dating-person-photo .vp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dating-person-photo.vp-locked .vp-ph{filter:blur(18px);transform:scale(1.1)}
+.vp-lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(8,16,26,.28);color:#fff;text-align:center;padding:10px}
+.vp-lock span{font-size:28px}
+.vp-lock small{font-size:12px;font-weight:700;text-shadow:0 1px 4px #0008}
+.vp-ask-btn{margin-top:6px;border:0;border-radius:12px;padding:7px 12px;background:#2f865d;color:#fff;font-weight:800;font-size:12px}
+.vp-ask-btn:disabled{background:#6b7f74}
 </style>
 
 </body>
