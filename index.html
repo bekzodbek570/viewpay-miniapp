@@ -412,7 +412,16 @@ let datingChatTimer=null;
 
 async function datingApi(path,payload={}){
  if(!tg?.initData)throw new Error('Tanishuvdan foydalanish uchun Telegram ichidan kiring');
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...payload})});
+ const actions={
+  '/api/dating-profile':'profile',
+  '/api/dating-discover':'discover',
+  '/api/dating-like':'like',
+  '/api/dating-matches':'matches',
+  '/api/dating-chat':'chat'
+ };
+ const action=actions[path];
+ if(!action)throw new Error('Noma’lum tanishuv amali');
+ const r=await fetch('/api/dating',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...payload})});
  let d={};try{d=await r.json()}catch(e){}
  if(!r.ok)throw new Error(d.error||'Server xatosi ('+r.status+')');
  return d;
