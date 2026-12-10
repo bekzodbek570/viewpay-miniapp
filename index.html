@@ -1230,7 +1230,7 @@ async function searchMusic(){
  const q=document.getElementById("musicQuery").value.trim(),box=document.getElementById("musicResults");
  if(!q)return toast("Qo‘shiq yoki san’atkor nomini yozing");
  const label=musicLanguageInfo[activeMusicLanguage].label;
- box.innerHTML='<div class="empty">🎵 '+label+' MP3 musiqasi qidirilmoqda...</div>';
+ box.className='';box.innerHTML='<div class="empty">🎵 '+label+' MP3 musiqasi qidirilmoqda...</div>';
  try{
   const langQuery=musicLanguageInfo[activeMusicLanguage].query;
   const attempts=[q,q+" "+langQuery];
@@ -1240,7 +1240,7 @@ async function searchMusic(){
    tracks=(Array.isArray(found)?found:[]).filter(t=>t&&t.id&&t.is_streamable!==false);
    if(tracks.length)break;
   }
-  box.innerHTML="";
+  box.className="";box.innerHTML="";
   if(!tracks.length){box.innerHTML='<div class="empty">Bu so‘z bo‘yicha MP3 qo‘shiq topilmadi. Boshqa nom bilan qidiring.</div>';return}
   const list=document.createElement("div");list.className="mp3-list";
   const seen=new Set();
@@ -2095,6 +2095,44 @@ header .brand span{color:#e5bd70!important}
 .vh-card.c2{background:linear-gradient(145deg,#e0a33f,#a86d18)}
 .vh-card.c3{background:linear-gradient(145deg,#e86aa8,#9b2f6a)}
 .vh-card.c4{background:linear-gradient(145deg,#ff5d6c,#8f1027)}
+
+/* MP3 ro‘yxati: ekranga sig‘adi, matn chapga */
+#musicResults{overflow-x:hidden;text-align:left;width:100%;box-sizing:border-box}
+#music{overflow-x:hidden}
+.mp3-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;box-sizing:border-box}
+.mp3-card{width:100%;min-width:0;box-sizing:border-box;text-align:left;direction:ltr}
+.mp3-top{min-width:0}
+.mp3-info{min-width:0}
+.mp3-card audio{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+
+/* MP3 kartalari: ixchamroq */
+.mp3-card{padding:8px 10px;border-radius:13px}
+.mp3-top{gap:9px}
+.mp3-top img{width:44px;height:44px;flex:0 0 44px;border-radius:8px}
+.mp3-info b{font-size:12px}
+.mp3-info small{font-size:11px}
+.mp3-badge{margin-top:4px;padding:1px 6px;font-size:9px}
+.mp3-card audio{height:36px;margin-top:7px}
+
+/* To‘r rejimi: ikki ustunli, rasmli kartalar (skrinshotdagidek) */
+#datingDiscoverList.vp-view-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+#datingDiscoverList.vp-view-grid .dating-person-card{position:relative!important;display:block!important;height:270px!important;padding:0!important;margin:0!important;border:0!important;border-radius:20px!important;overflow:hidden!important;background:#1d2a24!important;box-shadow:0 6px 18px #0002!important}
+#datingDiscoverList.vp-view-grid .dating-person-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;border-radius:0!important;background:#2a3a33}
+#datingDiscoverList.vp-view-grid .dating-person-photo img{width:100%!important;height:100%!important;object-fit:cover!important}
+#datingDiscoverList.vp-view-grid .dating-person-photo .vp-lock{z-index:1}
+#datingDiscoverList.vp-view-grid .dating-person-info{position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:2!important;padding:40px 10px 10px!important;background:linear-gradient(180deg,#0000,#000d 75%)!important;color:#fff!important}
+#datingDiscoverList.vp-view-grid .dating-person-name{color:#fff!important;font-weight:800!important;font-size:15px!important;line-height:1.2}
+#datingDiscoverList.vp-view-grid .dating-person-meta{color:#e8eef5!important;font-size:11px!important}
+#datingDiscoverList.vp-view-grid .dating-person-actions{display:flex!important;gap:6px!important;margin-top:6px!important}
+#datingDiscoverList.vp-view-grid .dating-person-actions button{flex:1!important;padding:6px 4px!important;font-size:11px!important;min-width:0!important}
+#datingDiscoverList.vp-view-grid .dating-detail-verified{display:inline-block!important;font-size:9px!important;font-weight:800!important;padding:2px 6px!important;border-radius:8px!important;background:#2f865d!important;color:#fff!important;margin-left:4px!important;vertical-align:middle;letter-spacing:.2px}
+#datingDiscoverList.vp-view-grid .vp-lock span{font-size:20px}
+#datingDiscoverList.vp-view-grid .vp-lock small{font-size:10px}
+#datingDiscoverList.vp-view-grid .vp-ask-btn{font-size:10px;padding:5px 8px}
+/* Premium/tasdiq belgisi ro‘yxat rejimida ham kichik bo‘lsin */
+#datingDiscoverList .dating-detail-verified{font-size:10px!important;padding:2px 6px!important;border-radius:8px!important;background:#2f865d;color:#fff;margin-left:4px;font-weight:800}
+/* Orqaga tugmasi sarlavhani yopmasin */
+#dating .dating-hero{margin-top:64px!important}
 </style>
 
 </body>
