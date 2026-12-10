@@ -199,6 +199,26 @@ body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;in
 
 
 .dating-onboarding{max-width:620px;margin:0 auto;padding:18px 16px 24px;min-height:calc(100dvh - 90px);background:#fffaf4;color:#202020;border-radius:22px;box-shadow:0 12px 35px #0003}.dating-onboard-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#b96c57;margin:4px 0 15px}.dating-progress{height:5px;border-radius:9px;background:#eadfd7;overflow:hidden;margin-bottom:28px}.dating-progress span{display:block;height:100%;width:10%;background:#df8066;transition:width .2s}.dating-wizard-title{font-size:25px;line-height:1.2;font-weight:850;margin:10px 0 8px;color:#171717}.dating-wizard-sub{color:#777;font-size:14px;line-height:1.5;margin-bottom:22px}.dating-wizard-option{display:flex;align-items:center;gap:12px;padding:16px;margin:10px 0;border:1px solid #e7e4df;border-radius:15px;background:#fff;color:#202020;text-align:left;width:100%;font-size:15px}.dating-wizard-option.selected{border:2px solid #d7836c;background:#fff1eb;color:#a95e4e}.dating-wizard-option small{display:block;color:#777;margin-top:4px;font-size:12px}.dating-wizard-option .wiz-icon{font-size:23px;width:35px;text-align:center}.dating-wizard-option .wiz-check{margin-left:auto;color:#d47760;font-size:20px}.dating-wizard-input{background:#fff!important;color:#222!important;border:1px solid #e1ddd8!important;border-radius:13px!important;padding:15px!important}.dating-onboard-actions{display:flex;gap:10px;margin-top:28px}.dating-onboard-actions button{flex:1;min-height:48px}.dating-onboarding .dating-note{color:#888;text-align:center;margin-top:18px}.dating-wizard-search{margin:8px 0 12px}.dating-wizard-list{max-height:46vh;overflow:auto}.dating-wizard-consent{display:flex;gap:10px;align-items:flex-start;color:#444;font-size:13px;line-height:1.45;margin:18px 0}.dating-wizard-consent input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#d77d65}
+/* Til tanlash birinchi ekrani — nikoh.app namunasi */
+body.dating-language-screen{background:#f7f5f1!important;color:#171717!important}
+body.dating-language-screen>header{display:none!important}
+body.dating-language-screen #dating{padding:0!important;min-height:100dvh;background:#f7f5f1!important}
+body.dating-language-screen #datingOnboarding{max-width:720px;min-height:100dvh;height:100dvh;overflow:auto;margin:0 auto;padding: max(42px,calc(env(safe-area-inset-top) + 34px)) 32px calc(118px + env(safe-area-inset-bottom));border-radius:0;background:linear-gradient(180deg,#fffaf4 0%,#f7f8fc 100%);box-shadow:none;position:relative}
+body.dating-language-screen .dating-onboard-top,body.dating-language-screen .dating-progress{display:none!important}
+body.dating-language-screen #datingWizardContent:before{content:"nikoh.app";display:block;margin:10px 0 42px;font-size:34px;letter-spacing:-1.5px;font-weight:900;color:#285d9b}
+body.dating-language-screen #datingWizardContent:after{content:"";display:block;clear:both}
+body.dating-language-screen .dating-wizard-title{font-size:29px;margin:0 0 12px;line-height:1.2}
+body.dating-language-screen .dating-wizard-sub{font-size:16px;margin-bottom:32px}
+body.dating-language-screen .dating-wizard-option{min-height:82px;padding:17px 18px;margin:12px 0;border-radius:20px;font-size:17px;gap:12px}
+body.dating-language-screen .dating-wizard-option .wiz-icon{display:none}
+body.dating-language-screen .dating-wizard-option b{font-size:17px}
+body.dating-language-screen .dating-wizard-option small{font-size:14px}
+body.dating-language-screen .dating-wizard-option .wiz-check{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#df8066;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center}
+body.dating-language-screen .dating-wizard-option:not(.selected) .wiz-check{border:2px solid #e5e5e0;background:transparent;color:transparent}
+body.dating-language-screen .dating-onboard-actions{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:16px 32px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#f7f8fc00,#f7f8fc 18%);display:block}
+body.dating-language-screen #datingWizardBack,body.dating-language-screen .dating-note{display:none!important}
+body.dating-language-screen #datingWizardNext{width:100%;min-height:62px;border:0;border-radius:18px;background:#df8066;color:#fff;font-size:18px;font-weight:800;box-shadow:none}
+@media(max-width:420px){body.dating-language-screen #datingOnboarding{padding-left:32px;padding-right:32px}}
 
 /* Tanishuv sahifasi: och rangli, Nikoh ilovasi uslubidagi ko‘rinish */
 body.dating-page-open{background:#f4f7f3!important;color:#18251e!important}
@@ -488,14 +508,15 @@ function money(v){return Number(v||0).toLocaleString("uz-UZ")+" so‘m"}
 function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.style.display="none",2600)}
 
 let datingWizardIndex=0;
-const datingWizardData={language:'uz',timing:'asap',country:'O‘zbekiston',region:'',district:'',family:'',birthplace:'',birthdate:'',profileFor:'self',gender:'',name:'',age:'',looking:'any',consent:false,representativeConsent:false};
+const datingWizardData={language:'uz',timing:'asap',country:'O‘zbekiston',region:'',district:'',family:'',birthplace:'',birthdate:'',profilePhoto:false,faceSelfie:false,profileFor:'self',gender:'',name:'',age:'',looking:'any',consent:false,representativeConsent:false};
 const datingRegions=['Andijon viloyati','Buxoro viloyati','Farg‘ona viloyati','Jizzax viloyati','Namangan viloyati','Navoiy viloyati','Qashqadaryo viloyati','Qoraqalpog‘iston Respublikasi','Samarqand viloyati','Sirdaryo viloyati','Surxondaryo viloyati','Toshkent viloyati','Toshkent shahri','Xorazm viloyati'];
 const datingDistricts={
  'Andijon viloyati':['Andijon shahar','Andijon tumani','Asaka tumani','Baliqchi tumani','Bo‘z tumani','Buloqboshi tumani','Izboskan tumani','Jalaquduq tumani','Marhamat tumani','Oltinko‘l tumani','Paxtaobod tumani','Qo‘rg‘ontepa tumani','Shahrixon tumani','Ulug‘nor tumani','Xo‘jaobod tumani'],
  'Namangan viloyati':['Namangan shahar','Chortoq tumani','Chust tumani','Kosonsoy tumani','Mingbuloq tumani','Namangan tumani','Norin tumani','Pop tumani','To‘raqo‘rg‘on tumani','Uchqo‘rg‘on tumani','Uychi tumani','Yangiqo‘rg‘on tumani'],
  'Farg‘ona viloyati':['Farg‘ona shahar','Qo‘qon shahar','Marg‘ilon shahar','Beshariq tumani','Bog‘dod tumani','Buvayda tumani','Dang‘ara tumani','Furqat tumani','Oltiariq tumani','Quva tumani','Rishton tumani','Toshloq tumani']
 };
-const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','consent'];
+const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','profilePhoto','faceSelfie','consent'];
+let datingProfilePhotoData='',datingSelfieData='',datingFaceStream=null;
 function datingEnsureOnboarding(){
  const done=localStorage.getItem('vpDatingOnboardingDone')==='1'||!!localStorage.getItem('vpDatingProfile');
  if(done)localStorage.setItem('vpDatingOnboardingDone','1');
@@ -510,8 +531,9 @@ function datingWizardOption(value,title,sub='',icon=''){
 }
 function datingRenderWizard(){
  const step=datingWizardSteps[datingWizardIndex],box=document.getElementById('datingWizardContent');
- const titles={language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'O‘zingizning jinsingizni tanlang',identity:'Profil ma’lumotlari',consent:'Rozilik va xavfsizlik'};
- let html=`<div class="dating-wizard-title">${titles[step]}</div><div class="dating-wizard-sub">${datingWizardIndex+1}-bosqich · Ma’lumotlar mos nomzodlarni topishga yordam beradi.</div>`;
+ document.body.classList.toggle('dating-language-screen',step==='language');
+ const titles={language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'O‘zingizning jinsingizni tanlang',identity:'Profil ma’lumotlari',profilePhoto:'Profil rasmini yuklang',faceSelfie:'Yuzingizni selfi orqali tasdiqlang',consent:'Rozilik va xavfsizlik'};
+ let html=`<div class="dating-wizard-title">${titles[step]}</div><div class="dating-wizard-sub">${step==='language'?'Ilova tilini tanlang':`${datingWizardIndex+1}-bosqich · Ma’lumotlar mos nomzodlarni topishga yordam beradi.`}</div>`;
  if(step==='language')html+=datingWizardOption('uz','O‘zbek','Ilovani o‘zbek tilida ishlatish','🇺🇿')+datingWizardOption('ru','Русский','Использовать приложение на русском','🇷🇺')+datingWizardOption('en','English','Use the app in English','🇬🇧')+datingWizardOption('kaa','Qaraqalpaqsha','Qaraqalpaq tilinde','🌐');
  if(step==='timing')html+=datingWizardOption('asap','Iloji boricha tezroq','Munosib inson topilsa, kechiktirmayman','⚡')+datingWizardOption('3m','3 oy ichida','Yaqin orada','▦')+datingWizardOption('6m','6 oy ichida','Yarim yil ichida','⌛')+datingWizardOption('1y','1 yil ichida','Bir yil mobaynida','◷');
  if(step==='country'){html+='<input class="dating-wizard-input" id="wizCountrySearch" placeholder="Davlatni qidiring..." oninput="datingFilterCountries()"><div id="wizCountryList" class="dating-wizard-list">';['O‘zbekiston','Qozog‘iston','Qirg‘iziston','Tojikiston','Rossiya','Turkiya','Germaniya','Boshqa davlat'].forEach((v,i)=>html+=datingWizardOption(v,v,'', ['🇺🇿','🇰🇿','🇰🇬','🇹🇯','🇷🇺','🇹🇷','🇩🇪','🌍'][i]));html+='</div>';}
@@ -523,6 +545,8 @@ function datingRenderWizard(){
  if(step==='profileFor')html+=datingWizardOption('self','O‘zim uchun','O‘zim uchun juft qidiraman','👤')+datingWizardOption('relative','Qarindoshim uchun','Faqat uning xabardorligi va roziligi bilan','👥');
  if(step==='gender')html+=datingWizardOption('male','Men erkakman','','♂')+datingWizardOption('female','Men ayolman','','♀');
  if(step==='identity')html+=`<label>Profil egasining ismi</label><input id="wizName" class="dating-wizard-input" maxlength="40" placeholder="Ism" value="${datingWizardData.name}"><label>Yoshi (18+)</label><input id="wizAge" class="dating-wizard-input" type="number" min="18" max="99" placeholder="Yosh" value="${datingWizardData.age}"><label>Kim bilan tanishmoqchi?</label><select id="wizLooking" class="dating-wizard-input"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select>`;
+ if(step==='profilePhoto')html+=`<p>Profilingizda yuzingiz aniq ko‘rinadigan haqiqiy rasmingiz bo‘lishi shart.</p><input id="wizProfilePhoto" type="file" accept="image/*" class="dating-wizard-input" onchange="datingChooseProfilePhoto(this)"><div id="wizProfilePhotoPreview" style="margin-top:12px">${datingProfilePhotoData?'<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">':'Rasm tanlanmagan'}</div>`;
+ if(step==='faceSelfie')html+=`<p>Old kamera orqali jonli selfi oling. Bu bosqich hozircha kamera va selfi olishni sinash uchun; haqiqiy biometrik yuz solishtiruvi ulangan emas.</p><video id="datingFaceVideo" autoplay muted playsinline style="width:100%;max-height:300px;background:#111;border-radius:16px"></video><canvas id="datingFaceCanvas" style="display:none"></canvas><img id="datingFacePreview" src="${datingSelfieData}" style="${datingSelfieData?'display:block':'display:none'};width:130px;height:160px;object-fit:cover;border-radius:16px;margin-top:10px"><div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn" onclick="datingStartFaceCamera()">Kamerani yoqish</button><button type="button" class="btn" onclick="datingCaptureFace()">Selfi olish</button></div><p id="datingFaceStatus" class="dating-note">Selfi olinishi shart.</p>`;
  if(step==='consent')html+=`<p>Profil faqat 18 yoshdan katta shaxs uchun yaratiladi. Boshqa odam nomidan profil ochsangiz, u bu haqda bilishi va rozilik berishi shart.</p><label class="dating-wizard-consent"><input type="checkbox" id="wizConsent"> Men profil egasining roziligini oldim va ma’lumotlar to‘g‘ri ekanini tasdiqlayman.</label><label class="dating-wizard-consent"><input type="checkbox" id="wizAgeConsent"> Profil egasi 18 yoshdan katta ekanini tasdiqlayman.</label>`;
  box.innerHTML=html;
  document.getElementById('datingStepCount').textContent=(datingWizardIndex+1)+' / '+datingWizardSteps.length;
@@ -530,16 +554,24 @@ function datingRenderWizard(){
  document.getElementById('datingWizardBack').style.visibility=datingWizardIndex===0?'hidden':'visible';
  document.getElementById('datingWizardNext').textContent=datingWizardIndex===datingWizardSteps.length-1?'Profilni saqlash ✓':'Davom etish →';
  if(step==='identity'){document.getElementById('wizLooking').value=datingWizardData.looking;}
+ if(step==='faceSelfie'&&!datingSelfieData)datingStartFaceCamera();
 }
 function datingWizardSelect(v){const step=datingWizardSteps[datingWizardIndex];datingWizardData[step]=v;datingRenderWizard()}
 function datingFilterCountries(){const q=document.getElementById('wizCountrySearch').value.toLowerCase();document.querySelectorAll('#wizCountryList .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
 function datingFilterOptions(input,type){const q=input.value.toLowerCase();const id=type==='region'?'wizRegionList':'wizDistrictList';document.querySelectorAll('#'+id+' .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
-function datingWizardBack(){if(datingWizardIndex>0){datingWizardIndex--;datingRenderWizard()}}
+function datingWizardBack(){if(datingWizardIndex>0){datingStopFaceCamera();datingWizardIndex--;datingRenderWizard()}}
+function datingStopFaceCamera(){if(datingFaceStream){datingFaceStream.getTracks().forEach(t=>t.stop());datingFaceStream=null}}
+function datingChooseProfilePhoto(input){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');if(f.size>8*1024*1024)return toast('Rasm 8 MB dan kichik bo‘lsin');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);datingProfilePhotoData=c.toDataURL('image/jpeg',.82);document.getElementById('wizProfilePhotoPreview').innerHTML='<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">';datingWizardData.profilePhoto=true};im.src=r.result};r.readAsDataURL(f)}
+async function datingStartFaceCamera(){try{datingStopFaceCamera();if(!navigator.mediaDevices?.getUserMedia)throw Error('Kamera qo‘llanmaydi');datingFaceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=document.getElementById('datingFaceVideo');if(v){v.srcObject=datingFaceStream;v.style.display='block'}const st=document.getElementById('datingFaceStatus');if(st)st.textContent='Kamera tayyor. Yuzingizni markazga joylashtirib, selfi oling.'}catch(e){const st=document.getElementById('datingFaceStatus');if(st)st.textContent='Kameraga ruxsat bering. HTTPS orqali ochilgan bo‘lishi kerak.';toast('Kamerani yoqib bo‘lmadi')}}
+function datingCaptureFace(){const v=document.getElementById('datingFaceVideo');if(!v||!datingFaceStream||!v.videoWidth)return toast('Avval kamerani yoqing');const c=document.getElementById('datingFaceCanvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);datingSelfieData=c.toDataURL('image/jpeg',.82);datingWizardData.faceSelfie=true;const im=document.getElementById('datingFacePreview');im.src=datingSelfieData;im.style.display='block';document.getElementById('datingFaceStatus').textContent='Selfi olindi. Haqiqiy yuzni biometrik solishtirish hali ulanmagan.';datingStopFaceCamera()}
 async function datingWizardNext(){
  const step=datingWizardSteps[datingWizardIndex];
  if(step==='birthplace')datingWizardData.birthplace=document.getElementById('wizBirthplace').value.trim();
  if(step==='birthdate'){const y=document.getElementById('wizBirthYear').value,m=document.getElementById('wizBirthMonth').value,d=document.getElementById('wizBirthDay').value;if(!y||!m||!d)return toast('Tug‘ilgan sanani to‘liq tanlang');const date=new Date(+y,+m-1,+d);if(date.getFullYear()!=+y||date.getMonth()!=+m-1||date.getDate()!=+d)return toast('Sana noto‘g‘ri');datingWizardData.birthdate=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
  if(step==='identity'){datingWizardData.name=document.getElementById('wizName').value.trim();datingWizardData.age=Number(document.getElementById('wizAge').value);datingWizardData.looking=document.getElementById('wizLooking').value;if(!datingWizardData.name||!Number.isInteger(datingWizardData.age)||datingWizardData.age<18||datingWizardData.age>99)return toast('Ism va 18+ yoshni to‘g‘ri kiriting');}
+ if(step==='profilePhoto'&&!datingProfilePhotoData)return toast('Profil rasmini yuklang');
+ if(step==='faceSelfie'&&!datingSelfieData)return toast('Jonli selfi oling');
+ if(step==='faceSelfie')datingStopFaceCamera();
  if(step==='consent'){datingWizardData.consent=document.getElementById('wizConsent').checked;datingWizardData.representativeConsent=document.getElementById('wizAgeConsent').checked;if(!datingWizardData.consent||!datingWizardData.representativeConsent)return toast('Rozilik va yosh tasdig‘i kerak');if(datingWizardData.profileFor==='relative'&&!datingWizardData.consent)return toast('Qarindoshingiz roziligini tasdiqlang');return datingFinishOnboarding();}
  const required={language:'language',timing:'timing',country:'country',region:'region',district:'district',family:'family',profileFor:'profileFor',gender:'gender'};
  if(required[step]&&!datingWizardData[step])return toast('Davom etish uchun tanlov qiling');
@@ -556,9 +588,9 @@ async function datingFinishOnboarding(){
   const profile={display_name:datingWizardData.name,age,gender:datingWizardData.gender,city,bio:'',looking_for:datingWizardData.looking,language:datingWizardData.language,marriage_timing:datingWizardData.timing,country:datingWizardData.country,region:datingWizardData.region,district:datingWizardData.district,family_status:datingWizardData.family,birthplace:datingWizardData.birthplace,birth_date:datingWizardData.birthdate,profile_for:datingWizardData.profileFor,owner_consent:datingWizardData.consent};
   const status=document.getElementById('datingProfileStatus');status.textContent='Profil saqlanmoqda...';
   await datingApi('/api/dating-profile',{profile});
-  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,looking:profile.looking_for}));
+  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
   localStorage.setItem('vpDatingOnboardingDone','1');
-  document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
+  datingStopFaceCamera();document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
   toast('Anketa saqlandi! Tanishuvga xush kelibsiz.');
  }catch(e){toast('Saqlashda xato: '+e.message)}
 }
@@ -626,7 +658,7 @@ async function datingSaveProfile(){
  status.textContent='Profil saqlanmoqda...';
  try{
   await datingApi('/api/dating-profile',{profile});
-  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,looking:profile.looking_for}));
+  localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
   status.textContent='Profil serverga muvaffaqiyatli saqlandi.';
   toast('Profil saqlandi');
  }catch(e){status.textContent='Xatolik: '+e.message;toast(e.message)}
