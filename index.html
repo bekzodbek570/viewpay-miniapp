@@ -619,7 +619,18 @@ function datingRenderWizard(){
 function datingWizardSelect(v){const step=datingWizardSteps[datingWizardIndex];datingWizardData[step]=v;datingRenderWizard()}
 function datingFilterCountries(){const q=document.getElementById('wizCountrySearch').value.toLowerCase();document.querySelectorAll('#wizCountryList .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
 function datingFilterOptions(input,type){const q=input.value.toLowerCase();const id=type==='region'?'wizRegionList':'wizDistrictList';document.querySelectorAll('#'+id+' .dating-wizard-option').forEach(e=>e.style.display=e.textContent.toLowerCase().includes(q)?'flex':'none')}
-function datingWizardBack(){if(datingWizardIndex>0){datingStopFaceCamera();datingWizardIndex--;datingRenderWizard()}}
+function datingWizardBack(){
+ if(datingWizardIndex>0){datingStopFaceCamera();datingWizardIndex--;datingRenderWizard();return}
+ // First screen: return to the ViewPay home screen.
+ datingStopFaceCamera();
+ datingSetWizardLock(false);
+ document.body.classList.remove('dating-language-screen');
+ const onboarding=document.getElementById('datingOnboarding');
+ if(onboarding)onboarding.style.display='none';
+ const datingPage=document.getElementById('dating');
+ if(datingPage)datingPage.classList.remove('active');
+ if(typeof go==='function')go('home');
+}
 function datingCalculateAge(iso){if(!iso)return 0;const [y,m,d]=iso.split('-').map(Number);const now=new Date();let age=now.getFullYear()-y;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))age--;return age;}
 function datingStopFaceCamera(){if(datingFaceStream){datingFaceStream.getTracks().forEach(t=>t.stop());datingFaceStream=null}}
 function datingChooseProfilePhoto(input){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');if(f.size>8*1024*1024)return toast('Rasm 8 MB dan kichik bo‘lsin');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,900/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);datingProfilePhotoData=c.toDataURL('image/jpeg',.82);document.getElementById('wizProfilePhotoPreview').innerHTML='<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">';datingWizardData.profilePhoto=true};im.src=r.result};r.readAsDataURL(f)}
@@ -641,21 +652,33 @@ async function datingWizardNext(){
 }
 async function datingFinishOnboarding(){
  const age=datingCalculateAge(datingWizardData.birthdate);
- if(!Number.isInteger(age)||age<18)return toast('Faqat 18 yoshdan kattalar profil ochishi mumkin');
- if(!datingProfilePhotoData||!datingSelfieData)return toast('Profil rasmi va jonli selfi majburiy');
+ const fail=(message)=>{
+   const status=document.getElementById('datingProfileStatus');
+   if(status){status.textContent=message;status.style.cssText='display:block!important;color:#b42318!important;background:#fff0ee!important;border:1px solid #f2b8b5!important;border-radius:10px!important;padding:10px!important;font-weight:700!important'}
+   toast(message);
+ };
+ if(!datingWizardData.name||datingWizardData.name.trim().length<2)return fail('Ismni to‘liq kiriting (kamida 2 harf).');
+ if(!Number.isInteger(age)||age<18)return fail('Tug‘ilgan sana bo‘yicha yosh 18+ bo‘lishi kerak.');
+ if(!datingWizardData.region||!datingWizardData.district)return fail('Viloyat va tuman/shaharni tanlang.');
+ if(!datingWizardData.gender)return fail('Jinsni tanlang.');
+ if(datingWizardData.gender!=='male')return fail('Hozircha faqat erkaklar profil ochishi mumkin.');
+ if(!datingProfilePhotoData)return fail('Profil rasmini yuklang.');
+ if(!datingSelfieData)return fail('Jonli selfi tekshiruvini bajaring.');
+ if(!datingWizardData.consent)return fail('Rozilik katagini belgilang.');
  const city=[datingWizardData.district,datingWizardData.region,datingWizardData.country].filter(Boolean).join(', ');
- Object.assign(datingName,{value:datingWizardData.name});Object.assign(datingAge,{value:String(age)});Object.assign(datingGender,{value:datingWizardData.gender});Object.assign(datingCity,{value:city});Object.assign(datingBio,{value:''});Object.assign(datingLooking,{value:datingWizardData.looking});datingAdult.checked=true;
+ Object.assign(datingName,{value:datingWizardData.name.trim()});Object.assign(datingAge,{value:String(age)});Object.assign(datingGender,{value:datingWizardData.gender});Object.assign(datingCity,{value:city});Object.assign(datingBio,{value:''});Object.assign(datingLooking,{value:datingWizardData.looking||'any'});datingAdult.checked=true;
+ const profile={display_name:datingWizardData.name.trim(),age,gender:datingWizardData.gender,city,bio:'',looking_for:datingWizardData.looking||'any',language:datingWizardData.language||'uz',marriage_timing:datingWizardData.timing||'',country:datingWizardData.country||'',region:datingWizardData.region,district:datingWizardData.district,family_status:datingWizardData.family||'',birthplace:datingWizardData.birthplace||'',birth_date:datingWizardData.birthdate,profile_for:datingWizardData.profileFor||'self',owner_consent:datingWizardData.consent===true,photo_url:datingProfilePhotoData};
+ const status=document.getElementById('datingProfileStatus');
  try{
-  const profile={display_name:datingWizardData.name,age,gender:datingWizardData.gender,city,bio:'',looking_for:datingWizardData.looking,language:datingWizardData.language,marriage_timing:datingWizardData.timing,country:datingWizardData.country,region:datingWizardData.region,district:datingWizardData.district,family_status:datingWizardData.family,birthplace:datingWizardData.birthplace,birth_date:datingWizardData.birthdate,profile_for:datingWizardData.profileFor,owner_consent:datingWizardData.consent};
-  const status=document.getElementById('datingProfileStatus');status.textContent='Profil saqlanmoqda...';
+  if(status){status.textContent='Profil saqlanmoqda...';status.style.cssText='display:block!important;color:#315541!important;background:#edf5ef!important;padding:10px;border-radius:10px'}
   await datingApi('/api/dating-profile',{profile});
   localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
   localStorage.setItem('vpDatingOnboardingDone','1');datingSetWizardLock(false);
-  localStorage.setItem('vpDatingOnboardingVersion','3');
+  localStorage.setItem('vpDatingOnboardingVersion','4');
   datingStopFaceCamera();document.body.classList.remove('dating-language-screen');document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
   datingTab('discover');
   toast('Anketa saqlandi! Tanishuvga xush kelibsiz.');
- }catch(e){toast('Saqlashda xato: '+e.message)}
+ }catch(e){fail('Saqlashda xato: '+(e?.message||'Serverga ulanib bo‘lmadi'))}
 }
 
 let datingCurrentMatch=null;
@@ -1323,6 +1346,43 @@ go=function(id){
 };
 (function(){let s=document.getElementById("snow");for(let i=0;i<32;i++){let f=document.createElement("span");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=9+Math.random()*12+"px";f.style.animationDuration=8+Math.random()*13+"s";f.style.animationDelay=-Math.random()*15+"s";s.append(f)}})();
 </script>
+
+<style id="viewpay-region-scroll-fix">
+/* Fix: make region/district option lists independently touch-scrollable inside locked wizard */
+body.dating-wizard-locked #datingWizardContent{
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+}
+body.dating-wizard-locked #wizRegionList,
+body.dating-wizard-locked #wizDistrictList,
+body.dating-wizard-locked #wizCountryList{
+  display:block!important;
+  flex:0 1 auto!important;
+  min-height:100px!important;
+  max-height: min(44dvh, 360px)!important;
+  overflow-y:scroll!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  pointer-events:auto!important;
+  position:relative!important;
+  z-index:5!important;
+  padding:2px 3px 12px!important;
+}
+body.dating-wizard-locked #wizRegionList *,
+body.dating-wizard-locked #wizDistrictList *,
+body.dating-wizard-locked #wizCountryList *{
+  touch-action:pan-y!important;
+}
+body.dating-wizard-locked .dating-onboard-actions{
+  flex:0 0 auto!important;
+  position:relative!important;
+}
+</style>
+
 </body>
 </html>
 
@@ -1340,3 +1400,40 @@ body.dating-language-screen #datingWizardNext{min-height:54px!important}
 .vp-face-prompts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;padding:10px;border-radius:12px;background:#edf5ef;color:#285d43;font-size:12px;font-weight:700}
 body.dating-wizard-locked #datingWizardContent input,body.dating-wizard-locked #datingWizardContent select{max-width:100%}
 </style>
+
+<style id="viewpay-final-error-and-scroll">
+body.dating-wizard-locked #datingWizardContent{overflow:hidden!important;display:flex!important;flex-direction:column!important;min-height:0!important}
+body.dating-wizard-locked #wizRegionList,body.dating-wizard-locked #wizDistrictList,body.dating-wizard-locked #wizCountryList{display:block!important;flex:0 1 auto!important;min-height:100px!important;max-height:min(44dvh,360px)!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;pointer-events:auto!important}
+#datingProfileStatus[style*="color"]{display:block!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#datingProfileStatus.error,#datingProfileStatus[data-error="true"]{color:#b42318!important;background:#fff0ee!important;border:1px solid #f2b8b5!important;padding:10px!important;border-radius:10px!important}
+</style>
+
+<style id="viewpay-language-back-button-fix">
+body.dating-language-screen .dating-onboard-actions{
+ display:flex!important;
+ gap:10px!important;
+ position:fixed!important;
+ left:20px!important;
+ right:20px!important;
+ bottom:0!important;
+ z-index:40!important;
+ padding:12px 0 calc(16px + env(safe-area-inset-bottom))!important;
+ background:linear-gradient(180deg,#f7f8fc00,#f7f8fc 18%)!important;
+}
+body.dating-language-screen #datingWizardBack{
+ display:block!important;
+ flex:0 0 34%!important;
+ min-height:58px!important;
+ border:1px solid #d7e4da!important;
+ border-radius:16px!important;
+ background:#edf4ee!important;
+ color:#315541!important;
+ font-size:16px!important;
+ font-weight:800!important;
+}
+body.dating-language-screen #datingWizardNext{
+ flex:1 1 auto!important;
+ width:auto!important;
+ min-height:58px!important;
+}
+body.dating-language-screen .dating-onboard-actions .btn{margin:0!important}
