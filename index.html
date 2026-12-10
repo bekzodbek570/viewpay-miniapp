@@ -255,6 +255,35 @@ body.dating-page-open .dating-detail-bottom{background:#fff;border-top:1px solid
 body.dating-page-open .dating-admin-item{background:#fff;color:#203329;border-color:#dce7df}
 @media(max-width:380px){body.dating-page-open .dating-hero h2{font-size:20px}body.dating-page-open .dating-tabs button{font-size:11px;padding:9px 3px}}
 
+
+/* Tanishuv ro‘yxatdan o‘tish: ekran qimirlamaydi, kontent ixcham */
+html.dating-wizard-locked,
+html.dating-wizard-locked body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none!important}
+html.dating-wizard-locked body{position:fixed!important;inset:0!important;width:100%!important;padding:0!important;touch-action:pan-x pan-y}
+body.dating-wizard-locked #dating{position:fixed!important;top:58px;left:0;right:0;bottom:0;height:calc(100dvh - 58px)!important;min-height:0!important;overflow:hidden!important;padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;overscroll-behavior:none!important}
+body.dating-wizard-locked #datingOnboarding{width:100%;height:100%;min-height:0!important;max-height:100%;overflow:hidden!important;display:flex;flex-direction:column;gap:0;margin:0 auto;padding:12px 13px 10px!important;border-radius:19px;box-shadow:0 5px 18px #0002}
+body.dating-wizard-locked .dating-onboard-top{font-size:13px;margin:0 0 8px;flex:0 0 auto}
+body.dating-wizard-locked .dating-progress{margin-bottom:13px;flex:0 0 5px}
+body.dating-wizard-locked #datingWizardContent{flex:1 1 auto;min-height:0;overflow:hidden!important;overscroll-behavior:none!important}
+body.dating-wizard-locked .dating-wizard-title{font-size:clamp(20px,5.7vw,24px);margin:4px 0 6px}
+body.dating-wizard-locked .dating-wizard-sub{font-size:12px;line-height:1.35;margin-bottom:12px}
+body.dating-wizard-locked .dating-wizard-option{min-height:0;padding:11px 12px;margin:7px 0;border-radius:14px;font-size:14px;gap:9px}
+body.dating-wizard-locked .dating-wizard-option .wiz-icon{font-size:19px;width:27px}
+body.dating-wizard-locked .dating-wizard-option small{font-size:11px;margin-top:2px}
+body.dating-wizard-locked .dating-wizard-input{padding:11px!important;margin:5px 0 8px!important;font-size:14px!important}
+body.dating-wizard-locked #datingWizardContent label{font-size:13px}
+body.dating-wizard-locked #datingWizardContent p{font-size:12px;line-height:1.35;margin:5px 0 9px}
+body.dating-wizard-locked .dating-onboard-actions{flex:0 0 auto;gap:8px;margin-top:10px}
+body.dating-wizard-locked .dating-onboard-actions button{min-height:43px;padding:9px 10px;font-size:13px}
+body.dating-wizard-locked .dating-onboarding .dating-note{flex:0 0 auto;font-size:10px;line-height:1.3;margin:8px 0 0}
+body.dating-wizard-locked .dating-wizard-list{max-height:29dvh;overflow:hidden!important}
+body.dating-wizard-locked #datingFaceVideo{max-height:24dvh!important}
+body.dating-wizard-locked #datingFacePreview{width:92px!important;height:112px!important}
+body.dating-wizard-locked #datingOnboarding *{overscroll-behavior:none}
+body.dating-language-screen #datingOnboarding{overflow:hidden!important}
+body.dating-language-screen .dating-onboard-actions{position:absolute;left:0;right:0}
+@media(max-height:650px){body.dating-wizard-locked #datingOnboarding{padding-top:8px!important}body.dating-wizard-locked .dating-progress{margin-bottom:8px}body.dating-wizard-locked .dating-wizard-sub{margin-bottom:7px}body.dating-wizard-locked .dating-wizard-option{padding:8px 10px;margin:5px 0}body.dating-wizard-locked .dating-onboard-actions{margin-top:6px}body.dating-wizard-locked .dating-onboarding .dating-note{margin-top:5px}}
+
 </style>
 </head>
 <body>
@@ -517,6 +546,10 @@ const datingDistricts={
 };
 const datingWizardSteps=['language','timing','country','region','district','family','birthplace','birthdate','profileFor','gender','identity','profilePhoto','faceSelfie','consent'];
 let datingProfilePhotoData='',datingSelfieData='',datingFaceStream=null;
+function datingSetWizardLock(locked){
+ document.body.classList.toggle('dating-wizard-locked',!!locked);
+ document.documentElement.classList.toggle('dating-wizard-locked',!!locked);
+}
 function datingEnsureOnboarding(){
  // Faqat 3-versiyadagi to‘liq ro‘yxatdan o‘tish yakunlangan bo‘lsa asosiy bo‘lim ochiladi.
  // Eski 1/2-versiya belgisi bo‘lgan foydalanuvchilar ham yangi bosqichlarni ko‘radi.
@@ -531,6 +564,7 @@ function datingWizardOption(value,title,sub='',icon=''){
  return `<button type="button" class="dating-wizard-option ${selected?'selected':''}" onclick="datingWizardSelect('${String(value).replace(/'/g,"\\'")}')"><span class="wiz-icon">${icon}</span><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><span class="wiz-check">${selected?'✓':''}</span></button>`;
 }
 function datingRenderWizard(){
+ datingSetWizardLock(true);
  const step=datingWizardSteps[datingWizardIndex],box=document.getElementById('datingWizardContent');
  document.body.classList.toggle('dating-language-screen',step==='language');
  const titles={language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'O‘zingizning jinsingizni tanlang',identity:'Profil ma’lumotlari',profilePhoto:'Profil rasmini yuklang',faceSelfie:'Yuzingizni selfi orqali tasdiqlang',consent:'Rozilik va xavfsizlik'};
@@ -590,7 +624,7 @@ async function datingFinishOnboarding(){
   const status=document.getElementById('datingProfileStatus');status.textContent='Profil saqlanmoqda...';
   await datingApi('/api/dating-profile',{profile});
   localStorage.setItem('vpDatingProfile',JSON.stringify({name:profile.display_name,...profile,photo_url:datingProfilePhotoData,looking:profile.looking_for}));
-  localStorage.setItem('vpDatingOnboardingDone','1');
+  localStorage.setItem('vpDatingOnboardingDone','1');datingSetWizardLock(false);
   localStorage.setItem('vpDatingOnboardingVersion','3');
   datingStopFaceCamera();document.body.classList.remove('dating-language-screen');document.getElementById('datingOnboarding').style.display='none';document.getElementById('datingMainWrap').style.display='block';
   datingTab('discover');
@@ -1234,6 +1268,10 @@ function closeNewYearIntro(){
  if(el)el.textContent="Yangi yilga "+days+" kun qoldi";
 })();
 
+// Tanishuv anketa bosqichlarida sahifa barmoq bilan yuqoriga-pastga surilmaydi.
+document.addEventListener('touchmove',function(e){if(document.body.classList.contains('dating-wizard-locked'))e.preventDefault();},{passive:false});
+document.addEventListener('wheel',function(e){if(document.body.classList.contains('dating-wizard-locked'))e.preventDefault();},{passive:false});
+document.addEventListener('keydown',function(e){if(!document.body.classList.contains('dating-wizard-locked'))return;if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))e.preventDefault();},{passive:false});
 loadUser();
 loadBooks();
 loadStories();
@@ -1250,6 +1288,7 @@ function stopActiveVideo(){
  try{screen.orientation?.unlock?.()}catch(e){}
 }
 go=function(id){
+ if(id!=="dating")datingSetWizardLock(false);
  document.body.classList.toggle("dating-page-open",id==="dating");
  const current=document.querySelector(".page.active")?.id;
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
