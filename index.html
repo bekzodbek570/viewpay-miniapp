@@ -276,7 +276,7 @@ body.dating-wizard-locked #datingWizardContent p{font-size:12px;line-height:1.35
 body.dating-wizard-locked .dating-onboard-actions{flex:0 0 auto;gap:8px;margin-top:10px}
 body.dating-wizard-locked .dating-onboard-actions button{min-height:43px;padding:9px 10px;font-size:13px}
 body.dating-wizard-locked .dating-onboarding .dating-note{flex:0 0 auto;font-size:10px;line-height:1.3;margin:8px 0 0}
-body.dating-wizard-locked .dating-wizard-list{max-height:42dvh;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.dating-wizard-locked .dating-wizard-list{max-height:38dvh;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body.dating-wizard-locked #datingFaceVideo{max-height:24dvh!important}
 body.dating-wizard-locked #datingFacePreview{width:92px!important;height:112px!important}
 body.dating-wizard-locked #datingOnboarding *{overscroll-behavior:none}
@@ -300,15 +300,6 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
-
-/* Minimal ViewPay Tanishuv visual corrections — preserve all existing app logic */
-@media (max-width: 800px){
-  /* Keep the Telegram native title bar; hide only the app's extra dark header during onboarding. */
-  body.dating-wizard-locked>header{display:none!important}
-  body.dating-wizard-locked #dating{top:0!important;height:100dvh!important}
-  /* Slightly reduce the onboarding card without changing its contents or steps. */
-  body.dating-wizard-locked #datingOnboarding{width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;margin:4px auto!important}
-}
 </style>
 </head>
 <body>
@@ -592,8 +583,15 @@ function datingRenderWizard(){
  datingSetWizardLock(true);
  const step=datingWizardSteps[datingWizardIndex],box=document.getElementById('datingWizardContent');
  document.body.classList.toggle('dating-language-screen',step==='language');
- const titles={language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'O‘zingizning jinsingizni tanlang',identity:'Profil ma’lumotlari',profilePhoto:'Profil rasmini yuklang',faceSelfie:'Yuzingizni selfi orqali tasdiqlang',consent:'Rozilik va xavfsizlik'};
- let html=`<div class="dating-wizard-title">${titles[step]}</div><div class="dating-wizard-sub">${step==='language'?'Ilova tilini tanlang':`${datingWizardIndex+1}-bosqich · Ma’lumotlar mos nomzodlarni topishga yordam beradi.`}</div>`;
+ const ui={
+ uz:{titles:{language:'Tilni tanlang',timing:'Nikohga qachon tayyor bo‘lasiz?',country:'Qaysi davlatda yashaysiz?',region:'Hozir qayerda yashaysiz?',district:'Tuman yoki shaharni tanlang',family:'Nikohni qaysi holatda qidiryapsiz?',birthplace:'Qayerda tug‘ilgansiz?',birthdate:'Tug‘ilgan sanangizni tanlang',profileFor:'Profil kim uchun yaratilmoqda?',gender:'Jinsingizni tanlang',identity:'Profil ma’lumotlari',profilePhoto:'Profil rasmini yuklang',faceSelfie:'Yuzingizni biometrik tekshirish',consent:'Rozilik va xavfsizlik'},sub:'Ma’lumotlar mos nomzodlarni topishga yordam beradi.',next:'Davom etish →',back:'← Orqaga',searchRegion:'Viloyatni qidiring...',searchDistrict:'Tuman yoki shaharni qidiring...',privacy:'Ma’lumotlaringiz xavfsiz saqlanadi.',faceIntro:'Kameraga qarang. Jonli ekaningizni tekshirish uchun ko‘rsatmalarga amal qiling.'},
+ ru:{titles:{language:'Выберите язык',timing:'Когда вы готовы к браку?',country:'В какой стране вы живёте?',region:'Где вы сейчас живёте?',district:'Выберите район или город',family:'Ваше семейное положение',birthplace:'Где вы родились?',birthdate:'Выберите дату рождения',profileFor:'Для кого создаётся профиль?',gender:'Выберите пол',identity:'Данные профиля',profilePhoto:'Загрузите фото профиля',faceSelfie:'Биометрическая проверка лица',consent:'Согласие и безопасность'},sub:'Эти данные помогут найти подходящих кандидатов.',next:'Продолжить →',back:'← Назад',searchRegion:'Поиск области...',searchDistrict:'Поиск района или города...',privacy:'Ваши данные защищены.',faceIntro:'Смотрите в камеру и следуйте инструкциям для проверки присутствия.'},
+ en:{titles:{language:'Choose a language',timing:'When are you ready for marriage?',country:'Which country do you live in?',region:'Where do you live now?',district:'Choose a district or city',family:'What is your family status?',birthplace:'Where were you born?',birthdate:'Choose your date of birth',profileFor:'Who is this profile for?',gender:'Choose your gender',identity:'Profile information',profilePhoto:'Upload a profile photo',faceSelfie:'Biometric face check',consent:'Consent and safety'},sub:'This information helps find compatible candidates.',next:'Continue →',back:'← Back',searchRegion:'Search region...',searchDistrict:'Search district or city...',privacy:'Your information is kept private.',faceIntro:'Look at the camera and follow the prompts for a live-presence check.'},
+ kaa:{titles:{language:'Tilni tańlań',timing:'Shańaraq qurıwǵa qashan tayar bolasız?',country:'Qaysı mámlekette jasaysız?',region:'Házir qay jerde jasaysız?',district:'Rayon yamasa qalani tańlań',family:'Shańaraq jaǵdayıńız qanday?',birthplace:'Qay jerde tuwılǵansız?',birthdate:'Tuwılǵan sáneńizdi tańlań',profileFor:'Profil kim ushın jaratıladı?',gender:'Jınısıńızdı tańlań',identity:'Profil maǵlıwmatları',profilePhoto:'Profil súwretin júkleń',faceSelfie:'Biometrik júz tekseriwi',consent:'Kelisim hám qáwipsizlik'},sub:'Bul maǵlıwmatlar sáykes adamdı tabıwǵa járdem beredi.',next:'Dawam etiw →',back:'← Artqa',searchRegion:'Walayattı izlew...',searchDistrict:'Rayon yamasa qalani izlew...',privacy:'Maǵlıwmatlarıńız qorǵaladı.',faceIntro:'Kameraǵa qarań hám janlılıq tekseriwi ushın kórsetpelerdi orınlań.'}
+ };
+ const L=ui[datingWizardData.language]||ui.uz;
+ const titles=L.titles;
+ let html=`<div class="dating-wizard-title">${titles[step]||ui.uz.titles[step]}</div><div class="dating-wizard-sub">${step==='language'?(L.titles.language):`${datingWizardIndex+1} / ${datingWizardSteps.length} · ${L.sub}`}</div>`;
  if(step==='language')html+=datingWizardOption('uz','O‘zbek','Ilovani o‘zbek tilida ishlatish','🇺🇿')+datingWizardOption('ru','Русский','Использовать приложение на русском','🇷🇺')+datingWizardOption('en','English','Use the app in English','🇬🇧')+datingWizardOption('kaa','Qaraqalpaqsha','Qaraqalpaq tilinde','🌐');
  if(step==='timing')html+=datingWizardOption('asap','Iloji boricha tezroq','Munosib inson topilsa, kechiktirmayman','⚡')+datingWizardOption('3m','3 oy ichida','Yaqin orada','▦')+datingWizardOption('6m','6 oy ichida','Yarim yil ichida','⌛')+datingWizardOption('1y','1 yil ichida','Bir yil mobaynida','◷');
  if(step==='country'){html+='<input class="dating-wizard-input" id="wizCountrySearch" placeholder="Davlatni qidiring..." oninput="datingFilterCountries()"><div id="wizCountryList" class="dating-wizard-list">';['O‘zbekiston','Qozog‘iston','Qirg‘iziston','Tojikiston','Rossiya','Turkiya','Germaniya','Boshqa davlat'].forEach((v,i)=>html+=datingWizardOption(v,v,'', ['🇺🇿','🇰🇿','🇰🇬','🇹🇯','🇷🇺','🇹🇷','🇩🇪','🌍'][i]));html+='</div>';}
@@ -606,13 +604,15 @@ function datingRenderWizard(){
  if(step==='gender')html+=datingWizardOption('male','Men erkakman','','♂')+datingWizardOption('female','Men ayolman','','♀');
  if(step==='identity')html+=`<label>Profil egasining ismi</label><input id="wizName" class="dating-wizard-input" maxlength="40" placeholder="Ism" value="${datingWizardData.name}"><p id="wizAgeFromBirth" class="dating-note">Yosh tug‘ilgan sanangizdan avtomatik hisoblanadi.</p><label>Kim bilan tanishmoqchi?</label><select id="wizLooking" class="dating-wizard-input"><option value="any">Farqi yo‘q</option><option value="women">Ayollar</option><option value="men">Erkaklar</option></select>`;
  if(step==='profilePhoto')html+=`<p>Profilingizda yuzingiz aniq ko‘rinadigan haqiqiy rasmingiz bo‘lishi shart.</p><input id="wizProfilePhoto" type="file" accept="image/*" class="dating-wizard-input" onchange="datingChooseProfilePhoto(this)"><div id="wizProfilePhotoPreview" style="margin-top:12px">${datingProfilePhotoData?'<img src="'+datingProfilePhotoData+'" style="width:130px;height:160px;object-fit:cover;border-radius:16px">':'Rasm tanlanmagan'}</div>`;
- if(step==='faceSelfie')html+=`<p>Profil rasmingizdagi yuz bilan jonli selfingiz tekshirilishi kerak. Kamerani yoqing va yuzingizni ramka ichiga joylashtiring.</p><video id="datingFaceVideo" autoplay muted playsinline style="width:100%;max-height:24dvh;background:#111;border-radius:16px;object-fit:cover"></video><canvas id="datingFaceCanvas" style="display:none"></canvas><img id="datingFacePreview" src="${datingSelfieData}" style="${datingSelfieData?'display:block':'display:none'};width:92px;height:112px;object-fit:cover;border-radius:14px;margin-top:8px"><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="datingStartFaceCamera()">Kamerani yoqish</button><button type="button" class="btn" onclick="datingCaptureFace()">Selfi olish</button></div><p id="datingFaceStatus" class="dating-note">Jonli selfi majburiy.</p>`;
+ if(step==='faceSelfie')html+=`<p>${L.faceIntro}</p><div class="vp-face-prompts"><span>① Ko‘z ochib-yuming</span><span>② Boshingizni chapga buring</span><span>③ Boshingizni o‘ngga buring</span><span>④ Kameraga to‘g‘ri qarang</span></div><video id="datingFaceVideo" autoplay muted playsinline style="width:100%;max-height:24dvh;background:#111;border-radius:16px;object-fit:cover"></video><canvas id="datingFaceCanvas" style="display:none"></canvas><img id="datingFacePreview" src="${datingSelfieData}" style="${datingSelfieData?'display:block':'display:none'};width:92px;height:112px;object-fit:cover;border-radius:14px;margin-top:8px"><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn" onclick="datingStartFaceCamera()">Kamerani yoqish</button><button type="button" class="btn" onclick="datingCaptureFace()">Selfi olish</button></div><p id="datingFaceStatus" class="dating-note">Kamera asosidagi jonli selfi. Haqiqiy biometrik yuzni solishtirish uchun tashqi verifikatsiya xizmati ulanishi shart.</p>`;
  if(step==='consent')html+=`<p>Profil faqat 18 yoshdan katta shaxs uchun yaratiladi. Boshqa odam nomidan profil ochsangiz, u bu haqda bilishi va rozilik berishi shart.</p><label class="dating-wizard-consent"><input type="checkbox" id="wizConsent"> Men profil egasining roziligini oldim va ma’lumotlar to‘g‘ri ekanini tasdiqlayman.</label><label class="dating-wizard-consent"><input type="checkbox" id="wizAgeConsent"> Profil egasi 18 yoshdan katta ekanini tasdiqlayman.</label>`;
  box.innerHTML=html;
  document.getElementById('datingStepCount').textContent=(datingWizardIndex+1)+' / '+datingWizardSteps.length;
  document.getElementById('datingProgressBar').style.width=((datingWizardIndex+1)/datingWizardSteps.length*100)+'%';
  document.getElementById('datingWizardBack').style.visibility=datingWizardIndex===0?'hidden':'visible';
- document.getElementById('datingWizardNext').textContent=datingWizardIndex===datingWizardSteps.length-1?'Profilni saqlash ✓':'Davom etish →';
+ const langUi=({uz:{next:'Davom etish →',save:'Profilni saqlash ✓',back:'← Orqaga'},ru:{next:'Продолжить →',save:'Сохранить профиль ✓',back:'← Назад'},en:{next:'Continue →',save:'Save profile ✓',back:'← Back'},kaa:{next:'Dawam etiw →',save:'Profildi saqlaw ✓',back:'← Artqa'}})[datingWizardData.language]||{next:'Davom etish →',save:'Profilni saqlash ✓',back:'← Orqaga'};
+ document.getElementById('datingWizardNext').textContent=datingWizardIndex===datingWizardSteps.length-1?langUi.save:langUi.next;
+ document.getElementById('datingWizardBack').textContent=langUi.back;
  if(step==='identity'){document.getElementById('wizLooking').value=datingWizardData.looking;}
  if(step==='faceSelfie'&&!datingSelfieData)datingStartFaceCamera();
 }
@@ -1325,3 +1325,18 @@ go=function(id){
 </script>
 </body>
 </html>
+
+<style>
+/* ViewPay final onboarding layout fixes */
+body.dating-wizard-locked #datingOnboarding{padding:12px 14px 10px!important;gap:0!important}
+body.dating-wizard-locked #datingWizardContent{overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important;padding-bottom:8px!important}
+body.dating-wizard-locked .dating-onboard-actions{position:sticky!important;bottom:0!important;z-index:30!important;background:#fff!important;padding:8px 0 4px!important;margin-top:6px!important;box-shadow:0 -8px 16px #fff}
+body.dating-wizard-locked .dating-onboarding .dating-note{display:block!important;visibility:visible!important;color:#52675a!important;font-size:11px!important;line-height:1.35!important;margin:7px 0 2px!important}
+body.dating-language-screen #datingOnboarding{max-width:620px!important;min-height:0!important;height:calc(100dvh - 58px)!important;overflow:hidden!important;margin:0 auto!important;padding:18px 22px 12px!important;border-radius:22px!important}
+body.dating-language-screen #datingWizardContent:before{margin:4px 0 24px!important;font-size:32px!important}
+body.dating-language-screen .dating-wizard-option{min-height:68px!important;padding:12px 14px!important;margin:8px 0!important}
+body.dating-language-screen .dating-onboard-actions{position:sticky!important;left:auto!important;right:auto!important;bottom:auto!important;padding:10px 0 0!important;background:transparent!important}
+body.dating-language-screen #datingWizardNext{min-height:54px!important}
+.vp-face-prompts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;padding:10px;border-radius:12px;background:#edf5ef;color:#285d43;font-size:12px;font-weight:700}
+body.dating-wizard-locked #datingWizardContent input,body.dating-wizard-locked #datingWizardContent select{max-width:100%}
+</style>
