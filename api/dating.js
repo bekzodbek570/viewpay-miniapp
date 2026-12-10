@@ -32,7 +32,12 @@ export default async function handler(req,res) {
     async function db(path,method="GET",record,prefer){
       const response=await fetch(`${base}/${path}`,{method,headers:{...headers,...(prefer?{Prefer:prefer}:{})},...(record!==undefined?{body:JSON.stringify(record)}:{})});
       const raw=await response.text();
-      if(!response.ok){console.error("Supabase:",response.status,raw);throw new Error(`Ma'lumotlar bazasi xatosi: ${response.status}`)}
+      if(!response.ok){
+        console.error("Supabase:",response.status,raw);
+        let detail="";
+        try{const parsed=JSON.parse(raw);detail=String(parsed.message||parsed.details||parsed.hint||"").slice(0,240)}catch{}
+        throw new Error(detail?`Bazaga yozishda xato (${response.status}): ${detail}`:`Ma'lumotlar bazasi xatosi: ${response.status}`);
+      }
       if(!raw)return []; try{return JSON.parse(raw)}catch{return []}
     }
     const enc=v=>encodeURIComponent(String(v));
@@ -97,9 +102,11 @@ export default async function handler(req,res) {
     if(action==="profile"){
       const p=body.profile||{},name=String(p.display_name||"").trim(),age=Number(p.age),gender=String(p.gender||""),city=String(p.city||"").trim(),bio=String(p.bio||"").trim(),looking=String(p.looking_for||"any");
       if(!Number.isInteger(age)||age<18||age>99)return res.status(400).json({error:"Yosh 18 dan 99 gacha bo'lishi kerak"});
+      if(name.length<2||name.length>40)return res.status(400).json({error:"Ism kamida 2 ta, ko‘pi bilan 40 ta belgi bo‘lishi kerak"});
+      if(city.length<2||city.length>60)return res.status(400).json({error:"Davlat, viloyat va tuman/shaharni tanlang"});
       if(gender!=="male")return res.status(403).json({error:"Hozircha faqat erkaklar profil ochishi mumkin"});
       if(!["any","men","women"].includes(looking))return res.status(400).json({error:"Tanlov noto'g'ri"});
-      if(name.length<2||name.length>40||city.length<2||city.length>60||bio.length>300)return res.status(400).json({error:"Profil ma'lumotlarini tekshiring"});
+      if(bio.length>300)return res.status(400).json({error:"Tarjimai hol 300 belgidan oshmasligi kerak"});
       const oldProfile=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=is_spam`);
       if(oldProfile[0]?.is_spam)return res.status(403).json({error:"Profilingiz spam sababli bloklangan"});
       const profileRecord={telegram_id:me,telegram_username:String(user.username||""),display_name:name,age,gender,city,bio,looking_for:looking,is_active:true,
