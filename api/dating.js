@@ -128,7 +128,7 @@ export default async function handler(req,res) {
         const seeks=p.looking_for==="any"||(p.looking_for==="men"&&mine.gender==="male")||(p.looking_for==="women"&&mine.gender==="female");
         const soughtByMe=mine.looking_for==="any"||(mine.looking_for==="men"&&p.gender==="male")||(mine.looking_for==="women"&&p.gender==="female");
         return seeks&&soughtByMe;
-      }).map(p=>({profile_key:makeProfileKey(p.telegram_id),display_name:p.display_name,age:p.age,gender:p.gender,city:p.city,bio:p.bio,photo_url:p.photo_url||"",family_status:p.family_status,height_cm:p.height_cm,weight_kg:p.weight_kg,children_count:p.children_count,education:p.education,occupation:p.occupation,religion:p.religion,madhhab:p.madhhab,prayer:p.prayer,hijab:p.hijab,interests:p.interests,profile_for:p.profile_for,is_admin:String(p.telegram_id)===ADMIN_ID,is_premium:String(p.telegram_id)!==ADMIN_ID&&!!p.is_premium,is_online:!!p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<90000),last_seen:p.last_seen||null}));
+      }).map(p=>({profile_key:makeProfileKey(p.telegram_id),display_name:p.display_name,age:p.age,gender:p.gender,city:p.city,bio:p.bio,photo_url:p.photo_url||"",family_status:p.family_status,height_cm:p.height_cm,weight_kg:p.weight_kg,children_count:p.children_count,education:p.education,occupation:p.occupation,religion:p.religion,madhhab:p.madhhab,prayer:p.prayer,hijab:p.hijab,interests:p.interests,profile_for:p.profile_for,is_admin:String(p.telegram_id)===ADMIN_ID,is_premium:String(p.telegram_id)===ADMIN_ID||!!p.is_premium,is_online:!!p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<90000),last_seen:p.last_seen||null}));
       return res.status(200).json({success:true,count:compatible.length,profiles:compatible.slice(0,30)});
     }
 
