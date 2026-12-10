@@ -77,7 +77,7 @@ export default async function handler(req, res) {
 
     if (!user?.id) {
       return res.status(401).json({
-        error: "Telegram tekshiruvi xato. Mini App'ni qayta oching."
+        error: "Telegram tekshiruvi xato"
       });
     }
 
@@ -107,9 +107,7 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         console.error("Supabase:", response.status, raw);
-        throw new Error(
-          `Ma'lumotlar bazasi xatosi: ${response.status}`
-        );
+        throw new Error(`Supabase xatosi: ${response.status}`);
       }
 
       if (!raw) return [];
@@ -122,29 +120,64 @@ export default async function handler(req, res) {
     }
 
     const enc = v => encodeURIComponent(String(v));
-    const pair = (a, b) => (a < b ? [a, b] : [b, a]);
-    const action = String(body.action || "");
+
+    const makeProfileKey = id => {
+      const payload = Buffer.from(String(id)).toString("base64url");
+      const sig = crypto
+        .createHmac("sha256", botToken)
+        .update(payload)
+        .digest("base64url");
+
+      return payload + "." + sig;
+    };
+
+    const readProfileKey = key => {
+      const [payload, sig] = String(key || "").split(".");
+      if (!payload || !sig) return null;
+
+      const expected = crypto
+        .createHmac("sha256", botToken)
+        .update(payload)
+        .digest("base64url");
+
+      const a = Buffer.from(sig);
+      const b = Buffer.from(expected);
+
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return null;
+      }
+
+      try {
+        return Buffer.from(payload, "base64url").toString();
+      } catch {
+        return null;
+      }
+    };
+
+    const pair = (a, b) => a < b ? [a, b] : [b, a];
+    const action = String(body.admin_action || body.action || "");
 
     // ADMIN PANEL
-    // Faqat ADMIN_ID egasi admin amallarini bajara oladi.
-    if (
-      [
-        "admin_list",
-        "admin_hide",
-        "admin_spam",
-        "admin_delete"
-      ].includes(action)
-    ) {
+    const adminActions = [
+      "admin_list",
+      "admin_hide",
+      "admin_spam",
+      "admin_delete",
+      "admin_premium_request",
+      "admin_premium_grant",
+      "admin_premium_revoke"
+    ];
+
+    if (adminActions.includes(action)) {
       if (!admin) {
         return res.status(403).json({
-          error: "Bu amal faqat administrator uchun"
+          error: "Faqat administrator uchun"
         });
       }
 
-      // Barcha tanishuv profillarini ko'rish
       if (action === "admin_list") {
         const profiles = await db(
-          "dating_profiles?select=telegram_id,display_name,age,gender,city,bio,is_active,is_spam,created_at&telegram_id=neq.8728511614&order=created_at.desc&limit=200"
+          "dating_profiles?select=telegram_id,telegram_username,display_name,age,gender,city,bio,is_active,is_spam,is_premium,premium_requested,premium_until,created_at,last_seen&telegram_id=neq.8728511614&order=created_at.desc&limit=200"
         );
 
         return res.status(200).json({
@@ -157,7 +190,7 @@ export default async function handler(req, res) {
 
       if (!target || target === ADMIN_ID) {
         return res.status(400).json({
-          error: "Profil ID noto‘g‘ri yoki admin profilini o‘zgartirib bo‘lmaydi"
+          error: "Profil ID noto‘g‘ri"
         });
       }
 
@@ -171,17 +204,13 @@ export default async function handler(req, res) {
         });
       }
 
-      // Profilni yashirish yoki qayta ko'rsatish
       if (action === "admin_hide") {
         const hidden = !!body.hidden;
-        const isSpam = !!exists[0].is_spam;
 
         await db(
           `dating_profiles?telegram_id=eq.${enc(target)}`,
           "PATCH",
-          {
-            is_active: !hidden && !isSpam
-          },
+          { is_active: !hidden },
           "return=minimal"
         );
 
@@ -191,7 +220,6 @@ export default async function handler(req, res) {
         });
       }
 
-      // Spam deb belgilash yoki spamdan chiqarish
       if (action === "admin_spam") {
         const isSpam = !!body.is_spam;
 
@@ -211,7 +239,66 @@ export default async function handler(req, res) {
         });
       }
 
-      // Profilni butunlay o'chirish
+      if (action === "admin_premium_request") {
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "PATCH",
+          { premium_requested: true },
+          "return=minimal"
+        );
+
+        return res.status(200).json({
+          success: true,
+          premium_requested: true
+        });
+      }
+
+      if (action === "admin_premium_grant") {
+        const days = Math.max(
+          1,
+          Math.min(365, Number(body.days) || 30)
+        );
+
+        const until = new Date(
+          Date.now() + days * 86400000
+        ).toISOString();
+
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "PATCH",
+          {
+            is_premium: true,
+            premium_requested: false,
+            premium_until: until
+          },
+          "return=minimal"
+        );
+
+        return res.status(200).json({
+          success: true,
+          is_premium: true,
+          premium_until: until
+        });
+      }
+
+      if (action === "admin_premium_revoke") {
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(target)}`,
+          "PATCH",
+          {
+            is_premium: false,
+            premium_requested: false,
+            premium_until: null
+          },
+          "return=minimal"
+        );
+
+        return res.status(200).json({
+          success: true,
+          is_premium: false
+        });
+      }
+
       if (action === "admin_delete") {
         const matchRows = await db(
           `dating_matches?or=(user_one.eq.${enc(target)},user_two.eq.${enc(target)})&select=id`
@@ -246,7 +333,30 @@ export default async function handler(req, res) {
       }
     }
 
-    // PROFILNI SAQLASH
+    // ONLINE HEARTBEAT
+    if (action === "heartbeat") {
+      const now = new Date().toISOString();
+
+      const rows = await db(
+        `dating_profiles?telegram_id=eq.${enc(me)}&select=telegram_id`
+      );
+
+      if (rows.length) {
+        await db(
+          `dating_profiles?telegram_id=eq.${enc(me)}`,
+          "PATCH",
+          { last_seen: now },
+          "return=minimal"
+        );
+      }
+
+      return res.status(200).json({
+        success: true,
+        last_seen: now
+      });
+    }
+
+    // PROFIL SAQLASH
     if (action === "profile") {
       const p = body.profile || {};
 
@@ -259,7 +369,7 @@ export default async function handler(req, res) {
 
       if (!Number.isInteger(age) || age < 18 || age > 99) {
         return res.status(400).json({
-          error: "Yosh 18 dan 99 gacha bo'lishi kerak"
+          error: "Yosh 18 dan 99 gacha bo‘lishi kerak"
         });
       }
 
@@ -271,7 +381,7 @@ export default async function handler(req, res) {
 
       if (!["any", "men", "women"].includes(looking)) {
         return res.status(400).json({
-          error: "Tanlov noto'g'ri"
+          error: "Tanlov noto‘g‘ri"
         });
       }
 
@@ -302,6 +412,7 @@ export default async function handler(req, res) {
         "POST",
         {
           telegram_id: me,
+          telegram_username: String(user.username || ""),
           display_name: name,
           age,
           gender,
@@ -319,7 +430,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // PROFILLARNI KO'RISH
+    // TANISHUV PROFILLARI
     if (action === "discover") {
       const requestedGender = String(body.gender || "any");
       const city = String(body.city || "");
@@ -337,8 +448,7 @@ export default async function handler(req, res) {
       }
 
       const params = new URLSearchParams({
-        select:
-          "telegram_id,display_name,age,gender,city,bio,looking_for",
+        select: "telegram_id,display_name,age,gender,city,bio,looking_for,is_premium,last_seen",
         is_active: "eq.true",
         is_spam: "eq.false",
         telegram_id: `neq.${me}`,
@@ -376,9 +486,19 @@ export default async function handler(req, res) {
           return seeks && soughtByMe;
         })
         .map(p => ({
-          ...p,
+          profile_key: makeProfileKey(p.telegram_id),
+          display_name: p.display_name,
+          age: p.age,
+          gender: p.gender,
+          city: p.city,
+          bio: p.bio,
           is_admin: String(p.telegram_id) === ADMIN_ID,
-          is_premium: String(p.telegram_id) === ADMIN_ID
+          is_premium:
+            String(p.telegram_id) !== ADMIN_ID && !!p.is_premium,
+          is_online:
+            !!p.last_seen &&
+            Date.now() - new Date(p.last_seen).getTime() < 90000,
+          last_seen: p.last_seen || null
         }));
 
       return res.status(200).json({
@@ -390,11 +510,11 @@ export default async function handler(req, res) {
 
     // LIKE
     if (action === "like") {
-      const target = String(body.target_id || "");
+      const target = readProfileKey(body.profile_key);
 
       if (!target || target === me) {
         return res.status(400).json({
-          error: "Profil ID noto'g'ri"
+          error: "Profil kaliti noto‘g‘ri"
         });
       }
 
@@ -463,7 +583,7 @@ export default async function handler(req, res) {
         ")";
 
       const profiles = await db(
-        `dating_profiles?telegram_id=in.${enc(inList)}&select=telegram_id,display_name,age,gender,city,bio`
+        `dating_profiles?telegram_id=in.${enc(inList)}&select=telegram_id,display_name,age,gender,city,bio,last_seen`
       );
 
       const byId = new Map(
@@ -477,9 +597,23 @@ export default async function handler(req, res) {
               ? String(m.user_two)
               : String(m.user_one);
 
+          const profile = byId.get(otherId);
+
           return {
             id: m.id,
-            other_profile: byId.get(otherId) || null
+            other_profile: profile
+              ? {
+                  display_name: profile.display_name,
+                  age: profile.age,
+                  gender: profile.gender,
+                  city: profile.city,
+                  bio: profile.bio,
+                  is_online:
+                    !!profile.last_seen &&
+                    Date.now() - new Date(profile.last_seen).getTime() < 90000,
+                  last_seen: profile.last_seen || null
+                }
+              : null
           };
         })
         .filter(m => m.other_profile);
@@ -490,7 +624,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // CHAT
+    // CHAT VA TELEGRAM BILDIRISHNOMASI
     if (action === "chat") {
       const matchId = String(body.match_id || "");
       const message = String(body.message || "").trim();
@@ -521,7 +655,7 @@ export default async function handler(req, res) {
         )
       ) {
         return res.status(403).json({
-          error: "Bu suhbatga ruxsatingiz yo'q"
+          error: "Bu suhbatga ruxsatingiz yo‘q"
         });
       }
 
@@ -541,11 +675,58 @@ export default async function handler(req, res) {
             message
           }
         );
+
+        try {
+          const senderRows = await db(
+            `dating_profiles?telegram_id=eq.${enc(me)}&select=display_name`
+          );
+
+          const senderName =
+            senderRows[0]?.display_name || "Yangi xabar";
+
+          const safeText =
+            message.length > 500
+              ? message.slice(0, 500) + "…"
+              : message;
+
+          const notify = await fetch(
+            `https://api.telegram.org/bot${botToken}/sendMessage`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: other,
+                text:
+                  `💬 ${senderName} sizga yangi xabar yubordi:\n\n` +
+                  safeText
+              })
+            }
+          );
+
+          if (!notify.ok) {
+            console.error(
+              "Telegram notification error:",
+              await notify.text()
+            );
+          }
+        } catch (notifyError) {
+          console.error(
+            "Telegram notification failed:",
+            notifyError
+          );
+        }
       }
 
-      const messages = await db(
-        `dating_messages?match_id=eq.${enc(matchId)}&select=id,sender_id,receiver_id,message,timestamp&order=timestamp.asc&limit=100`
+      const rowsMessages = await db(
+        `dating_messages?match_id=eq.${enc(matchId)}&select=id,sender_id,message,timestamp&order=timestamp.asc&limit=100`
       );
+
+      const messages = rowsMessages.map(m => ({
+        id: m.id,
+        is_mine: String(m.sender_id) === me,
+        message: m.message,
+        timestamp: m.timestamp
+      }));
 
       return res.status(200).json({
         success: true,
