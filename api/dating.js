@@ -1,3 +1,4 @@
+
 import crypto from "crypto";
 
 const ADMIN_ID = "8728511614";
@@ -177,7 +178,7 @@ export default async function handler(req, res) {
 
       if (action === "admin_list") {
         const profiles = await db(
-          "dating_profiles?select=telegram_id,telegram_username,display_name,age,gender,city,bio,is_active,is_spam,is_premium,premium_requested,premium_until,created_at,last_seen&telegram_id=neq.8728511614&order=created_at.desc&limit=200"
+          "dating_profiles?select=telegram_id,telegram_username,display_name,age,gender,city,bio,is_active,is_spam,is_premium,premium_requested,premium_until,created_at,last_seen&order=created_at.desc&limit=200"
         );
 
         return res.status(200).json({
@@ -210,7 +211,7 @@ export default async function handler(req, res) {
         await db(
           `dating_profiles?telegram_id=eq.${enc(target)}`,
           "PATCH",
-          { is_active: !hidden },
+          { is_active: !hidden && !exists[0].is_spam },
           "return=minimal"
         );
 
@@ -430,61 +431,14 @@ export default async function handler(req, res) {
       });
     }
 
-    // TANISHUV PROFILLARI
+    // TANISHUV: BARCHA FAOL PROFILLAR
     if (action === "discover") {
-      const requestedGender = String(body.gender || "any");
-      const city = String(body.city || "");
-
-      const mineRows = await db(
-        `dating_profiles?telegram_id=eq.${enc(me)}&select=telegram_id,gender,looking_for`
-      );
-
-      const mine = mineRows[0];
-
-      if (!mine) {
-        return res.status(400).json({
-          error: "Avval profilingizni saqlang"
-        });
-      }
-
-      const params = new URLSearchParams({
-        select: "telegram_id,display_name,age,gender,city,bio,looking_for,is_premium,last_seen",
-        is_active: "eq.true",
-        is_spam: "eq.false",
-        telegram_id: `neq.${me}`,
-        limit: "100"
-      });
-
-      if (
-        requestedGender === "male" ||
-        requestedGender === "female"
-      ) {
-        params.set("gender", `eq.${requestedGender}`);
-      }
-
-      if (city) {
-        const safeCity = city.replace(/[,*()]/g, "");
-        params.set("city", `ilike.*${safeCity}*`);
-      }
-
       const profiles = await db(
-        `dating_profiles?${params.toString()}`
+        "dating_profiles?select=telegram_id,display_name,age,gender,city,bio,is_premium,premium_until,last_seen,is_active,is_spam&is_active=eq.true&is_spam=eq.false&order=created_at.desc&limit=200"
       );
 
-      const compatible = profiles
-        .filter(p => {
-          const seeks =
-            p.looking_for === "any" ||
-            (p.looking_for === "men" && mine.gender === "male") ||
-            (p.looking_for === "women" && mine.gender === "female");
-
-          const soughtByMe =
-            mine.looking_for === "any" ||
-            (mine.looking_for === "men" && p.gender === "male") ||
-            (mine.looking_for === "women" && p.gender === "female");
-
-          return seeks && soughtByMe;
-        })
+      const visibleProfiles = profiles
+        .filter(p => String(p.telegram_id) !== me)
         .map(p => ({
           profile_key: makeProfileKey(p.telegram_id),
           display_name: p.display_name,
@@ -494,7 +448,10 @@ export default async function handler(req, res) {
           bio: p.bio,
           is_admin: String(p.telegram_id) === ADMIN_ID,
           is_premium:
-            String(p.telegram_id) !== ADMIN_ID && !!p.is_premium,
+            String(p.telegram_id) !== ADMIN_ID &&
+            !!p.is_premium &&
+            (!p.premium_until ||
+              new Date(p.premium_until).getTime() > Date.now()),
           is_online:
             !!p.last_seen &&
             Date.now() - new Date(p.last_seen).getTime() < 90000,
@@ -503,14 +460,21 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         success: true,
-        count: compatible.length,
-        profiles: compatible.slice(0, 30)
+        count: visibleProfiles.length,
+        profiles: visibleProfiles
       });
     }
 
     // LIKE
     if (action === "like") {
-      const target = readProfileKey(body.profile_key);
+      let target = null;
+
+      if (body.profile_key) {
+        target = readProfileKey(body.profile_key);
+      } else if (body.target_id) {
+        // Eski frontend bilan vaqtinchalik moslik
+        target = String(body.target_id);
+      }
 
       if (!target || target === me) {
         return res.status(400).json({
@@ -540,9 +504,33 @@ export default async function handler(req, res) {
 
       const [first, second] = pair(me, target);
 
-      const matches = await db(
+      let matches = await db(
         `dating_matches?user_one=eq.${enc(first)}&user_two=eq.${enc(second)}&select=id,user_one,user_two`
       );
+
+      if (!matches.length) {
+        const reverseLike = await db(
+          `dating_likes?from_user=eq.${enc(target)}&to_user=eq.${enc(me)}&select=from_user`
+        );
+
+        if (reverseLike.length) {
+          matches = await db(
+            "dating_matches?on_conflict=user_one,user_two",
+            "POST",
+            {
+              user_one: first,
+              user_two: second
+            },
+            "resolution=ignore-duplicates,return=representation"
+          );
+
+          if (!matches.length) {
+            matches = await db(
+              `dating_matches?user_one=eq.${enc(first)}&user_two=eq.${enc(second)}&select=id,user_one,user_two`
+            );
+          }
+        }
+      }
 
       return res.status(200).json({
         success: true,
@@ -655,7 +643,7 @@ export default async function handler(req, res) {
         )
       ) {
         return res.status(403).json({
-          error: "Bu suhbatga ruxsatingiz yo‘q"
+          error: "Bu suhbatga ruxsatingiz yo'q"
         });
       }
 
