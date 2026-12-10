@@ -414,6 +414,15 @@ function toast(s){let e=document.getElementById("toast");e.textContent=s;e.style
 
 let datingCurrentMatch=null;
 let datingChatTimer=null;
+let datingPresenceTimer=null;
+async function datingHeartbeat(){try{await datingApi('/api/dating-heartbeat')}catch(e){}}
+function datingStartPresence(){
+ if(datingPresenceTimer)clearInterval(datingPresenceTimer);
+ datingHeartbeat();
+ datingPresenceTimer=setInterval(()=>{if(document.visibilityState==='visible')datingHeartbeat()},30000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')datingHeartbeat()});
+if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',datingStartPresence,{once:true});else datingStartPresence();
 
 async function datingApi(path,payload={}){
  if(!tg?.initData)throw new Error('Tanishuvdan foydalanish uchun Telegram ichidan kiring');
@@ -423,7 +432,8 @@ async function datingApi(path,payload={}){
   '/api/dating-like':'like',
   '/api/dating-matches':'matches',
   '/api/dating-chat':'chat',
-  '/api/dating-admin':'admin_list'
+  '/api/dating-admin':'admin_list',
+  '/api/dating-heartbeat':'heartbeat'
  };
  const action=payload.admin_action||actions[path];
  if(!action)throw new Error('Noma’lum tanishuv amali');
@@ -484,11 +494,12 @@ async function datingLoadDiscover(){
    const title=document.createElement('h3');title.textContent=(x.display_name||'Foydalanuvchi')+', '+x.age;
    const badges=document.createElement('div');
    if(x.is_admin)badges.innerHTML='<span class="dating-verified">ADMIN <span class="check">✓</span></span>';
-   if(x.is_premium)badges.innerHTML+='<span class="dating-verified">👑 PREMIUM <span class="check">✓</span></span>';
+   else if(x.is_premium)badges.innerHTML='<span class="dating-verified">👑 PREMIUM <span class="check">✓</span></span>';
    const city=document.createElement('div');city.className='dating-note';city.textContent='📍 '+(x.city||'Shahar ko‘rsatilmagan');
+   const presence=document.createElement('div');presence.className='dating-note';presence.textContent=x.is_online?'🟢 Online':(x.last_seen?'⚪ Oxirgi marta: '+new Date(x.last_seen).toLocaleString('uz-UZ'):'⚪ Hozircha faol emas');
    const bio=document.createElement('p');bio.className='dating-note';bio.textContent=x.bio||'Hozircha ma’lumot yo‘q.';
-   const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async()=>{like.disabled=true;try{const result=await datingApi('/api/dating-like',{target_id:x.telegram_id});toast(result.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(result.matched)datingTab('matches');else card.remove()}catch(e){like.disabled=false;toast(e.message)}};
-   card.append(avatar,title,badges,city,bio,like);box.append(card);
+   const like=document.createElement('button');like.className='btn';like.textContent='❤️ Like';like.onclick=async()=>{like.disabled=true;try{const result=await datingApi('/api/dating-like',{profile_key:x.profile_key});toast(result.matched?'🎉 O‘zaro Match!':'Like yuborildi');if(result.matched)datingTab('matches');else card.remove()}catch(e){like.disabled=false;toast(e.message)}};
+   card.append(avatar,title,badges,city,presence,bio,like);box.append(card);
   });
  }catch(e){box.textContent='Xatolik: '+e.message}
 }
@@ -503,19 +514,25 @@ async function loadDatingAdminProfiles(){
   profiles.forEach(p=>{
    const item=document.createElement('div');item.className='dating-admin-item';
    const title=document.createElement('b');title.textContent=(p.display_name||'Nomsiz')+' · '+(p.age||'—');
-   const meta=document.createElement('div');meta.className='muted';meta.textContent=(p.city||'Shahar yo‘q')+' · ID: '+p.telegram_id+' · '+(p.is_active?'Faol':'Yashirilgan')+(p.is_spam?' · SPAM':'');
+   const meta=document.createElement('div');meta.className='muted';
+   meta.textContent=(p.city||'Shahar yo‘q')+' · Telegram ID: '+p.telegram_id+' · '+(p.telegram_username?'@'+p.telegram_username:'username yo‘q')+' · '+(p.last_seen&&Date.now()-new Date(p.last_seen).getTime()<90000?'🟢 Online':'⚪ Offline')+(p.last_seen?' · Oxirgi kirish: '+new Date(p.last_seen).toLocaleString('uz-UZ'):' · Hali kirmagan')+' · '+(p.is_active?'Faol':'Yashirilgan')+(p.is_spam?' · SPAM':'');
    const bio=document.createElement('p');bio.className='muted';bio.textContent=p.bio||'Bio yo‘q';
+   const premium=document.createElement('div');premium.className='muted';
+   premium.textContent=p.is_premium?'👑 PREMIUM faol'+(p.premium_until?' · '+new Date(p.premium_until).toLocaleDateString('uz-UZ'):''):(p.premium_requested?'⏳ Premium berish taklifi yuborilgan':'Premium yo‘q');
    const actions=document.createElement('div');actions.className='actions';
    const hide=document.createElement('button');hide.className='btn secondary';hide.textContent=p.is_active?'🙈 Yashirish':'👁 Faollashtirish';hide.onclick=()=>datingAdminAction('admin_hide',{target_id:p.telegram_id,hidden:!!p.is_active});
    const spam=document.createElement('button');spam.className='btn gold';spam.textContent=p.is_spam?'Spamdan chiqarish':'🚫 Spam';spam.onclick=()=>datingAdminAction('admin_spam',{target_id:p.telegram_id,is_spam:!p.is_spam});
+   const offer=document.createElement('button');offer.className='btn secondary';offer.textContent=p.premium_requested?'📨 Taklif yuborilgan':'📨 Premium taklif';offer.disabled=!!p.premium_requested||!!p.is_premium;offer.onclick=()=>datingAdminAction('admin_premium_request',{target_id:p.telegram_id});
+   const grant=document.createElement('button');grant.className='btn gold';grant.textContent='👑 Premium berish';grant.disabled=!!p.is_premium;grant.onclick=()=>datingAdminAction('admin_premium_grant',{target_id:p.telegram_id});
+   const revoke=document.createElement('button');revoke.className='btn secondary';revoke.textContent='Premiumni bekor qilish';revoke.disabled=!p.is_premium;revoke.onclick=()=>datingAdminAction('admin_premium_revoke',{target_id:p.telegram_id});
    const del=document.createElement('button');del.className='btn';del.textContent='🗑 O‘chirish';del.onclick=()=>datingAdminAction('admin_delete',{target_id:p.telegram_id});
-   actions.append(hide,spam,del);item.append(title,meta,bio,actions);box.append(item);
+   actions.append(hide,spam,offer,grant,revoke,del);item.append(title,meta,bio,premium,actions);box.append(item);
   });
  }catch(e){box.textContent='Xatolik: '+e.message}
 }
 async function datingAdminAction(action,payload){
  if(!isAdmin())return toast('Ruxsat yo‘q');
- const prompts={admin_hide:'Profil holatini o‘zgartirasizmi?',admin_spam:'Spam belgisini o‘zgartirasizmi?',admin_delete:'Profilni butunlay o‘chirishni tasdiqlaysizmi?'};
+ const prompts={admin_hide:'Profil holatini o‘zgartirasizmi?',admin_spam:'Spam belgisini o‘zgartirasizmi?',admin_delete:'Profilni butunlay o‘chirishni tasdiqlaysizmi?',admin_premium_request:'Ushbu foydalanuvchiga Premium taklifi yuborilsinmi?',admin_premium_grant:'Ushbu profilga Premium berilsinmi?',admin_premium_revoke:'Premium bekor qilinsinmi?'};
  if(!confirm(prompts[action]||'Davom etasizmi?'))return;
  try{await datingApi('/api/dating-admin',{...payload,admin_action:action});toast('Amal bajarildi');await loadDatingAdminProfiles()}
  catch(e){toast(e.message)}
@@ -530,7 +547,7 @@ async function datingLoadMatches(){
   matches.forEach(m=>{
    const other=m.other_profile||{};
    const b=document.createElement('button');b.className='btn secondary';b.style.cssText='width:100%;margin:5px 0;text-align:left';
-   b.textContent='💬 '+(other.display_name||'Foydalanuvchi')+(other.age?', '+other.age:'')+' · '+(other.city||'');
+   b.textContent=(other.is_online?'🟢 Online · ':'⚪ Offline · ')+'💬 '+(other.display_name||'Foydalanuvchi')+(other.age?', '+other.age:'')+' · '+(other.city||'');
    b.onclick=()=>datingOpenChat(m.id,other.display_name||'Suhbat');
    box.append(b);
   });
@@ -554,7 +571,7 @@ async function datingRefreshChat(){
   const d=await datingApi('/api/dating-chat',{match_id:datingCurrentMatch});
   const box=document.getElementById('datingChatMessages');box.innerHTML='';
   (d.messages||[]).forEach(m=>{
-   const line=document.createElement('div');line.style.cssText='padding:8px 10px;margin:6px 0;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;'+(String(m.sender_id)===String(tg?.initDataUnsafe?.user?.id)?'margin-left:auto;background:#225c91':'background:#1b3a5e');
+   const line=document.createElement('div');line.style.cssText='padding:8px 10px;margin:6px 0;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;'+(!!m.is_mine?'margin-left:auto;background:#225c91':'background:#1b3a5e');
    line.textContent=m.message;box.append(line);
   });
   box.scrollTop=box.scrollHeight;
