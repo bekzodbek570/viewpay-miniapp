@@ -1,26 +1,50 @@
 [
   {
-    "id": "qorli-tong",
-    "title": "Qorli tong",
-    "author": "ViewPay tahririyati",
+    "title": "O‘tkan kunlar",
+    "author": "Abdulla Qodiriy",
     "category": "Badiiy kitoblar",
-    "description": "Qish tongi haqida qisqa original hikoya.",
-    "text": "QORLI TONG\n\nTongda ko‘cha oppoq qorga burkandi. Deraza yonida turgan bola mayda qor parchalari yerga qo‘nishini kuzatdi.\n\nU qo‘liga issiq choy olib, yangi kunni kutib oldi. Ko‘chadagi izlar hali ko‘rinmas, hamma narsa yangi sahifaday toza edi.\n\nBola bugun kimningdir kayfiyatini ko‘tarishga qaror qildi. U qo‘shnisining eshigi oldidagi qorni supurdi. Birozdan keyin qo‘shnisi chiqib, samimiy jilmaydi.\n\nShu tariqa oddiy qish tongi kichik yaxshilik bilan boshlandi."
+    "description": "O‘zbek adabiyotining klassik romani. Tarixiy voqealar va sevgi haqida."
   },
   {
-    "id": "budjet-asoslari",
-    "title": "Shaxsiy budjetning 5 qadami",
-    "author": "ViewPay tahririyati",
-    "category": "Biznes va moliya",
-    "description": "Daromad va xarajatni boshqarish bo‘yicha qisqa qo‘llanma.",
-    "text": "SHAXSIY BUDJETNING 5 QADAMI\n\n1. Bir oy davomida barcha daromadlaringizni yozib boring.\n\n2. Majburiy xarajatlarni ajrating: uy, oziq-ovqat, transport.\n\n3. Keraksiz xarajatlarni aniqlang.\n\n4. Favqulodda holatlar uchun kichik zaxira jamg‘aring.\n\n5. Har oy oxirida rejangizni qayta ko‘rib chiqing.\n\nBu umumiy ta’limiy ma’lumot, shaxsiy moliyaviy maslahat emas."
+    "title": "Yevgeniy Onegin",
+    "author": "Aleksandr Pushkin",
+    "category": "Badiiy kitoblar",
+    "description": "She’riy shaklda yozilgan rus klassikasi. Sevgi va hayot haqida."
   },
   {
-    "id": "inglizcha-salom",
-    "title": "Ingliz tilida ilk 10 ibora",
-    "author": "ViewPay tahririyati",
-    "category": "Chet tillar",
-    "description": "Boshlovchilar uchun kundalik inglizcha iboralar.",
-    "text": "INGLIZ TILIDA ILK 10 IBORA\n\nHello — Salom\nGood morning — Xayrli tong\nThank you — Rahmat\nPlease — Iltimos\nExcuse me — Kechirasiz\nHow are you? — Qalaysiz?\nI am fine — Yaxshiman\nWhat is your name? — Ismingiz nima?\nSee you — Ko‘rishguncha\nGoodbye — Xayr"
+    "title": "Anna Karenina",
+    "author": "Lev Tolstoy",
+    "category": "Badiiy kitoblar",
+    "description": "Oila, sevgi va jamiyat haqida jahon klassikasi."
+  },
+  {
+    "title": "Don Kixot",
+    "author": "Migel de Servantes",
+    "category": "Badiiy kitoblar",
+    "description": "Ispan adabiyotining eng mashhur romani. Hazil va hayotiy saboqlar."
+  },
+  {
+    "title": "Gamlet",
+    "author": "Uilyam Shekspir",
+    "category": "Badiiy kitoblar",
+    "description": "Shekspirning mashhur fojiasi. Qasos va ichki kurash haqida."
+  },
+  {
+    "title": "Jinoyat va jazo",
+    "author": "Fyodor Dostoyevskiy",
+    "category": "Badiiy kitoblar",
+    "description": "Ruhiy azob va axloqiy tanlov haqida rus klassikasi."
+  },
+  {
+    "title": "O‘z-o‘zining tarjimai holi",
+    "author": "Benjamin Franklin",
+    "category": "Biznes",
+    "description": "Shaxsiy rivojlanish va mehnatsevarlik haqida klassik xotiralar."
+  },
+  {
+    "title": "Dunyo tarixi qisqacha",
+    "author": "Muallif ko‘rsatilmagan",
+    "category": "Ta’lim",
+    "description": "Dunyo tarixining asosiy davrlari haqida qisqa qo‘llanma. Manba va muallifni qo‘shing."
   }
 ]
