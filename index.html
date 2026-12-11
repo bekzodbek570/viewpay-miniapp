@@ -362,6 +362,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 #vibeChat #vibeSearchResults .list-item small{color:#7b8791}
 #vibeChat .vc-room-head{display:flex;align-items:center;gap:12px;background:#fff;padding:10px;border-radius:14px;margin:10px 0}
 #vibeChat .vc-back{border:0;background:#edf3f8;color:#277fbd;border-radius:50%;width:42px;height:42px;font-size:25px}
+#vibeChat .vc-refresh{width:36px;height:36px;font-size:22px;transition:transform .2s,opacity .2s}#vibeChat .vc-refresh:active{transform:rotate(35deg)}#vibeChat .vc-refresh:disabled{cursor:wait;opacity:.55}
 #vibeChat .vc-messages{height:52vh;overflow:auto;background:#e8eef3;border-radius:16px;padding:12px}
 #vibeChat .vc-messages>div>div{background:#fff!important;color:#222!important;box-shadow:0 1px 2px #0001}
 #vibeChat .vc-compose{display:flex;gap:8px;margin-top:10px}.vc-compose input{flex:1}
@@ -641,7 +642,13 @@ body>header>#headerStatus{margin-left:auto!important;position:relative!important
     </div>
 
     <div id="vcChatsPage" class="vc-view">
-      <div class="vc-page-title"><span>Chatlar</span><small id="vibeChatStatus">Ulanmoqda...</small></div>
+      <div class="vc-page-title">
+        <span>Chatlar</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <small id="vibeChatStatus">Ulanmoqda...</small>
+          <button type="button" class="vc-back vc-refresh" onclick="vibeRefreshChats()" aria-label="Chatlarni yangilash" title="Chatlarni yangilash">↻</button>
+        </div>
+      </div>
       <div class="vc-search-row">
         <input id="vibeUserSearch" placeholder="@username orqali qidirish" autocomplete="off" onkeydown="if(event.key==='Enter')vibeSearchUser()">
         <button class="vc-primary" onclick="vibeSearchUser()">Topish</button>
@@ -3464,6 +3471,18 @@ function vibeChatToast(message) {
   if (typeof toast === "function") toast(message);
   else alert(message);
 }
+async function vibeRefreshChats() {
+  const button = document.querySelector("#vcChatsPage .vc-refresh");
+  if (button) button.disabled = true;
+  const box = document.getElementById("vibeChatList");
+  if (box && !box.textContent.trim()) box.textContent = "Suhbatlar yangilanmoqda...";
+  try {
+    await vibeLoadChats();
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 async function vibeLoadChats() {
   try {
     const data = await vibeChatRequest("list");
@@ -3524,13 +3543,31 @@ async function vibeLoadMessages() {
 }
 async function vibeSendMessage() {
   const input = document.getElementById("vibeMessageInput");
-  const message = input.value.trim();
+  const message = input?.value.trim();
   if (!message || !vibeCurrentConversation) return;
+
+  const sendButton = document.querySelector("#vibeChatRoom .vc-compose button");
+  if (sendButton) {
+    sendButton.disabled = true;
+    sendButton.textContent = "…";
+  }
+
   try {
-    await vibeChatRequest("send", {conversation_id:vibeCurrentConversation, message});
+    await vibeChatRequest("send", {
+      conversation_id: vibeCurrentConversation,
+      message
+    });
     input.value = "";
     await vibeLoadMessages();
-  } catch(e) { vibeChatToast(e.message); }
+  } catch (e) {
+    vibeChatToast(e.message);
+  } finally {
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = "➤";
+    }
+    input?.focus();
+  }
 }
 document.getElementById("vibeMessageInput")?.addEventListener("keydown", e => {
   if (e.key === "Enter") vibeSendMessage();
