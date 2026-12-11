@@ -331,7 +331,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
-<body>
+<body class="home-active">
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
  <div class="ny-stars" id="nyStars"></div>
@@ -363,12 +363,17 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </div>
 
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand" onclick="go('home')" style="cursor:pointer">Vibe<span>.uz</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
+<header class="vibe-topbar">
+ <button class="top-icon" type="button" onclick="homeScrollToMenu()" aria-label="Menyu">☰</button>
+ <div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-mark">▶</span> Vibe<span>.uz</span></div>
+ <div class="top-actions"><button class="top-icon" type="button" onclick="toast('Hozircha yangi bildirishnoma yo‘q')" aria-label="Bildirishnomalar">♧</button><button class="top-icon" type="button" onclick="homeSearchOpen()" aria-label="Qidirish">⌕</button></div>
+ <div id="headerStatus">● Ulanmoqda</div>
+</header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
 <section class="page active" id="home">
 
- <div class="user-mini">
+ <div class="user-mini home-profile-card">
   <img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none">
   <div id="homeUserFallback" class="avatar-fallback">👤</div>
   <div class="user-mini-info">
@@ -380,7 +385,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="sub">Vibe.uz platformasiga xush kelibsiz</div>
  <div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div>
  <div class="newyear"><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati Vibe.uz bilan!</div></div>
- <div class="main-menu">
+ <div class="home-section-heading"><span>✨ Xizmatlar</span><small>O‘zingizga keraklisini tanlang</small></div>
+ <div class="main-menu" id="mainMenu">
   <button onclick="go('videos')"><span>🎬</span>Video</button>
   <button onclick="go('ai')"><span>🤖</span>AI xizmat</button>
   <button onclick="go('music')"><span>🎵</span>Music</button>
@@ -400,6 +406,18 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
+<nav class="home-bottom-nav" id="homeBottomNav" aria-label="Asosiy navigatsiya">
+ <button class="active" type="button" onclick="go('home')"><b>⌂</b><span>Asosiy</span></button>
+ <button type="button" onclick="go('videos')"><b>▣</b><span>Kino</span></button>
+ <button type="button" onclick="go('music')"><b>♫</b><span>Musiqa</span></button>
+ <button type="button" onclick="go('chats');chatShowList()"><b>▤</b><span>Chatlar</span></button>
+</nav>
+<div class="home-search-layer" id="homeSearchLayer" onclick="if(event.target===this)homeSearchClose()">
+ <div class="home-search-panel"><div class="home-search-head"><b>Vibe.uz’da qidirish</b><button type="button" onclick="homeSearchClose()">✕</button></div>
+  <input id="homeSearchInput" type="search" placeholder="Bo‘lim nomini yozing..." oninput="homeSearchRender()">
+  <div id="homeSearchResults" class="home-search-results"></div>
+ </div>
+</div>
 
 <section class="page" id="videos"><div class="vh-top"><h1>🎬 Kinolar</h1><p>Kino, multfilm va YouTube videolari</p></div><div class="vh-sec">Bo‘limlar</div><div class="vh-cards"><button class="vh-card c1" onclick="openVideoCategory('translated')"><span>🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button class="vh-card c2" onclick="openVideoCategory('uzbek')"><span>🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button class="vh-card c3" onclick="openVideoCategory('cartoon')"><span>🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button class="vh-card c4" onclick="openVideoCategory('youtube')"><span>▶️</span><b>YouTube</b><small>Qidiruv bilan</small></button></div></section>
 <section class="page" id="videoCategory">
@@ -2019,7 +2037,7 @@ async function datingSendMessage(){
 }
 
 
-function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
+function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));document.body.classList.toggle("home-active",id==="home");if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
@@ -3512,6 +3530,18 @@ body:not(:has(#home.active)) header .vid-hdr-back{display:inline-flex!important}
 #datingChatMessages>div{border-radius:16px!important;padding:8px 12px!important;margin:2px 0!important;max-width:78%!important;font-size:15px;line-height:1.35;box-shadow:0 1px 1px #0003}
 #datingChatMessages>div[style*="margin-left:auto"]{background:#2b5d8f!important;border-bottom-right-radius:4px!important;color:#fff!important}
 #datingChatMessages>div:not([style*="margin-left:auto"]){background:#1b2d48!important;border-bottom-left-radius:4px!important;color:#eef3fb!important}
+
+/* Vibe.uz Premium Neon home refresh — existing page IDs and feature handlers are preserved */
+body{background:radial-gradient(ellipse at 50% -10%,#142e70 0%,#080d2c 42%,#030719 100%);padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.vibe-topbar{height:64px;display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:0 16px;background:linear-gradient(100deg,#071638ed,#090a27ed);border-bottom:1px solid #4254a4;box-shadow:0 5px 24px #0005}
+.vibe-topbar .brand{justify-self:center;font-size:25px;letter-spacing:-.7px;text-shadow:0 0 16px #607bff66}.vibe-topbar .brand span:last-child{color:#ffd54f}.vibe-topbar .brand-mark{color:#07132c}.brand-mark{display:inline-grid;place-items:center;width:27px;height:27px;margin-right:5px;border-radius:9px;color:#07132c;background:linear-gradient(135deg,#39eaff,#8b5cff 60%,#ff4bb8);font-size:15px;text-shadow:none}
+.top-icon{width:38px;height:38px;border:1px solid #5164b8;border-radius:13px;background:linear-gradient(145deg,#172e69,#101333);color:#fff;font-size:24px;line-height:1;box-shadow:0 0 14px #4c5cff35}.top-actions{display:flex;gap:7px}.vibe-topbar #headerStatus{position:absolute;right:16px;top:66px;padding:4px 8px;border-radius:20px;background:#08162e;color:#54edc0;font-size:10px;z-index:2}
+#home.page{max-width:760px;padding:14px 15px 26px}.home-profile-card{display:flex;align-items:center;gap:12px;min-height:88px;margin:5px 0 16px;padding:13px 15px;border:1px solid #4e8dff;border-radius:22px;background:linear-gradient(110deg,#123b70,#17164d 60%,#4a145b);box-shadow:0 0 22px #285bff55,inset 0 1px #ffffff30}.home-profile-card #homeUserPhoto,.home-profile-card .avatar-fallback{width:62px;height:62px;flex:0 0 62px;border:3px solid #ffd45b;border-radius:50%;object-fit:cover}.home-profile-card .avatar-fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1dd6cf,#7658ff);font-size:24px}.home-profile-card .user-mini-info{min-width:0}.home-profile-card .user-mini-name{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-profile-card .user-mini-sub{font-size:11px;color:#d4e4ff;margin-top:5px}.welcome{font-size:27px;line-height:1.2;margin:18px 0 7px;text-shadow:0 0 20px #738cff55}.sub{font-size:13px;color:#c5d5f7}.story-section{margin:19px -2px 13px}.story-strip{gap:14px;padding:5px 3px 13px}.story-ring{width:72px;height:72px;padding:3px;background:linear-gradient(135deg,#25e8ff,#8b5cff,#ff45c8);box-shadow:0 0 16px #b33eff55}.story-ring img,.story-ring .story-initial{border-color:#0a1030;background:#172b59}.story-bubble small{font-size:11px;color:#e3eaff}
+#home .newyear{position:relative;overflow:hidden;margin:13px 0 19px;padding:17px 18px;border:1px solid #ffcf54;border-radius:21px;background:linear-gradient(105deg,#45105f,#132c73 58%,#104f72);box-shadow:0 0 20px #873cff55}.home-section-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 3px 11px;font-size:15px;font-weight:800}.home-section-heading small{font-size:10px;color:#9eb8ff;font-weight:500}.main-menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}.main-menu button{position:relative;overflow:hidden;min-height:105px;padding:12px 5px 10px;border:1px solid #536cff;border-radius:19px;background:linear-gradient(145deg,#182c70 0%,#11133d 62%,#34145b 100%);font-size:11px;box-shadow:0 0 13px #415bff45,inset 0 1px #ffffff25;transition:transform .18s,border-color .18s}.main-menu button:nth-child(4n+2){border-color:#ed4fcb;box-shadow:0 0 14px #e23bcb40,inset 0 1px #ffffff25}.main-menu button:nth-child(4n+3){border-color:#23cfff;box-shadow:0 0 14px #23cfff40,inset 0 1px #ffffff25}.main-menu button:nth-child(4n){border-color:#a35cff;box-shadow:0 0 14px #9a42ff40,inset 0 1px #ffffff25}.main-menu button span{font-size:31px;margin-bottom:9px;filter:drop-shadow(0 0 8px #8bdcff88)}.main-menu button:active{transform:scale(.96)}.main-menu .admin-menu{border-color:#ffd34e;background:linear-gradient(145deg,#6a4b16,#20163d)}
+.home-bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(9px + env(safe-area-inset-bottom));z-index:40;display:none;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 7px;border:1px solid #5368e8;border-radius:24px;background:linear-gradient(110deg,#0b1640f5,#11103af5,#29104df5);box-shadow:0 0 24px #6547ff55,0 8px 25px #0008;backdrop-filter:blur(18px)}body.home-active .home-bottom-nav{display:grid}.home-bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border:0;background:transparent;color:#cbd6ff;font-size:10px;font-weight:700}.home-bottom-nav button b{font-size:23px;line-height:1.1}.home-bottom-nav button.active{color:#ffe16c;text-shadow:0 0 12px #ffcf43}.home-search-layer{position:fixed;inset:0;z-index:100100;display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 14px 20px;background:#020617d9;backdrop-filter:blur(10px)}.home-search-layer.open{display:flex}.home-search-panel{width:min(100%,560px);max-height:75dvh;overflow:auto;padding:17px;border:1px solid #6875ff;border-radius:22px;background:linear-gradient(145deg,#111d4c,#0b102b);box-shadow:0 0 30px #714bff66}.home-search-head{display:flex;justify-content:space-between;align-items:center;font-size:16px}.home-search-head button{border:0;background:transparent;color:#fff;font-size:20px}.home-search-panel input{margin:13px 0;background:#080f2b;border-color:#5364b9}.home-search-results{display:grid;gap:7px}.home-search-result{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #354c9b;border-radius:14px;background:#14204b;color:#fff;text-align:left}.home-search-result span{font-size:23px}.home-search-result b{flex:1}.home-search-result i{font-style:normal;font-size:20px;color:#9eb6ff}
+@media(max-width:390px){.main-menu{gap:8px}.main-menu button{min-height:96px;font-size:10px}.main-menu button span{font-size:28px}.welcome{font-size:24px}.vibe-topbar .brand{font-size:22px}}
+@media(min-width:600px){#home.page{padding-left:22px;padding-right:22px}.main-menu{gap:13px}.main-menu button{min-height:118px;font-size:13px}}
+
 </style>
 
 <section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
