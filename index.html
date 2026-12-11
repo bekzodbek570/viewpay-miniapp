@@ -21,6 +21,14 @@ h1,h2,h3,p{margin-top:0}.welcome{text-align:center;font-size:22px;font-weight:bo
 .main-menu button{min-height:100px;padding:10px 4px;border:1px solid #486789;border-radius:17px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:white;font-weight:bold;font-size:12px}
 .main-menu button span{display:block;font-size:29px;margin-bottom:9px}.main-menu button:active{transform:scale(.97)}
 .main-menu .admin-menu{border-color:var(--gold);background:linear-gradient(145deg,#65491f,#192c46)}
+
+.vibe-hub-title{font-size:21px;font-weight:900;margin:8px 0 5px}
+.vibe-hub-sub{color:var(--muted);font-size:12px;margin-bottom:16px}
+.vibe-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vibe-hub-grid button{min-height:105px;border:1px solid #486789;border-radius:17px;background:linear-gradient(145deg,#1b3c5f,#0b1b34);color:#fff;font-weight:bold;font-size:14px;padding:12px}
+.vibe-hub-grid button span{display:block;font-size:30px;margin-bottom:8px}
+.vibe-hub-grid button:active{transform:scale(.98)}
+.vibe-coming{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:#102441;color:var(--muted);line-height:1.6}
 .banner,.newyear{margin-top:13px;padding:15px;border-radius:17px;border:1px solid #b38d55;background:linear-gradient(110deg,#76213a,#173d5c,#82602f)}
 .banner{display:flex;justify-content:space-between;align-items:center}.banner h3{margin:0 0 5px;font-size:15px}.banner p{margin:0;color:#f3dcb6;font-size:11px}
 button,.btn{cursor:pointer}.btn{border:0;border-radius:11px;background:linear-gradient(100deg,#a62e48,#d44b59);padding:11px 14px;color:white;font-weight:bold}.btn.secondary{background:#253c63;border:1px solid #48648d}.btn.gold{background:#9b7135}
@@ -385,6 +393,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <button onclick="go('tv');loadTvChannels()"><span>📺</span>TV</button>
   <button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button>
   <button onclick="go('reels');loadReels()"><span>🎞</span>Reels</button>
+  <button onclick="go('vibeHub')"><span>✨</span>Vibe</button>
+  <button onclick="go('weather')"><span>🌤️</span>Ob-havo</button>
   <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
  </div>
@@ -529,6 +539,25 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  </div>
 </section>
 
+<section class="page" id="vibeHub">
+ <div class="vibe-hub-title">✨ Vibe</div>
+ <div class="vibe-hub-sub">Vibe platformasining yangi bo‘limlari</div>
+ <div class="vibe-hub-grid">
+  <button onclick="go('vibeChat')"><span>💬</span>Vibe Chat</button>
+  <button onclick="go('vibeReels')"><span>🎬</span>Vibe Reels</button>
+  <button onclick="go('vibeMarket')"><span>🛍️</span>Vibe Market</button>
+  <button onclick="go('vibeJobs')"><span>💼</span>Vibe Ish</button>
+  <button onclick="go('vibeFinance')"><span>💰</span>Vibe Finance</button>
+  <button onclick="go('vibeCommunity')"><span>👥</span>Vibe Community</button>
+ </div>
+</section>
+<section class="page" id="vibeChat"><div class="section-title">💬 Vibe Chat</div><div class="vibe-coming">Vibe Chat bo‘limi uchun alohida chat tizimi va server ulanishi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="vibeReels"><div class="section-title">🎬 Vibe Reels</div><div class="vibe-coming">Vibe Reels bo‘limi uchun qisqa videolar lentasi va saqlash tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="vibeMarket"><div class="section-title">🛍️ Vibe Market</div><div class="vibe-coming">Vibe Market bo‘limi uchun e’lonlar, mahsulotlar va sotuvchi bilan aloqa tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="vibeJobs"><div class="section-title">💼 Vibe Ish</div><div class="vibe-coming">Vibe Ish bo‘limi uchun ish e’lonlari va ariza yuborish tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="vibeFinance"><div class="section-title">💰 Vibe Finance</div><div class="vibe-coming">Vibe Finance bo‘limi uchun xarajatlar, budjet va kurslar ma’lumotlari kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="vibeCommunity"><div class="section-title">👥 Vibe Community</div><div class="vibe-coming">Vibe Community bo‘limi uchun guruhlar va muhokamalar tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<section class="page" id="weather"><div class="section-title">🌤️ Ob-havo</div><div class="vibe-coming">Ob-havo asosiy menyuda alohida tugma bo‘lib turadi. Jonli prognozni ko‘rsatish uchun ob-havo API manbasini ulash kerak.</div></section>
 <section class="page" id="profile">
  <div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><div style="font-size:36px">👤</div><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div>
  <div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div>
