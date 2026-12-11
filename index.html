@@ -46,14 +46,14 @@ textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--mut
 .story-create{position:fixed;inset:0;z-index:100010;background:#000;display:none;color:#fff;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 18px)}.story-create.open{display:flex}.story-camera-top{display:flex;justify-content:space-between;align-items:center;height:48px}.story-camera-stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}.story-camera-stage video{width:100%;height:100%;object-fit:cover}.story-camera-stage img{max-width:100%;max-height:100%;object-fit:contain}.story-camera-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0 22px}.story-shutter{width:76px;height:76px;border:6px solid #fff;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #111}.story-camera-tool{border:0;background:transparent;color:#fff;font-size:27px;padding:10px}.story-camera-modes{display:flex;justify-content:center;gap:26px;padding-bottom:8px;font-size:16px}.story-camera-modes button{border:0;color:#fff;background:transparent;padding:9px 13px;border-radius:22px;font-weight:bold}.story-camera-modes button.active{background:#333}.story-publish-bar{display:none;gap:8px;padding:8px 0}.story-publish-bar.open{display:flex}.story-publish-bar input{margin:0}.story-my-wrap{position:relative;flex:0 0 76px}
 @media(max-width:370px){.main-menu{gap:7px}.main-menu button{font-size:10px;min-height:90px}}
 
-/* Orqaga tugmasi sahifa aylantirilganda ham yuqorida qotib turadi */
-.page:not(#home){padding-top:68px}
-.back-btn{position:fixed;top:calc(66px + env(safe-area-inset-top));left:max(15px,calc((100vw - 680px)/2 + 15px));z-index:900;display:inline-flex;align-items:center;gap:7px;margin:0;padding:11px 16px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate}
+/* Orqaga tugmasi sarlavhani yopmaydi: sahifa oqimida turadi */
+.page:not(#home){padding-top:15px}
+.back-btn{position:relative;top:auto;left:auto;z-index:2;display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:10px 15px;border:1px solid #49688d;border-radius:11px;background:#142b49;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006;isolation:isolate;transform:none;}
 body.reader-open .back-btn{display:none!important}
 /* Video ko‘rilayotganda qorni ekranga tushmaydi */
 body.video-active #snow{display:none!important}
 body.video-active #snow span{animation-play-state:paused!important}
-.back-btn:active{transform:scale(.97)}
+.back-btn:active{transform:none!important}
 
 
 \n
@@ -497,7 +497,7 @@ body {
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videos"><div class="vh-top"><h1>🎬 Video markazi</h1><p>Kino, multfilm va YouTube videolari</p></div><div class="vh-search"><span>🔍</span><input id="vhSearch" placeholder="Video nomi yoki kalit so‘z..." onkeydown="if(event.key==='Enter')vhSearchGo()"></div><div class="vh-hero" onclick="openVideoCategory('uzbek')"><div><small>🏆 Tavsiya</small><h2>O‘zbek kinolari</h2><p>Milliy filmlarni bir joyda ko‘ring</p><button type="button">Ko‘rish →</button></div><span class="vh-hero-ic">🎬</span></div><div class="vh-sec">Bo‘limlar</div><div class="vh-cards"><button class="vh-card c1" onclick="openVideoCategory('translated')"><span>🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button class="vh-card c2" onclick="openVideoCategory('uzbek')"><span>🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button class="vh-card c3" onclick="openVideoCategory('cartoon')"><span>🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button class="vh-card c4" onclick="openVideoCategory('youtube')"><span>▶️</span><b>YouTube</b><small>Qidiruv bilan</small></button></div></section>
+<section class="page" id="videos"><div class="vh-top"><button type="button" class="vh-brand-title vh-back-title" onclick="go('home')">← Orqaga</button><p>Kino, multfilm va YouTube videolari</p></div><div class="vh-search"><span>🔍</span><input id="vhSearch" placeholder="Video nomi yoki kalit so‘z..." onkeydown="if(event.key==='Enter')vhSearchGo()"></div><div class="vh-hero" onclick="openVideoCategory('uzbek')"><div><small>🏆 Tavsiya</small><h2>O‘zbek kinolari</h2><p>Milliy filmlarni bir joyda ko‘ring</p><button type="button">Ko‘rish →</button></div><span class="vh-hero-ic">🎬</span></div><div class="vh-sec">Bo‘limlar</div><div class="vh-cards"><button class="vh-card c1" onclick="openVideoCategory('translated')"><span>🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button class="vh-card c2" onclick="openVideoCategory('uzbek')"><span>🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button class="vh-card c3" onclick="openVideoCategory('cartoon')"><span>🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button class="vh-card c4" onclick="openVideoCategory('youtube')"><span>▶️</span><b>YouTube</b><small>Qidiruv bilan</small></button></div></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2895,6 +2895,8 @@ header .brand span{color:#e5bd70!important}
 /* Video markazi: streaming uslubidagi dizayn */
 #videos{padding-bottom:30px}
 .vh-top h1{margin:6px 0 2px;font-size:26px;font-weight:900;color:#fff}
+.vh-top .vh-back-title{display:block;width:max-content;max-width:100%;margin:10px auto 12px;padding:9px 18px;border:1px solid #49688d;border-radius:12px;background:#142b49;color:#fff;text-align:center;font:700 16px Arial,sans-serif;box-shadow:0 4px 12px #0004;transform:none!important;transition:none!important}
+.vh-top .vh-back-title:active,.vh-top .vh-back-title:focus{transform:none!important;outline:none}
 .vh-top p{margin:0 0 14px;color:#a9c2b8;font-size:13px}
 .vh-search{display:flex;align-items:center;gap:10px;background:#16253d;border:1px solid #2f4a6e;border-radius:18px;padding:0 14px;margin-bottom:14px}
 .vh-search span{font-size:17px;opacity:.85}
