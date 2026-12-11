@@ -383,7 +383,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <button onclick="go('books')"><span>📚</span>Kitoblar</button>
   <button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button>
   <button onclick="go('tv');loadTvChannels()"><span>📺</span>TV</button>
-  <button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button>
+  <button onclick="go('namoz');if(!document.getElementById('prayerCity').options.length)setPrayerCountry('uz');else loadPrayer()"><span>🕌</span>Namoz vaqti</button>
   <button onclick="go('reels');loadReels()"><span>🎞</span>Reels</button>
   <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
@@ -1019,41 +1019,75 @@ async function playTvChannel(c){
   v.play().catch(()=>{});
  }catch(e){toast('Kanalni ochib bo‘lmadi')}
 }
-const PRAYER_CITIES=[
- {name:'Toshkent',country:'Uzbekistan'},{name:'Samarqand',country:'Uzbekistan'},{name:'Buxoro',country:'Uzbekistan'},
- {name:'Andijon',country:'Uzbekistan'},{name:'Namangan',country:'Uzbekistan'},{name:'Fergana',country:'Uzbekistan'},
- {name:'Moscow',country:'Russia'}
-];
+const PRAYER_CITIES={
+ uz:[
+  {name:'Andijon',label:'Andijon',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Bukhara',label:'Buxoro',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Jizzakh',label:'Jizzax',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Fergana',label:'Farg‘ona',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Urgench',label:'Xorazm (Urganch)',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Namangan',label:'Namangan',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Navoi',label:'Navoiy',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Karshi',label:'Qashqadaryo (Qarshi)',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Samarkand',label:'Samarqand',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Gulistan',label:'Sirdaryo (Guliston)',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Termez',label:'Surxondaryo (Termiz)',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Nurafshon',label:'Toshkent viloyati (Nurafshon)',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Tashkent',label:'Toshkent shahri',country:'Uzbekistan',tz:'Asia/Tashkent'},
+  {name:'Nukus',label:'Qoraqalpog‘iston (Nukus)',country:'Uzbekistan',tz:'Asia/Tashkent'}
+ ],
+ ru:[{name:'Moscow',label:'Moskva',country:'Russia',tz:'Europe/Moscow'}]
+};
+let prayerCountry='uz';
 const PRAYER_NAMES=[['Bomdod','Fajr'],['Quyosh','Sunrise'],['Peshin','Dhuhr'],['Asr','Asr'],['Shom','Maghrib'],['Xufton','Isha']];
+function setPrayerCountry(country){
+ prayerCountry=country;
+ document.querySelectorAll('.nm-country-btn').forEach(b=>b.classList.toggle('active',b.dataset.country===country));
+ const sel=document.getElementById('prayerCity');
+ const cities=PRAYER_CITIES[country];
+ sel.innerHTML='';
+ cities.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c.label;sel.append(o)});
+ loadPrayer();
+}
+function prayerLocalClock(timeZone){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const get=k=>Number(parts.find(p=>p.type===k)?.value||0);
+ return get('hour')*60+get('minute');
+}
+function prayerLocalDate(timeZone){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(new Date());
+ const get=k=>parts.find(p=>p.type===k)?.value||'';
+ return get('day')+'-'+get('month')+'-'+get('year');
+}
 async function loadPrayer(){
  const sel=document.getElementById('prayerCity');
- const c=PRAYER_CITIES[Number(sel?.value||0)]||PRAYER_CITIES[0];
+ const cities=PRAYER_CITIES[prayerCountry]||PRAYER_CITIES.uz;
+ const c=cities[Number(sel?.value||0)]||cities[0];
  const box=document.getElementById('prayerBox');
  const nxt=document.getElementById('prayerNext');
- box.innerHTML='';nxt.textContent='Yuklanmoqda...';
+ box.innerHTML='';nxt.textContent='Namoz vaqtlari yuklanmoqda...';
  try{
-  const url='https://api.aladhan.com/v1/timingsByCity?city='+encodeURIComponent(c.name)+'&country='+encodeURIComponent(c.country)+'&method=3';
+  const method=prayerCountry==='ru'?14:3;
+  const url='https://api.aladhan.com/v1/timingsByCity/'+prayerLocalDate(c.tz)+'?city='+encodeURIComponent(c.name)+'&country='+encodeURIComponent(c.country)+'&method='+method+'&school=1';
   const r=await fetch(url);
+  if(!r.ok)throw new Error('API javob bermadi');
   const j=await r.json();
+  if(j.code!==200||!j.data?.timings)throw new Error('Vaqtlar topilmadi');
   const t=j.data.timings;
-  document.getElementById('prayerDate').textContent=c.name+' · '+(j.data.date?.readable||'');
-  const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
+  document.getElementById('prayerDate').textContent=c.label+' · '+(j.data.date?.readable||'')+' · '+(prayerCountry==='uz'?'O‘zbekiston':'Rossiya');
+  const nowM=prayerLocalClock(c.tz);
   const toM=s=>{const [hh,mm]=s.slice(0,5).split(':').map(Number);return hh*60+mm};
   let next=null;
-  PRAYER_NAMES.forEach(([uz,key])=>{
-   const tm=t[key].slice(0,5);
-   if(!next&&toM(tm)>nowM)next={uz,tm};
-  });
-  nxt.textContent=next?('Keyingi: '+next.uz+' — '+next.tm):'Bugungi vaqtlar tugadi. Ertangi Bomdod: '+t.Fajr.slice(0,5);
+  for(const [uz,key] of PRAYER_NAMES){const tm=t[key].slice(0,5);if(!next&&toM(tm)>nowM)next={uz,tm};}
+  nxt.textContent=next?('Keyingi namoz: '+next.uz+' — '+next.tm):'Bugungi namoz vaqtlari tugadi. Ertangi Bomdod: '+t.Fajr.slice(0,5);
   PRAYER_NAMES.forEach(([uz,key])=>{
    const tm=t[key].slice(0,5);
    const card=document.createElement('div');card.className='nm-card'+(next&&next.uz===uz?' nm-active':'');
-   card.innerHTML='<small></small><b></b>';
-   card.querySelector('small').textContent=uz;
-   card.querySelector('b').textContent=tm;
-   box.append(card);
+   const label=document.createElement('small');label.textContent=uz;
+   const value=document.createElement('b');value.textContent=tm;
+   card.append(label,value);box.append(card);
   });
- }catch(e){nxt.textContent='Namoz vaqtlarini yuklab bo‘lmadi. Internetni tekshiring.'}
+ }catch(e){nxt.textContent='Namoz vaqtlarini yuklab bo‘lmadi. Internetni tekshiring yoki boshqa shaharni tanlang.';}
 }
 // Reels: vertikal video tasmasi. Server manzilini (VIDEO_FEED_URL) to‘ldirsangiz, videolar serverdan keladi.
 const REELS_API_URL='https://YOUR-PROJECT.supabase.co/functions/v1/reels';
@@ -2838,6 +2872,7 @@ body.dating-wizard-locked .vp-tv-fab{display:none}
 .nm-top h1{margin:6px 0 2px;font-size:24px;font-weight:900;color:#fff}
 .nm-top p{margin:0 0 12px;color:#a9c2b8;font-size:13px}
 .nm-city{width:100%;box-sizing:border-box;margin-bottom:12px}
+.nm-country-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 12px}.nm-country-btn{min-height:48px;border:1px solid #486789;border-radius:13px;background:#102744;color:#dce8f8;font-size:14px;font-weight:800}.nm-country-btn.active{background:linear-gradient(120deg,#8b632d,#31547a);border-color:#e5bd70;color:#fff;box-shadow:0 4px 13px #0003}.nm-disclaimer{margin:14px 2px;color:#a9c2b8;font-size:11px;line-height:1.5}
 .nm-next{margin:4px 2px 12px;font-size:15px;font-weight:800;color:#e5bd70}
 .nm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nm-card{border:1px solid #2f4a6e;background:#16253d;border-radius:16px;padding:14px;color:#fff;display:flex;flex-direction:column;gap:6px}
@@ -3029,7 +3064,7 @@ body.dating-wizard-locked .vp-tv-fab{display:none}
 </style>
 
 <section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
-<section class="page" id="namoz"><div class="nm-top"><h1>🕌 Namoz vaqti</h1><p id="prayerDate">Shahringizni tanlang</p></div><select id="prayerCity" class="nm-city" onchange="loadPrayer()"><option value="0">Toshkent</option><option value="1">Samarqand</option><option value="2">Buxoro</option><option value="3">Andijon</option><option value="4">Namangan</option><option value="5">Farg‘ona</option><option value="6">Moskva</option></select><div id="prayerNext" class="nm-next"></div><div id="prayerBox" class="nm-grid"></div></section>
+<section class="page" id="namoz"><div class="nm-top"><h1>🕌 Namoz vaqti</h1><p id="prayerDate">Hududni tanlang</p></div><div class="nm-country-switch"><button type="button" class="nm-country-btn active" data-country="uz" onclick="setPrayerCountry('uz')">🇺🇿 O‘zbekiston</button><button type="button" class="nm-country-btn" data-country="ru" onclick="setPrayerCountry('ru')">🇷🇺 Rossiya</button></div><select id="prayerCity" class="nm-city" onchange="loadPrayer()" aria-label="Viloyat yoki shahar"></select><div id="prayerNext" class="nm-next"></div><div id="prayerBox" class="nm-grid"></div><p class="nm-disclaimer">Namoz vaqtlari tanlangan hudud bo‘yicha hisoblanadi. Mahalliy masjid taqvimi bilan farq qilishi mumkin.</p></section>
 <section class="page" id="reels"><div class="rl-head"><div class="rl-tabs"><span>Obunalar</span><b>Tavsiya</b><span>Yaqin</span></div><button type="button" class="rl-search" onclick="toast('Qidiruv tez orada')" aria-label="Qidirish">🔍</button></div><div id="reelsFeed" class="rl-feed"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="toast('Yaqin videolar tez orada')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" onclick="openReelsProfile()"><b>👤</b>Profil</button></nav><input id="reelsPick" type="file" accept="video/*" multiple hidden onchange="reelsAddLocal(this)"></section>
 <section class="page" id="reelsProfile"><div class="rp-top"><button type="button" class="rl-back" onclick="go('reels')" aria-label="Orqaga">←</button><div class="rp-icons"><button type="button" onclick="datingEditProfile()" aria-label="Tahrirlash">✏️</button><button type="button" onclick="vpOpenSupport()" aria-label="Yordam">💬</button><button type="button" onclick="rpMenu()" aria-label="Menyu">☰</button></div></div><div class="rp-user"><div class="rp-av" id="rpAvatar">👤</div><div class="rp-meta"><b id="rpName">Foydalanuvchi</b><small id="rpHandle">@profil</small></div></div><div class="rp-stats"><div><b id="rpVideos">0</b><small>Videolar</small></div><div><b>0</b><small>Obunachi</small></div><div><b>0</b><small>Like</small></div></div><div id="rpGoogle" class="rp-google"></div><p class="rp-bio" id="rpBio">Bio qo‘shilmagan</p><div class="rp-btns"><button type="button" class="rp-btn" onclick="datingEditProfile()">Tahrirlash</button><button type="button" class="rp-btn" onclick="rpShare()">Ulashish</button></div><div class="rp-tabs"><button type="button" class="rp-tab on" data-t="videos" onclick="rpTab('videos',this)">▦</button><button type="button" class="rp-tab" data-t="private" onclick="rpTab('private',this)">🔒</button><button type="button" class="rp-tab" data-t="liked" onclick="rpTab('liked',this)">❤</button><button type="button" class="rp-tab" data-t="saved" onclick="rpTab('saved',this)">🔖</button></div><div id="rpGrid" class="rp-grid"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="go('reels')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" class="rp-active"><b>👤</b>Profil</button></nav></section>
 <div id="vpAuth" class="vp-modal vp-reg-wrap"><div class="vp-reg"><div class="vp-reg-top"><button type="button" class="vp-reg-ic" onclick="toast('Yordam: telefon raqami yoki Gmail bilan kiring')" aria-label="Yordam">?</button><button type="button" class="vp-reg-ic" onclick="vpAuthClose()" aria-label="Yopish">✕</button></div><h1 class="vp-reg-title" id="vpAuthTitle">Ro‘yxatdan o‘ting<br>ViewPay’da</h1><div id="vpAuthMethods" class="vp-reg-methods"><button type="button" class="vp-reg-main" onclick="vpPhoneStart()">📱 Telefon raqami bilan davom etish</button><div class="vp-reg-or"><span>yoki</span></div><button type="button" class="vp-reg-alt" onclick="vpGoogleSignIn()"><span class="vp-reg-g">G</span>Gmail bilan davom etish</button></div><div id="vpAuthPhone" style="display:none" class="vp-reg-methods"><p class="vp-reg-hint">Telefon raqamingizni kiriting. Unga 6 xonali kod yuboramiz.</p><input id="vpPhoneInput" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" class="vp-reg-input"><button type="button" class="vp-reg-main" onclick="vpPhoneSend()">Kod yuborish</button></div><div id="vpAuthCode" style="display:none" class="vp-reg-methods"><p class="vp-reg-hint">Telefoningizga kelgan 6 xonali kodni kiriting.</p><input id="vpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="------" class="vp-reg-input vp-reg-code"><button type="button" class="vp-reg-main" onclick="vpPhoneVerify()">Tasdiqlash</button></div><p class="vp-reg-legal">Davom etish orqali siz <a href="#" onclick="event.preventDefault();toast('Foydalanish shartlari tez orada')">Foydalanish shartlari</a> va <a href="#" onclick="event.preventDefault();toast('Maxfiylik siyosati tez orada')">Maxfiylik siyosati</a>ga rozilik bildirasiz.</p><div class="vp-reg-foot">Akkauntingiz bormi? <b onclick="vpAuthOpenLogin()">Kirish</b></div></div></div></div>
