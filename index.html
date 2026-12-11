@@ -10,7 +10,7 @@
 :root{--bg:#050817;--panel:#111e39;--line:#344c70;--muted:#b8c7dc;--gold:#e5bd70;--cyan:#9cecff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#183b5b,#071329 55%,#030817);color:#f6f8ff;font:14px Arial,sans-serif;padding-bottom:25px}
 header{height:58px;position:sticky;top:0;z-index:5;background:#09172bea;border-bottom:1px solid #927548;display:flex;align-items:center;justify-content:space-between;padding:0 16px;backdrop-filter:blur(12px)}
-.brand{font-size:22px;font-weight:900}.brand span{color:var(--gold)}#headerStatus{font-size:11px;color:#57e0ae}
+header{position:sticky;isolation:isolate}.brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:900;white-space:nowrap;z-index:1}.brand span{color:var(--gold)}header>div:last-child{position:relative;z-index:2}#headerStatus{font-size:11px;color:#57e0ae}
 .page{display:none;max-width:680px;margin:auto;padding:15px}.page.active{display:block}
 h1,h2,h3,p{margin-top:0}.welcome{text-align:center;font-size:22px;font-weight:bold;margin:14px 0 6px}.sub{text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
 .panel,.card,.stat,.task,.video-card,.music-card{background:linear-gradient(145deg,#173456,#0b1931);border:1px solid var(--line);border-radius:17px;box-shadow:0 7px 22px #0003}
