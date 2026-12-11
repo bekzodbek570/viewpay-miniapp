@@ -308,6 +308,16 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
+
+#weatherResult .wx-now{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+#weatherResult .wx-temp{font-size:48px;font-weight:800;line-height:1}
+#weatherResult .wx-icon{font-size:48px}
+#weatherResult .wx-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#weatherResult .wx-meta div,#weatherResult .wx-day{padding:10px;border:1px solid #395879;border-radius:12px;background:#142e4c}
+#weatherResult .wx-meta b{display:block;color:white;font-size:17px;margin-top:3px}
+#weatherResult .wx-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#weatherResult .wx-day{font-size:12px;color:#c5d5e8}
+#weatherResult .wx-day b{display:block;color:white;font-size:16px;margin-top:4px}
 </style>
 
 <style id="viewpay-onboarding-layout-clean">
@@ -394,7 +404,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button>
   <button onclick="go('reels');loadReels()"><span>🎞</span>Reels</button>
   <button onclick="go('vibeHub')"><span>✨</span>Vibe</button>
-  <button onclick="go('weather')"><span>🌤️</span>Ob-havo</button>
+  <button onclick="go('weather');weatherInit()"><span>🌤️</span>Ob-havo</button>
   <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
  </div>
@@ -557,7 +567,14 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <section class="page" id="vibeJobs"><div class="section-title">💼 Vibe Ish</div><div class="vibe-coming">Vibe Ish bo‘limi uchun ish e’lonlari va ariza yuborish tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
 <section class="page" id="vibeFinance"><div class="section-title">💰 Vibe Finance</div><div class="vibe-coming">Vibe Finance bo‘limi uchun xarajatlar, budjet va kurslar ma’lumotlari kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
 <section class="page" id="vibeCommunity"><div class="section-title">👥 Vibe Community</div><div class="vibe-coming">Vibe Community bo‘limi uchun guruhlar va muhokamalar tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
-<section class="page" id="weather"><div class="section-title">🌤️ Ob-havo</div><div class="vibe-coming">Ob-havo asosiy menyuda alohida tugma bo‘lib turadi. Jonli prognozni ko‘rsatish uchun ob-havo API manbasini ulash kerak.</div></section>
+<section class="page" id="weather"><div class="section-title">🌤️ Ob-havo</div>
+<div class="vibe-coming">
+ <div style="font-size:13px;color:#b8c9df;margin-bottom:8px">Dunyoning istalgan shahri uchun ob-havo</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">
+ <input id="weatherCity" type="search" placeholder="Shahar yoki davlat nomi..." style="flex:1;min-width:150px;padding:13px;border-radius:12px;border:1px solid #49698c;background:#0b1c34;color:white">
+ <button onclick="weatherSearch()" style="padding:12px 15px;border-radius:12px;border:1px solid #6485aa;background:#24476b;color:white;font-weight:700">Qidirish</button></div>
+ <button onclick="weatherLocate()" style="width:100%;margin-top:9px;padding:12px;border-radius:12px;border:1px solid #b69a59;background:#594b2d;color:white;font-weight:700">📍 Mening joylashuvim</button></div>
+<div id="weatherResult" class="vibe-coming" aria-live="polite">Shaharni qidiring yoki joylashuvni aniqlash tugmasini bosing.</div></section>
 <section class="page" id="profile">
  <div class="section-title">👤 Profil</div><div class="panel" style="padding:16px"><div style="font-size:36px">👤</div><h2 id="profileName">Foydalanuvchi</h2><div class="muted" id="profileUsername">—</div>
  <div class="list-item">Mamlakat<strong id="profileCountry">—</strong></div><div class="list-item">Daraja<strong id="profileTier">—</strong></div><div class="list-item">Telegram ID<strong id="profileId">—</strong></div><div class="list-item">Balans<strong id="profileBalance">0 so‘m</strong></div></div>
@@ -2343,6 +2360,63 @@ go=function(id){
 // Internet holati
 window.addEventListener("offline",()=>toast("Internet ulanishi yo‘q. Ulanishni tekshiring."));
 window.addEventListener("online",()=>toast("Internet qayta ulandi ✓"));
+
+// Global weather using Open-Meteo (no API key required).
+let wxLoaded=false;
+function wxCode(c){
+ if(c===0)return ['☀️','Ochiq'];
+ if([1,2].includes(c))return ['🌤️','Qisman bulutli'];
+ if(c===3)return ['☁️','Bulutli'];
+ if([45,48].includes(c))return ['🌫️','Tuman'];
+ if([51,53,55,56,57].includes(c))return ['🌦️','Mayda yomg‘ir'];
+ if([61,63,65,66,67,80,81,82].includes(c))return ['🌧️','Yomg‘ir'];
+ if([71,73,75,77,85,86].includes(c))return ['❄️','Qor'];
+ if([95,96,99].includes(c))return ['⛈️','Momaqaldiroq'];
+ return ['🌡️','Ob-havo'];
+}
+function wxRender(place,data){
+ const c=data.current||{},d=data.daily||{},out=document.getElementById('weatherResult');
+ const [ico,desc]=wxCode(c.weather_code);
+ const days=(d.time||[]).map((day,i)=>{
+  const dt=new Date(day+'T12:00:00');
+  const label=i===0?'Bugun':dt.toLocaleDateString('uz-UZ',{weekday:'short',day:'numeric',month:'short'});
+  const [di,dd]=wxCode((d.weather_code||[])[i]);
+  return `<div class="wx-day">${label}<div style="font-size:24px;margin:5px 0">${di}</div>${dd}<b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</b><div>💧 ${d.precipitation_probability_max?.[i]??0}%</div></div>`;
+ }).join('');
+ out.innerHTML=`<div style="font-weight:800;font-size:18px">${place.name}${place.admin1?', '+place.admin1:''}, ${place.country||''}</div>
+ <div class="wx-now"><div class="wx-icon">${ico}</div><div><div class="wx-temp">${Math.round(c.temperature_2m??0)}°C</div><div>${desc}</div><div style="font-size:12px;color:#b8c9df">${c.time||''}</div></div></div>
+ <div class="wx-meta"><div>🌡️ Seziladi<b>${Math.round(c.apparent_temperature??0)}°C</b></div><div>💧 Namlik<b>${c.relative_humidity_2m??'—'}%</b></div><div>💨 Shamol<b>${Math.round(c.wind_speed_10m??0)} km/soat</b></div><div>🌧️ Yog‘ingarchilik<b>${c.precipitation??0} mm</b></div></div>
+ <div style="font-weight:800;margin:14px 0 8px">7 kunlik prognoz</div><div class="wx-days">${days}</div><div style="font-size:11px;color:#9eb2cb;margin-top:12px">Manba: Open-Meteo</div>`;
+}
+async function wxLoad(lat,lon,place){
+ const out=document.getElementById('weatherResult');out.textContent='Ob-havo ma’lumotlari yuklanmoqda...';
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7&timezone=auto`;
+  const r=await fetch(u);if(!r.ok)throw Error();wxRender(place,await r.json());wxLoaded=true;
+ }catch(e){out.textContent='Prognozni yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.';}
+}
+async function weatherSearch(){
+ const q=(document.getElementById('weatherCity')?.value||'').trim(),out=document.getElementById('weatherResult');
+ if(!q){out.textContent='Shahar nomini kiriting.';return;}out.textContent='Shahar qidirilmoqda...';
+ try{
+  const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=1&language=uz&format=json');
+  const j=await r.json();if(!j.results?.length)throw Error('Shahar topilmadi');
+  const p=j.results[0];await wxLoad(p.latitude,p.longitude,{name:p.name,admin1:p.admin1,country:p.country});
+ }catch(e){out.textContent=e.message||'Shaharni topib bo‘lmadi.';}
+}
+function weatherLocate(){
+ const out=document.getElementById('weatherResult');
+ if(!navigator.geolocation){out.textContent='Joylashuv aniqlanmaydi. Shahar nomini qidiring.';return;}
+ out.textContent='Joylashuvingiz aniqlanmoqda...';
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const {latitude:lat,longitude:lon}=pos.coords;let place={name:'Sizning joylashuvingiz',country:''};
+  try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&language=uz&format=json`);const j=await r.json();const p=j.results?.[0];if(p)place={name:p.name||p.city||'Joylashuv',admin1:p.admin1,country:p.country};}catch(e){}
+  wxLoad(lat,lon,place);
+ },()=>{out.textContent='Joylashuvga ruxsat berilmadi. Shahar nomini qidirib ko‘ring.';},{timeout:12000,maximumAge:600000});
+}
+function weatherInit(){if(!wxLoaded)weatherLocate();}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.activeElement?.id==='weatherCity')weatherSearch();});
+
 </script>
 
 <style id="viewpay-region-scroll-fix">
