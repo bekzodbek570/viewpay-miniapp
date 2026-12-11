@@ -561,7 +561,28 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <button onclick="go('vibeCommunity')"><span>👥</span>Vibe Community</button>
  </div>
 </section>
-<section class="page" id="vibeChat"><div class="section-title">💬 Vibe Chat</div><div class="vibe-coming">Vibe Chat bo‘limi uchun alohida chat tizimi va server ulanishi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
+<!-- Vibe Chat UI: index.html ichidagi #vibeChat bo'limi o'rniga qo'yiladi -->
+<section class="page" id="vibeChat">
+  <div class="section-title">💬 Vibe Chat <small id="vibeChatStatus">Ulanmoqda...</small></div>
+  <div id="vibeChatHome">
+    <div style="display:flex;gap:8px">
+      <input id="vibeUserSearch" placeholder="@username" autocomplete="off">
+      <button class="btn" onclick="vibeSearchUser()">Topish</button>
+    </div>
+    <div id="vibeSearchResults"></div>
+    <div id="vibeChatList" class="panel" style="padding:10px;margin-top:12px">Suhbatlar yuklanmoqda...</div>
+  </div>
+  <div id="vibeChatRoom" style="display:none">
+    <button class="btn secondary" onclick="vibeBackToChats()">← Suhbatlar</button>
+    <b id="vibeRoomName" style="display:block;margin:12px 0"></b>
+    <div id="vibeMessages" class="panel" style="height:55vh;overflow:auto;padding:12px"></div>
+    <div style="display:flex;gap:8px;margin-top:9px">
+      <input id="vibeMessageInput" placeholder="Xabar yozing..." maxlength="4000">
+      <button class="btn" onclick="vibeSendMessage()">Yuborish</button>
+    </div>
+  </div>
+</section>
+
 <section class="page" id="vibeReels"><div class="section-title">🎬 Vibe Reels</div><div class="vibe-coming">Vibe Reels bo‘limi uchun qisqa videolar lentasi va saqlash tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
 <section class="page" id="vibeMarket"><div class="section-title">🛍️ Vibe Market</div><div class="vibe-coming">Vibe Market bo‘limi uchun e’lonlar, mahsulotlar va sotuvchi bilan aloqa tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
 <section class="page" id="vibeJobs"><div class="section-title">💼 Vibe Ish</div><div class="vibe-coming">Vibe Ish bo‘limi uchun ish e’lonlari va ariza yuborish tizimi kerak. Hozircha bo‘lim oynasi tayyor.</div></section>
@@ -3217,5 +3238,111 @@ body.dating-language-screen #datingWizardContent{padding-top:6px!important}
 <div id="vpPlus" class="vp-modal"><div class="vp-modal-box"><div class="vp-modal-head"><b>Yangi qo‘shish</b><button type="button" class="vp-modal-x" onclick="document.getElementById('vpPlus').classList.remove('open')" aria-label="Yopish">✕</button></div><div class="vp-auth-methods"><button type="button" class="vp-auth-btn" onclick="vpPickVideo()">🎞 Video yuklash</button><button type="button" class="vp-auth-btn" id="vpLiveBtn" onclick="vpLiveStart()">🔴 Jonli efir <small id="vpLiveNote" style="font-weight:400;color:#8a7f76"></small></button></div></div></div><div id="vpLive" style="display:none;position:fixed;inset:0;z-index:300;background:#000;color:#fff;flex-direction:column"><video id="vpLiveVideo" autoplay muted playsinline style="flex:1;width:100%;object-fit:cover;background:#000"></video><div style="padding:12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><input id="vpLiveTitle" maxlength="80" placeholder="Efir sarlavhasi" style="flex:1;border-radius:12px;border:0;padding:10px;font-size:14px"><button type="button" class="btn" style="background:#c5221f" onclick="vpLiveEnd()">Tugatish</button></div><div id="vpLiveStatus" style="padding:0 12px 14px;font-size:12px;color:#cfd8d3"></div></div>
 <div id="vpCam" style="display:none;position:fixed;inset:0;z-index:310;background:#000;flex-direction:column"><div class="vc-top"><button type="button" class="vc-ic" onclick="vpCamClose()" aria-label="Yopish">✕</button><span id="vpCamTimer" class="vc-timer">00:00</span><button type="button" class="vc-ic" onclick="vpCamFlip()" aria-label="Kamerani almashtirish">⟲</button></div><div class="vc-stage"><video id="vpCamVideo" autoplay muted playsinline></video><div id="vpCamMsg" class="vc-msg"></div></div><div class="vc-modes"><button type="button" class="on" data-s="15" onclick="vpCamMode(15,this)">15 s</button><button type="button" data-s="60" onclick="vpCamMode(60,this)">60 s</button><button type="button" onclick="vpCamLiveTab()">Jonli</button></div><div class="vc-bottom"><button type="button" class="vc-gal" onclick="document.getElementById('reelsPick').click()" aria-label="Galereya">🖼</button><button type="button" id="vpRecBtn" class="vc-rec" onclick="vpRecToggle()" aria-label="Yozish"></button><span class="vc-spacer"></span></div></div>
 <div id="vpCmt" class="vp-sheet" style="display:none"><div class="vp-sheet-box"><div class="vp-sheet-head"><b id="vpCmtTitle">Izohlar</b><button type="button" class="vp-modal-x" onclick="vpCloseComments()" aria-label="Yopish">✕</button></div><div id="vpCmtList" class="vp-cmt-list"></div><div class="vp-cmt-form"><input id="vpCmtInput" maxlength="300" placeholder="Izoh yozing..." class="vp-cmt-input"><button type="button" class="btn" onclick="vpAddComment()">Yuborish</button></div></div></div>
+<script>
+
+const VIBE_CHAT_API = "/api/vibe-chat";
+let vibeCurrentConversation = null;
+let vibeCurrentPerson = null;
+let vibePollTimer = null;
+
+async function vibeChatRequest(action, extra = {}) {
+  const tg = window.Telegram?.WebApp;
+  if (!tg?.initData) throw new Error("Telegram Mini App ichidan oching");
+  const response = await fetch(VIBE_CHAT_API, {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({action, initData: tg.initData, ...extra})
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) throw new Error(data.error || "Xatolik");
+  return data;
+}
+function vibeChatToast(message) {
+  if (typeof toast === "function") toast(message);
+  else alert(message);
+}
+async function vibeLoadChats() {
+  try {
+    const data = await vibeChatRequest("list");
+    const box = document.getElementById("vibeChatList");
+    if (!data.chats.length) { box.innerHTML = '<div class="empty">Hozircha suhbat yo‘q. Yuqoridan @username qidiring.</div>'; return; }
+    box.innerHTML = data.chats.map(c => {
+      const p = c.person || {};
+      const title = p.display_name || ("@" + (p.username || "foydalanuvchi"));
+      const last = c.last_message?.body || "Suhbatni boshlang";
+      return `<button class="list-item" style="width:100%;text-align:left;background:transparent;color:white;border:0" onclick="vibeOpenChat('${c.conversation_id}','${String(title).replace(/['\\]/g,'')}')"><span>👤 <b>${vibeEscape(title)}</b><small style="display:block;color:#b8c7dc">${vibeEscape(last)}</small></span><span>›</span></button>`;
+    }).join("");
+  } catch(e) { document.getElementById("vibeChatList").textContent = e.message; }
+}
+function vibeEscape(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function vibeSearchUser() {
+  const username = document.getElementById("vibeUserSearch").value.trim();
+  const box = document.getElementById("vibeSearchResults");
+  box.textContent = "Qidirilmoqda...";
+  try {
+    const data = await vibeChatRequest("search", {username});
+    if (!data.users.length) { box.textContent = "Foydalanuvchi topilmadi. U Vibe.uz botini kamida bir marta ochgan bo‘lishi kerak."; return; }
+    box.innerHTML = data.users.map(u => `<div class="list-item"><span>👤 ${vibeEscape(u.display_name)} <small>@${vibeEscape(u.username || "")}</small></span><button class="btn" onclick="vibeStartChat('${u.telegram_id}','${vibeEscape(u.display_name)}')">Yozish</button></div>`).join("");
+  } catch(e) { box.textContent = e.message; }
+}
+async function vibeStartChat(target_id, name) {
+  try {
+    const data = await vibeChatRequest("start", {target_id});
+    await vibeOpenChat(data.conversation_id, name);
+    vibeLoadChats();
+  } catch(e) { vibeChatToast(e.message); }
+}
+async function vibeOpenChat(id, name) {
+  vibeCurrentConversation = id;
+  document.getElementById("vibeChatHome").style.display = "none";
+  document.getElementById("vibeChatRoom").style.display = "block";
+  document.getElementById("vibeRoomName").textContent = name;
+  await vibeLoadMessages();
+  clearInterval(vibePollTimer);
+  vibePollTimer = setInterval(vibeLoadMessages, 4000);
+}
+function vibeBackToChats() {
+  clearInterval(vibePollTimer);
+  vibeCurrentConversation = null;
+  document.getElementById("vibeChatRoom").style.display = "none";
+  document.getElementById("vibeChatHome").style.display = "block";
+  vibeLoadChats();
+}
+async function vibeLoadMessages() {
+  if (!vibeCurrentConversation) return;
+  try {
+    const data = await vibeChatRequest("messages", {conversation_id:vibeCurrentConversation});
+    const box = document.getElementById("vibeMessages");
+    box.innerHTML = data.messages.map(m => `<div style="display:flex;justify-content:${String(m.sender_id)===String(window.Telegram.WebApp.initDataUnsafe?.user?.id)?"flex-end":"flex-start"};margin:7px 0"><div style="max-width:85%;padding:9px 12px;border-radius:13px;background:#1b3c5f;white-space:pre-wrap;overflow-wrap:anywhere">${vibeEscape(m.body)}<small style="display:block;color:#c0d0e4;font-size:9px;margin-top:5px">${new Date(m.created_at).toLocaleTimeString()}</small></div></div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  } catch(e) { vibeChatToast(e.message); }
+}
+async function vibeSendMessage() {
+  const input = document.getElementById("vibeMessageInput");
+  const message = input.value.trim();
+  if (!message || !vibeCurrentConversation) return;
+  try {
+    await vibeChatRequest("send", {conversation_id:vibeCurrentConversation, message});
+    input.value = "";
+    await vibeLoadMessages();
+  } catch(e) { vibeChatToast(e.message); }
+}
+document.getElementById("vibeMessageInput")?.addEventListener("keydown", e => {
+  if (e.key === "Enter") vibeSendMessage();
+});
+document.getElementById("vibeChat")?.addEventListener("transitionend", () => {});
+const vibeOriginalGo = window.go;
+if (typeof vibeOriginalGo === "function") {
+  window.go = function(id) {
+    vibeOriginalGo.apply(this, arguments);
+    if (id === "vibeChat") {
+      document.getElementById("vibeChatStatus").textContent = "Ulandi";
+      vibeLoadChats();
+    }
+  };
+}
+
+</script>
 </body>
 </html>
