@@ -330,6 +330,25 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <meta name="theme-color" content="#09172b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+
+<style id="vibe-neon-home-final">
+.home-profile-card{position:relative;padding-right:104px;min-height:88px;background:linear-gradient(110deg,#063b70,#17164d 58%,#4a145b);border-color:#3e9eff;box-shadow:0 0 18px #287bff55,0 0 26px #e33dc833,inset 0 1px #ffffff35}
+.home-verified{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:4px;border-radius:50%;background:#20bfff;color:#fff;font-size:12px;vertical-align:2px;box-shadow:0 0 10px #20bfff88}
+.home-premium-chip{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:1px solid #ec68ff;border-radius:22px;padding:8px 10px;background:linear-gradient(110deg,#7625c9,#c21ba9);color:#fff;font-weight:800;font-size:10px;box-shadow:0 0 15px #d62aff77;white-space:nowrap}
+#home .home-promo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:112px}
+.home-promo-btn{margin-top:10px;padding:7px 13px;border:1px solid #ffdc54;border-radius:20px;background:#151b48;color:#ffe45c;font-weight:800;font-size:11px}
+.home-promo-btn span{font-size:15px;margin-left:5px}
+.home-promo-art{font-size:clamp(30px,8vw,48px);letter-spacing:-12px;filter:drop-shadow(0 0 10px #5ad9ff88);white-space:nowrap;padding-right:8px}
+.main-menu button{background:linear-gradient(145deg,#102d77 0%,#11133d 60%,#3b145c 100%);border-color:#4e75ff;box-shadow:0 0 14px #415bff55,inset 0 1px #ffffff35}
+.main-menu button:nth-child(4n+2){background:linear-gradient(145deg,#4c145f,#211044 70%,#45145c);border-color:#ed4fcb}
+.main-menu button:nth-child(4n+3){background:linear-gradient(145deg,#07547a,#10214e 70%,#17265d);border-color:#23cfff}
+.main-menu button:nth-child(4n){background:linear-gradient(145deg,#45206e,#161747 70%,#4c175e);border-color:#a35cff}
+.home-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px}
+.home-bottom-nav button{font-size:9px}
+.home-bottom-nav button b{font-size:22px}
+@media(max-width:370px){.home-profile-card{padding-right:91px}.home-premium-chip{right:7px;padding:7px 8px;font-size:9px}.main-menu{grid-template-columns:repeat(3,minmax(0,1fr))}.home-promo-art{font-size:29px;letter-spacing:-9px}}
+</style>
+
 </head>
 <body class="home-active">
 
@@ -377,19 +396,21 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none">
   <div id="homeUserFallback" class="avatar-fallback">👤</div>
   <div class="user-mini-info">
-   <div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div>
+   <div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi <span class="home-verified" aria-label="Vibe.uz belgisi">✦</span></div>
    <div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div>
   </div>
+  <button class="home-premium-chip" type="button" onclick="go('profile')">👑 Premium</button>
  </div>
  <div class="welcome" id="welcome">Xush kelibsiz!</div>
  <div class="sub">Vibe.uz platformasiga xush kelibsiz</div>
  <div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div>
- <div class="newyear"><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati Vibe.uz bilan!</div></div>
+ <div class="newyear home-promo"><div><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati Vibe.uz bilan!</div><button type="button" class="home-promo-btn" onclick="toast('Bayram aksiyalari tez orada!')">Batafsil <span>→</span></button></div><div class="home-promo-art" aria-hidden="true">🎄🎁✨</div></div>
  <div class="home-section-heading"><span>✨ Xizmatlar</span><small>O‘zingizga keraklisini tanlang</small></div>
  <div class="main-menu" id="mainMenu">
-  <button onclick="go('videos')"><span>🎬</span>Video</button>
+  <button onclick="go('videos')"><span>🎬</span>Kino</button>
+  <button onclick="go('music')"><span>🎧</span>Musiqa</button>
   <button onclick="go('ai')"><span>🤖</span>AI xizmat</button>
-  <button onclick="go('music')"><span>🎵</span>Music</button>
+  <button onclick="go('videos')"><span>▶️</span>Video</button>
   <button onclick="go('translator')"><span>🌐</span>Tarjimon</button>
   <button onclick="go('books')"><span>📚</span>Kitoblar</button>
   <button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button>
@@ -411,6 +432,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <button type="button" onclick="go('videos')"><b>▣</b><span>Kino</span></button>
  <button type="button" onclick="go('music')"><b>♫</b><span>Musiqa</span></button>
  <button type="button" onclick="go('chats');chatShowList()"><b>▤</b><span>Chatlar</span></button>
+ <button type="button" onclick="go('profile')"><b>♙</b><span>Profil</span></button>
 </nav>
 <div class="home-search-layer" id="homeSearchLayer" onclick="if(event.target===this)homeSearchClose()">
  <div class="home-search-panel"><div class="home-search-head"><b>Vibe.uz’da qidirish</b><button type="button" onclick="homeSearchClose()">✕</button></div>
