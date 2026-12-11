@@ -356,6 +356,81 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 #namoz .nm-back{position:relative!important;top:auto!important;left:auto!important;transform:none!important;}
 </style>
 
+
+<style id="mobile-screen-fit-fix">
+/* Mobil ekranda ortiqcha yuqori bo'shliqni olib tashlash.
+   Orqaga tugmasi oqim ichida qoladi, davlat tugmalari joyidan siljimaydi. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+body {
+  min-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.page:not(#home) {
+  padding-top: 15px !important;
+  padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  min-height: calc(100dvh - 58px);
+  height: auto !important;
+  overflow: visible !important;
+}
+#namoz {
+  width: 100%;
+  max-width: 680px;
+  min-height: calc(100dvh - 58px);
+  height: auto !important;
+  overflow: visible !important;
+  padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+}
+#namoz .nm-top {
+  margin: 0;
+}
+#namoz .nm-back {
+  position: static !important;
+  display: inline-flex !important;
+  margin: 0 0 12px !important;
+  transform: none !important;
+}
+#namoz .nm-country-switch {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+  margin: 10px 0 12px !important;
+}
+#namoz .nm-country-btn,
+#namoz .nm-country-btn:active,
+#namoz .nm-country-btn:focus,
+#namoz .nm-country-btn.active {
+  width: 100%;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 7px 8px !important;
+  position: static !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  font-size: 13px !important;
+}
+#namoz .nm-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#namoz .nm-card {
+  min-width: 0;
+  padding: 12px;
+}
+@media (max-width: 380px) {
+  .page { padding-left: 12px; padding-right: 12px; }
+  #namoz .nm-card { padding: 10px; }
+  #namoz .nm-card b { font-size: 20px; }
+}
+</style>
+
 </head>
 <body>
 
