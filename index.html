@@ -3984,6 +3984,20 @@ document.addEventListener('DOMContentLoaded',serialAdminRender);
 #serials .serial-category-card b{font-size:13px;line-height:1.25}
 #serials .serial-category-card small{font-size:10px;color:#b9b5ce}
 #serials .serial-category-card i{font-size:11px;font-style:normal;color:#d6a8ff;margin-top:auto}
+/* Serial kategoriya kartochkalari Kino bo‘limidagi kn-card bilan bir xil ko‘rinishda */
+#serials .serial-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#serials .serial-category-card{position:relative;border:0;border-radius:22px;padding:16px;min-height:132px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+#serials .serial-category-card:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 50%);pointer-events:none}
+#serials .serial-category-card .serial-category-flag{position:absolute;top:12px;left:14px;font-size:34px;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+#serials .serial-category-card b{font-size:16px;line-height:1.25;position:relative;z-index:1}
+#serials .serial-category-card small{font-size:11px;color:#fff;opacity:.9;position:relative;z-index:1}
+#serials .serial-category-card i{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:0;font-style:normal;color:#fff;z-index:1}
+#serials .serial-category-card i:after{content:"→";font-size:20px}
+#serials .serial-category-card:nth-child(1){background:linear-gradient(145deg,#2563eb,#1e3a8a)}
+#serials .serial-category-card:nth-child(2){background:linear-gradient(145deg,#10b981,#065f46)}
+#serials .serial-category-card:nth-child(3){background:linear-gradient(145deg,#8b5cf6,#4c1d95)}
+#serials .serial-category-card:active{transform:scale(.97)}
+@media(max-width:380px){#serials .serial-category-grid{gap:9px}#serials .serial-category-card{min-height:100px;padding:12px;border-radius:18px}#serials .serial-category-card b{font-size:14px}#serials .serial-category-card small{font-size:10px}}
 #serials .serial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 90px}
 #serials .serial-card{overflow:hidden;border:1px solid rgba(177,115,255,.35);border-radius:17px;background:linear-gradient(145deg,#19172f,#0c1021);box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;min-width:0}
 #serials .serial-poster{height:auto;aspect-ratio:16/10;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#38235e,#11182d);overflow:hidden}
