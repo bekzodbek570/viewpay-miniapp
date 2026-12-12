@@ -334,6 +334,7 @@ body.ai-app-open{overflow:hidden!important;overscroll-behavior:none!important}
 .ai-workspace .ai-me{padding:12px 16px}
 .ai-workspace .ai-bot{max-width:760px}
 @media(min-width:700px){.ai-workspace .ai-compose{margin-bottom:8px}.ai-workspace .ai-chat-feed{padding-left:max(24px,calc((100vw - 760px)/2));padding-right:max(24px,calc((100vw - 760px)/2))}}
+.ai-tool-btn{flex:0 0 34px;width:34px;height:36px;border:0;border-radius:50%;background:#f1f3f5;color:#394150;font-size:19px;cursor:pointer}.ai-attachment-preview{width:calc(100% - 24px);max-width:760px;margin:8px auto 0;padding:8px 12px;border:1px solid #dedede;border-radius:13px;background:#f8fafc;color:#343a40;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.ai-attachment-preview button{border:0;background:transparent;color:#a33;font-size:18px}
 
 </style>
 
@@ -428,7 +429,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <div class="ai-work-head"><button type="button" onclick="aiClosePanel()" class="ai-back">‹</button><div class="ai-work-brand"><span id="aiBrandIcon">◎</span><div><b id="aiPanelTitle">ChatGPT</b><small id="aiBrandSub">OpenAI</small></div></div><button type="button" class="ai-new-chat" onclick="aiNewChat()" title="Yangi suhbat">＋</button></div>
   <div id="aiWelcome" class="ai-welcome"><div class="ai-welcome-mark" id="aiWelcomeMark">◎</div><h3 id="aiWelcomeTitle">Bugun nimada yordam beray?</h3><p id="aiWelcomeSub">Savolingizni yozing yoki g‘oyangizni ulashing.</p><div class="ai-suggestions"><button onclick="aiQuickPrompt('Menga yangi g‘oyalar ber')">💡 G‘oya ber</button><button onclick="aiQuickPrompt('Ushbu matnni tushuntirib ber')">📖 Tushuntir</button></div></div>
   <div id="aiPanelOut" class="ai-chat-feed" aria-live="polite"></div>
-  <div class="ai-compose"><textarea id="aiPanelInput" rows="1" maxlength="12000" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend()}"></textarea><button type="button" class="ai-send-btn" id="aiSendBtn" onclick="aiSend()" aria-label="Yuborish">↑</button></div>
+  <div id="aiAttachmentPreview" class="ai-attachment-preview" style="display:none"></div>
+  <div class="ai-compose"><button type="button" class="ai-tool-btn" onclick="document.getElementById('aiFileInput').click()" aria-label="Fayl biriktirish" title="Rasm yoki fayl biriktirish">＋</button><input id="aiFileInput" type="file" hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.log,.doc,.docx"><button type="button" class="ai-tool-btn" id="aiVoiceBtn" onclick="aiToggleVoice()" aria-label="Ovoz yozish" title="Ovozli xabar">🎙</button><textarea id="aiPanelInput" rows="1" maxlength="12000" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend()}"></textarea><button type="button" class="ai-send-btn" id="aiSendBtn" onclick="aiSend()" aria-label="Yuborish">↑</button></div>
   <div class="ai-disclaimer">AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</div>
  </div>
 </section>
@@ -2450,7 +2452,7 @@ function aiQuick(text){
 // Har bir AI tugmasi o‘z javob oynasi bilan ishlaydi
 
 const AI_PROVIDERS={gemini:{name:'Gemini',sub:'Google AI',icon:'✦',theme:'gemini',welcome:'Salom! Qanday yordam beray?'},gpt:{name:'ChatGPT',sub:'OpenAI',icon:'◎',theme:'gpt',welcome:'Bugun nimada yordam beray?'},claude:{name:'Claude',sub:'Anthropic',icon:'✺',theme:'claude',welcome:'Nima ustida birga ishlaymiz?'}};
-let aiCurrent=null;
+let aiCurrent=null,aiPendingAttachment=null,aiRecorder=null,aiRecordChunks=[];
 const aiHistory={gemini:[],gpt:[],claude:[]};
 function aiSaveHistory(){try{localStorage.setItem('vibe_ai_history_v1',JSON.stringify(aiHistory))}catch(e){}}
 try{const saved=JSON.parse(localStorage.getItem('vibe_ai_history_v1')||'{}');['gemini','gpt','claude'].forEach(k=>{if(Array.isArray(saved[k]))aiHistory[k]=saved[k].slice(-60)})}catch(e){}
@@ -2458,34 +2460,23 @@ function aiOpenPanel(key){
  if(!AI_PROVIDERS[key])return;aiCurrent=key;
  const p=AI_PROVIDERS[key],panel=document.getElementById('aiPanel');
  panel.className='ai-workspace ai-theme-'+p.theme;
- document.getElementById('aiPanelTitle').textContent=p.name;
- document.getElementById('aiBrandSub').textContent=p.sub;
- document.getElementById('aiBrandIcon').textContent=p.icon;
- document.getElementById('aiWelcomeMark').textContent=p.icon;
- document.getElementById('aiWelcomeTitle').textContent=p.welcome;
- document.getElementById('aiWelcomeSub').textContent=p.name+' bilan suhbat';
- panel.style.display='flex';document.body.classList.add('ai-app-open');
- document.querySelectorAll('.ai-model').forEach(x=>x.classList.toggle('on',x.classList.contains('ai-'+key)));
- aiRenderHistory();setTimeout(()=>document.getElementById('aiPanelInput').focus(),80);
+ document.getElementById('aiPanelTitle').textContent=p.name;document.getElementById('aiBrandSub').textContent=p.sub;document.getElementById('aiBrandIcon').textContent=p.icon;document.getElementById('aiWelcomeMark').textContent=p.icon;document.getElementById('aiWelcomeTitle').textContent=p.welcome;document.getElementById('aiWelcomeSub').textContent=p.name+' bilan suhbat';
+ panel.style.display='flex';document.body.classList.add('ai-app-open');document.querySelectorAll('.ai-model').forEach(x=>x.classList.toggle('on',x.classList.contains('ai-'+key)));aiRenderHistory();setTimeout(()=>document.getElementById('aiPanelInput').focus(),80);
 }
-function aiClosePanel(){document.getElementById('aiPanel').style.display='none';document.body.classList.remove('ai-app-open');aiCurrent=null;document.querySelectorAll('.ai-model').forEach(x=>x.classList.remove('on'))}
-function aiRenderHistory(){
- const out=document.getElementById('aiPanelOut');out.innerHTML='';if(!aiCurrent)return;
- (aiHistory[aiCurrent]||[]).forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');if(m.role!=='user'){const l=document.createElement('div');l.className='ai-bot-label';l.textContent=AI_PROVIDERS[aiCurrent].name;d.append(l)}const t=document.createElement('div');t.textContent=m.text;d.append(t);out.append(d)});
- out.scrollTop=out.scrollHeight;document.getElementById('aiWelcome').style.display=aiHistory[aiCurrent].length?'none':'block';
-}
+function aiClosePanel(){if(aiRecorder&&aiRecorder.state==='recording')aiRecorder.stop();document.getElementById('aiPanel').style.display='none';document.body.classList.remove('ai-app-open');aiCurrent=null;document.querySelectorAll('.ai-model').forEach(x=>x.classList.remove('on'))}
+function aiRenderHistory(){const out=document.getElementById('aiPanelOut');out.innerHTML='';if(!aiCurrent)return;(aiHistory[aiCurrent]||[]).forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');if(m.role!=='user'){const l=document.createElement('div');l.className='ai-bot-label';l.textContent=AI_PROVIDERS[aiCurrent].name;d.append(l)}const t=document.createElement('div');t.textContent=m.text;d.append(t);out.append(d)});out.scrollTop=out.scrollHeight;document.getElementById('aiWelcome').style.display=aiHistory[aiCurrent].length?'none':'block'}
 function aiQuickPrompt(t){const i=document.getElementById('aiPanelInput');i.value=t;aiSend()}
 function aiNewChat(){if(!aiCurrent)return;aiHistory[aiCurrent]=[];aiSaveHistory();aiRenderHistory();document.getElementById('aiPanelInput').focus()}
+function aiShowAttachment(name){const box=document.getElementById('aiAttachmentPreview');if(!aiPendingAttachment){box.style.display='none';box.textContent='';return}box.style.display='flex';box.textContent='📎 '+name;const x=document.createElement('button');x.type='button';x.textContent='×';x.title='Biriktirmani olib tashlash';x.onclick=aiClearAttachment;box.append(x)}
+function aiClearAttachment(){aiPendingAttachment=null;document.getElementById('aiFileInput').value='';aiShowAttachment('')}
+function aiReadFile(file){if(!file)return;if(file.size>50*1024*1024){toast('Fayl hajmi 50 MB dan oshmasin');return}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||'');if(file.type.startsWith('text/')||/\.(txt|md|csv|json|log)$/i.test(file.name)){const textReader=new FileReader();textReader.onload=()=>{aiPendingAttachment={kind:'text',name:file.name,text:String(textReader.result||'')};aiShowAttachment(file.name)};textReader.readAsText(file)}else{aiPendingAttachment={kind:file.type.startsWith('image/')?'image':'file',name:file.name,type:file.type||'application/octet-stream',data};aiShowAttachment(file.name)}};reader.onerror=()=>toast('Faylni o‘qib bo‘lmadi');reader.readAsDataURL(file)}
+document.getElementById('aiFileInput')?.addEventListener('change',e=>aiReadFile(e.target.files?.[0]));
+async function aiToggleVoice(){const b=document.getElementById('aiVoiceBtn');if(aiRecorder&&aiRecorder.state==='recording'){aiRecorder.stop();b.textContent='🎙';b.style.background='';return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Bu qurilmada ovoz yozish qo‘llanmaydi');return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});aiRecordChunks=[];aiRecorder=new MediaRecorder(stream);aiRecorder.ondataavailable=e=>{if(e.data.size)aiRecordChunks.push(e.data)};aiRecorder.onstop=()=>{const blob=new Blob(aiRecordChunks,{type:aiRecorder.mimeType||'audio/webm'});stream.getTracks().forEach(t=>t.stop());if(blob.size>50*1024*1024){toast('Ovozli xabar 50 MB dan oshdi');return}const reader=new FileReader();reader.onload=()=>{aiPendingAttachment={kind:'audio',name:'voice.webm',data:String(reader.result)};aiShowAttachment('Ovozli xabar')};reader.readAsDataURL(blob)};aiRecorder.start();b.textContent='⏹';b.style.background='#ffe2e2';toast('Ovoz yozilmoqda. Tugatish uchun mikrofonni bosing')}catch(e){toast('Mikrofonga ruxsat bering')}}
 async function aiSend(){
- const inp=document.getElementById('aiPanelInput'),text=inp.value.trim();if(!text||!aiCurrent)return;
- const key=aiCurrent,history=aiHistory[key];history.push({role:'user',text});inp.value='';aiRenderHistory();
- const wait={role:'assistant',text:'Javob tayyorlanmoqda…'};history.push(wait);aiRenderHistory();
- const btn=document.getElementById('aiSendBtn');btn.disabled=true;
- try{
-  const payload={provider:key,message:text,history:history.filter(x=>x!==wait).slice(0,-1).slice(-20).map(x=>({role:x.role==='assistant'?'assistant':'user',content:x.text}))};
-  const r=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const j=await r.json();if(!r.ok||!j.reply)throw new Error(j.error||'AI javob bermadi');
-  wait.text=j.reply;
+ const inp=document.getElementById('aiPanelInput'),text=inp.value.trim();if((!text&&!aiPendingAttachment)||!aiCurrent)return;
+ const key=aiCurrent,history=aiHistory[key],attachment=aiPendingAttachment;const shownText=text+(attachment?'\n📎 '+attachment.name:'');history.push({role:'user',text:shownText});inp.value='';aiClearAttachment();aiRenderHistory();
+ const wait={role:'assistant',text:'Javob tayyorlanmoqda…'};history.push(wait);aiRenderHistory();const btn=document.getElementById('aiSendBtn');btn.disabled=true;
+ try{const payload={provider:key,message:text,history:history.filter(x=>x!==wait).slice(0,-1).slice(-20).map(x=>({role:x.role==='assistant'?'assistant':'user',content:x.text})),attachment};const r=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok||!j.reply)throw new Error(j.error||'AI javob bermadi');wait.text=j.reply;
  }catch(e){wait.text='Ulanishda xatolik: '+(e.message||'Noma’lum xatolik')}
  finally{btn.disabled=false;aiSaveHistory();aiRenderHistory();inp.focus()}
 }
