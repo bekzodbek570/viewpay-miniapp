@@ -3998,5 +3998,10 @@ document.addEventListener('DOMContentLoaded',serialAdminRender);
 #serials .serial-empty span{font-size:35px}#serials .serial-empty small{color:#aaa4bd}
 @media(max-width:380px){#serials .serial-category-grid{gap:7px}#serials .serial-category-card{padding:11px 8px;min-height:135px}#serials .serial-category-card b{font-size:11px}}
 </style>
+
+<style id="serials-single-back-fix">
+/* Seriallar bo‘limida mavjud ichki Orqaga tugmasi qoladi; headerdagi takroriy tugma yashiriladi. */
+body:has(#serials.active) header .vid-hdr-back{display:none!important}
+</style>
 </body>
 </html>
