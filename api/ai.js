@@ -1,66 +1,57 @@
-// Vercel serverless function for Gemini AI.
-// Set GEMINI_API_KEY in Vercel Project Settings > Environment Variables.
-// Optional: set GEMINI_MODEL (defaults to gemini-2.5-flash).
-
-const MAX_MESSAGES = 20;
-const MAX_TEXT_LENGTH = 12000;
-
-export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Faqat POST so‘rovi qabul qilinadi.' });
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({ error: 'Gemini API kaliti sozlanmagan. Vercel Environment Variables bo‘limiga GEMINI_API_KEY qo‘shing.' });
-  }
-
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const incoming = Array.isArray(body.messages) ? body.messages.slice(-MAX_MESSAGES) : [];
-  const contents = incoming
-    .filter(m => m && ['user', 'assistant', 'model'].includes(m.role) && typeof m.content === 'string')
-    .map(m => ({
-      role: m.role === 'assistant' ? 'model' : m.role,
-      parts: [{ text: m.content.trim().slice(0, MAX_TEXT_LENGTH) }]
-    }))
-    .filter(m => m.parts[0].text.length > 0);
-
-  if (!contents.length || contents[contents.length - 1].role !== 'user') {
-    return res.status(400).json({ error: 'Savol matnini yuboring.' });
-  }
-
-  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace(/[^a-zA-Z0-9._-]/g, '');
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
+// Vercel serverless endpoint. Keep provider API keys in Vercel Environment Variables.
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
-    const upstream = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: 'Sen Vibe.uz ilovasining yordamchi AI assistentisan. Foydalanuvchiga odobli, aniq va foydali javob ber. Foydalanuvchi o‘zbekcha yozsa, o‘zbekcha javob ber.' }]
-        },
-        contents,
-        generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
-      })
-    });
-
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      const message = data?.error?.message || 'Gemini API so‘rovni bajara olmadi.';
-      const status = upstream.status === 429 ? 429 : (upstream.status >= 500 ? 502 : 400);
-      return res.status(status).json({ error: message });
+    const { provider, message, history = [] } = req.body || {};
+    const allowed = ["gemini", "gpt", "claude"];
+    if (!allowed.includes(provider)) return res.status(400).json({ error: "Noto‘g‘ri AI tanlandi." });
+    if (typeof message !== "string" || !message.trim() || message.length > 12000)
+      return res.status(400).json({ error: "Xabar bo‘sh yoki juda uzun." });
+    const cleanHistory = Array.isArray(history) ? history.slice(-20).map(x => ({
+      role: x.role === "assistant" ? "assistant" : "user",
+      content: String(x.content || "").slice(0, 12000)
+    })) : [];
+    let reply = "";
+    if (provider === "gpt") {
+      if (!process.env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY sozlanmagan.");
+      const messages = [...cleanHistory, { role: "user", content: message }];
+      const r = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4.1-mini", messages, temperature: 0.7 })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error?.message || "OpenAI API xatosi.");
+      reply = d.choices?.[0]?.message?.content || "";
+    } else if (provider === "claude") {
+      if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY sozlanmagan.");
+      const messages = [...cleanHistory, { role: "user", content: message }].map(x => ({ role: x.role, content: x.content }));
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 2048, messages })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error?.message || "Claude API xatosi.");
+      reply = (d.content || []).filter(x => x.type === "text").map(x => x.text).join("\n");
+    } else {
+      if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY sozlanmagan.");
+      const contents = [...cleanHistory, { role: "user", content: message }].map(x => ({
+        role: x.role === "assistant" ? "model" : "user",
+        parts: [{ text: x.content }]
+      }));
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 2048 } })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error?.message || "Gemini API xatosi.");
+      reply = (d.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("\n");
     }
-
-    const answer = (data?.candidates?.[0]?.content?.parts || [])
-      .map(part => typeof part.text === 'string' ? part.text : '')
-      .join('\n').trim();
-
-    if (!answer) return res.status(502).json({ error: 'Gemini javob qaytarmadi. Boshqa savol bilan urinib ko‘ring.' });
-    return res.status(200).json({ answer, model });
-  } catch (error) {
-    return res.status(502).json({ error: 'Gemini serveriga ulanib bo‘lmadi. Keyinroq qayta urinib ko‘ring.' });
+    if (!reply) throw new Error("AI bo‘sh javob qaytardi.");
+    return res.status(200).json({ reply });
+  } catch (e) {
+    return res.status(500).json({ error: e.message || "Server xatosi." });
   }
-}
+};
