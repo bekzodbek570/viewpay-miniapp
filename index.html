@@ -300,11 +300,6 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
-
-/* Fix: keep all five navigation items in one row and open the home screen at its top. */
-.home-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-.home-bottom-nav button{min-width:0;white-space:nowrap}
-@media(max-width:370px){.home-bottom-nav{left:7px;right:7px;padding-left:3px;padding-right:3px}.home-bottom-nav button{font-size:9px}.home-bottom-nav button b{font-size:21px}}
 </style>
 
 <style id="viewpay-onboarding-layout-clean">
@@ -335,27 +330,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <meta name="theme-color" content="#09172b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-
-<style id="vibe-neon-home-final">
-.home-profile-card{position:relative;padding-right:104px;min-height:88px;background:linear-gradient(110deg,#063b70,#17164d 58%,#4a145b);border-color:#3e9eff;box-shadow:0 0 18px #287bff55,0 0 26px #e33dc833,inset 0 1px #ffffff35}
-.home-verified{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:4px;border-radius:50%;background:#20bfff;color:#fff;font-size:12px;vertical-align:2px;box-shadow:0 0 10px #20bfff88}
-.home-premium-chip{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:1px solid #ec68ff;border-radius:22px;padding:8px 10px;background:linear-gradient(110deg,#7625c9,#c21ba9);color:#fff;font-weight:800;font-size:10px;box-shadow:0 0 15px #d62aff77;white-space:nowrap}
-#home .home-promo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:112px}
-.home-promo-btn{margin-top:10px;padding:7px 13px;border:1px solid #ffdc54;border-radius:20px;background:#151b48;color:#ffe45c;font-weight:800;font-size:11px}
-.home-promo-btn span{font-size:15px;margin-left:5px}
-.home-promo-art{font-size:clamp(30px,8vw,48px);letter-spacing:-12px;filter:drop-shadow(0 0 10px #5ad9ff88);white-space:nowrap;padding-right:8px}
-.main-menu button{background:linear-gradient(145deg,#102d77 0%,#11133d 60%,#3b145c 100%);border-color:#4e75ff;box-shadow:0 0 14px #415bff55,inset 0 1px #ffffff35}
-.main-menu button:nth-child(4n+2){background:linear-gradient(145deg,#4c145f,#211044 70%,#45145c);border-color:#ed4fcb}
-.main-menu button:nth-child(4n+3){background:linear-gradient(145deg,#07547a,#10214e 70%,#17265d);border-color:#23cfff}
-.main-menu button:nth-child(4n){background:linear-gradient(145deg,#45206e,#161747 70%,#4c175e);border-color:#a35cff}
-.home-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px}
-.home-bottom-nav button{font-size:9px}
-.home-bottom-nav button b{font-size:22px}
-@media(max-width:370px){.home-profile-card{padding-right:91px}.home-premium-chip{right:7px;padding:7px 8px;font-size:9px}.main-menu{grid-template-columns:repeat(3,minmax(0,1fr))}.home-promo-art{font-size:29px;letter-spacing:-9px}}
-</style>
-
 </head>
-<body class="home-active">
+<body>
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
  <div class="ny-stars" id="nyStars"></div>
@@ -387,66 +363,16 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </div>
 
 <div id="snow" aria-hidden="true"></div>
-<header class="vibe-topbar">
- <button class="top-icon" type="button" onclick="homeScrollToMenu()" aria-label="Menyu">☰</button>
- <div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-mark">▶</span> Vibe<span>.uz</span></div>
- <div class="top-actions"><button class="top-icon" type="button" onclick="toast('Hozircha yangi bildirishnoma yo‘q')" aria-label="Bildirishnomalar">♧</button><button class="top-icon" type="button" onclick="homeSearchOpen()" aria-label="Qidirish">⌕</button></div>
- <div id="headerStatus">● Ulanmoqda</div>
-</header>
+<header><div class="brand" onclick="go('home')" style="cursor:pointer"><svg class="brand-ic" width="22" height="26" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg>Vibe<span>.uz</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home">
-
- <div class="user-mini home-profile-card">
-  <img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none">
-  <div id="homeUserFallback" class="avatar-fallback">👤</div>
-  <div class="user-mini-info">
-   <div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi <span class="home-verified" aria-label="Vibe.uz belgisi">✦</span></div>
-   <div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div>
-  </div>
-  <button class="home-premium-chip" type="button" onclick="go('profile')">👑 Premium</button>
- </div>
- <div class="welcome" id="welcome">Xush kelibsiz!</div>
- <div class="sub">Vibe.uz platformasiga xush kelibsiz</div>
- <div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div>
- <div class="newyear home-promo"><div><strong>🎄 Yangi yil muborak! 🎁</strong><div class="muted">Bayram kayfiyati Vibe.uz bilan!</div><button type="button" class="home-promo-btn" onclick="toast('Bayram aksiyalari tez orada!')">Batafsil <span>→</span></button></div><div class="home-promo-art" aria-hidden="true">🎄🎁✨</div></div>
- <div class="home-section-heading"><span>✨ Xizmatlar</span><small>O‘zingizga keraklisini tanlang</small></div>
- <div class="main-menu" id="mainMenu">
-  <button onclick="go('videos')"><span>🎬</span>Kino</button>
-  <button onclick="go('music')"><span>🎧</span>Musiqa</button>
-  <button onclick="go('ai')"><span>🤖</span>AI xizmat</button>
-  <button onclick="go('videos')"><span>▶️</span>Video</button>
-  <button onclick="go('translator')"><span>🌐</span>Tarjimon</button>
-  <button onclick="go('books')"><span>📚</span>Kitoblar</button>
-  <button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button>
-  <button onclick="go('tv');loadTvChannels()"><span>📺</span>TV</button>
-  <button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button>
-  <button onclick="go('weather');wxSetCountry('uz')"><span>🌤</span>Ob-havo</button>
-  <button onclick="vpOpenLang()"><span>🌐</span>Til</button>
-  <button onclick="go('policy')"><span>📜</span>Shartlar</button>
-  <button onclick="go('chats');chatShowList()"><span>💬</span>Chatlar</button>
-  <button onclick="go('reels');loadReels()"><span>🎞</span>Reels</button>
-  <button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
-  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button>
- </div>
- <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
+<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Xabarlar">🔔<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span>🎬</span>Kino</button><button onclick="go('music')"><span>🎵</span>Musiqa</button><button onclick="go('ai')"><span>🤖</span>AI xizmat</button><button onclick="go('reels');loadReels()"><span>📹</span>Video</button><button onclick="go('translator')"><span>🌐</span>Tarjimon</button><button onclick="go('books')"><span>📚</span>Kitoblar</button><button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span>🎮</span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span>📺</span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span>⛅</span>Ob-havo</button><button onclick="vpOpenMore()"><span>✨</span>Boshqa xizmatlar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
+  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button></div>
+<div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
-<nav class="home-bottom-nav" id="homeBottomNav" aria-label="Asosiy navigatsiya">
- <button class="active" type="button" onclick="go('home')"><b>⌂</b><span>Asosiy</span></button>
- <button type="button" onclick="go('videos')"><b>▣</b><span>Kino</span></button>
- <button type="button" onclick="go('music')"><b>♫</b><span>Musiqa</span></button>
- <button type="button" onclick="go('chats');chatShowList()"><b>▤</b><span>Chatlar</span></button>
- <button type="button" onclick="go('profile')"><b>♙</b><span>Profil</span></button>
-</nav>
-<div class="home-search-layer" id="homeSearchLayer" onclick="if(event.target===this)homeSearchClose()">
- <div class="home-search-panel"><div class="home-search-head"><b>Vibe.uz’da qidirish</b><button type="button" onclick="homeSearchClose()">✕</button></div>
-  <input id="homeSearchInput" type="search" placeholder="Bo‘lim nomini yozing..." oninput="homeSearchRender()">
-  <div id="homeSearchResults" class="home-search-results"></div>
- </div>
-</div>
 
-<section class="page" id="videos"><div class="vh-top"><h1>🎬 Kinolar</h1><p>Kino, multfilm va YouTube videolari</p></div><div class="vh-sec">Bo‘limlar</div><div class="vh-cards"><button class="vh-card c1" onclick="openVideoCategory('translated')"><span>🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button class="vh-card c2" onclick="openVideoCategory('uzbek')"><span>🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button class="vh-card c3" onclick="openVideoCategory('cartoon')"><span>🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button class="vh-card c4" onclick="openVideoCategory('youtube')"><span>▶️</span><b>YouTube</b><small>Qidiruv bilan</small></button></div></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -1612,6 +1538,22 @@ function vpSetLang(lang){
  toast(lang==='uz'?'Til: O‘zbekcha':lang==='ru'?'Язык: Русский':lang==='en'?'Language: English':'Til: Qaraqalpaqsha');
  vpCloseLang();
 }
+function vpOpenMore(){
+ let m=document.getElementById('vpMore');
+ if(!m){
+  m=document.createElement('div');m.id='vpMore';m.className='vp-modal';
+  m.innerHTML='<div class="vp-modal-box"><div class="vp-modal-head"><b>✨ Boshqa xizmatlar</b><button type="button" class="vp-modal-x" onclick="document.getElementById(\'vpMore\').classList.remove(\'open\')" aria-label="Yopish">✕</button></div><div class="vp-auth-methods">'
+   +'<button type="button" class="vp-auth-btn" onclick="go(\'chats\');chatShowList();vpMoreClose()">💬 Chatlar</button>'
+   +'<button type="button" class="vp-auth-btn" onclick="go(\'reels\');loadReels();vpMoreClose()">🎞 Reels</button>'
+   +'<button type="button" class="vp-auth-btn" onclick="vpOpenLang();vpMoreClose()">🌐 Til</button>'
+   +'<button type="button" class="vp-auth-btn" onclick="go(\'policy\');vpMoreClose()">📜 Shartlar</button>'
+   +'</div></div>';
+  document.body.append(m);
+  m.addEventListener('click',e=>{if(e.target===m)vpMoreClose()});
+ }
+ m.classList.add('open');
+}
+function vpMoreClose(){document.getElementById('vpMore')?.classList.remove('open')}
 function vpOpenLang(){
  let m=document.getElementById('vpLangModal');
  if(!m){
@@ -2064,7 +2006,7 @@ async function datingSendMessage(){
 }
 
 
-function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));document.body.classList.toggle("home-active",id==="home");if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
+function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
 let activeVideoCategory="";
 const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
@@ -2077,6 +2019,64 @@ function vhSearchGo(){
  if(!q)return toast('Video nomini yozing');
  openVideoCategory('youtube');
  setTimeout(()=>{const vq=document.getElementById('videoQuery');if(vq){vq.value=q;searchVideos()}},200);
+}
+// Kinolar bo‘limi tepasidagi reklama: oxirgi qo‘shilgan kinolar
+const KN_LATEST_URL='https://YOUR-PROJECT.supabase.co/functions/v1/latest-movies';
+const KN_DEFAULT=[
+ {title:'Yangi kino #1',year:'2026',category:'O‘zbek kino',icon:'🎬',desc:'Oxirgi qo‘shilgan kino. Ma’lumotni serverdan yuklang.',cat:'uzbek'},
+ {title:'Yangi kino #2',year:'2026',category:'Tarjima kino',icon:'🍿',desc:'Oxirgi qo‘shilgan tarjima kino.',cat:'translated'},
+ {title:'Yangi multfilm',year:'2026',category:'Multfilm',icon:'🧸',desc:'Bolalar uchun yangi multfilm.',cat:'cartoon'}
+];
+let knItems=KN_DEFAULT,knIdx=0,knTimer=null;
+async function knLoadLatest(){
+ if(!KN_LATEST_URL.includes('YOUR-PROJECT')){
+  try{const r=await fetch(KN_LATEST_URL);const j=await r.json();if(Array.isArray(j.items)&&j.items.length)knItems=j.items.slice(0,6)}catch(e){}
+ }
+ knRender();knStart();knBindSwipe();
+}
+function knRender(){
+ const box=document.getElementById('knAds');if(!box)return;
+ box.innerHTML='';
+ const it=knItems[knIdx]||knItems[0];
+ const card=document.createElement('button');card.type='button';card.className='kn-ad';
+ card.innerHTML='<div class="kn-ad-ic"></div><div class="kn-ad-txt"><small class="kn-ad-tag">🆕 Oxirgi qo‘shilgan</small><h2></h2><p class="kn-ad-meta"></p><p class="kn-ad-desc"></p></div><span class="kn-ad-go">→</span>';
+ card.querySelector('.kn-ad-ic').textContent=it.icon||'🎬';
+ card.querySelector('h2').textContent=it.title;
+ card.querySelector('.kn-ad-meta').textContent=(it.year?it.year+' · ':'')+(it.category||'');
+ card.querySelector('.kn-ad-desc').textContent=it.desc||'';
+ card.onclick=()=>openVideoCategory(it.cat||'uzbek');
+ box.append(card);
+ const dots=document.createElement('div');dots.className='kn-dots';
+ knItems.slice(0,6).forEach((_,i)=>{const d=document.createElement('i');if(i===knIdx)d.className='on';d.onclick=(ev)=>{ev.stopPropagation();knIdx=i;knRender()};dots.append(d)});
+ box.append(dots);
+}
+// Reklama: qo‘l bilan chapga-o‘ngga surib almashtirish
+function knBindSwipe(){
+ const box=document.getElementById('knAds');if(!box||box.dataset.swipe)return;
+ box.dataset.swipe='1';
+ let x0=null,moved=false,down=false;
+ const start=x=>{x0=x;moved=false};
+ const end=x=>{
+  if(x0==null)return;
+  const dx=x-x0;x0=null;
+  if(Math.abs(dx)<40)return;
+  const n=Math.max(1,knItems.length);
+  knIdx=dx<0?(knIdx+1)%n:(knIdx-1+n)%n;
+  moved=true;
+  knRender();knStart();
+ };
+ box.addEventListener('touchstart',e=>start(e.touches[0].clientX),{passive:true});
+ box.addEventListener('touchend',e=>end(e.changedTouches[0].clientX),{passive:true});
+ box.addEventListener('mousedown',e=>{down=true;start(e.clientX)});
+ window.addEventListener('mouseup',e=>{if(down){down=false;end(e.clientX)}});
+ box.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+}
+function knStart(){
+ clearInterval(knTimer);
+ knTimer=setInterval(()=>{
+  if(!document.getElementById('videos')?.classList.contains('active'))return;
+  knIdx=(knIdx+1)%Math.max(1,knItems.length);knRender();
+ },5000);
 }
 function openVideoCategory(key){
  stopActiveVideo();
@@ -2585,6 +2585,7 @@ document.querySelectorAll(".page:not(#home):not(#videos):not(.page-no-back)").fo
 setTimeout(()=>{vpAutoPostUpdate().catch(()=>{})},4000);
 setTimeout(()=>vpApplyLang(),600);
 setTimeout(vpShowAgeGate,300);
+setTimeout(knLoadLatest,500);
 document.body.classList.add("intro-open");
 function setNewYearGreeting(){
  const user=window.Telegram?.WebApp?.initDataUnsafe?.user||{};
@@ -3558,17 +3559,231 @@ body:not(:has(#home.active)) header .vid-hdr-back{display:inline-flex!important}
 #datingChatMessages>div[style*="margin-left:auto"]{background:#2b5d8f!important;border-bottom-right-radius:4px!important;color:#fff!important}
 #datingChatMessages>div:not([style*="margin-left:auto"]){background:#1b2d48!important;border-bottom-left-radius:4px!important;color:#eef3fb!important}
 
-/* Vibe.uz Premium Neon home refresh — existing page IDs and feature handlers are preserved */
-body{background:radial-gradient(ellipse at 50% -10%,#142e70 0%,#080d2c 42%,#030719 100%);padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-.vibe-topbar{height:64px;display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;padding:0 16px;background:linear-gradient(100deg,#071638ed,#090a27ed);border-bottom:1px solid #4254a4;box-shadow:0 5px 24px #0005}
-.vibe-topbar .brand{justify-self:center;font-size:25px;letter-spacing:-.7px;text-shadow:0 0 16px #607bff66}.vibe-topbar .brand span:last-child{color:#ffd54f}.vibe-topbar .brand-mark{color:#07132c}.brand-mark{display:inline-grid;place-items:center;width:27px;height:27px;margin-right:5px;border-radius:9px;color:#07132c;background:linear-gradient(135deg,#39eaff,#8b5cff 60%,#ff4bb8);font-size:15px;text-shadow:none}
-.top-icon{width:38px;height:38px;border:1px solid #5164b8;border-radius:13px;background:linear-gradient(145deg,#172e69,#101333);color:#fff;font-size:24px;line-height:1;box-shadow:0 0 14px #4c5cff35}.top-actions{display:flex;gap:7px}.vibe-topbar #headerStatus{position:absolute;right:16px;top:66px;padding:4px 8px;border-radius:20px;background:#08162e;color:#54edc0;font-size:10px;z-index:2}
-#home.page{max-width:760px;padding:14px 15px 26px}.home-profile-card{display:flex;align-items:center;gap:12px;min-height:88px;margin:5px 0 16px;padding:13px 15px;border:1px solid #4e8dff;border-radius:22px;background:linear-gradient(110deg,#123b70,#17164d 60%,#4a145b);box-shadow:0 0 22px #285bff55,inset 0 1px #ffffff30}.home-profile-card #homeUserPhoto,.home-profile-card .avatar-fallback{width:62px;height:62px;flex:0 0 62px;border:3px solid #ffd45b;border-radius:50%;object-fit:cover}.home-profile-card .avatar-fallback{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1dd6cf,#7658ff);font-size:24px}.home-profile-card .user-mini-info{min-width:0}.home-profile-card .user-mini-name{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-profile-card .user-mini-sub{font-size:11px;color:#d4e4ff;margin-top:5px}.welcome{font-size:27px;line-height:1.2;margin:18px 0 7px;text-shadow:0 0 20px #738cff55}.sub{font-size:13px;color:#c5d5f7}.story-section{margin:19px -2px 13px}.story-strip{gap:14px;padding:5px 3px 13px}.story-ring{width:72px;height:72px;padding:3px;background:linear-gradient(135deg,#25e8ff,#8b5cff,#ff45c8);box-shadow:0 0 16px #b33eff55}.story-ring img,.story-ring .story-initial{border-color:#0a1030;background:#172b59}.story-bubble small{font-size:11px;color:#e3eaff}
-#home .newyear{position:relative;overflow:hidden;margin:13px 0 19px;padding:17px 18px;border:1px solid #ffcf54;border-radius:21px;background:linear-gradient(105deg,#45105f,#132c73 58%,#104f72);box-shadow:0 0 20px #873cff55}.home-section-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 3px 11px;font-size:15px;font-weight:800}.home-section-heading small{font-size:10px;color:#9eb8ff;font-weight:500}.main-menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}.main-menu button{position:relative;overflow:hidden;min-height:105px;padding:12px 5px 10px;border:1px solid #536cff;border-radius:19px;background:linear-gradient(145deg,#182c70 0%,#11133d 62%,#34145b 100%);font-size:11px;box-shadow:0 0 13px #415bff45,inset 0 1px #ffffff25;transition:transform .18s,border-color .18s}.main-menu button:nth-child(4n+2){border-color:#ed4fcb;box-shadow:0 0 14px #e23bcb40,inset 0 1px #ffffff25}.main-menu button:nth-child(4n+3){border-color:#23cfff;box-shadow:0 0 14px #23cfff40,inset 0 1px #ffffff25}.main-menu button:nth-child(4n){border-color:#a35cff;box-shadow:0 0 14px #9a42ff40,inset 0 1px #ffffff25}.main-menu button span{font-size:31px;margin-bottom:9px;filter:drop-shadow(0 0 8px #8bdcff88)}.main-menu button:active{transform:scale(.96)}.main-menu .admin-menu{border-color:#ffd34e;background:linear-gradient(145deg,#6a4b16,#20163d)}
-.home-bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(9px + env(safe-area-inset-bottom));z-index:40;display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 7px;border:1px solid #5368e8;border-radius:24px;background:linear-gradient(110deg,#0b1640f5,#11103af5,#29104df5);box-shadow:0 0 24px #6547ff55,0 8px 25px #0008;backdrop-filter:blur(18px)}body.home-active .home-bottom-nav{display:grid}.home-bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border:0;background:transparent;color:#cbd6ff;font-size:10px;font-weight:700}.home-bottom-nav button b{font-size:23px;line-height:1.1}.home-bottom-nav button.active{color:#ffe16c;text-shadow:0 0 12px #ffcf43}.home-search-layer{position:fixed;inset:0;z-index:100100;display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 14px 20px;background:#020617d9;backdrop-filter:blur(10px)}.home-search-layer.open{display:flex}.home-search-panel{width:min(100%,560px);max-height:75dvh;overflow:auto;padding:17px;border:1px solid #6875ff;border-radius:22px;background:linear-gradient(145deg,#111d4c,#0b102b);box-shadow:0 0 30px #714bff66}.home-search-head{display:flex;justify-content:space-between;align-items:center;font-size:16px}.home-search-head button{border:0;background:transparent;color:#fff;font-size:20px}.home-search-panel input{margin:13px 0;background:#080f2b;border-color:#5364b9}.home-search-results{display:grid;gap:7px}.home-search-result{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #354c9b;border-radius:14px;background:#14204b;color:#fff;text-align:left}.home-search-result span{font-size:23px}.home-search-result b{flex:1}.home-search-result i{font-style:normal;font-size:20px;color:#9eb6ff}
-@media(max-width:390px){.main-menu{gap:8px}.main-menu button{min-height:96px;font-size:10px}.main-menu button span{font-size:28px}.welcome{font-size:24px}.vibe-topbar .brand{font-size:22px}}
-@media(min-width:600px){#home.page{padding-left:22px;padding-right:22px}.main-menu{gap:13px}.main-menu button{min-height:118px;font-size:13px}}
+/* Bosh sahifa: neon uslubidagi dizayn (o‘z ranglarimizda) */
+#home{background:radial-gradient(ellipse at top,#1d1148 0%,#0a0a1f 55%,#05050f 100%);min-height:100dvh;padding:10px 12px 110px!important;box-sizing:border-box}
+.user-mini{background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(14,165,233,.25));border:1px solid rgba(167,139,250,.5);border-radius:20px;padding:12px;box-shadow:0 0 24px rgba(124,58,237,.35)}
+.user-mini-name{font-size:16px;font-weight:800}
+.user-mini-sub{font-size:12px;color:#c7d2fe}
+#home .welcome{font-size:26px;font-weight:900;text-align:center;margin:14px 0 2px;background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#home .sub{text-align:center;color:#a5b4fc;font-size:13px;margin-bottom:12px}
+.story-strip{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}
+.story-strip::-webkit-scrollbar{display:none}
+.story-strip>*{flex:0 0 auto}
+.newyear{background:linear-gradient(120deg,#7c3aed,#db2777 55%,#f59e0b);border-radius:20px;padding:16px;box-shadow:0 0 30px rgba(219,39,119,.35);margin:6px 0 14px}
+.newyear strong{font-size:18px;color:#fff}
+.newyear .muted{color:#fde68a}
+#home .main-menu{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:12px!important}
+#home .main-menu>button{position:relative;border:1px solid rgba(255,255,255,.12)!important;border-radius:22px!important;padding:14px 6px 12px!important;color:#fff!important;font-size:13px!important;font-weight:800!important;min-height:112px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(145deg,#2a1b5c,#15103a)!important;box-shadow:0 0 18px rgba(124,58,237,.25),inset 0 1px 0 rgba(255,255,255,.12)!important}
+#home .main-menu>button span{font-size:38px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.35))}
+#home .main-menu>button:nth-child(1){background:linear-gradient(145deg,#6d28d9,#be185d)!important;box-shadow:0 0 20px rgba(190,24,93,.45)!important}
+#home .main-menu>button:nth-child(2){background:linear-gradient(145deg,#0891b2,#1e3a8a)!important;box-shadow:0 0 20px rgba(14,165,233,.45)!important}
+#home .main-menu>button:nth-child(3){background:linear-gradient(145deg,#c026d3,#6b21a8)!important;box-shadow:0 0 20px rgba(192,38,211,.45)!important}
+#home .main-menu>button:nth-child(4){background:linear-gradient(145deg,#1d4ed8,#0e7490)!important;box-shadow:0 0 20px rgba(29,78,216,.45)!important}
+#home .main-menu>button:nth-child(5){background:linear-gradient(145deg,#c2410c,#7c2d12)!important;box-shadow:0 0 20px rgba(194,65,12,.45)!important}
+#home .main-menu>button:nth-child(6){background:linear-gradient(145deg,#db2777,#831843)!important;box-shadow:0 0 20px rgba(219,39,119,.45)!important}
+#home .main-menu>button:nth-child(7){background:linear-gradient(145deg,#7e22ce,#3b0764)!important;box-shadow:0 0 20px rgba(126,34,206,.45)!important}
+#home .main-menu>button:nth-child(8){background:linear-gradient(145deg,#0d9488,#134e4a)!important;box-shadow:0 0 20px rgba(13,148,136,.45)!important}
+#home .main-menu>button:nth-child(9){background:linear-gradient(145deg,#0284c7,#0c4a6e)!important;box-shadow:0 0 20px rgba(2,132,199,.45)!important}
+.hm-nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:800;display:none;justify-content:space-around;align-items:flex-end;background:rgba(15,12,40,.92);border:1px solid rgba(167,139,250,.35);border-radius:26px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));backdrop-filter:blur(8px)}
+body:has(#home.active) .hm-nav{display:flex}
+.hm-nav button{flex:1;border:0;background:none;color:#a5b4fc;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700}
+.hm-nav button b{font-size:20px;line-height:1}
+.hm-nav button.on{color:#fbbf24}
+.hm-nav .hm-center{flex:0 0 auto;width:66px;height:66px;margin-top:-30px;border-radius:50%;background:linear-gradient(145deg,#a855f7,#ec4899);color:#fff;box-shadow:0 0 26px rgba(236,72,153,.6);justify-content:center}
+.hm-nav .hm-center b{font-size:24px}
 
+/* Bosh sahifa: mockupga yaqin tuzilma */
+#home .location,#home .stat{display:none!important}
+.hm-top{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}
+.hm-burger{border:0;background:none;color:#fff;font-size:26px;width:40px}
+.hm-logo{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;color:#fff}
+.hm-logo em{font-style:normal;color:#e5bd70}
+.hm-right{display:flex;gap:10px}
+.hm-ic{position:relative;border:0;background:none;color:#fff;font-size:22px;width:38px;height:38px}
+.hm-ic i{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ef4444}
+.hm-user{display:flex;align-items:center;gap:12px;position:relative}
+.hm-av{width:60px;height:60px;flex:0 0 60px;border-radius:50%;overflow:hidden;border:2px solid #e5bd70;background:#1e1b4b;display:flex;align-items:center;justify-content:center}
+.hm-av img{width:100%;height:100%;object-fit:cover}
+.hm-prem{margin-left:auto;background:linear-gradient(90deg,#7c3aed,#c026d3);color:#fff;font-size:12px;font-weight:800;border-radius:16px;padding:7px 12px;white-space:nowrap;box-shadow:0 0 14px rgba(192,38,211,.5)}
+.hm-banner{position:relative;margin:12px 0 14px;border-radius:22px;padding:18px;background:linear-gradient(120deg,#1e3a8a 0%,#3b0764 55%,#7c2d12 100%);border:1px solid rgba(251,191,36,.35);box-shadow:0 0 24px rgba(59,130,246,.35);min-height:124px;display:flex;align-items:flex-end}
+.hm-banner h3{margin:0 0 4px;font-size:22px;color:#fff}
+.hm-banner p{margin:0 0 10px;color:#e0e7ff;font-size:13px}
+.hm-btn{border:1px solid #fbbf24;background:rgba(251,191,36,.12);color:#fbbf24;border-radius:14px;padding:6px 12px;font-size:12px;font-weight:800}
+.hm-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.hm-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}
+.hm-dots i.on{background:#fbbf24}
+#home .main-menu{gap:12px}
+#home .main-menu>button{min-height:118px}
+#home .main-menu>button:nth-child(n){background:linear-gradient(145deg,#2a1b5c,#15103a)!important}
+#home .main-menu>button:nth-child(1){background:linear-gradient(145deg,#7c3aed,#4c1d95)!important}
+#home .main-menu>button:nth-child(2){background:linear-gradient(145deg,#c026d3,#7e22ce)!important}
+#home .main-menu>button:nth-child(3){background:linear-gradient(145deg,#0891b2,#1e40af)!important}
+#home .main-menu>button:nth-child(4){background:linear-gradient(145deg,#b91c1c,#4c0519)!important}
+#home .main-menu>button:nth-child(5){background:linear-gradient(145deg,#2563eb,#0e7490)!important}
+#home .main-menu>button:nth-child(6){background:linear-gradient(145deg,#ea580c,#7c2d12)!important}
+#home .main-menu>button:nth-child(7){background:linear-gradient(145deg,#db2777,#831843)!important}
+#home .main-menu>button:nth-child(8){background:linear-gradient(145deg,#1d4ed8,#312e81)!important}
+#home .main-menu>button:nth-child(9){background:linear-gradient(145deg,#7e22ce,#3b0764)!important}
+#home .main-menu>button:nth-child(10){background:linear-gradient(145deg,#0d9488,#134e4a)!important}
+#home .main-menu>button:nth-child(11){background:linear-gradient(145deg,#0284c7,#0c4a6e)!important}
+#home .main-menu>button:nth-child(12){background:linear-gradient(145deg,#1e1b4b,#0f172a)!important}
+#home .main-menu>button span{font-size:40px}
+
+/* Bosh sahifa tugmalari: mockupdagidek yorqin, shishasimon va porlovchi */
+#home .main-menu{gap:14px!important}
+#home .main-menu>button{position:relative;overflow:hidden;border-radius:26px!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 22px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -14px 24px rgba(0,0,0,.25)!important;color:#fff!important;font-weight:800!important;letter-spacing:.2px;transition:transform .15s ease,box-shadow .2s ease}
+#home .main-menu>button:before{content:"";position:absolute;left:-20%;right:-20%;top:-35%;height:70%;background:radial-gradient(ellipse at center,rgba(255,255,255,.45),rgba(255,255,255,0) 70%);pointer-events:none;opacity:.8}
+#home .main-menu>button:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 45%);pointer-events:none}
+#home .main-menu>button span{position:relative;z-index:1;font-size:44px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(255,255,255,.25))}
+#home .main-menu>button{font-size:14px!important;padding-bottom:14px!important}
+#home .main-menu>button:active{transform:scale(.96)}
+
+/* Bosh sahifadagi eng pastki tugmalar (pastki menyu) olib tashlandi */
+#homeNav,.hm-nav{display:none!important}
+
+/* Bosh sahifa tugmalari: 3D (ko‘tarilgan, qalin pastki qirrali) ko‘rinish */
+#home .main-menu{perspective:700px;gap:16px!important}
+#home .main-menu>button{transform:translateZ(0);border-radius:24px!important;border:0!important;
+ box-shadow:
+  0 7px 0 0 rgba(0,0,0,.55),
+  0 14px 22px rgba(0,0,0,.45),
+  inset 0 2px 0 rgba(255,255,255,.45),
+  inset 0 -6px 12px rgba(0,0,0,.28)!important;
+ transition:transform .12s ease, box-shadow .12s ease}
+#home .main-menu>button:hover{transform:translateY(-2px)}
+#home .main-menu>button:active{transform:translateY(5px);box-shadow:0 2px 0 0 rgba(0,0,0,.55),0 6px 12px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -4px 10px rgba(0,0,0,.25)!important}
+#home .main-menu>button:before{content:"";position:absolute;left:8%;right:8%;top:6%;height:38%;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05));pointer-events:none;opacity:.9}
+#home .main-menu>button:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;border-radius:0 0 24px 24px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.25));pointer-events:none}
+#home .main-menu>button span{position:relative;z-index:2;font-size:46px;transform:translateZ(18px);filter:drop-shadow(0 8px 6px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(255,255,255,.2))}
+#home .main-menu>button{text-shadow:0 2px 3px rgba(0,0,0,.6)!important}
+
+/* Kinolar bo‘limi: mockupga o‘xshash tuzilish */
+#videos{padding:12px 12px 30px!important}
+#videos.active{height:auto!important;overflow:visible!important;padding-top:12px!important;margin-top:0!important}
+.kn-hero{position:relative;border-radius:22px;padding:18px 16px;min-height:132px;background:linear-gradient(120deg,#1e1b4b,#3730a3 55%,#312e81);border:1px solid rgba(165,180,252,.35);box-shadow:0 10px 26px rgba(0,0,0,.4);overflow:hidden;display:flex;align-items:center;gap:12px}
+.kn-hero-ic{font-size:44px;flex:0 0 auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.kn-hero-txt{flex:1;min-width:0}
+.kn-hero-txt small{color:#fbbf24;font-weight:800;font-size:12px}
+.kn-hero-txt h2{margin:2px 0 4px;font-size:21px;color:#fff}
+.kn-hero-txt p{margin:0;color:#c7d2fe;font-size:13px}
+.kn-go{border:0;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:20px;flex:0 0 auto}
+.kn-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.kn-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}
+.kn-dots i.on{background:#fff}
+.kn-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.kn-card{position:relative;border:0;border-radius:22px;padding:16px;min-height:132px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.kn-card:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 50%);pointer-events:none}
+.kn-card b{font-size:16px;position:relative;z-index:1}
+.kn-card small{font-size:11px;opacity:.9;position:relative;z-index:1;margin-top:2px}
+.kn-ic{position:absolute;top:12px;left:14px;font-size:34px;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.kn-blue{background:linear-gradient(145deg,#2563eb,#1e3a8a)}
+.kn-green{background:linear-gradient(145deg,#10b981,#065f46)}
+.kn-purple{background:linear-gradient(145deg,#8b5cf6,#4c1d95)}
+.kn-red{background:linear-gradient(145deg,#111827,#7f1d1d);border:1px solid rgba(239,68,68,.45)}
+.kn-yt{font-size:14px;background:#ef4444;color:#fff;border-radius:8px;padding:4px 10px;top:14px}
+.kn-music{background:linear-gradient(145deg,#581c87,#be185d)}
+.kn-kids{background:linear-gradient(145deg,#f59e0b,#1d4ed8)}
+.kn-tag{position:absolute;top:10px;right:10px;background:#ec4899;color:#fff;font-size:10px;font-weight:800;border-radius:10px;padding:3px 8px;z-index:2}
+.kn-arr{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:16px;z-index:1}
+.kn-wide{position:relative;width:100%;border:0;border-radius:22px;padding:16px;min-height:118px;color:#fff;text-align:left;display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#5b21b6,#a21caf 55%,#f97316);box-shadow:0 10px 22px rgba(0,0,0,.4);overflow:hidden}
+.kn-wide-ic{font-size:44px;flex:0 0 auto}
+.kn-wide b{display:block;font-size:20px;color:#fff}
+.kn-wide small{display:block;font-size:12px;opacity:.9;margin-top:3px}
+.kn-wide .kn-arr{position:static;margin-left:auto;flex:0 0 auto}
+
+/* Kinolar bo‘limi: biroz ixchamroq */
+#videos .kn-hero{min-height:98px!important;padding:12px 12px!important;gap:10px!important;border-radius:18px!important}
+#videos .kn-hero-ic{font-size:34px!important}
+#videos .kn-hero-txt h2{font-size:17px!important;margin:1px 0 2px!important}
+#videos .kn-hero-txt p{font-size:12px!important}
+#videos .kn-hero-txt small{font-size:11px!important}
+#videos .kn-go{width:36px!important;height:36px!important;font-size:16px!important}
+#videos .kn-grid{gap:9px!important;margin:10px 0!important}
+#videos .kn-card{min-height:100px!important;padding:12px!important;border-radius:18px!important}
+#videos .kn-card b{font-size:14px!important}
+#videos .kn-card small{font-size:10px!important}
+#videos .kn-ic{font-size:26px!important;top:9px!important;left:11px!important}
+#videos .kn-yt{font-size:11px!important;padding:3px 8px!important}
+#videos .kn-arr{width:28px!important;height:28px!important;font-size:13px!important;right:9px!important;bottom:9px!important}
+#videos .kn-tag{font-size:9px!important;padding:2px 6px!important}
+#videos .kn-wide{min-height:84px!important;padding:12px!important;border-radius:18px!important;gap:10px!important}
+#videos .kn-wide-ic{font-size:34px!important}
+#videos .kn-wide b{font-size:16px!important}
+#videos .kn-wide small{font-size:11px!important}
+
+/* Kinolar tepasidagi reklama (oxirgi qo‘shilgan kinolar) */
+.kn-ads{margin:0 0 10px}
+.kn-ad{position:relative;width:100%;border:0;border-radius:18px;padding:12px;min-height:98px;display:flex;align-items:center;gap:10px;color:#fff;text-align:left;background:linear-gradient(120deg,#312e81,#4c1d95 55%,#7c2d12);box-shadow:0 8px 18px rgba(0,0,0,.4);border:1px solid rgba(165,180,252,.35)}
+.kn-ad-ic{font-size:34px;flex:0 0 auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.kn-ad-txt{flex:1;min-width:0}
+.kn-ad-tag{display:inline-block;background:#fbbf24;color:#1f2937;font-size:10px;font-weight:800;border-radius:8px;padding:2px 7px}
+.kn-ad-txt h2{margin:4px 0 2px;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kn-ad-meta{margin:0;font-size:11px;color:#fde68a}
+.kn-ad-desc{margin:2px 0 0;font-size:11px;color:#e0e7ff;line-height:1.3}
+.kn-ad-go{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 auto}
+.kn-ads .kn-dots{position:static;transform:none;display:flex;justify-content:center;gap:6px;margin-top:8px}
+.kn-ads .kn-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);cursor:pointer}
+.kn-ads .kn-dots i.on{background:#fff}
+
+/* Bosh sahifa pastidagi ortiqcha qorong‘i bo‘sh joy olib tashlandi */
+#home{min-height:0!important;height:auto!important;padding-bottom:18px!important}
+body:has(#home.active){min-height:0!important}
+#home .main-menu{margin-bottom:0!important}
+
+/* Yuqoridagi 3 chiziqli (☰) tugma olib tashlandi */
+#home .hm-burger{display:none!important}
+
+/* Bosh sahifa ichidagi "Vibe.uz" logotipi olib tashlandi (yuqoridagi sarlavha qoldi) */
+#home .hm-logo{display:none!important}
+
+/* Bosh sahifadagi qo‘ng‘iroqcha (🔔) va qidiruv (🔍) tugmalari olib tashlandi */
+#home .hm-right{display:none!important}
+
+/* Musiqa bo‘limi tugmalari: 3D (ko‘tarilgan, qalin qirrali) */
+#music button:not(.vid-hdr-back){position:relative;overflow:hidden;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#33507c,#1c2b4a)!important;
+ box-shadow:0 6px 0 0 rgba(0,0,0,.55),0 12px 20px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -5px 10px rgba(0,0,0,.25)!important;
+ text-shadow:0 2px 3px rgba(0,0,0,.55);transition:transform .12s ease,box-shadow .12s ease}
+#music button:not(.vid-hdr-back):before{content:"";position:absolute;left:6%;right:6%;top:5%;height:42%;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04));pointer-events:none}
+#music button:not(.vid-hdr-back):active{transform:translateY(4px);box-shadow:0 2px 0 0 rgba(0,0,0,.55),0 6px 10px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.25)!important}
+#music button:not(.vid-hdr-back)[style*="gold"],#music button.on{background:linear-gradient(145deg,#8b632d,#31547a)!important;border-color:#e5bd70!important}
+
+/* Musiqa: tepadagi ortiqcha qorong‘i bo‘sh joy olib tashlandi */
+#music{padding-top:6px!important;margin-top:0!important;min-height:0!important;height:auto!important}
+#music.active{padding-top:6px!important;margin-top:0!important;height:auto!important;min-height:0!important}
+#music>*:first-child{margin-top:0!important}
+
+/* Musiqa: sahifa tepaga-pastga surilmaydi; faqat san’atkorlar ro‘yxati ichida suriladi */
+body:has(#music.active){overflow:hidden!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overscroll-behavior:none!important}
+#music.active{height:calc(100dvh - 58px)!important;max-height:calc(100dvh - 58px)!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;padding:8px 12px 10px!important;box-sizing:border-box}
+#music.active>*{flex:0 0 auto}
+#music.active>.panel{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#music.active #musicArtistList{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;touch-action:pan-y!important}
+#music.active #musicResults{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+
+/* Namoz vaqti: tugmalar va tanlov oynalari 3D ko‘rinishda */
+#namoz button:not(.vid-hdr-back),#namoz .nm-cbtn{position:relative;overflow:hidden;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#33507c,#1c2b4a)!important;
+ box-shadow:0 6px 0 0 rgba(0,0,0,.55),0 12px 20px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -5px 10px rgba(0,0,0,.25)!important;
+ text-shadow:0 2px 3px rgba(0,0,0,.55);transition:transform .12s ease,box-shadow .12s ease}
+#namoz button:not(.vid-hdr-back):before,#namoz .nm-cbtn:before{content:"";position:absolute;left:6%;right:6%;top:5%;height:42%;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04));pointer-events:none}
+#namoz button:not(.vid-hdr-back):active,#namoz .nm-cbtn:active{transform:translateY(4px);box-shadow:0 2px 0 0 rgba(0,0,0,.55),0 6px 10px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.25)!important}
+#namoz .nm-cbtn.on,#namoz .nm-countries button.on{background:linear-gradient(145deg,#8b632d,#31547a)!important;border-color:#e5bd70!important}
+#namoz select{position:relative;border-radius:18px!important;border:1px solid rgba(255,255,255,.18)!important;background:linear-gradient(145deg,#2a3f66,#131f38)!important;color:#fff!important;box-shadow:0 6px 0 0 rgba(0,0,0,.5),0 12px 18px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.25)!important}
+#namoz .qb-box{position:relative;border-radius:22px!important;background:linear-gradient(145deg,#2a3f66,#131f38)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 7px 0 0 rgba(0,0,0,.5),0 14px 22px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.3)!important}
+#namoz .qb-arrow{box-shadow:0 5px 0 0 rgba(0,0,0,.5),0 10px 16px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)!important}
+#namoz .qb-btn{box-shadow:0 5px 0 0 #8a6a2c,0 10px 16px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)!important;border-radius:16px!important}
+#namoz .nm-notify{box-shadow:0 6px 0 0 rgba(0,0,0,.55),0 12px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)!important}
+
+/* Sarlavha: "Vibe.uz" doim o‘rtada, holat o‘ngda, Orqaga chapda (barcha sahifalarda bir xil) */
+header{display:block!important;position:relative!important;min-height:58px;justify-content:initial!important}
+header .brand{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;margin:0!important;text-align:center!important;white-space:nowrap}
+header>div:last-child{position:absolute!important;right:16px!important;top:50%!important;transform:translateY(-50%)!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;margin:0!important}
+header .vid-hdr-back{position:absolute!important;left:16px!important;top:50%!important;transform:translateY(-50%)!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;margin:0!important}
+
+/* Yuqori sarlavhadagi "Vibe.uz" yonida uchburchakli logotip */
+header .brand{display:inline-flex!important;align-items:center;gap:6px}
+header .brand-ic{flex:0 0 auto}
 </style>
 
 <section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
@@ -3584,22 +3799,6 @@ body{background:radial-gradient(ellipse at 50% -10%,#142e70 0%,#080d2c 42%,#0307
 <div id="vpAge" class="vp-modal vp-age-gate"><div class="vp-modal-box"><h2 class="vp-age-title">Xush kelibsiz!</h2><p class="vp-modal-hint">Vibe.uz tanishuv va kattalar uchun mo‘ljallangan kontentni o‘z ichiga oladi. Davom etish uchun 18 yosh yoki undan katta ekaningizni tasdiqlang.</p><label class="vp-age-row"><input type="checkbox" id="vpAgeChk"> Men 18 yoshdan kattaman va <a href="#" onclick="event.preventDefault();go('policy');vpAgeClose(true)">shartlar</a> bilan tanishdim</label><button type="button" class="btn" style="width:100%;margin-top:12px" onclick="vpAgeConfirm()">Davom etish</button></div></div>
 <section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats"><div id="chatList" class="chat-list"></div><div id="chatRoom" class="chat-room" style="display:none"><div class="chat-room-head"><button type="button" class="chat-back" onclick="chatBackToList()">← Chatlar</button><b id="chatRoomTitle"></b></div><div id="chatMsgs" class="chat-msgs"></div><div class="chat-form"><input id="chatInput" maxlength="500" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')chatSend()"><button type="button" class="btn" onclick="chatSend()">Yuborish</button></div><p class="chat-note">Haqorat, reklama va shaxsiy ma’lumot yozish taqiqlanadi. Xabarni "⚑" bilan shikoyat qilish mumkin.</p></div></section>
-
-<script>
-(function(){
-  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e) {}
-  function showHomeFromTop(){
-    const home=document.getElementById('home');
-    if(home && home.classList.contains('active')) window.scrollTo({top:0,left:0,behavior:'auto'});
-  }
-  window.homeScrollToMenu=function(){
-    const home=document.getElementById('home');
-    if(home && !home.classList.contains('active')) { if(typeof window.go==='function') window.go('home'); }
-    requestAnimationFrame(showHomeFromTop);
-  };
-  window.addEventListener('pageshow',function(){requestAnimationFrame(function(){requestAnimationFrame(showHomeFromTop);});});
-  document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){requestAnimationFrame(showHomeFromTop);});});
-})();
-</script>
+<nav class="hm-nav" id="homeNav"><button type="button" class="on" onclick="go('home')"><b>🏠</b><span>Asosiy</span></button><button type="button" onclick="go('dating');datingInit();datingTab('discover')"><b>🧭</b><span>Katalog</span></button><button type="button" class="hm-center" onclick="go('videos')" aria-label="Izla"><b>🔍</b><span>Izla</span></button><button type="button" onclick="go('dating');datingInit();datingTab('matches')"><b>❤️</b><span>Sevimlilar</span></button><button type="button" onclick="openReelsProfile()"><b>👤</b><span>Profil</span></button></nav>
 </body>
 </html>
