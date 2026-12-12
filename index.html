@@ -300,6 +300,25 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
+
+/* Darslik bo‘limi — mavjud Vibe dizayniga mos */
+.darslik-wrap{max-width:680px;margin:0 auto}
+.darslik-hero{padding:18px;border:1px solid #6b8eb2;border-radius:20px;background:linear-gradient(135deg,#183f62,#10213c 72%);box-shadow:0 8px 24px #0003}
+.darslik-hero h1{font-size:25px;margin:0 0 7px}.darslik-hero p{margin:0;color:#c5d6e9;font-size:12px;line-height:1.5}
+.darslik-search{margin:14px 0 10px}
+.darslik-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.darslik-subject{min-height:92px;text-align:left;padding:13px;border:1px solid #45698e;border-radius:16px;background:linear-gradient(145deg,#173b5d,#0b1b34);color:#fff}
+.darslik-subject b{display:block;font-size:13px;margin-top:8px}.darslik-subject span{font-size:25px}
+.darslik-subject:active{transform:scale(.98)}
+.darslik-detail{display:none;margin-top:14px;padding:15px;border:1px solid #547395;border-radius:17px;background:#102441}
+.darslik-detail.open{display:block}.darslik-detail h2{margin:0 0 8px;font-size:20px}
+.darslik-topic{padding:12px;margin:8px 0;border:1px solid #3c587a;border-radius:12px;background:#0a1a31}
+.darslik-topic b{display:block;font-size:13px}.darslik-topic small{display:block;color:#b8c7dc;margin-top:5px;line-height:1.45}
+.darslik-grade{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.darslik-grade button{border:1px solid #486789;border-radius:10px;background:#172f4e;color:white;padding:8px 12px}
+.darslik-grade button.active{background:#9b7135;border-color:#e5bd70}
+@media(max-width:370px){.darslik-grid{gap:7px}.darslik-subject{padding:10px;min-height:84px}}
+
 </style>
 
 <style id="viewpay-onboarding-layout-clean">
@@ -366,7 +385,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <header><div class="brand" onclick="go('home')" style="cursor:pointer"><svg class="brand-ic" width="22" height="26" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg>Vibe<span>.uz</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Xabarlar">🔔<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span>🎬</span>Kino</button><button onclick="go('music')"><span>🎵</span>Musiqa</button><button onclick="go('ai')"><span>🤖</span>AI xizmat</button><button onclick="go('reels');loadReels()"><span>📹</span>Video</button><button onclick="go('translator')"><span>🌐</span>Tarjimon</button><button onclick="go('books')"><span>📚</span>Kitoblar</button><button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span>🎮</span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span>📺</span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span>⛅</span>Ob-havo</button><button onclick="vpOpenMore()"><span>✨</span>Boshqa xizmatlar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
+<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Xabarlar">🔔<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span>🎬</span>Kino</button><button onclick="go('music')"><span>🎵</span>Musiqa</button><button onclick="go('ai')"><span>🤖</span>AI xizmat</button><button onclick="go('reels');loadReels()"><span>📹</span>Video</button><button onclick="go('translator')"><span>🌐</span>Tarjimon</button><button onclick="go('books')"><span>📚</span>Kitoblar</button><button onclick="go('darslik');darslikInit()"><span>🎓</span>Darslik</button><button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span>🎮</span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span>📺</span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span>⛅</span>Ob-havo</button><button onclick="vpOpenMore()"><span>✨</span>Boshqa xizmatlar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
@@ -438,7 +457,35 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
    <button class="book-category" onclick="selectBookCategory('Bolalar kitoblari')">🧒 <b>Bolalar kitoblari</b><small>Bolalar uchun</small></button>
   </div>
   <div class="book-shelf-head"><h2>Haftalik TOP-10</h2><span>Ko‘p o‘qilgan</span></div>
-  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div>
+  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div
+<section class="page" id="darslik">
+ <button class="back-btn" onclick="go('home')">‹ Orqaga</button>
+ <div class="darslik-wrap">
+  <div class="darslik-hero">
+   <h1>🎓 Darsliklar</h1>
+   <p>Barcha fanlarni tanlang, sinfingizni belgilang va mavzularni o‘rganishni boshlang.</p>
+  </div>
+  <input class="darslik-search" id="darslikSearch" type="search" placeholder="Fan qidirish..." oninput="darslikRenderSubjects()">
+  <div class="section-title"><b>Barcha fanlar</b><small>1–11-sinflar</small></div>
+  <div class="darslik-grid" id="darslikSubjects"></div>
+  <div class="darslik-detail" id="darslikDetail">
+   <h2 id="darslikSubjectTitle">Fan</h2>
+   <div class="muted">Sinfni tanlang:</div>
+   <div class="darslik-grade" id="darslikGrades"></div>
+   <div id="darslikTopics"></div>
+   <div class="darslik-source" id="darslikSource" style="margin-top:14px">
+    <div class="muted" style="margin-bottom:8px">Tanlangan sinf darsliklari</div>
+    <button class="btn gold" style="width:100%" onclick="darslikLoadCatalog()">📚 Darsliklarni ko‘rish</button>
+    <div id="darslikCatalogFrame" style="display:none;margin-top:12px">
+     <iframe id="darslikCatalog" title="Darsliklar katalogi" loading="lazy" style="width:100%;height:68vh;border:1px solid #45698e;border-radius:14px;background:#fff"></iframe>
+     <p class="muted" style="margin-top:8px">Darsliklar tashqi ta’lim manbasidan olinadi. Agar ichki oynada ochilmasa, quyidagi havoladan foydalaning.</p>
+     <a id="darslikFallback" class="btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener">Katalogni alohida ochish ↗</a>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+></div>
  </div>
  <div id="bookListTitle" class="book-shelf-head" style="display:none"><h2>Barcha kitoblar</h2><span onclick="selectBookCategory('')">Barchasi</span></div>
  <div id="bookReader" class="book-reader" style="display:none">
@@ -3798,5 +3845,53 @@ header .brand-ic{flex:0 0 auto}
 <section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats"><div id="chatList" class="chat-list"></div><div id="chatRoom" class="chat-room" style="display:none"><div class="chat-room-head"><button type="button" class="chat-back" onclick="chatBackToList()">← Chatlar</button><b id="chatRoomTitle"></b></div><div id="chatMsgs" class="chat-msgs"></div><div class="chat-form"><input id="chatInput" maxlength="500" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')chatSend()"><button type="button" class="btn" onclick="chatSend()">Yuborish</button></div><p class="chat-note">Haqorat, reklama va shaxsiy ma’lumot yozish taqiqlanadi. Xabarni "⚑" bilan shikoyat qilish mumkin.</p></div></section>
 <nav class="hm-nav" id="homeNav"><button type="button" class="on" onclick="go('home')"><b>🏠</b><span>Asosiy</span></button><button type="button" onclick="go('dating');datingInit();datingTab('discover')"><b>🧭</b><span>Katalog</span></button><button type="button" class="hm-center" onclick="go('videos')" aria-label="Izla"><b>🔍</b><span>Izla</span></button><button type="button" onclick="go('dating');datingInit();datingTab('matches')"><b>❤️</b><span>Sevimlilar</span></button><button type="button" onclick="openReelsProfile()"><b>👤</b><span>Profil</span></button></nav>
-</body>
+</bod
+<script>
+const darslikSubjects=[
+ {name:"Ona tili",icon:"📝",topics:["Alifbo va tovushlar","So‘z turkumlari","Ot, sifat va son","Fe’l va uning shakllari","Gap bo‘laklari","Imlo va tinish belgilari","Qo‘shma gaplar"]},
+ {name:"Rus tili",icon:"🇷🇺",topics:["Алфавит и произношение","Имя существительное","Имя прилагательное","Глагол","Падежи","Времена глагола","Построение предложений"]},
+ {name:"Matematika",icon:"➗",topics:["Natural sonlar va amallar","Kasrlar","Foizlar","Tenglamalar","Nisbat va proporsiya","Geometriya asoslari","Funksiyalar"]},
+ {name:"Ingliz tili",icon:"🇬🇧",topics:["Alphabet and pronunciation","To be / Have got","Present Simple","Present Continuous","Past Simple","Future forms","Vocabulary and reading"]},
+ {name:"Adabiyot",icon:"📖",topics:["Xalq og‘zaki ijodi","She’riy janrlar","Nasriy asarlar","Jahon adabiyoti","O‘zbek adiblari"]},
+ {name:"Tarix",icon:"🏛️",topics:["Qadimgi dunyo tarixi","O‘rta asrlar","Markaziy Osiyo tarixi","O‘zbekiston tarixi","Yangi va eng yangi davr"]},
+ {name:"Geografiya",icon:"🌍",topics:["Yer va xaritalar","Materiklar va okeanlar","Iqlim va tabiat zonalari","Aholi va davlatlar","O‘zbekiston geografiyasi"]},
+ {name:"Biologiya",icon:"🧬",topics:["Tirik organizmlar","Hujayra tuzilishi","O‘simliklar dunyosi","Hayvonot olami","Odam anatomiyasi","Ekologiya"]},
+ {name:"Fizika",icon:"⚛️",topics:["Mexanik harakat","Kuch va energiya","Bosim","Issiqlik hodisalari","Elektr va magnit","Yorug‘lik hodisalari"]},
+ {name:"Kimyo",icon:"🧪",topics:["Modda va uning xossalari","Atom va molekulalar","Kimyoviy elementlar","Davriy jadval","Kimyoviy reaksiyalar","Kislota va asoslar"]},
+ {name:"Informatika",icon:"💻",topics:["Kompyuter qurilmalari","Axborot va kodlash","Algoritmlar","Dasturlash asoslari","Internet xavfsizligi"]},
+ {name:"Huquq",icon:"⚖️",topics:["Davlat va huquq","Konstitutsiya","Inson huquqlari","Fuqarolik huquqi","Mehnat huquqi"]},
+ {name:"Iqtisod",icon:"📊",topics:["Ehtiyoj va resurslar","Bozor va narx","Talab va taklif","Pul va banklar","Shaxsiy budjet"]},
+ {name:"Astronomiya",icon:"🪐",topics:["Quyosh tizimi","Sayyoralar","Yulduzlar va galaktikalar","Koinotning tuzilishi"]}
+];
+let darslikCurrent=null,darslikGrade=5;
+function darslikInit(){darslikRenderSubjects();document.getElementById('darslikDetail').classList.remove('open')}
+function darslikRenderSubjects(){
+ const q=(document.getElementById('darslikSearch')?.value||'').trim().toLocaleLowerCase('uz');
+ const root=document.getElementById('darslikSubjects');if(!root)return;
+ root.innerHTML=darslikSubjects.filter(x=>x.name.toLocaleLowerCase('uz').includes(q)).map((x,i)=>`<button class="darslik-subject" onclick="darslikOpen('${x.name.replace(/'/g,"\\'")}')"><span>${x.icon}</span><b>${x.name}</b></button>`).join('')||'<div class="empty">Fan topilmadi</div>';
+}
+function darslikOpen(name){
+ darslikCurrent=darslikSubjects.find(x=>x.name===name);if(!darslikCurrent)return;
+ document.getElementById('darslikSubjectTitle').textContent=darslikCurrent.icon+' '+darslikCurrent.name;
+ const grades=document.getElementById('darslikGrades');
+ grades.innerHTML=Array.from({length:11},(_,i)=>`<button class="${i+1===darslikGrade?'active':''}" onclick="darslikSetGrade(${i+1})">${i+1}-sinf</button>`).join('');
+ document.getElementById('darslikDetail').classList.add('open');darslikRenderTopics();
+ document.getElementById('darslikDetail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function darslikSetGrade(n){darslikGrade=n;darslikOpen(darslikCurrent.name)}
+function darslikLoadCatalog(){
+ const url='https://infoedu.uz/darsliklar/'+darslikGrade;
+ const frame=document.getElementById('darslikCatalog');
+ const wrap=document.getElementById('darslikCatalogFrame');
+ const fallback=document.getElementById('darslikFallback');
+ if(!frame||!wrap||!fallback)return;
+ frame.src=url;fallback.href=url;wrap.style.display='block';
+ wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function darslikRenderTopics(){
+ const root=document.getElementById('darslikTopics');if(!root||!darslikCurrent)return;
+ root.innerHTML='<div class="muted" style="margin:8px 0 12px">Quyidagi mavzu yo‘nalishlari tanishish uchun. To‘liq darsliklarni sinf katalogidan oching.</div>'+darslikCurrent.topics.map((t,i)=>`<div class="darslik-topic"><b>${i+1}. ${t}</b><small>${darslikGrade}-sinf · Mavzu yo‘nalishi</small></div>`).join('');
+}
+</script>
+y>
 </html>
