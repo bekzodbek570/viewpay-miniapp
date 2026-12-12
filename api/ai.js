@@ -1,92 +1,66 @@
-import crypto from "crypto";
+// Vercel serverless function for Gemini AI.
+// Set GEMINI_API_KEY in Vercel Project Settings > Environment Variables.
+// Optional: set GEMINI_MODEL (defaults to gemini-2.5-flash).
 
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-
-function verify(initData) {
-  if (!BOT_TOKEN || !initData) return false;
-
-  const p = new URLSearchParams(initData);
-  const hash = p.get("hash");
-  p.delete("hash");
-  if (!hash) return false;
-
-  const data = [...p.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${v}`).join("\n");
-
-  const secret = crypto.createHmac("sha256", "WebAppData")
-    .update(BOT_TOKEN).digest();
-
-  const calculated = crypto.createHmac("sha256", secret)
-    .update(data).digest("hex");
-
-  const a = Buffer.from(hash, "hex");
-  const b = Buffer.from(calculated, "hex");
-
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-
-  const date = Number(p.get("auth_date"));
-  const now = Date.now() / 1000;
-  return date && now - date <= 86400 && date <= now + 60;
-}
+const MAX_MESSAGES = 20;
+const MAX_TEXT_LENGTH = 12000;
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({error:"POST kerak"});
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Faqat POST so‘rovi qabul qilinadi.' });
   }
 
-  if (!OPENAI_API_KEY) {
-    return res.status(503).json({error:"OPENAI_API_KEY sozlanmagan"});
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({ error: 'Gemini API kaliti sozlanmagan. Vercel Environment Variables bo‘limiga GEMINI_API_KEY qo‘shing.' });
   }
 
-  if (!verify(req.body?.initData)) {
-    return res.status(403).json({error:"Telegram tekshiruvi xato"});
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const incoming = Array.isArray(body.messages) ? body.messages.slice(-MAX_MESSAGES) : [];
+  const contents = incoming
+    .filter(m => m && ['user', 'assistant', 'model'].includes(m.role) && typeof m.content === 'string')
+    .map(m => ({
+      role: m.role === 'assistant' ? 'model' : m.role,
+      parts: [{ text: m.content.trim().slice(0, MAX_TEXT_LENGTH) }]
+    }))
+    .filter(m => m.parts[0].text.length > 0);
+
+  if (!contents.length || contents[contents.length - 1].role !== 'user') {
+    return res.status(400).json({ error: 'Savol matnini yuboring.' });
   }
 
-  const messages = req.body?.messages;
-
-  if (!Array.isArray(messages) || !messages.length || messages.length > 20) {
-    return res.status(400).json({error:"Xabarlar noto'g'ri"});
-  }
-
-  const safeMessages = messages
-    .filter(m => m && ["user","assistant"].includes(m.role)
-      && typeof m.content === "string")
-    .map(m => ({role:m.role, content:m.content.slice(0,4000)}));
-
-  if (!safeMessages.length || safeMessages.at(-1).role !== "user") {
-    return res.status(400).json({error:"Savol yuboring"});
-  }
+  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace(/[^a-zA-Z0-9._-]/g, '');
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method:"POST",
-      headers:{
-        Authorization:`Bearer ${OPENAI_API_KEY}`,
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        model:"gpt-6.2-sol",
-        instructions:"Sen ViewPay AI yordamchisisan. Barcha mavzularda yordam ber. Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber. Aniq va tushunarli yoz.",
-        input:safeMessages,
-        max_output_tokens:1000
+    const upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: 'Sen Vibe.uz ilovasining yordamchi AI assistentisan. Foydalanuvchiga odobli, aniq va foydali javob ber. Foydalanuvchi o‘zbekcha yozsa, o‘zbekcha javob ber.' }]
+        },
+        contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
       })
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error(data);
-      return res.status(502).json({error:"OpenAI javob bermadi. API kalit yoki model ruxsatini tekshiring."});
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      const message = data?.error?.message || 'Gemini API so‘rovni bajara olmadi.';
+      const status = upstream.status === 429 ? 429 : (upstream.status >= 500 ? 502 : 400);
+      return res.status(status).json({ error: message });
     }
 
-    return res.status(200).json({
-      answer:data.output_text || "Javob topilmadi."
-    });
+    const answer = (data?.candidates?.[0]?.content?.parts || [])
+      .map(part => typeof part.text === 'string' ? part.text : '')
+      .join('\n').trim();
 
+    if (!answer) return res.status(502).json({ error: 'Gemini javob qaytarmadi. Boshqa savol bilan urinib ko‘ring.' });
+    return res.status(200).json({ answer, model });
   } catch (error) {
-    console.error(error);
-    return res.status(502).json({error:"AI serveriga ulanib bo'lmadi"});
+    return res.status(502).json({ error: 'Gemini serveriga ulanib bo‘lmadi. Keyinroq qayta urinib ko‘ring.' });
   }
 }
