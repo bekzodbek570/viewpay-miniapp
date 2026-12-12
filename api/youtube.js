@@ -1,4 +1,5 @@
-// Vercel serverless function: YouTube Data API v3 search for Vibe.uz
+// Vercel serverless function: YouTube Data API v3 search
+// Configure YOUTUBE_API_KEY in Vercel > Project Settings > Environment Variables.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
   if (req.method !== 'POST') {
@@ -8,30 +9,37 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
-    return res.status(503).json({ error: 'YOUTUBE_API_KEY Vercel Environment Variables bo‘limida sozlanmagan.' });
+    return res.status(503).json({
+      error: 'YouTube API kaliti sozlanmagan. Vercel Environment Variables bo‘limiga YOUTUBE_API_KEY qo‘shing.'
+    });
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const query = String(body.query || '').trim().slice(0, 100);
+  const query = String(body.query || '').trim();
   if (!query) return res.status(400).json({ error: 'Qidiruv so‘zini kiriting.' });
 
+  const maxResults = Math.min(24, Math.max(1, Number(body.maxResults) || 24));
   const allowedOrders = new Set(['relevance', 'date', 'viewCount', 'rating', 'title']);
   const order = allowedOrders.has(body.order) ? body.order : 'relevance';
+
   const params = new URLSearchParams({
-    part: 'snippet', type: 'video', q: query,
-    maxResults: String(Math.min(24, Math.max(1, Number(body.maxResults) || 24))),
+    part: 'snippet',
+    type: 'video',
+    q: query,
+    maxResults: String(maxResults),
     regionCode: String(body.regionCode || 'UZ'),
     relevanceLanguage: String(body.relevanceLanguage || 'uz'),
-    order, safeSearch: 'moderate', key: apiKey
+    order,
+    safeSearch: 'moderate',
+    key: apiKey
   });
 
   try {
-    const upstream = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString());
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return res.status(upstream.status >= 500 ? 502 : upstream.status).json({
-        error: data?.error?.message || `YouTube Data API xatosi: ${upstream.status}`
-      });
+    const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString());
+    const data = await response.json();
+    if (!response.ok) {
+      const message = data?.error?.message || 'YouTube Data API so‘rovi bajarilmadi.';
+      return res.status(response.status >= 500 ? 502 : response.status).json({ error: message });
     }
     return res.status(200).json({ items: Array.isArray(data.items) ? data.items : [] });
   } catch (error) {
