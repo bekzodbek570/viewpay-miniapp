@@ -372,7 +372,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt"><span class="kn-yt-play">▶</span></span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2217,13 +2217,22 @@ function playMusicYouTube(id,title,artist){
 }
 renderMusicArtists();
 
-// Video serveri manzili. Supabase Edge Function (youtube) manzilini shu yerga yozing.
-const VIDEO_API_URL="https://YOUR-PROJECT.supabase.co/functions/v1/youtube";
+// YouTube qidiruvi Vercel loyihasidagi server API orqali ishlaydi.
+// API kalitini HTML ichiga yozmaymiz: maxfiy kalit serverdagi YOUTUBE_API_KEY muhit o‘zgaruvchisida turishi kerak.
+const VIDEO_API_URL="/api/youtube";
 async function requestYouTubeVideos(query,order="relevance"){
- if(VIDEO_API_URL.includes("YOUR-PROJECT"))throw Error("Video serveri ulanmagan: VIDEO_API_URL ni kiriting");
- const r=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
- const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
- return d.items||d.videos||[];
+ const cleanQuery=String(query||"").trim();
+ if(!cleanQuery)throw new Error("YouTube qidiruvi uchun so‘z kiriting");
+ let response;
+ try{
+  response=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({initData:tg?.initData||"",query:cleanQuery,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
+ }catch(e){throw new Error("YouTube serveriga ulanib bo‘lmadi. Internetni tekshiring.")}
+ let data={};
+ try{data=await response.json()}catch(e){throw new Error("/api/youtube serveri JSON javob qaytarmadi. Vercel API funksiyasini tekshiring.")}
+ if(!response.ok)throw new Error(data.error||("YouTube server xatosi: "+response.status));
+ const items=data.items||data.videos||data.results||[];
+ if(!Array.isArray(items))throw new Error("YouTube serveridan video ro‘yxati noto‘g‘ri keldi");
+ return items;
 }
 async function loadCategoryVideos(key){
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
@@ -2271,9 +2280,11 @@ function playYouTubeVideo(id){
  frame.setAttribute("allowfullscreen","");
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
+ frame.referrerPolicy="strict-origin-when-cross-origin";
  wrap.append(frame);
  const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
- p.append(wrap);
+ const external=document.createElement("a");external.className="yt-open-link yt-player-open";external.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);external.target="_blank";external.rel="noopener";external.textContent="YouTube ilovasida ochish ↗";
+ p.append(wrap,external);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -2481,43 +2492,17 @@ function toggleReaderTools(){const p=document.getElementById('readerTools');p.st
 function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
 function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
 async function searchVideos(){
- let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
- if(!q)return toast("Video nomini yozing");
- box.textContent="Qidirilmoqda...";
- if(activeVideoCategory==="youtube"){
-  try{
-   let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
-   let d=await r.json();if(!r.ok)throw Error(d.error||"YouTube qidiruv xatosi");
-   box.innerHTML="";
-   (d.items||d.videos||[]).forEach(v=>{
-    let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video";
-    let c=document.createElement("div");c.className="video-card";
-    let b=document.createElement("b");b.textContent=title;
-    let btn=document.createElement("button");btn.className="btn";btn.textContent="▶ YouTube’da ochish";btn.onclick=()=>openVideo(id);
-    c.append(b,btn);box.append(c);
-   });
-   if(!box.children.length)box.textContent="Natija topilmadi.";
-  }catch(e){box.textContent="Xatolik: "+e.message}
-  return;
- }
+ const input=document.getElementById("videoQuery"),box=document.getElementById("videoResults");
+ const query=(input?.value||"").trim();
+ if(!query)return toast("YouTube qidiruviga so‘z yozing");
+ if(activeVideoCategory!=="youtube")return toast("Avval YouTube bo‘limini tanlang");
+ box.innerHTML='<div class="empty">🔎 YouTube’dan qidirilmoqda...</div>';
  try{
-  let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";
-  let r=await fetch(u),d=await r.json();box.innerHTML="";
-  let docs=d.response?.docs||[];
-  for(let x of docs){
-   let mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(x.identifier)),m=await mr.json();
-   let f=(m.files||[]).find(z=>/\.mp4$/i.test(z.name||""));
-   let lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();
-   if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;
-   let url="https://archive.org/download/"+encodeURIComponent(x.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");
-   let c=document.createElement("div");c.className="video-card";
-   let t=document.createElement("b");t.textContent=x.title||"Video";
-   let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
-   b.onclick=()=>{document.body.classList.add("video-active");let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
-   c.append(t,b);box.append(c);
-  }
-  if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
- }catch(e){box.textContent="Qidiruv xatosi: "+e.message}
+  const items=await requestYouTubeVideos(query,"relevance");
+  renderYouTubeVideos(items);
+ }catch(e){
+  box.innerHTML='<div class="empty">YouTube qidiruv xatosi: '+escapeVideoText(e.message)+'.<br><br><a class="yt-open-link" href="https://www.youtube.com/results?search_query='+encodeURIComponent(query)+'" target="_blank" rel="noopener">YouTube’da qidirishni ochish ↗</a></div>';
+ }
 }
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
 
@@ -3784,6 +3769,19 @@ header .vid-hdr-back{position:absolute!important;left:16px!important;top:50%!imp
 /* Yuqori sarlavhadagi "Vibe.uz" yonida uchburchakli logotip */
 header .brand{display:inline-flex!important;align-items:center;gap:6px}
 header .brand-ic{flex:0 0 auto}
+
+/* YouTube: 3D premium karta va hajmli play belgisi */
+#videos .kn-card.kn-red{isolation:isolate;transform:translateZ(0);transform-style:preserve-3d;background:radial-gradient(circle at 22% 12%,#ff8b8b55,transparent 34%),linear-gradient(145deg,#ff454f 0%,#c90024 48%,#650014 100%)!important;border:1px solid #ff9aa7!important;box-shadow:0 7px 0 #510014,0 13px 22px #0009,0 0 22px #ff173f66,inset 0 2px 2px #ffffff88,inset 0 -7px 12px #51001499!important;transition:transform .18s ease,filter .18s ease}
+#videos .kn-card.kn-red:after{content:"";position:absolute;inset:5px;border-radius:15px;border:1px solid #ffffff42;pointer-events:none;box-shadow:inset 0 0 18px #ffb1b833}
+#videos .kn-card.kn-red:active{transform:translateY(4px) scale(.985);box-shadow:0 3px 0 #510014,0 7px 13px #0008,inset 0 2px 2px #ffffff66!important}
+#videos .kn-yt{position:absolute!important;top:11px!important;left:12px!important;width:54px;height:40px;padding:0!important;border-radius:13px!important;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#ff777e 0%,#ff1e35 45%,#a90020 100%)!important;border:1px solid #ffc0c5!important;box-shadow:0 5px 0 #760018,0 9px 13px #0008,inset 0 2px 3px #ffffffb0,inset 0 -4px 7px #7b001a!important;filter:drop-shadow(0 0 9px #ff294e99)!important;transform:translateZ(18px)}
+#videos .kn-yt-play{display:flex;align-items:center;justify-content:center;width:0;height:0;margin-left:4px;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:15px solid #fff;filter:drop-shadow(0 2px 2px #650014);font-size:0}
+.yt-open-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:10px auto 2px;padding:10px 15px;border-radius:13px;border:1px solid #ff657b;background:linear-gradient(145deg,#ff465b,#a90024);color:#fff!important;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 4px 0 #5c0015,0 8px 15px #0006,inset 0 1px 2px #ffffff80}
+.yt-player-open{display:flex;width:100%;box-sizing:border-box}
+.video-result-card{box-shadow:0 8px 0 #07152a,0 13px 22px #0008,inset 0 1px 0 #ffffff35;transform:translateZ(0);transition:transform .18s ease,box-shadow .18s ease}
+.video-result-card:active{transform:translateY(3px);box-shadow:0 4px 0 #07152a,0 8px 14px #0007}
+.video-result-card .btn{background:linear-gradient(145deg,#ff596b,#bd0028)!important;border:1px solid #ff9aa6!important;box-shadow:0 4px 0 #650018,0 7px 12px #0007,inset 0 1px 2px #ffffff88!important}
+
 </style>
 
 <section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
