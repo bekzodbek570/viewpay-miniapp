@@ -300,25 +300,6 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
-
-/* Darslik bo‘limi — mavjud Vibe dizayniga mos */
-.darslik-wrap{max-width:680px;margin:0 auto}
-.darslik-hero{padding:18px;border:1px solid #6b8eb2;border-radius:20px;background:linear-gradient(135deg,#183f62,#10213c 72%);box-shadow:0 8px 24px #0003}
-.darslik-hero h1{font-size:25px;margin:0 0 7px}.darslik-hero p{margin:0;color:#c5d6e9;font-size:12px;line-height:1.5}
-.darslik-search{margin:14px 0 10px}
-.darslik-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-.darslik-subject{min-height:92px;text-align:left;padding:13px;border:1px solid #45698e;border-radius:16px;background:linear-gradient(145deg,#173b5d,#0b1b34);color:#fff}
-.darslik-subject b{display:block;font-size:13px;margin-top:8px}.darslik-subject span{font-size:25px}
-.darslik-subject:active{transform:scale(.98)}
-.darslik-detail{display:none;margin-top:14px;padding:15px;border:1px solid #547395;border-radius:17px;background:#102441}
-.darslik-detail.open{display:block}.darslik-detail h2{margin:0 0 8px;font-size:20px}
-.darslik-topic{padding:12px;margin:8px 0;border:1px solid #3c587a;border-radius:12px;background:#0a1a31}
-.darslik-topic b{display:block;font-size:13px}.darslik-topic small{display:block;color:#b8c7dc;margin-top:5px;line-height:1.45}
-.darslik-grade{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.darslik-grade button{border:1px solid #486789;border-radius:10px;background:#172f4e;color:white;padding:8px 12px}
-.darslik-grade button.active{background:#9b7135;border-color:#e5bd70}
-@media(max-width:370px){.darslik-grid{gap:7px}.darslik-subject{padding:10px;min-height:84px}}
-
 </style>
 
 <style id="viewpay-onboarding-layout-clean">
@@ -382,16 +363,16 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </div>
 
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand" onclick="go('home')" style="cursor:pointer"><svg class="brand-ic" width="22" height="26" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg>Vibe<span>.uz</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
+<header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="22" height="26" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Xabarlar">🔔<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span>🎬</span>Kino</button><button onclick="go('music')"><span>🎵</span>Musiqa</button><button onclick="go('ai')"><span>🤖</span>AI xizmat</button><button onclick="go('reels');loadReels()"><span>📹</span>Video</button><button onclick="go('translator')"><span>🌐</span>Tarjimon</button><button onclick="go('books')"><span>📚</span>Kitoblar</button><button onclick="go('darslik');darslikInit()"><span>🎓</span>Darslik</button><button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span>🎮</span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span>📺</span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span>⛅</span>Ob-havo</button><button onclick="vpOpenMore()"><span>✨</span>Boshqa xizmatlar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
+<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Xabarlar">🔔<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span>🎬</span>Kino</button><button onclick="go('music')"><span>🎵</span>Musiqa</button><button onclick="go('ai')"><span>🤖</span>AI xizmat</button><button onclick="go('translator')"><span>🌐</span>Tarjimon</button><button onclick="go('books')"><span>📚</span>Kitoblar</button><button onclick="go('dating');datingInit()"><span>❤️</span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span>🎮</span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span>📺</span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span>🕌</span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span>⛅</span>Ob-havo</button><button onclick="vpOpenMore()"><span>✨</span>Boshqa xizmatlar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt"><span class="kn-yt-play">▶</span></span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -401,11 +382,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </section>
 
 <section class="page" id="ai">
- <div class="section-title">✨ AI xizmatlari</div><div class="panel" style="padding:16px">
- <p class="muted">Savolingiz yoki topshirig‘ingizni yozing.</p><textarea id="aiPrompt" rows="5" placeholder="Masalan: YouTube uchun ssenariy yoz..."></textarea>
- <button class="btn gold" onclick="sendAIRequest()">AI so‘rov yuborish</button><div id="aiResult" class="panel" style="padding:12px;margin-top:12px">AI javobi shu yerda chiqadi.</div></div>
- <div class="grid2" style="margin-top:10px"><div class="card"><h3>🖼 Rasm yaratish</h3><p class="muted">AI rasm g‘oyalari</p></div><div class="card"><h3>✍️ Matn yozish</h3><p class="muted">Ssenariy va matnlar</p></div><div class="card"><h3>🎬 Video g‘oya</h3><p class="muted">Promptlar</p></div><div class="card" onclick="go('translator')"><h3>🌐 Tarjima</h3><p class="muted">Matn tarjimasi</p></div></div>
-</section>
+ <div class="ai-page-title">✨ AI xizmatlar</div>
+<div class="ai-models"><button type="button" class="ai-model ai-gemini" onclick="aiOpenPanel('gemini')"><span>✦</span><b>Gemini</b><small>Google AI</small></button><button type="button" class="ai-model ai-gpt" onclick="aiOpenPanel('gpt')"><span>◎</span><b>GPT</b><small>OpenAI</small></button><button type="button" class="ai-model ai-claude" onclick="aiOpenPanel('claude')"><span>✺</span><b>Claude</b><small>Anthropic</small></button></div><div id="aiPanel" class="ai-panel" style="display:none"><div class="ai-panel-head"><b id="aiPanelTitle">AI</b><button type="button" class="ai-panel-x" onclick="aiClosePanel()" aria-label="Yopish">✕</button></div><textarea id="aiPanelInput" rows="4" placeholder="Savolingizni yozing..."></textarea><button type="button" class="btn gold" onclick="aiSend()">Yuborish</button><div id="aiPanelOut" class="ai-panel-out">Javob shu yerda chiqadi.</div></div></section>
 
 <section class="page" id="music">
  <div class="section-title">🎵 Vibe Music</div>
@@ -457,8 +435,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
    <button class="book-category" onclick="selectBookCategory('Bolalar kitoblari')">🧒 <b>Bolalar kitoblari</b><small>Bolalar uchun</small></button>
   </div>
   <div class="book-shelf-head"><h2>Haftalik TOP-10</h2><span>Ko‘p o‘qilgan</span></div>
-  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div></div>
-
+  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div>
+ </div>
  <div id="bookListTitle" class="book-shelf-head" style="display:none"><h2>Barcha kitoblar</h2><span onclick="selectBookCategory('')">Barchasi</span></div>
  <div id="bookReader" class="book-reader" style="display:none">
   <div class="reader-toolbar"><button onclick="closeBookReader()" aria-label="Orqaga">‹</button><div class="reader-name" id="readerTitle">Kitob</div><button onclick="toggleReaderTools()" aria-label="Mundarija">☰</button><button onclick="changeReaderFont(1)" aria-label="Shrift">Aa</button></div>
@@ -468,33 +446,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <div class="reader-progress"><input id="readerSlider" type="range" min="1" max="100" value="1" oninput="readerSeek(this.value)"><div class="reader-progress-line"><span id="readerPageCount">1-bet</span><span id="readerPercent">1%</span></div></div>
  </div>
  <nav class="book-bottom"><button class="active" onclick="bookTab('categories',this)"><b>▥</b>Kutubxona</button><button onclick="document.getElementById('bookSearch').focus();bookTab('all',this)"><b>⌕</b>Qidiruv</button><button onclick="bookTab('saved',this)"><b>♧</b>Javonim</button></nav>
-</section>
-
-<section class="page" id="darslik">
- <div class="darslik-wrap">
-  <div class="darslik-hero">
-   <h1>🎓 Darsliklar</h1>
-   <p>Barcha fanlarni tanlang, sinfingizni belgilang va mavzularni o‘rganishni boshlang.</p>
-  </div>
-  <input class="darslik-search" id="darslikSearch" type="search" placeholder="Fan qidirish..." oninput="darslikRenderSubjects()">
-  <div class="section-title"><b>Barcha fanlar</b><small>1–11-sinflar</small></div>
-  <div class="darslik-grid" id="darslikSubjects"></div>
-  <div class="darslik-detail" id="darslikDetail">
-   <h2 id="darslikSubjectTitle">Fan</h2>
-   <div class="muted">Sinfni tanlang:</div>
-   <div class="darslik-grade" id="darslikGrades"></div>
-   <div id="darslikTopics"></div>
-   <div class="darslik-source" id="darslikSource" style="margin-top:14px">
-    <div class="muted" style="margin-bottom:8px">Tanlangan sinf darsliklari</div>
-    <button class="btn gold" style="width:100%" onclick="darslikLoadCatalog()">📚 Darsliklarni ko‘rish</button>
-    <div id="darslikCatalogFrame" style="display:none;margin-top:12px">
-     <iframe id="darslikCatalog" title="Darsliklar katalogi" loading="lazy" style="width:100%;height:68vh;border:1px solid #45698e;border-radius:14px;background:#fff"></iframe>
-     <p class="muted" style="margin-top:8px">Darsliklar tashqi ta’lim manbasidan olinadi. Agar ichki oynada ochilmasa, quyidagi havoladan foydalaning.</p>
-     <a id="darslikFallback" class="btn secondary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener">Katalogni alohida ochish ↗</a>
-    </div>
-   </div>
-  </div>
- </div>
 </section>
 
 
@@ -2263,22 +2214,13 @@ function playMusicYouTube(id,title,artist){
 }
 renderMusicArtists();
 
-// YouTube qidiruvi Vercel loyihasidagi server API orqali ishlaydi.
-// API kalitini HTML ichiga yozmaymiz: maxfiy kalit serverdagi YOUTUBE_API_KEY muhit o‘zgaruvchisida turishi kerak.
-const VIDEO_API_URL="/api/youtube";
+// Video serveri manzili. Supabase Edge Function (youtube) manzilini shu yerga yozing.
+const VIDEO_API_URL="https://YOUR-PROJECT.supabase.co/functions/v1/youtube";
 async function requestYouTubeVideos(query,order="relevance"){
- const cleanQuery=String(query||"").trim();
- if(!cleanQuery)throw new Error("YouTube qidiruvi uchun so‘z kiriting");
- let response;
- try{
-  response=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({initData:tg?.initData||"",query:cleanQuery,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
- }catch(e){throw new Error("YouTube serveriga ulanib bo‘lmadi. Internetni tekshiring.")}
- let data={};
- try{data=await response.json()}catch(e){throw new Error("/api/youtube serveri JSON javob qaytarmadi. Vercel API funksiyasini tekshiring.")}
- if(!response.ok)throw new Error(data.error||("YouTube server xatosi: "+response.status));
- const items=data.items||data.videos||data.results||[];
- if(!Array.isArray(items))throw new Error("YouTube serveridan video ro‘yxati noto‘g‘ri keldi");
- return items;
+ if(VIDEO_API_URL.includes("YOUR-PROJECT"))throw Error("Video serveri ulanmagan: VIDEO_API_URL ni kiriting");
+ const r=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
+ const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
+ return d.items||d.videos||[];
 }
 async function loadCategoryVideos(key){
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
@@ -2326,11 +2268,9 @@ function playYouTubeVideo(id){
  frame.setAttribute("allowfullscreen","");
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
- frame.referrerPolicy="strict-origin-when-cross-origin";
  wrap.append(frame);
  const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
- const external=document.createElement("a");external.className="yt-open-link yt-player-open";external.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);external.target="_blank";external.rel="noopener";external.textContent="YouTube ilovasida ochish ↗";
- p.append(wrap,external);
+ p.append(wrap);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -2454,6 +2394,60 @@ async function vpAutoPostUpdate(){
  toast('Yangilik istoriyasi avtomatik joylandi ✓');
  await loadStories();
 }
+function aiQuick(text){
+ const t=document.getElementById('aiPrompt');
+ if(t)t.value=text;
+ if(typeof sendAIRequest==='function')sendAIRequest();
+}
+// Har bir AI tugmasi o‘z javob oynasi bilan ishlaydi
+const AI_PROVIDERS={gemini:{name:'Gemini'},gpt:{name:'GPT'},claude:{name:'Claude'}};
+let aiCurrent=null;
+const aiHistory={gemini:[],gpt:[],claude:[]};
+function aiOpenPanel(key){
+ aiCurrent=key;
+ document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
+ document.getElementById('aiPanelOut').textContent=aiHistory[key].length?'':'Javob shu yerda chiqadi.';
+ aiRenderHistory();
+ document.getElementById('aiPanel').style.display='block';
+ document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')?.includes("'"+key+"'")));
+ setTimeout(()=>document.getElementById('aiPanelInput').focus(),50);
+}
+function aiClosePanel(){
+ document.getElementById('aiPanel').style.display='none';
+ aiCurrent=null;
+ document.querySelectorAll('.ai-model').forEach(b=>b.classList.remove('on'));
+}
+function aiRenderHistory(){
+ const out=document.getElementById('aiPanelOut');
+ out.innerHTML='';
+ const list=aiHistory[aiCurrent]||[];
+ if(!list.length){out.textContent='Javob shu yerda chiqadi.';return}
+ list.forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');d.textContent=m.text;out.append(d)});
+ out.scrollTop=out.scrollHeight;
+}
+async function aiSend(){
+ const inp=document.getElementById('aiPanelInput');
+ const text=inp.value.trim();
+ if(!text||!aiCurrent)return;
+ const key=aiCurrent;
+ aiHistory[key].push({role:'user',text});
+ inp.value='';
+ aiRenderHistory();
+ const wait={role:'bot',text:'...'};
+ aiHistory[key].push(wait);aiRenderHistory();
+ try{
+  if(AI_CHAT_URL.includes('YOUR-PROJECT')){throw new Error('AI serveri ulanmagan (AI_CHAT_URL)')}
+  const r=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AI_CHAT_ANON},body:JSON.stringify({message:text,provider:key})});
+  const j=await r.json();
+  if(!r.ok||!j.ok||!j.reply)throw new Error(j.error||'Javob kelmadi');
+  wait.text=j.reply;
+ }catch(e){wait.text='Xatolik: '+(e.message||'javob olinmadi')}
+ aiRenderHistory();
+}
+function aiOpenExternal(url){
+ try{if(window.Telegram?.WebApp?.openLink){Telegram.WebApp.openLink(url);return}}catch(e){}
+ window.open(url,'_blank','noopener');
+}
 async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');const H48=48*60*60*1000;const fresh=(d.stories||[]).filter(s=>!s.created_at||(Date.now()-new Date(s.created_at).getTime())<H48);storyItems=[...(await vpUpdateStories()),...fresh];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
 function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
 function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
@@ -2538,17 +2532,43 @@ function toggleReaderTools(){const p=document.getElementById('readerTools');p.st
 function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
 function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
 async function searchVideos(){
- const input=document.getElementById("videoQuery"),box=document.getElementById("videoResults");
- const query=(input?.value||"").trim();
- if(!query)return toast("YouTube qidiruviga so‘z yozing");
- if(activeVideoCategory!=="youtube")return toast("Avval YouTube bo‘limini tanlang");
- box.innerHTML='<div class="empty">🔎 YouTube’dan qidirilmoqda...</div>';
- try{
-  const items=await requestYouTubeVideos(query,"relevance");
-  renderYouTubeVideos(items);
- }catch(e){
-  box.innerHTML='<div class="empty">YouTube qidiruv xatosi: '+escapeVideoText(e.message)+'.<br><br><a class="yt-open-link" href="https://www.youtube.com/results?search_query='+encodeURIComponent(query)+'" target="_blank" rel="noopener">YouTube’da qidirishni ochish ↗</a></div>';
+ let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
+ if(!q)return toast("Video nomini yozing");
+ box.textContent="Qidirilmoqda...";
+ if(activeVideoCategory==="youtube"){
+  try{
+   let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
+   let d=await r.json();if(!r.ok)throw Error(d.error||"YouTube qidiruv xatosi");
+   box.innerHTML="";
+   (d.items||d.videos||[]).forEach(v=>{
+    let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video";
+    let c=document.createElement("div");c.className="video-card";
+    let b=document.createElement("b");b.textContent=title;
+    let btn=document.createElement("button");btn.className="btn";btn.textContent="▶ YouTube’da ochish";btn.onclick=()=>openVideo(id);
+    c.append(b,btn);box.append(c);
+   });
+   if(!box.children.length)box.textContent="Natija topilmadi.";
+  }catch(e){box.textContent="Xatolik: "+e.message}
+  return;
  }
+ try{
+  let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";
+  let r=await fetch(u),d=await r.json();box.innerHTML="";
+  let docs=d.response?.docs||[];
+  for(let x of docs){
+   let mr=await fetch("https://archive.org/metadata/"+encodeURIComponent(x.identifier)),m=await mr.json();
+   let f=(m.files||[]).find(z=>/\.mp4$/i.test(z.name||""));
+   let lic=String(m.metadata?.licenseurl||m.metadata?.rights||"").toLowerCase();
+   if(!f||!/(creativecommons|public.?domain|cc0)/.test(lic))continue;
+   let url="https://archive.org/download/"+encodeURIComponent(x.identifier)+"/"+f.name.split("/").map(encodeURIComponent).join("/");
+   let c=document.createElement("div");c.className="video-card";
+   let t=document.createElement("b");t.textContent=x.title||"Video";
+   let b=document.createElement("button");b.className="btn";b.textContent="▶ Tomosha qilish";
+   b.onclick=()=>{document.body.classList.add("video-active");let p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";let v=document.createElement("video");v.src=url;v.controls=true;v.playsInline=true;v.style.width="100%";p.append(v);v.play().catch(()=>{})};
+   c.append(t,b);box.append(c);
+  }
+  if(!box.children.length)box.textContent="Mos ochiq litsenziyali MP4 topilmadi. Boshqa nom bilan qidiring.";
+ }catch(e){box.textContent="Qidiruv xatosi: "+e.message}
 }
 function openVideo(id){if(!id)return;let url="https://www.youtube.com/watch?v="+encodeURIComponent(id);tg?.openLink?tg.openLink(url):window.open(url,"_blank")}
 
@@ -3816,18 +3836,50 @@ header .vid-hdr-back{position:absolute!important;left:16px!important;top:50%!imp
 header .brand{display:inline-flex!important;align-items:center;gap:6px}
 header .brand-ic{flex:0 0 auto}
 
-/* YouTube: 3D premium karta va hajmli play belgisi */
-#videos .kn-card.kn-red{isolation:isolate;transform:translateZ(0);transform-style:preserve-3d;background:radial-gradient(circle at 22% 12%,#ff8b8b55,transparent 34%),linear-gradient(145deg,#ff454f 0%,#c90024 48%,#650014 100%)!important;border:1px solid #ff9aa7!important;box-shadow:0 7px 0 #510014,0 13px 22px #0009,0 0 22px #ff173f66,inset 0 2px 2px #ffffff88,inset 0 -7px 12px #51001499!important;transition:transform .18s ease,filter .18s ease}
-#videos .kn-card.kn-red:after{content:"";position:absolute;inset:5px;border-radius:15px;border:1px solid #ffffff42;pointer-events:none;box-shadow:inset 0 0 18px #ffb1b833}
-#videos .kn-card.kn-red:active{transform:translateY(4px) scale(.985);box-shadow:0 3px 0 #510014,0 7px 13px #0008,inset 0 2px 2px #ffffff66!important}
-#videos .kn-yt{position:absolute!important;top:11px!important;left:12px!important;width:54px;height:40px;padding:0!important;border-radius:13px!important;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#ff777e 0%,#ff1e35 45%,#a90020 100%)!important;border:1px solid #ffc0c5!important;box-shadow:0 5px 0 #760018,0 9px 13px #0008,inset 0 2px 3px #ffffffb0,inset 0 -4px 7px #7b001a!important;filter:drop-shadow(0 0 9px #ff294e99)!important;transform:translateZ(18px)}
-#videos .kn-yt-play{display:flex;align-items:center;justify-content:center;width:0;height:0;margin-left:4px;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:15px solid #fff;filter:drop-shadow(0 2px 2px #650014);font-size:0}
-.yt-open-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:10px auto 2px;padding:10px 15px;border-radius:13px;border:1px solid #ff657b;background:linear-gradient(145deg,#ff465b,#a90024);color:#fff!important;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 4px 0 #5c0015,0 8px 15px #0006,inset 0 1px 2px #ffffff80}
-.yt-player-open{display:flex;width:100%;box-sizing:border-box}
-.video-result-card{box-shadow:0 8px 0 #07152a,0 13px 22px #0008,inset 0 1px 0 #ffffff35;transform:translateZ(0);transition:transform .18s ease,box-shadow .18s ease}
-.video-result-card:active{transform:translateY(3px);box-shadow:0 4px 0 #07152a,0 8px 14px #0007}
-.video-result-card .btn{background:linear-gradient(145deg,#ff596b,#bd0028)!important;border:1px solid #ff9aa6!important;box-shadow:0 4px 0 #650018,0 7px 12px #0007,inset 0 1px 2px #ffffff88!important}
+/* AI bo‘limi: Gemini, GPT, Claude tugmalari */
+.ai-models{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.ai-model{position:relative;overflow:hidden;border:0;border-radius:18px;padding:14px 8px 12px;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 6px 0 0 rgba(0,0,0,.5),0 12px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+.ai-model:before{content:"";position:absolute;left:6%;right:6%;top:5%;height:40%;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04));pointer-events:none}
+.ai-model span{position:relative;font-size:22px}
+.ai-model b{position:relative;font-size:14px}
+.ai-model small{position:relative;font-size:10px;opacity:.85}
+.ai-model:active{transform:translateY(3px)}
+.ai-gemini{background:linear-gradient(145deg,#4285f4,#1e3a8a)}
+.ai-gpt{background:linear-gradient(145deg,#10a37f,#065f46)}
+.ai-claude{background:linear-gradient(145deg,#d97706,#7c2d12)}
 
+/* AI: uchta tugma biroz pastga tushirildi */
+#ai .ai-models{margin-top:56px!important}
+
+/* AI: har bir tugmaning o‘z javob oynasi */
+.ai-model.on{outline:2px solid #fbbf24;outline-offset:3px}
+.ai-panel{margin:6px 0 12px;background:#111c33;border:1px solid #2f4a6e;border-radius:18px;padding:12px;color:#fff}
+.ai-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ai-panel-head b{font-size:16px}
+.ai-panel-x{border:0;background:#1e2a44;color:#fff;width:30px;height:30px;border-radius:50%}
+.ai-panel textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;padding:10px;font-size:14px;margin-bottom:8px}
+.ai-panel-out{margin-top:10px;min-height:60px;max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#cfe0f5}
+.ai-msg{padding:9px 12px;border-radius:14px;max-width:88%;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.ai-me{align-self:flex-end;background:#2b5d8f;color:#fff}
+.ai-bot{align-self:flex-start;background:#1b2d48;color:#eef3fb}
+
+/* AI bo‘limi orqa foni bir xil rangda (bo‘linish chizig‘isiz) */
+#ai{background:#0b1426!important;min-height:100dvh;height:auto!important;box-sizing:border-box;padding-bottom:40px!important}
+body:has(#ai.active){background:#0b1426!important}
+
+/* AI bo‘limi: ekran surilmaydi (sahifa joyida turadi), faqat javob oynasi ichida suriladi */
+body:has(#ai.active){overflow:hidden!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overscroll-behavior:none!important}
+#ai.active{height:calc(100dvh - 58px)!important;max-height:calc(100dvh - 58px)!important;overflow:hidden!important;padding-bottom:10px!important;box-sizing:border-box}
+#ai.active #aiPanel{max-height:calc(100dvh - 58px - 260px);overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+
+
+
+
+/* AI bo‘limi: sarlavhada faqat Vibe.uz; "AI xizmatlar" sahifa ichida (pastda) */
+header .brand-ai{display:none!important}
+
+.ai-page-title{font-size:20px;font-weight:800;color:#e5bd70;text-align:center;margin:8px 0 4px}
 </style>
 
 <section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
@@ -3844,52 +3896,5 @@ header .brand-ic{flex:0 0 auto}
 <section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats"><div id="chatList" class="chat-list"></div><div id="chatRoom" class="chat-room" style="display:none"><div class="chat-room-head"><button type="button" class="chat-back" onclick="chatBackToList()">← Chatlar</button><b id="chatRoomTitle"></b></div><div id="chatMsgs" class="chat-msgs"></div><div class="chat-form"><input id="chatInput" maxlength="500" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')chatSend()"><button type="button" class="btn" onclick="chatSend()">Yuborish</button></div><p class="chat-note">Haqorat, reklama va shaxsiy ma’lumot yozish taqiqlanadi. Xabarni "⚑" bilan shikoyat qilish mumkin.</p></div></section>
 <nav class="hm-nav" id="homeNav"><button type="button" class="on" onclick="go('home')"><b>🏠</b><span>Asosiy</span></button><button type="button" onclick="go('dating');datingInit();datingTab('discover')"><b>🧭</b><span>Katalog</span></button><button type="button" class="hm-center" onclick="go('videos')" aria-label="Izla"><b>🔍</b><span>Izla</span></button><button type="button" onclick="go('dating');datingInit();datingTab('matches')"><b>❤️</b><span>Sevimlilar</span></button><button type="button" onclick="openReelsProfile()"><b>👤</b><span>Profil</span></button></nav>
-<script>
-const darslikSubjects=[
- {name:"Ona tili",icon:"📝",topics:["Alifbo va tovushlar","So‘z turkumlari","Ot, sifat va son","Fe’l va uning shakllari","Gap bo‘laklari","Imlo va tinish belgilari","Qo‘shma gaplar"]},
- {name:"Rus tili",icon:"🇷🇺",topics:["Алфавит и произношение","Имя существительное","Имя прилагательное","Глагол","Падежи","Времена глагола","Построение предложений"]},
- {name:"Matematika",icon:"➗",topics:["Natural sonlar va amallar","Kasrlar","Foizlar","Tenglamalar","Nisbat va proporsiya","Geometriya asoslari","Funksiyalar"]},
- {name:"Ingliz tili",icon:"🇬🇧",topics:["Alphabet and pronunciation","To be / Have got","Present Simple","Present Continuous","Past Simple","Future forms","Vocabulary and reading"]},
- {name:"Adabiyot",icon:"📖",topics:["Xalq og‘zaki ijodi","She’riy janrlar","Nasriy asarlar","Jahon adabiyoti","O‘zbek adiblari"]},
- {name:"Tarix",icon:"🏛️",topics:["Qadimgi dunyo tarixi","O‘rta asrlar","Markaziy Osiyo tarixi","O‘zbekiston tarixi","Yangi va eng yangi davr"]},
- {name:"Geografiya",icon:"🌍",topics:["Yer va xaritalar","Materiklar va okeanlar","Iqlim va tabiat zonalari","Aholi va davlatlar","O‘zbekiston geografiyasi"]},
- {name:"Biologiya",icon:"🧬",topics:["Tirik organizmlar","Hujayra tuzilishi","O‘simliklar dunyosi","Hayvonot olami","Odam anatomiyasi","Ekologiya"]},
- {name:"Fizika",icon:"⚛️",topics:["Mexanik harakat","Kuch va energiya","Bosim","Issiqlik hodisalari","Elektr va magnit","Yorug‘lik hodisalari"]},
- {name:"Kimyo",icon:"🧪",topics:["Modda va uning xossalari","Atom va molekulalar","Kimyoviy elementlar","Davriy jadval","Kimyoviy reaksiyalar","Kislota va asoslar"]},
- {name:"Informatika",icon:"💻",topics:["Kompyuter qurilmalari","Axborot va kodlash","Algoritmlar","Dasturlash asoslari","Internet xavfsizligi"]},
- {name:"Huquq",icon:"⚖️",topics:["Davlat va huquq","Konstitutsiya","Inson huquqlari","Fuqarolik huquqi","Mehnat huquqi"]},
- {name:"Iqtisod",icon:"📊",topics:["Ehtiyoj va resurslar","Bozor va narx","Talab va taklif","Pul va banklar","Shaxsiy budjet"]},
- {name:"Astronomiya",icon:"🪐",topics:["Quyosh tizimi","Sayyoralar","Yulduzlar va galaktikalar","Koinotning tuzilishi"]}
-];
-let darslikCurrent=null,darslikGrade=5;
-function darslikInit(){darslikRenderSubjects();document.getElementById('darslikDetail').classList.remove('open')}
-function darslikRenderSubjects(){
- const q=(document.getElementById('darslikSearch')?.value||'').trim().toLocaleLowerCase('uz');
- const root=document.getElementById('darslikSubjects');if(!root)return;
- root.innerHTML=darslikSubjects.filter(x=>x.name.toLocaleLowerCase('uz').includes(q)).map((x,i)=>`<button class="darslik-subject" onclick="darslikOpen('${x.name.replace(/'/g,"\\'")}')"><span>${x.icon}</span><b>${x.name}</b></button>`).join('')||'<div class="empty">Fan topilmadi</div>';
-}
-function darslikOpen(name){
- darslikCurrent=darslikSubjects.find(x=>x.name===name);if(!darslikCurrent)return;
- document.getElementById('darslikSubjectTitle').textContent=darslikCurrent.icon+' '+darslikCurrent.name;
- const grades=document.getElementById('darslikGrades');
- grades.innerHTML=Array.from({length:11},(_,i)=>`<button class="${i+1===darslikGrade?'active':''}" onclick="darslikSetGrade(${i+1})">${i+1}-sinf</button>`).join('');
- document.getElementById('darslikDetail').classList.add('open');darslikRenderTopics();
- document.getElementById('darslikDetail').scrollIntoView({behavior:'smooth',block:'start'});
-}
-function darslikSetGrade(n){darslikGrade=n;darslikOpen(darslikCurrent.name)}
-function darslikLoadCatalog(){
- const url='https://infoedu.uz/darsliklar/'+darslikGrade;
- const frame=document.getElementById('darslikCatalog');
- const wrap=document.getElementById('darslikCatalogFrame');
- const fallback=document.getElementById('darslikFallback');
- if(!frame||!wrap||!fallback)return;
- frame.src=url;fallback.href=url;wrap.style.display='block';
- wrap.scrollIntoView({behavior:'smooth',block:'start'});
-}
-function darslikRenderTopics(){
- const root=document.getElementById('darslikTopics');if(!root||!darslikCurrent)return;
- root.innerHTML='<div class="muted" style="margin:8px 0 12px">Quyidagi mavzu yo‘nalishlari tanishish uchun. To‘liq darsliklarni sinf katalogidan oching.</div>'+darslikCurrent.topics.map((t,i)=>`<div class="darslik-topic"><b>${i+1}. ${t}</b><small>${darslikGrade}-sinf · Mavzu yo‘nalishi</small></div>`).join('');
-}
-</script>
 </body>
 </html>
