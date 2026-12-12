@@ -950,122 +950,23 @@ async function datingApi(path,payload={}){
  if(!r.ok)throw new Error(d.error||'Server xatosi ('+r.status+')');
  return d;
 }
-// TV: litsenziyalangan M3U ro‘yxat manzili (sizning yoki provayderingizning havolasi)
+// Vibe TV Online: dunyo davlatlari va litsenziyalangan M3U oqimi
 const TV_PLAYLIST_URL='YOUR_M3U_PLAYLIST_URL';
-let tvChannels=[];let tvHls=null;
-function loadHlsLib(){return new Promise((res,rej)=>{if(window.Hls)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.8/hls.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('hls.js yuklanmadi'));document.head.append(s)})}
-function parseM3U(txt){
- const out=[];const lines=txt.split(/\r?\n/);let cur=null;
- for(const raw of lines){
-  const line=raw.trim();
-  if(line.startsWith('#EXTINF')){
-   const name=(line.split(',').slice(1).join(',')||'Kanal').trim();
-   const group=(line.match(/group-title="([^"]*)"/)||[])[1]||'';
-   const logo=(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
-   const tvgc=(line.match(/tvg-country="([^"]*)"/)||[])[1]||'';
-   cur={name,group,logo,tvgc};
-  }else if(line&&!line.startsWith('#')&&cur){out.push({...cur,url:line});cur=null}
- }
- return out;
-}
-async function loadTvChannels(){
- if(tvChannels.length)return;
- const box=document.getElementById('tvList');
- if(TV_PLAYLIST_URL.includes('YOUR_')){box.textContent='TV manbasi ulanmagan: TV_PLAYLIST_URL ga litsenziyalangan M3U havolasini kiriting.';return}
- box.textContent='Kanallar yuklanmoqda...';
- try{
-  const r=await fetch(TV_PLAYLIST_URL);
-  tvChannels=parseM3U(await r.text()).map(c=>{c._t=(c.name+' '+c.group).toLowerCase();c._cat=tvCatOf(c);c._country=tvCountryOf(c);return c});
-  renderTvCountries();renderTvCats();renderTvList();
- }catch(e){box.textContent='Kanallar ro‘yxatini yuklab bo‘lmadi.'}
-}
-const TV_CATS=[
- {key:'all',label:'Hammasi',icon:'📺',test:()=>true},
- {key:'sport',label:'Sport',icon:'⚽',test:c=>/sport|futbol|football|soccer|nba|nfl|espn|eurosport|bein|match|tennis|boks|mma|ufc|champions|liga|cup/.test(c._t)},
- {key:'news',label:'Yangiliklar',icon:'📰',test:c=>/news|yangilik|cnn|bbc|al ?jazeera|sky news|euronews|reuters|xabar/.test(c._t)},
- {key:'movies',label:'Filmlar',icon:'🎬',test:c=>/movie|film|cinema|kino|hbo|cinemax|cinem|cine|filmbox/.test(c._t)},
- {key:'music',label:'Musiqa',icon:'🎵',test:c=>/music|muzik|musiqa|mtv|vh1|clip/.test(c._t)},
- {key:'kids',label:'Bolalar',icon:'🧸',test:c=>/kids|bolalar|cartoon|nick|disney|baby|multf/.test(c._t)}
-];
-const TV_COUNTRIES=[
- {key:'all',label:'Hammasi',icon:'🌍'},
- {key:'uz',label:'O‘zbekiston',icon:'🇺🇿'},
- {key:'ru',label:'Rossiya',icon:'🇷🇺'},
- {key:'other',label:'Boshqa',icon:'🌐'}
-];
-let tvActiveCountry='all';
-function tvCountryOf(c){
- const code=(c.tvgc||'').toUpperCase();
- if(code==='UZ')return 'uz';
- if(code==='RU')return 'ru';
- const t=c._t||'';
- if(/uzb|o.?zbek|o‘zbek|o'zbek|uzbekistan|o‘zbekiston|uztv|uzreport|sevimli|milliy/.test(t))return 'uz';
- if(/russia|rossiya|россия|rus|\bru\b|ntv|rtr|russian|первый|рен ?тв|матч|сарафан/.test(t))return 'ru';
- return 'other';
-}
-function renderTvCountries(){
- const box=document.getElementById('tvCountries');if(!box)return;
- box.innerHTML='';
- const counts={};tvChannels.forEach(c=>{counts[c._country]=(counts[c._country]||0)+1});
- TV_COUNTRIES.forEach(k=>{
-  const n=k.key==='all'?tvChannels.length:(counts[k.key]||0);
-  if(k.key!=='all'&&!n)return;
-  const b=document.createElement('button');b.type='button';b.className='tv-cat'+(tvActiveCountry===k.key?' active':'');
-  b.textContent=k.icon+' '+k.label+' ('+n+')';
-  b.onclick=()=>{tvActiveCountry=k.key;renderTvCountries();renderTvList()};
-  box.append(b);
- });
-}
-let tvActiveCat='all';
-function tvCatOf(c){
- for(const k of TV_CATS.slice(1)){if(k.test(c))return k.key}
- return 'other';
-}
-function renderTvCats(){
- const box=document.getElementById('tvCats');if(!box)return;
- box.innerHTML='';
- const counts={};tvChannels.forEach(c=>{const k=c._cat;counts[k]=(counts[k]||0)+1});
- const items=[...TV_CATS,{key:'other',label:'Boshqa',icon:'✨',test:()=>true}];
- items.forEach(k=>{
-  const n=k.key==='all'?tvChannels.length:(counts[k.key]||0);
-  if(k.key!=='all'&&k.key!=='other'&&!n)return;
-  if(k.key==='other'&&!n)return;
-  const b=document.createElement('button');b.type='button';b.className='tv-cat'+(tvActiveCat===k.key?' active':'');
-  b.textContent=k.icon+' '+k.label+' ('+n+')';
-  b.onclick=()=>{tvActiveCat=k.key;renderTvCats();renderTvList()};
-  box.append(b);
- });
-}
-function renderTvList(){
- const box=document.getElementById('tvList');if(!box)return;
- const q=(document.getElementById('tvSearch')?.value||'').trim().toLowerCase();
- const list=tvChannels.filter(c=>(tvActiveCountry==='all'||c._country===tvActiveCountry)&&(tvActiveCat==='all'||c._cat===tvActiveCat)&&(!q||c._t.includes(q))).slice(0,300);
- box.innerHTML='';
- if(!list.length){box.textContent=tvChannels.length?'Kanal topilmadi.':'';return}
- list.forEach(c=>{
-  const b=document.createElement('button');b.type='button';b.className='tv-item';
-  const im=document.createElement('span');im.className='tv-logo';
-  if(c.logo&&c.logo.startsWith('https://')){const i=document.createElement('img');i.src=c.logo;i.alt='';im.append(i)}else im.textContent='📺';
-  const t=document.createElement('span');t.className='tv-name';t.textContent=c.name;
-  const g=document.createElement('small');g.textContent=c.group||'';
-  const wrap=document.createElement('span');wrap.className='tv-txt';wrap.append(t,g);
-  b.append(im,wrap);b.onclick=()=>playTvChannel(c);
-  box.append(b);
- });
-}
-async function playTvChannel(c){
- const v=document.getElementById('tvPlayer');
- document.getElementById('tvNow').textContent='▶ '+c.name;
- try{
-  if(tvHls){tvHls.destroy();tvHls=null}
-  if(c.url.includes('.m3u8')){
-   await loadHlsLib();
-   if(window.Hls&&Hls.isSupported()){tvHls=new Hls();tvHls.loadSource(c.url);tvHls.attachMedia(v)}
-   else v.src=c.url;
-  }else v.src=c.url;
-  v.play().catch(()=>{});
- }catch(e){toast('Kanalni ochib bo‘lmadi')}
-}
+let tvChannels=[],tvHls=null,tvActiveCountry='all',tvActiveCat='all';
+const TV_ISO_CODES=('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GH GI GL GM GN GP GQ GR GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
+const TV_NAMES=new Intl.DisplayNames(['uz'],{type:'region'});
+const TV_COUNTRY_NAMES=TV_ISO_CODES.map(code=>({key:code.toLowerCase(),code,label:TV_NAMES.of(code),flag:String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)))})).filter(x=>x.label&&x.label!==x.code).sort((a,b)=>a.label.localeCompare(b.label,'uz'));
+function loadHlsLib(){return new Promise((res,rej)=>{if(window.Hls)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.8/hls.min.js';s.onload=()=>res();s.onerror=()=>rej(Error('hls.js yuklanmadi'));document.head.append(s)})}
+function parseM3U(txt){const out=[];let cur=null;for(const raw of txt.split(/\r?\n/)){const line=raw.trim();if(line.startsWith('#EXTINF')){cur={name:(line.split(',').slice(1).join(',')||'Kanal').trim(),group:(line.match(/group-title="([^"]*)"/)||[])[1]||'',logo:(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'',tvgc:(line.match(/tvg-country="([^"]*)"/)||[])[1]||''}}else if(line&&!line.startsWith('#')&&cur){out.push({...cur,url:line});cur=null}}return out}
+function tvCountryOf(c){const code=(c.tvgc||'').toUpperCase();if(TV_ISO_CODES.includes(code))return code.toLowerCase();const t=(c.name+' '+c.group).toLowerCase();const aliases={uz:['uzbek','o‘zbek',"o'zbek",'uztv','uzreport','sevimli','milliy'],ru:['russia','rossiya','россия','первый','рен тв'],us:['usa','united states','fox news','espn'],gb:['uk','britain','bbc','sky sports'],de:['germany','deutschland'],tr:['turkey','turkiye','turkiya']};for(const [k,words] of Object.entries(aliases))if(words.some(w=>t.includes(w)))return k;return 'unknown'}
+const TV_CATS=[{key:'all',label:'Barchasi',icon:'▦',test:()=>true},{key:'sport',label:'Sport',icon:'⚽',test:c=>/sport|futbol|football|soccer|nba|nfl|espn|eurosport|bein|match|tennis|boxing|boks|mma|ufc|formula|setanta|sky sports|dazn/.test(c._t)},{key:'news',label:'Yangiliklar',icon:'📰',test:c=>/news|yangilik|cnn|bbc|al.?jazeera|euronews|reuters/.test(c._t)},{key:'movies',label:'Kino',icon:'🎬',test:c=>/movie|film|cinema|kino|hbo|cinemax|filmbox/.test(c._t)},{key:'music',label:'Musiqa',icon:'🎵',test:c=>/music|muzik|mtv|vh1/.test(c._t)},{key:'kids',label:'Bolalar',icon:'🧸',test:c=>/kids|bolalar|cartoon|nick|disney|baby/.test(c._t)}];
+function tvCatOf(c){for(const k of TV_CATS.slice(1))if(k.test(c))return k.key;return 'other'}
+async function loadTvChannels(){renderTvCountries();renderTvCats();renderTvList();if(tvChannels.length)return;const box=document.getElementById('tvList');if(TV_PLAYLIST_URL.includes('YOUR_')){box.textContent='Davlatlar katalogi tayyor. Jonli efirlarni ko‘rsatish uchun litsenziyalangan M3U manbasini ulash kerak.';return}box.textContent='Kanallar yuklanmoqda...';try{const r=await fetch(TV_PLAYLIST_URL);if(!r.ok)throw Error('Playlist yuklanmadi');tvChannels=parseM3U(await r.text()).map(c=>{c._t=(c.name+' '+c.group).toLowerCase();c._cat=tvCatOf(c);c._country=tvCountryOf(c);return c});renderTvCountries();renderTvCats();renderTvList()}catch(e){box.textContent='Kanal ro‘yxatini yuklab bo‘lmadi. Manbani tekshiring.'}}
+function tvSearchValue(){return (document.getElementById('tvSearch')?.value||'').trim().toLowerCase()}
+function renderTvCountries(){const box=document.getElementById('tvCountries');if(!box)return;box.innerHTML='';const q=tvSearchValue(),counts={};tvChannels.forEach(c=>counts[c._country]=(counts[c._country]||0)+1);const rows=[{key:'all',label:'Barcha davlatlar',flag:'🌍'},...TV_COUNTRY_NAMES].filter(x=>x.key==='all'||!q||x.label.toLowerCase().includes(q)||x.code.toLowerCase().includes(q));document.getElementById('tvCountryTotal').textContent=TV_COUNTRY_NAMES.length+' davlat';rows.forEach(k=>{const n=k.key==='all'?tvChannels.length:(counts[k.key]||0),b=document.createElement('button');b.type='button';b.className='tv-country'+(tvActiveCountry===k.key?' active':'');const flag=document.createElement('span');flag.className='tv-country-flag';flag.textContent=k.flag;const txt=document.createElement('span');txt.className='tv-country-txt';const name=document.createElement('b');name.textContent=k.label;const sub=document.createElement('small');sub.textContent=n?n+' ta kanal':'Kanal manbasi kutilmoqda';txt.append(name,sub);const count=document.createElement('span');count.className='tv-country-count';count.textContent=n+' 📺';const arrow=document.createElement('span');arrow.textContent='›';b.append(flag,txt,count,arrow);b.onclick=()=>{tvActiveCountry=k.key;renderTvCountries();renderTvList()};box.append(b)})}
+function renderTvCats(){const box=document.getElementById('tvCats');if(!box)return;box.innerHTML='';const counts={};tvChannels.forEach(c=>counts[c._cat]=(counts[c._cat]||0)+1);TV_CATS.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='tv-cat'+(tvActiveCat===k.key?' active':'');b.textContent=k.icon+' '+k.label+(counts[k.key]?' · '+counts[k.key]:'');b.onclick=()=>{tvActiveCat=k.key;renderTvCats();renderTvList()};box.append(b)})}
+function renderTvList(){const box=document.getElementById('tvList');if(!box)return;const q=tvSearchValue(),list=tvChannels.filter(c=>(tvActiveCountry==='all'||c._country===tvActiveCountry)&&(tvActiveCat==='all'||c._cat===tvActiveCat)&&(!q||c._t.includes(q))).slice(0,500);box.innerHTML='';document.getElementById('tvChannelTotal').textContent=list.length+' ta kanal';if(!list.length){box.textContent=tvChannels.length?'Bu tanlovda kanal topilmadi.':'Jonli kanallar manba ulangach ko‘rinadi.';return}list.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='tv-item';const im=document.createElement('span');im.className='tv-logo';if(c.logo&&/^https?:\/\//i.test(c.logo)){const i=document.createElement('img');i.src=c.logo;i.alt='';im.append(i)}else im.textContent='📺';const t=document.createElement('span');t.className='tv-name';t.textContent=c.name;const g=document.createElement('small');g.textContent=c.group||'Jonli telekanal';const wrap=document.createElement('span');wrap.className='tv-txt';wrap.append(t,g);const play=document.createElement('span');play.className='tv-play';play.textContent='▶';b.append(im,wrap,play);b.onclick=()=>playTvChannel(c);box.append(b)})}
+async function playTvChannel(c){const v=document.getElementById('tvPlayer');document.getElementById('tvNow').textContent='▶ '+c.name;try{if(tvHls){tvHls.destroy();tvHls=null}if(/\.m3u8(?:$|\?)/i.test(c.url)){await loadHlsLib();if(window.Hls&&Hls.isSupported()){tvHls=new Hls();tvHls.loadSource(c.url);tvHls.attachMedia(v)}else v.src=c.url}else v.src=c.url;v.play().catch(()=>{})}catch(e){toast('Kanalni ochib bo‘lmadi')}}
 const PRAYER_DATA={"uz": {"label": "🇺🇿 O‘zbekiston", "country": "Uzbekistan", "cities": [{"label": "Toshkent shahri", "api": "Tashkent"}, {"label": "Toshkent viloyati", "api": "Angren"}, {"label": "Samarqand", "api": "Samarkand"}, {"label": "Buxoro", "api": "Bukhara"}, {"label": "Andijon", "api": "Andijan"}, {"label": "Farg‘ona", "api": "Fergana"}, {"label": "Namangan", "api": "Namangan"}, {"label": "Jizzax", "api": "Jizzakh"}, {"label": "Xorazm (Urganch)", "api": "Urgench"}, {"label": "Navoiy", "api": "Navoi"}, {"label": "Qashqadaryo (Qarshi)", "api": "Karshi"}, {"label": "Surxondaryo (Termiz)", "api": "Termez"}, {"label": "Sirdaryo (Guliston)", "api": "Gulistan"}, {"label": "Qoraqalpog‘iston (Nukus)", "api": "Nukus"}]}, "tr": {"label": "🇹🇷 Turkiya", "country": "Turkey", "cities": [{"label": "Adana", "api": "Adana"}, {"label": "Adıyaman", "api": "Adıyaman"}, {"label": "Afyonkarahisar", "api": "Afyonkarahisar"}, {"label": "Ağrı", "api": "Ağrı"}, {"label": "Amasya", "api": "Amasya"}, {"label": "Ankara", "api": "Ankara"}, {"label": "Antalya", "api": "Antalya"}, {"label": "Artvin", "api": "Artvin"}, {"label": "Aydın", "api": "Aydın"}, {"label": "Balıkesir", "api": "Balıkesir"}, {"label": "Bilecik", "api": "Bilecik"}, {"label": "Bingöl", "api": "Bingöl"}, {"label": "Bitlis", "api": "Bitlis"}, {"label": "Bolu", "api": "Bolu"}, {"label": "Burdur", "api": "Burdur"}, {"label": "Bursa", "api": "Bursa"}, {"label": "Çanakkale", "api": "Çanakkale"}, {"label": "Çankırı", "api": "Çankırı"}, {"label": "Çorum", "api": "Çorum"}, {"label": "Denizli", "api": "Denizli"}, {"label": "Diyarbakır", "api": "Diyarbakır"}, {"label": "Edirne", "api": "Edirne"}, {"label": "Elazığ", "api": "Elazığ"}, {"label": "Erzincan", "api": "Erzincan"}, {"label": "Erzurum", "api": "Erzurum"}, {"label": "Eskişehir", "api": "Eskişehir"}, {"label": "Gaziantep", "api": "Gaziantep"}, {"label": "Giresun", "api": "Giresun"}, {"label": "Gümüşhane", "api": "Gümüşhane"}, {"label": "Hakkari", "api": "Hakkari"}, {"label": "Hatay", "api": "Hatay"}, {"label": "Isparta", "api": "Isparta"}, {"label": "Mersin", "api": "Mersin"}, {"label": "İstanbul", "api": "İstanbul"}, {"label": "İzmir", "api": "İzmir"}, {"label": "Kars", "api": "Kars"}, {"label": "Kastamonu", "api": "Kastamonu"}, {"label": "Kayseri", "api": "Kayseri"}, {"label": "Kırklareli", "api": "Kırklareli"}, {"label": "Kırşehir", "api": "Kırşehir"}, {"label": "Kocaeli", "api": "Kocaeli"}, {"label": "Konya", "api": "Konya"}, {"label": "Kütahya", "api": "Kütahya"}, {"label": "Malatya", "api": "Malatya"}, {"label": "Manisa", "api": "Manisa"}, {"label": "Kahramanmaraş", "api": "Kahramanmaraş"}, {"label": "Mardin", "api": "Mardin"}, {"label": "Muğla", "api": "Muğla"}, {"label": "Muş", "api": "Muş"}, {"label": "Nevşehir", "api": "Nevşehir"}, {"label": "Niğde", "api": "Niğde"}, {"label": "Ordu", "api": "Ordu"}, {"label": "Rize", "api": "Rize"}, {"label": "Sakarya", "api": "Sakarya"}, {"label": "Samsun", "api": "Samsun"}, {"label": "Siirt", "api": "Siirt"}, {"label": "Sinop", "api": "Sinop"}, {"label": "Sivas", "api": "Sivas"}, {"label": "Tekirdağ", "api": "Tekirdağ"}, {"label": "Tokat", "api": "Tokat"}, {"label": "Trabzon", "api": "Trabzon"}, {"label": "Tunceli", "api": "Tunceli"}, {"label": "Şanlıurfa", "api": "Şanlıurfa"}, {"label": "Uşak", "api": "Uşak"}, {"label": "Van", "api": "Van"}, {"label": "Yozgat", "api": "Yozgat"}, {"label": "Zonguldak", "api": "Zonguldak"}, {"label": "Aksaray", "api": "Aksaray"}, {"label": "Bayburt", "api": "Bayburt"}, {"label": "Karaman", "api": "Karaman"}, {"label": "Kırıkkale", "api": "Kırıkkale"}, {"label": "Batman", "api": "Batman"}, {"label": "Şırnak", "api": "Şırnak"}, {"label": "Bartın", "api": "Bartın"}, {"label": "Ardahan", "api": "Ardahan"}, {"label": "Iğdır", "api": "Iğdır"}, {"label": "Yalova", "api": "Yalova"}, {"label": "Karabük", "api": "Karabük"}, {"label": "Kilis", "api": "Kilis"}, {"label": "Osmaniye", "api": "Osmaniye"}, {"label": "Düzce", "api": "Düzce"}]}, "ru": {"label": "🇷🇺 Moskva", "country": "Russia", "cities": [{"label": "Moskva shahri", "api": "Moscow"}, {"label": "Balashixa", "api": "Balashikha"}, {"label": "Ximki", "api": "Khimki"}, {"label": "Mytishchi", "api": "Mytishchi"}, {"label": "Podolsk", "api": "Podolsk"}, {"label": "Korolyov", "api": "Korolyov"}, {"label": "Lyuberesy", "api": "Lyubertsy"}, {"label": "Odintsovo", "api": "Odintsovo"}, {"label": "Serpuxov", "api": "Serpukhov"}, {"label": "Kolomna", "api": "Kolomna"}, {"label": "Krasnogorsk", "api": "Krasnogorsk"}, {"label": "Sergiev Posad", "api": "Sergiyev Posad"}]}};
 function prayerCountryChanged(){
  const ce=document.getElementById("prayerCountry"),ci=document.getElementById("prayerCity");
@@ -3917,9 +3818,11 @@ body:has(#ai.active){overflow:hidden!important;position:fixed!important;inset:0!
 header .brand-ai{display:none!important}
 
 .ai-page-title{font-size:20px;font-weight:800;color:#e5bd70;text-align:center;margin:8px 0 4px}
+/* Vibe TV Online neon interface */
+#tv{padding-bottom:26px}.tv-hero{display:flex;align-items:center;justify-content:space-between;padding:18px 16px;margin:0 0 12px;border:1px solid #7547e8;border-radius:20px;background:radial-gradient(circle at 85% 40%,#4b1b9a 0,#121b45 42%,#071329 100%);box-shadow:0 0 22px #6b35dd55}.tv-kicker{font-size:10px;letter-spacing:2px;color:#c69aff;font-weight:900}.tv-hero h1{font-size:26px;margin:5px 0;color:#fff}.tv-hero h1 b{color:#ffd75e}.tv-hero p{margin:0;color:#c9d2ee;font-size:12px}.tv-globe{font-size:54px;filter:drop-shadow(0 0 12px #a855f7)}.tv-search{width:100%;box-sizing:border-box;margin:4px 0 12px;padding:13px 15px!important;border:1px solid #a34cff!important;border-radius:24px!important;background:#0b1531!important;color:#fff!important}.tv-section-title{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 8px}.tv-section-title h2{font-size:17px;margin:0;color:#fff}.tv-section-title span{font-size:11px;color:#e6c75f}.tv-country-list{display:grid;gap:7px;max-height:430px;overflow:auto;margin-bottom:14px}.tv-country{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:1px solid #39427e;border-radius:14px;background:linear-gradient(100deg,#101d40,#10132d);color:#fff;text-align:left}.tv-country.active{border-color:#b44cff;box-shadow:0 0 12px #9d43ff66;background:linear-gradient(100deg,#30206a,#111b3d)}.tv-country-flag{font-size:27px;width:38px;text-align:center}.tv-country-txt{display:flex;flex-direction:column;flex:1;min-width:0}.tv-country-txt b{font-size:13px}.tv-country-txt small{font-size:10px;color:#9eacd1;margin-top:2px}.tv-country-count{font-size:10px;color:#e1c2ff;background:#38216b;border:1px solid #8245ca;border-radius:14px;padding:5px 8px;white-space:nowrap}.tv-cats{display:flex;gap:7px;overflow:auto;padding:3px 0 10px;scrollbar-width:none}.tv-cat{white-space:nowrap;border:1px solid #57449b;background:#121d3c;color:#eee0ff;border-radius:18px;padding:8px 12px;font-size:11px;font-weight:800}.tv-cat.active{background:linear-gradient(100deg,#7a20dc,#bd35ff);border-color:#dc8cff;color:#fff;box-shadow:0 0 12px #a43bff88}.tv-player{width:100%;background:#000;border-radius:16px;aspect-ratio:16/9;display:block;margin-top:10px}.tv-now{margin:9px 2px;font-size:13px;font-weight:800;color:#e6c46c}.tv-list{display:grid;gap:7px}.tv-item{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #51418f;background:linear-gradient(100deg,#111e40,#10152e);color:#fff;border-radius:14px;padding:9px 10px;text-align:left}.tv-logo{width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:#0b1931;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}.tv-logo img{width:100%;height:100%;object-fit:contain}.tv-txt{flex:1;min-width:0;display:flex;flex-direction:column}.tv-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-txt small{font-size:10px;color:#aab8df;margin-top:2px}.tv-play{border-radius:50%;width:30px;height:30px;display:grid;place-items:center;background:#6620bd;border:1px solid #c17aff;box-shadow:0 0 10px #9e36ff77}.tv-note{font-size:10px;color:#9ba9cb;text-align:center;margin:14px 4px}
 </style>
 
-<section class="page" id="tv"><div class="tv-top"><h1>📺 TV</h1><p>Jonli kanallar ro‘yxati</p></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><input id="tvSearch" class="tv-search" placeholder="Kanal qidirish..." oninput="renderTvList()"><div id="tvCountries" class="tv-cats"></div><div id="tvCats" class="tv-cats"></div><div id="tvList" class="tv-list"></div></section>
+<section class="page" id="tv"><div class="tv-hero"><div><div class="tv-kicker">VIBE.UZ • LIVE</div><h1>📺 TV <b>ONLINE</b></h1><p>Dunyo telekanallari bir joyda</p></div><div class="tv-globe">🌐</div></div><input id="tvSearch" class="tv-search" placeholder="Davlat yoki kanal qidiring..." oninput="renderTvCountries();renderTvList()"><div class="tv-section-title"><h2>🌍 Barcha davlatlar</h2><span id="tvCountryTotal">250 ga yaqin davlat</span></div><div id="tvCountries" class="tv-country-list"></div><div class="tv-section-title"><h2>📡 Kanallar</h2><span id="tvChannelTotal">Jonli efirlar</span></div><div id="tvCats" class="tv-cats"></div><video id="tvPlayer" controls playsinline class="tv-player"></video><div id="tvNow" class="tv-now">Kanal tanlang</div><div id="tvList" class="tv-list"></div><p class="tv-note">Kanal ro‘yxati va jonli efir mavjudligi litsenziyalangan manbalarga bog‘liq.</p></section>
 <section class="page" id="namoz"><div class="nm-top"><h1>🕌 Namoz vaqti</h1><p id="prayerDate">Shahringizni tanlang</p></div><input type="hidden" id="prayerCountry" value="uz"><div class="nm-countries" id="prayerCountryBtns"></div><select id="prayerCity" class="nm-city" onchange="loadPrayer()"></select><div class="qb-box"><div class="qb-arrow" id="qbArrow">🕋</div><div class="qb-txt"><b>Qibla yo‘nalishi</b><small id="qbText">Yoqing va telefonni tekis tuting</small></div><button type="button" class="qb-btn" id="qbBtn" onclick="qiblaStart()">Yoqish</button></div><button type="button" class="nm-notify" id="nmNotifyBtn" onclick="prayerNotifyToggle()">🔔 Namoz eslatmasi: o‘chiq</button><div id="prayerNext" class="nm-next"></div><div id="prayerBox" class="nm-grid"></div></section>
 <section class="page" id="reels"><div class="rl-head"><div class="rl-tabs"><span>Obunalar</span><b>Tavsiya</b><span>Yaqin</span></div><button type="button" class="rl-search" onclick="toast('Qidiruv tez orada')" aria-label="Qidirish">🔍</button></div><div id="reelsFeed" class="rl-feed"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="toast('Yaqin videolar tez orada')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" onclick="openReelsProfile()"><b>👤</b>Profil</button></nav><input id="reelsPick" type="file" accept="video/*" multiple hidden onchange="reelsAddLocal(this)"></section>
 <section class="page" id="reelsProfile"><div class="rp-top"><button type="button" class="rl-back" onclick="go('reels')" aria-label="Orqaga">←</button><div class="rp-icons"><button type="button" onclick="datingEditProfile()" aria-label="Tahrirlash">✏️</button><button type="button" onclick="vpOpenSupport()" aria-label="Yordam">💬</button><button type="button" onclick="vpOpenLang()" aria-label="Til">🌐</button></div></div><div class="rp-user"><div class="rp-av" id="rpAvatar">👤</div><div class="rp-meta"><b id="rpName">Foydalanuvchi</b><small id="rpHandle">@profil</small></div></div><div class="rp-stats"><div><b id="rpVideos">0</b><small>Videolar</small></div><div><b>0</b><small>Obunachi</small></div><div><b>0</b><small>Like</small></div></div><div id="rpGoogle" class="rp-google"></div><p class="rp-bio" id="rpBio">Bio qo‘shilmagan</p><div class="rp-btns"><button type="button" class="rp-btn" onclick="datingEditProfile()">Tahrirlash</button><button type="button" class="rp-btn" onclick="rpShare()">Ulashish</button></div><div class="rp-tabs"><button type="button" class="rp-tab on" data-t="videos" onclick="rpTab('videos',this)">▦</button><button type="button" class="rp-tab" data-t="private" onclick="rpTab('private',this)">🔒</button><button type="button" class="rp-tab" data-t="liked" onclick="rpTab('liked',this)">❤</button><button type="button" class="rp-tab" data-t="saved" onclick="rpTab('saved',this)">🔖</button></div><div id="rpGrid" class="rp-grid"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="go('reels')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" class="rp-active"><b>👤</b>Profil</button></nav></section>
