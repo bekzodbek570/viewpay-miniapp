@@ -358,7 +358,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <section class="page" id="serials">
  <button class="back-btn" onclick="go('home')">← Orqaga</button>
  <div class="section-title" style="margin-top:42px">🎬 Seriallar</div>
- <p class="muted">O‘zbek, turk va rus seriallari — YouTube orqali tomosha qiling.</p>
+ <div id="serialNewPromo" class="serial-new-promo" style="display:none"></div>
  <div class="serial-category-grid">
   <button class="serial-category-card" onclick="serialSetCategory('uz')"><span class="serial-category-flag">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small><i>Ko‘rish →</i></button>
   <button class="serial-category-card" onclick="serialSetCategory('tr')"><span class="serial-category-flag">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small><i>Ko‘rish →</i></button>
@@ -3957,7 +3957,18 @@ function serialRender(){
  const labels={uz:'🇺🇿 O‘zbek seriallari',tr:'🇹🇷 Turk seriallari',ru:'🇷🇺 Rus seriallari'};
  const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
  if(!title||!box)return;title.textContent=labels[serialCategory];
- const items=serialLoad().filter(x=>x.category===serialCategory);
+ const allSerials=serialLoad();
+ const promo=document.getElementById('serialNewPromo');
+ if(promo){
+  const latest=allSerials[0];
+  if(latest){
+   const videoId=serialVideoId(latest.url);
+   const poster=latest.image||(videoId?'https://img.youtube.com/vi/'+encodeURIComponent(videoId)+'/hqdefault.jpg':'');
+   promo.style.display='';
+   promo.innerHTML=`<div class="serial-new-promo-copy"><span>✨ YANGI SERIAL</span><b>${serialEscape(latest.title)}</b><small>Yangi qo‘shildi — hoziroq tomosha qiling</small><button type="button" onclick="serialOpen('${serialEscape(latest.url)}')">▶ Tomosha qilish</button></div>${poster?`<img src="${serialEscape(poster)}" alt="${serialEscape(latest.title)}" loading="lazy">`:''}`;
+  }else{promo.style.display='none';promo.innerHTML=''}
+ }
+ const items=allSerials.filter(x=>x.category===serialCategory);
  if(!items.length){box.innerHTML='<div class="serial-empty"><span>🎬</span><b>Hozircha seriallar qo‘shilmagan</b><small>Yangi seriallar tez orada joylanadi.</small></div>';return}
  box.innerHTML=items.map(x=>{const id=serialVideoId(x.url);const thumb=x.image||(id?'https://img.youtube.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg':'');return `<article class="serial-card" onclick="serialOpen('${serialEscape(x.url)}')"><div class="serial-poster">${thumb?`<img src="${serialEscape(thumb)}" alt="${serialEscape(x.title)}" loading="lazy">`: '<span>🎬</span>'}<span class="serial-play">▶</span><span class="serial-youtube">YouTube</span></div><div class="serial-card-info"><b>${serialEscape(x.title)}</b><small>Serialni tomosha qilish</small></div></article>`}).join('');
 }
@@ -3998,6 +4009,14 @@ document.addEventListener('DOMContentLoaded',serialAdminRender);
 #serials .serial-category-card:nth-child(3){background:linear-gradient(145deg,#8b5cf6,#4c1d95)}
 #serials .serial-category-card:active{transform:scale(.97)}
 @media(max-width:380px){#serials .serial-category-grid{gap:9px}#serials .serial-category-card{min-height:100px;padding:12px;border-radius:18px}#serials .serial-category-card b{font-size:14px}#serials .serial-category-card small{font-size:10px}}
+#serials .serial-new-promo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:112px;margin:10px 0 16px;padding:14px;overflow:hidden;border:1px solid rgba(229,189,112,.55);border-radius:18px;background:linear-gradient(115deg,#182b4b,#46306b 68%,#75428b);box-shadow:0 8px 22px rgba(0,0,0,.3);color:#fff}
+#serials .serial-new-promo-copy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+#serials .serial-new-promo-copy>span{font-size:10px;font-weight:800;letter-spacing:1px;color:#f5d58d}
+#serials .serial-new-promo-copy>b{font-size:17px;line-height:1.2;max-width:210px}
+#serials .serial-new-promo-copy>small{font-size:11px;color:#e3e7f2}
+#serials .serial-new-promo-copy>button{margin-top:4px;padding:8px 12px;border:0;border-radius:9px;background:#e5bd70;color:#17233a;font-size:12px;font-weight:800}
+#serials .serial-new-promo>img{width:92px;height:92px;flex:0 0 92px;object-fit:cover;border-radius:12px;box-shadow:0 4px 14px #0006}
+@media(max-width:380px){#serials .serial-new-promo{padding:11px;gap:8px}#serials .serial-new-promo>img{width:76px;height:76px;flex-basis:76px}#serials .serial-new-promo-copy>b{font-size:15px}}
 #serials .serial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 90px}
 #serials .serial-card{overflow:hidden;border:1px solid rgba(177,115,255,.35);border-radius:17px;background:linear-gradient(145deg,#19172f,#0c1021);box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;min-width:0}
 #serials .serial-poster{height:auto;aspect-ratio:16/10;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#38235e,#11182d);overflow:hidden}
@@ -4016,6 +4035,15 @@ document.addEventListener('DOMContentLoaded',serialAdminRender);
 <style id="serials-single-back-fix">
 /* Seriallar bo‘limida mavjud ichki Orqaga tugmasi qoladi; headerdagi takroriy tugma yashiriladi. */
 body:has(#serials.active) header .vid-hdr-back{display:none!important}
+</style>
+
+<style id="fixed-header-and-serial-back-fix">
+/* Yuqori navigatsiya paneli ekranni surganda joyida qoladi. */
+body > header{position:sticky!important;top:0!important;z-index:950!important;}
+/* Seriallar uchun Orqaga tugmasi umumiy yuqori panelda ko‘rinadi. */
+body:has(#serials.active) header .vid-hdr-back{display:inline-flex!important;}
+body:has(#serials.active) #serials > .back-btn{display:none!important;}
+body:has(#serials.active) #serials .section-title{margin-top:0!important;}
 </style>
 </body>
 </html>
