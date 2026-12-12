@@ -2,6 +2,7 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
+import vibeChatHandler from "./api/vibe-chat.js";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -9,6 +10,9 @@ const __dirname = path.dirname(__filename);
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+
+// Vibe Qo‘ng‘iroq API
+app.post("/api/vibe-chat", vibeChatHandler);
 
 app.use("/api", express.static(path.join(__dirname, "api")));
 
