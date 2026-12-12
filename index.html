@@ -372,7 +372,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt"><span class="kn-yt-play">▶</span></span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Barcha multfilmlar</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt"><span class="kn-yt-play">▶</span></span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="go('kidsEnglish');kidsRenderLesson()"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Ovozli darslar va mashqlar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Faqat Masha va Medved qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -381,11 +381,86 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="videoResults" class="empty">Videolar yuklanmoqda...</div>
 </section>
 
+<style>
+#ai{background:#f8f9fc!important;color:#17191f!important;margin:-12px -10px 0!important;padding:0 18px 112px!important;min-height:calc(100vh - 60px);font-family:Arial, sans-serif}
+#ai .gem-shell{min-height:calc(100vh - 70px);display:flex;flex-direction:column;gap:12px;padding:12px 0 16px;max-width:760px;margin:auto}
+#ai .gem-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 12px;color:#17191f}
+#ai .gem-left{display:flex;align-items:center;gap:16px;min-width:0}
+#ai .gem-icon{border:0;background:transparent;color:#202124;font-size:27px;padding:5px 8px;cursor:pointer}
+#ai .gem-brand{font-size:21px;font-weight:500;letter-spacing:-.6px;white-space:nowrap;color:#202124}
+#ai .gem-brand span{color:#777b83;font-weight:400}
+#ai .gem-model{border:0;background:transparent;color:#6b7078;font-size:20px;cursor:pointer;padding:5px}
+#ai .gem-actions{display:flex;gap:12px;align-items:center}
+#ai .gem-small{border:0;background:transparent;color:#30343b;border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer}
+#ai .gem-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#d9e8ff,#f7d8c6);display:grid;place-items:center;font-size:21px}
+#ai .gem-history{display:none;border:1px solid #e5e7eb;border-radius:18px;padding:10px;background:white;color:#222;box-shadow:0 4px 18px #0000000c}
+#ai .gem-history.open{display:block}
+#ai .gem-history-item{display:block;width:100%;text-align:left;background:transparent;color:#30343b;border:0;border-radius:10px;padding:12px;font-size:14px}
+#ai .gem-history-item:active{background:#f1f3f4}
+#ai .gem-welcome{text-align:center;padding:22px 0 14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#ai .gem-collage{width:100%;height:390px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0 auto 4px}
+#ai .gem-tile{position:absolute;border-radius:22px;box-shadow:0 12px 25px #0002;display:grid;place-items:center;overflow:hidden}
+#ai .gem-tile.one{width:27%;height:65%;left:-1%;top:13%;transform:rotate(-12deg);background:linear-gradient(150deg,#241a17,#b57a44);font-size:76px}
+#ai .gem-tile.two{width:31%;height:68%;left:28%;top:0;transform:rotate(-4deg);background:linear-gradient(145deg,#193de0,#5440c6);font-size:75px;color:#ff6ba6}
+#ai .gem-tile.three{width:27%;height:64%;right:2%;top:12%;transform:rotate(11deg);background:linear-gradient(145deg,#f3f5f8,#b8c2ce);font-size:67px}
+#ai .gem-tile.four{width:39%;height:38%;right:13%;bottom:3%;transform:rotate(8deg);background:linear-gradient(135deg,#fff1ad,#e6f4d0);font-size:65px}
+#ai .gem-tile.five{width:25%;height:40%;left:1%;bottom:0;transform:rotate(7deg);background:linear-gradient(145deg,#a5d6ef,#e9f4f8);font-size:55px}
+#ai .gem-welcome h2{font-size:clamp(30px,7vw,48px);line-height:1.16;font-weight:400;letter-spacing:-1.3px;margin:2px 0 0;color:#111318}
+#ai .gem-welcome p{margin:0;color:#777d86;font-size:16px;line-height:1.5;max-width:520px}
+#ai .gem-open{border:0;border-radius:28px;background:#fff;color:#16181d;padding:13px 28px;font-size:16px;box-shadow:0 2px 10px #0000000a}
+#ai .gem-chat{display:flex;flex-direction:column;gap:15px;flex:1;padding:8px 2px 18px;min-height:80px}
+#ai .gem-msg{max-width:90%;padding:14px 17px;border-radius:22px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;color:#202124}
+#ai .gem-msg.user{align-self:flex-end;background:#e8f0fe;border-bottom-right-radius:7px}
+#ai .gem-msg.assistant{align-self:flex-start;background:transparent;border:0;width:100%;max-width:100%;padding-left:4px}
+#ai .gem-msg .gem-role{font-size:12px;color:#737780;margin-bottom:5px;font-weight:650}
+#ai .gem-compose{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(88%,680px);background:#fff;border:1px solid #edf0f3;border-radius:42px;padding:13px 16px;box-shadow:0 8px 28px #00000012;display:flex;align-items:center;gap:10px}
+#ai .gem-compose textarea{flex:1;width:100%;min-height:42px;max-height:120px;resize:none;border:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;padding:8px 2px!important;color:#202124!important;font-size:18px!important}
+#ai .gem-compose textarea::placeholder{color:#858990}
+#ai .gem-compose-bottom{display:flex;align-items:center;gap:9px}
+#ai .gem-hint{display:none}
+#ai .gem-send{border:0;border-radius:50%;background:#dff0ff;color:#17191f;width:48px;height:48px;font-size:23px;padding:0;flex:none}
+#ai .gem-send:disabled{opacity:.55}
+#ai .gem-tool{border:0;background:transparent;color:#202124;font-size:25px;width:40px;height:44px;flex:none;cursor:pointer}
+#ai .gem-model-menu{display:none;position:absolute;top:58px;left:55px;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:8px;box-shadow:0 8px 24px #0002;z-index:40;color:#202124;min-width:190px}
+#ai .gem-model-menu.open{display:block}
+@media(max-width:480px){#ai .gem-collage{height:320px}#ai .gem-tile.one{font-size:52px}#ai .gem-tile.two{font-size:55px}#ai .gem-tile.three{font-size:48px}#ai .gem-tile.four{font-size:48px}#ai .gem-tile.five{font-size:40px}#ai .gem-welcome{padding-top:16px}#ai .gem-compose{width:88%;bottom:calc(14px + env(safe-area-inset-bottom))}}
+</style>
+<section class="page" id="kidsEnglish">
+ <div class="section-title">📘 Bolajonlar ingliz tili</div>
+ <p class="muted">So‘zni ingliz tilida eshiting, o‘zbekcha talaffuzini o‘qing va ma’nosini o‘rganing.</p>
+ <div class="kids-progress"><span id="kidsProgressText">1-dars · Salomlashish</span><span id="kidsProgressCount">0 / 10</span></div>
+ <div class="kids-lesson-card" id="kidsLessonCard">
+  <div class="kids-word" id="kidsWord">Hello</div><div class="kids-pron" id="kidsPron">Helou</div><div class="kids-meaning" id="kidsMeaning">Salom</div>
+  <div class="kids-actions"><button class="btn gold" type="button" onclick="kidsSpeak()">🔊 Inglizcha aytish</button><button class="btn secondary" type="button" onclick="kidsPractice()">🎙 Takrorlash</button></div>
+  <div class="kids-feedback" id="kidsFeedback">Avval tinglang, keyin o‘zingiz takrorlang.</div>
+ </div>
+ <div class="kids-nav"><button class="btn secondary" type="button" onclick="kidsPrev()">← Oldingi</button><button class="btn" type="button" onclick="kidsNext()">Keyingi →</button></div>
+ <div class="kids-section-title">📚 Darslar</div><div class="kids-lesson-list" id="kidsLessonList"></div>
+ <div class="kids-quiz panel"><h3>🧠 Bilimingizni tekshiring</h3><p class="muted">Inglizcha so‘zning o‘zbekcha ma’nosini tanlang.</p><div id="kidsQuizQuestion"></div><div id="kidsQuizOptions" class="kids-quiz-options"></div><div id="kidsQuizResult" class="kids-feedback"></div><button class="btn gold" type="button" onclick="kidsQuizNext()">Keyingi savol</button></div>
+</section>
+
 <section class="page" id="ai">
- <div class="section-title">✨ AI xizmatlari</div><div class="panel" style="padding:16px">
- <p class="muted">Savolingiz yoki topshirig‘ingizni yozing.</p><textarea id="aiPrompt" rows="5" placeholder="Masalan: YouTube uchun ssenariy yoz..."></textarea>
- <button class="btn gold" onclick="sendAIRequest()">AI so‘rov yuborish</button><div id="aiResult" class="panel" style="padding:12px;margin-top:12px">AI javobi shu yerda chiqadi.</div></div>
- <div class="grid2" style="margin-top:10px"><div class="card"><h3>🖼 Rasm yaratish</h3><p class="muted">AI rasm g‘oyalari</p></div><div class="card"><h3>✍️ Matn yozish</h3><p class="muted">Ssenariy va matnlar</p></div><div class="card"><h3>🎬 Video g‘oya</h3><p class="muted">Promptlar</p></div><div class="card" onclick="go('translator')"><h3>🌐 Tarjima</h3><p class="muted">Matn tarjimasi</p></div></div>
+ <div class="gem-shell">
+  <div class="gem-top">
+   <div class="gem-left"><button class="gem-icon" type="button" onclick="toggleGemHistory()" aria-label="Menyu">☰</button><div class="gem-brand">Gemini <span>Avto</span></div><button class="gem-model" type="button" onclick="document.getElementById('gemModelMenu').classList.toggle('open')">⌄</button></div>
+   <div class="gem-actions"><button class="gem-small" type="button" onclick="gemNewChat()" aria-label="Yangi chat">✎</button><div class="gem-avatar">👤</div></div>
+   <div id="gemModelMenu" class="gem-model-menu"><b>Model</b><button class="gem-history-item" type="button" onclick="document.getElementById('gemModelMenu').classList.remove('open');toast('Gemini modeli server sozlamasidan boshqariladi')">✦ Gemini · Avto</button></div>
+  </div>
+  <div id="gemHistory" class="gem-history"><b style="display:block;padding:5px 9px 8px">Suhbatlar tarixi</b><div id="gemHistoryList"></div><button class="gem-history-item" type="button" onclick="gemNewChat()">＋ Yangi chat</button></div>
+  <div id="gemWelcome" class="gem-welcome">
+   <div class="gem-collage" aria-hidden="true"><div class="gem-tile one">🌷</div><div class="gem-tile two">🧢<br>😎</div><div class="gem-tile three">🖼️</div><div class="gem-tile four">🍌🍌</div><div class="gem-tile five">🌿</div></div>
+   <h2>Yangi g‘oyalarni<br>birga yarataylik</h2>
+   <p>Yangi imkoniyatlar, aqlli yordamchi va ijodiy g‘oyalar. Nimani tasavvur qilsangiz, boshlashga yordam beraman.</p>
+   <button class="gem-open" type="button" onclick="document.getElementById('aiPrompt').focus()">Boshlash</button>
+  </div>
+  <div id="gemChat" class="gem-chat" aria-live="polite"></div>
+  <div class="gem-compose">
+   <button class="gem-tool" type="button" onclick="document.getElementById('gemAttach').click()" aria-label="Fayl biriktirish">＋</button>
+   <input id="gemAttach" type="file" accept="image/*" hidden onchange="gemAttachNotice(this)">
+   <textarea id="aiPrompt" rows="1" placeholder="Gemini’dan so‘rang..." onkeydown="gemInputKey(event)"></textarea>
+   <div class="gem-compose-bottom"><button class="gem-tool" type="button" onclick="gemVoiceInput()" aria-label="Ovoz bilan yozish">♩</button><button class="gem-send" id="gemSendBtn" type="button" onclick="sendAIRequest()" aria-label="Yuborish">↑</button></div>
+  </div>
+ </div>
 </section>
 
 <section class="page" id="music">
@@ -2011,7 +2086,8 @@ let activeVideoCategory="";
 const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
  uzbek:{title:"🇺🇿 O‘zbek filmlari",description:"Faqat o‘zbek tilida suratga olingan milliy filmlar.",query:"o‘zbek filmi to‘liq o‘zbek kino"},
- cartoon:{title:"🎬 Multfilmlar",description:"Faqat multfilmlar. Har birining nomi va rasmi alohida ko‘rsatiladi.",query:"o‘zbek tilida multfilm multik to‘liq"},
+ cartoon:{title:"🎬 Multfilmlar",description:"Barcha turdagi multfilmlar. Masha va Medved alohida bo‘limda.",query:"o‘zbek tilida multfilm multik to‘liq"},
+ masha:{title:"🐻👧 Masha va Medved",description:"Faqat Masha va Medved multseriali. Qismlar YouTube qidiruvidan yuklanadi.",query:"Маша и Медведь официальный канал все серии Masha and the Bear official episodes"},
  youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
 function vhSearchGo(){
@@ -2447,7 +2523,21 @@ async function loadUser(){
  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
  }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
 }
-async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
+let gemMessages=[];let gemSessions=[];let gemActiveId=null;
+function gemEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function gemLoadSessions(){try{gemSessions=JSON.parse(localStorage.getItem('vibe_gemini_sessions')||'[]');if(!Array.isArray(gemSessions))gemSessions=[]}catch(e){gemSessions=[]}}
+function gemSaveSessions(){try{localStorage.setItem('vibe_gemini_sessions',JSON.stringify(gemSessions.slice(0,30)))}catch(e){}}
+function gemRender(){const box=document.getElementById('gemChat'),welcome=document.getElementById('gemWelcome');if(!box)return;welcome.style.display=gemMessages.length?'none':'block';box.innerHTML=gemMessages.map(m=>`<div class="gem-msg ${m.role==='user'?'user':'assistant'}"><div class="gem-role">${m.role==='user'?'Siz':'✦ Gemini'}</div>${gemEscape(m.content)}</div>`).join('');box.scrollTop=box.scrollHeight;}
+function gemSaveCurrent(){if(!gemMessages.length)return;let first=gemMessages.find(m=>m.role==='user')?.content||'Yangi suhbat';let title=first.length>42?first.slice(0,42)+'…':first;let i=gemSessions.findIndex(s=>s.id===gemActiveId);let item={id:gemActiveId||String(Date.now()),title,messages:gemMessages.slice(-30),updated:Date.now()};if(i>=0)gemSessions[i]=item;else gemSessions.unshift(item);gemActiveId=item.id;gemSaveSessions();gemRenderHistory()}
+function gemRenderHistory(){const el=document.getElementById('gemHistoryList');if(!el)return;el.innerHTML=gemSessions.slice(0,15).map(s=>`<button class="gem-history-item" type="button" onclick="gemOpenSession('${gemEscape(s.id)}')">💬 ${gemEscape(s.title)}</button>`).join('')||'<div class="gem-hint" style="padding:8px">Hali suhbatlar yo‘q</div>'}
+function toggleGemHistory(){const h=document.getElementById('gemHistory');h.classList.toggle('open');gemRenderHistory()}
+function gemNewChat(){gemSaveCurrent();gemMessages=[];gemActiveId=String(Date.now());document.getElementById('aiPrompt').value='';gemRender();document.getElementById('gemHistory').classList.remove('open');document.getElementById('aiPrompt').focus()}
+function gemOpenSession(id){const s=gemSessions.find(x=>x.id===id);if(!s)return;gemMessages=Array.isArray(s.messages)?s.messages.slice():[];gemActiveId=s.id;gemRender();document.getElementById('gemHistory').classList.remove('open')}
+function gemInputKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAIRequest()}}
+async function sendAIRequest(){const input=document.getElementById('aiPrompt'),q=input.value.trim(),btn=document.getElementById('gemSendBtn');if(!q)return toast('Xabar yozing');if(btn.disabled)return;gemActiveId=gemActiveId||String(Date.now());gemMessages.push({role:'user',content:q});input.value='';gemRender();btn.disabled=true;btn.textContent='…';const pending={role:'assistant',content:'Javob tayyorlanmoqda…'};gemMessages.push(pending);gemRender();try{const history=gemMessages.slice(0,-1).map(m=>({role:m.role,content:m.content}));const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?.initData,messages:history})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gemini xatosi');pending.content=d.answer||'Javob olinmadi';}catch(e){pending.content='Xatolik: '+e.message;}finally{btn.disabled=false;btn.textContent='Yuborish ↑';gemRender();gemSaveCurrent()}}
+function gemAttachNotice(input){if(input.files&&input.files[0]){toast('Rasm tanlandi. Hozircha matnli so‘rov yuborish qo‘llab-quvvatlanadi.');input.value=''}}
+function gemVoiceInput(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Ovozli kiritish brauzeringizda qo‘llab-quvvatlanmaydi');return}const rec=new SR();rec.lang='uz-UZ';rec.onresult=e=>{document.getElementById('aiPrompt').value=e.results[0][0].transcript};rec.onerror=()=>toast('Mikrofonga ruxsat berilmagan');rec.start()}
+gemLoadSessions();gemRenderHistory();
 async function translateTextNow(){let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
 function copyTranslation(){let t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
 let bookCatalog=[];
@@ -3798,5 +3888,33 @@ header .brand-ic{flex:0 0 auto}
 <section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats"><div id="chatList" class="chat-list"></div><div id="chatRoom" class="chat-room" style="display:none"><div class="chat-room-head"><button type="button" class="chat-back" onclick="chatBackToList()">← Chatlar</button><b id="chatRoomTitle"></b></div><div id="chatMsgs" class="chat-msgs"></div><div class="chat-form"><input id="chatInput" maxlength="500" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')chatSend()"><button type="button" class="btn" onclick="chatSend()">Yuborish</button></div><p class="chat-note">Haqorat, reklama va shaxsiy ma’lumot yozish taqiqlanadi. Xabarni "⚑" bilan shikoyat qilish mumkin.</p></div></section>
 <nav class="hm-nav" id="homeNav"><button type="button" class="on" onclick="go('home')"><b>🏠</b><span>Asosiy</span></button><button type="button" onclick="go('dating');datingInit();datingTab('discover')"><b>🧭</b><span>Katalog</span></button><button type="button" class="hm-center" onclick="go('videos')" aria-label="Izla"><b>🔍</b><span>Izla</span></button><button type="button" onclick="go('dating');datingInit();datingTab('matches')"><b>❤️</b><span>Sevimlilar</span></button><button type="button" onclick="openReelsProfile()"><b>👤</b><span>Profil</span></button></nav>
+
+<style>
+#kidsEnglish{padding:18px 15px 34px!important;color:#fff}#kidsEnglish .kids-progress{display:flex;justify-content:space-between;color:#b9cce2;font-size:13px;margin:12px 0}
+.kids-lesson-card{border:1px solid #49698c;border-radius:22px;padding:22px 16px;background:linear-gradient(145deg,#17385b,#0b1c34);text-align:center;box-shadow:0 12px 28px #0004}
+.kids-word{font-size:38px;font-weight:800;color:#fff;margin:6px 0}.kids-pron{font-size:24px;color:#ffd36e;font-weight:700;margin:5px}.kids-meaning{font-size:20px;color:#dbeafe;margin:8px}.kids-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}.kids-feedback{font-size:14px;color:#b9cce2;min-height:24px;margin-top:13px}.kids-nav{display:flex;justify-content:space-between;gap:10px;margin:12px 0 22px}.kids-section-title{font-size:19px;font-weight:800;margin:18px 0 10px}.kids-lesson-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kids-lesson-item{background:#102743;border:1px solid #355477;border-radius:13px;color:#fff;text-align:left;padding:12px}.kids-lesson-item.active{border-color:#f2c56e;background:#19395d}.kids-lesson-item b{display:block}.kids-lesson-item small{color:#b9cce2}.kids-quiz{padding:16px;margin-top:20px}.kids-quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.kids-quiz-options button{padding:12px;border:1px solid #456486;border-radius:12px;background:#102743;color:#fff}.kids-quiz-options button:disabled{opacity:.8}.kids-quiz-options button.correct{border-color:#34d399;background:#064e3b}.kids-quiz-options button.wrong{border-color:#fb7185;background:#881337}
+</style>
+<script>
+const kidsLessons=[
+ {title:'Salomlashish',words:[['Hello','Helou','Salom'],['Good morning','Gud morning','Xayrli tong'],['Goodbye','Gudbay','Xayr'],['Thank you','Senk yu','Rahmat'],['Please','Pliz','Iltimos']]},
+ {title:'Oila',words:[['Mother','Mazer','Ona'],['Father','Fazer','Ota'],['Sister','Sister','Opa / singil'],['Brother','Brader','Aka / uka'],['Family','Femili','Oila']]},
+ {title:'Ranglar',words:[['Red','Red','Qizil'],['Blue','Blu','Ko‘k'],['Green','Grin','Yashil'],['Yellow','Yelou','Sariq'],['White','Uayt','Oq']]},
+ {title:'Hayvonlar',words:[['Cat','Ket','Mushuk'],['Dog','Dog','It'],['Bird','Berd','Qush'],['Fish','Fish','Baliq'],['Rabbit','Rebit','Quyon']]},
+ {title:'Mevalar',words:[['Apple','Epl','Olma'],['Banana','Benana','Banan'],['Orange','Orinj','Apelsin'],['Grape','Greyp','Uzum'],['Strawberry','Stroberi','Qulupnay']]},
+ {title:'Sonlar',words:[['One','Van','Bir'],['Two','Tu','Ikki'],['Three','Srii','Uch'],['Four','For','To‘rt'],['Five','Fayv','Besh']]}
+];
+let kidsLessonIndex=0,kidsWordIndex=0,kidsQuizIndex=0,kidsQuizScore=0,kidsCompleted=new Set();
+function kidsCurrent(){return kidsLessons[kidsLessonIndex].words[kidsWordIndex]}
+function kidsRenderLesson(){const l=kidsLessons[kidsLessonIndex],w=kidsCurrent();document.getElementById('kidsProgressText').textContent=(kidsLessonIndex+1)+'-dars · '+l.title;document.getElementById('kidsProgressCount').textContent=(kidsWordIndex+1)+' / '+l.words.length;document.getElementById('kidsWord').textContent=w[0];document.getElementById('kidsPron').textContent=w[1];document.getElementById('kidsMeaning').textContent=w[2];document.getElementById('kidsFeedback').textContent='Avval tinglang, keyin o‘zingiz takrorlang.';document.getElementById('kidsLessonList').innerHTML=kidsLessons.map((x,i)=>`<button class="kids-lesson-item ${i===kidsLessonIndex?'active':''}" onclick="kidsSelectLesson(${i})"><b>${i+1}. ${x.title}</b><small>${x.words.length} ta so‘z</small></button>`).join('')}
+function kidsSelectLesson(i){kidsLessonIndex=i;kidsWordIndex=0;kidsRenderLesson()}
+function kidsSpeak(){const w=kidsCurrent();if(!('speechSynthesis'in window)){toast('Ovozli o‘qish bu brauzerda ishlamaydi');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w[0]);u.lang='en-US';u.rate=.82;const voices=speechSynthesis.getVoices();const v=voices.find(x=>x.lang==='en-US')||voices.find(x=>x.lang.startsWith('en'));if(v)u.voice=v;speechSynthesis.speak(u);document.getElementById('kidsFeedback').textContent='Tinglang: '+w[0]}
+function kidsPractice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById('kidsFeedback').textContent='Mikrofonli mashq Chrome brauzerida ishlaydi. So‘zni ovoz chiqarib takrorlang.';return}const w=kidsCurrent(),rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=3;document.getElementById('kidsFeedback').textContent='🎙 Gapiring: '+w[0];rec.onresult=e=>{const heard=e.results[0][0].transcript.toLowerCase().replace(/[^a-z ]/g,'').trim(),target=w[0].toLowerCase();const ok=heard===target||heard.includes(target)||target.includes(heard);document.getElementById('kidsFeedback').textContent=ok?'✅ Juda yaxshi! Siz: '+e.results[0][0].transcript:'Yana urinib ko‘ring. Eshitilgan: '+e.results[0][0].transcript};rec.onerror=()=>document.getElementById('kidsFeedback').textContent='Mikrofonga ruxsat bering va qayta urinib ko‘ring.';try{rec.start()}catch(e){document.getElementById('kidsFeedback').textContent='Mikrofon hozir band. Birozdan keyin urinib ko‘ring.'}}
+function kidsNext(){if(kidsWordIndex<kidsLessons[kidsLessonIndex].words.length-1)kidsWordIndex++;else if(kidsLessonIndex<kidsLessons.length-1){kidsLessonIndex++;kidsWordIndex=0}else{kidsWordIndex=0;kidsLessonIndex=0;toast('Barcha boshlang‘ich so‘zlarni ko‘rib chiqdingiz!')}kidsRenderLesson()}
+function kidsPrev(){if(kidsWordIndex>0)kidsWordIndex--;else if(kidsLessonIndex>0){kidsLessonIndex--;kidsWordIndex=kidsLessons[kidsLessonIndex].words.length-1}kidsRenderLesson()}
+function kidsQuizNext(){const all=kidsLessons.flatMap(l=>l.words);const q=all[kidsQuizIndex%all.length];const distract=all.filter(x=>x[2]!==q[2]).sort(()=>Math.random()-.5).slice(0,3);const opts=[q,...distr].sort(()=>Math.random()-.5);document.getElementById('kidsQuizQuestion').innerHTML='<b style="font-size:25px">'+q[0]+'</b><div class="muted">Bu so‘zning ma’nosi qaysi?</div>';document.getElementById('kidsQuizOptions').innerHTML=opts.map(x=>`<button type="button" onclick="kidsQuizAnswer(this,${JSON.stringify(x[2]).replace(/"/g,'&quot;')},${JSON.stringify(q[2]).replace(/"/g,'&quot;')})">${x[2]}</button>`).join('');document.getElementById('kidsQuizResult').textContent='';}
+function kidsQuizAnswer(btn,chosen,correct){document.querySelectorAll('#kidsQuizOptions button').forEach(b=>b.disabled=true);if(chosen===correct){btn.classList.add('correct');kidsQuizScore++;document.getElementById('kidsQuizResult').textContent='✅ To‘g‘ri! Ball: '+kidsQuizScore}else{btn.classList.add('wrong');document.getElementById('kidsQuizResult').textContent='To‘g‘ri javob: '+correct}kidsQuizIndex++}
+kidsRenderLesson();kidsQuizNext();
+</script>
+
 </body>
 </html>
