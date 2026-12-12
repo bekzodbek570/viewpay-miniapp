@@ -300,6 +300,31 @@ body.dating-wizard-locked #datingWizardContent input[type=file]{color:#26372d!im
 body.dating-wizard-locked #datingWizardContent input[type=file]::file-selector-button{background:#2f865d!important;color:#fff!important;border:0;border-radius:8px;padding:9px 12px;margin-right:8px}
 body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
+
+/* Provider-specific AI workspaces inside Vibe.uz */
+.ai-intro{color:var(--muted,#929292);font-size:13px;margin:4px 0 14px}
+.ai-workspace{--ai-accent:#10a37f;--ai-soft:#e9f7f2;background:#fff;color:#202123;border:1px solid #e8e8e8;border-radius:20px;overflow:hidden;margin-top:16px;min-height:62vh;display:flex;flex-direction:column;box-shadow:0 8px 28px #0000000c}
+.ai-theme-gemini{--ai-accent:#4285f4;--ai-soft:#edf3ff;background:linear-gradient(180deg,#f8faff,#fff 38%)}
+.ai-theme-gpt{--ai-accent:#10a37f;--ai-soft:#e9f7f2}
+.ai-theme-claude{--ai-accent:#c56b42;--ai-soft:#fbf0e9;background:#fffaf6}
+.ai-work-head{height:62px;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid #ececec;background:#ffffffed}
+.ai-back,.ai-new-chat{border:0;background:#f3f4f6;color:#242424;border-radius:12px;width:38px;height:38px;font-size:25px;cursor:pointer}
+.ai-new-chat{margin-left:auto;font-size:22px}
+.ai-work-brand{display:flex;align-items:center;gap:10px}.ai-work-brand>span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--ai-soft);color:var(--ai-accent);font-size:23px}
+.ai-work-brand div{display:flex;flex-direction:column;gap:2px}.ai-work-brand b{font-size:15px}.ai-work-brand small{font-size:11px;color:#777}
+.ai-welcome{text-align:center;padding:35px 14px 18px}.ai-welcome-mark{margin:auto;width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:var(--ai-soft);color:var(--ai-accent);font-size:32px}
+.ai-welcome h3{font-size:19px;margin:14px 0 6px;color:#292929}.ai-welcome p{font-size:13px;color:#777;margin:0}
+.ai-suggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:17px}.ai-suggestions button{border:1px solid #e6e6e6;background:#fff;border-radius:18px;padding:9px 11px;font-size:12px;color:#454545}
+.ai-chat-feed{display:flex;flex-direction:column;gap:15px;padding:14px;overflow-y:auto;flex:1;min-height:190px;max-height:48vh}
+.ai-chat-feed:empty{display:none}.ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px;max-width:92%}
+.ai-me{align-self:flex-end;background:var(--ai-soft);padding:11px 14px;border-radius:18px 18px 5px 18px;color:#252525}
+.ai-bot{align-self:stretch;padding:7px 2px;color:#242424}.ai-bot-label{font-size:11px;font-weight:700;color:var(--ai-accent);margin-bottom:5px}
+.ai-compose{display:flex;align-items:flex-end;gap:8px;margin:10px 12px 0;padding:9px 10px 9px 14px;border:1px solid #dedede;border-radius:22px;background:#fff}
+.ai-compose textarea{flex:1;resize:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:#222!important;max-height:130px;min-height:26px;padding:4px 0!important;font-size:14px}
+.ai-send-btn{flex:0 0 36px;width:36px;height:36px;border:0;border-radius:50%;background:var(--ai-accent);color:white;font-size:23px;cursor:pointer}
+.ai-send-btn:disabled{opacity:.5}.ai-disclaimer{text-align:center;color:#999;font-size:10px;padding:8px 10px 12px}
+.ai-model.on{outline:2px solid var(--ai-accent);transform:translateY(-2px)}
+
 </style>
 
 <style id="viewpay-onboarding-layout-clean">
@@ -383,7 +408,20 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 <section class="page" id="ai">
  <div class="ai-page-title">✨ AI xizmatlar</div>
-<div class="ai-models"><button type="button" class="ai-model ai-gemini" onclick="aiOpenPanel('gemini')"><span>✦</span><b>Gemini</b><small>Google AI</small></button><button type="button" class="ai-model ai-gpt" onclick="aiOpenPanel('gpt')"><span>◎</span><b>GPT</b><small>OpenAI</small></button><button type="button" class="ai-model ai-claude" onclick="aiOpenPanel('claude')"><span>✺</span><b>Claude</b><small>Anthropic</small></button></div><div id="aiPanel" class="ai-panel" style="display:none"><div class="ai-panel-head"><b id="aiPanelTitle">AI</b><button type="button" class="ai-panel-x" onclick="aiClosePanel()" aria-label="Yopish">✕</button></div><textarea id="aiPanelInput" rows="4" placeholder="Savolingizni yozing..."></textarea><button type="button" class="btn gold" onclick="aiSend()">Yuborish</button><div id="aiPanelOut" class="ai-panel-out">Javob shu yerda chiqadi.</div></div></section>
+ <p class="ai-intro">O‘zingizga kerakli sun’iy intellektni tanlang.</p>
+ <div class="ai-models">
+  <button type="button" class="ai-model ai-gemini" onclick="aiOpenPanel('gemini')"><span>✦</span><b>Gemini</b><small>Google AI</small></button>
+  <button type="button" class="ai-model ai-gpt" onclick="aiOpenPanel('gpt')"><span>◎</span><b>ChatGPT</b><small>OpenAI</small></button>
+  <button type="button" class="ai-model ai-claude" onclick="aiOpenPanel('claude')"><span>✺</span><b>Claude</b><small>Anthropic</small></button>
+ </div>
+ <div id="aiPanel" class="ai-workspace ai-theme-gpt" style="display:none">
+  <div class="ai-work-head"><button type="button" onclick="aiClosePanel()" class="ai-back">‹</button><div class="ai-work-brand"><span id="aiBrandIcon">◎</span><div><b id="aiPanelTitle">ChatGPT</b><small id="aiBrandSub">OpenAI</small></div></div><button type="button" class="ai-new-chat" onclick="aiNewChat()" title="Yangi suhbat">＋</button></div>
+  <div id="aiWelcome" class="ai-welcome"><div class="ai-welcome-mark" id="aiWelcomeMark">◎</div><h3 id="aiWelcomeTitle">Bugun nimada yordam beray?</h3><p id="aiWelcomeSub">Savolingizni yozing yoki g‘oyangizni ulashing.</p><div class="ai-suggestions"><button onclick="aiQuickPrompt('Menga yangi g‘oyalar ber')">💡 G‘oya ber</button><button onclick="aiQuickPrompt('Ushbu matnni tushuntirib ber')">📖 Tushuntir</button></div></div>
+  <div id="aiPanelOut" class="ai-chat-feed" aria-live="polite"></div>
+  <div class="ai-compose"><textarea id="aiPanelInput" rows="1" maxlength="12000" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend()}"></textarea><button type="button" class="ai-send-btn" id="aiSendBtn" onclick="aiSend()" aria-label="Yuborish">↑</button></div>
+  <div class="ai-disclaimer">AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</div>
+ </div>
+</section>
 
 <section class="page" id="music">
  <div class="section-title">🎵 Vibe Music</div>
@@ -2400,50 +2438,48 @@ function aiQuick(text){
  if(typeof sendAIRequest==='function')sendAIRequest();
 }
 // Har bir AI tugmasi o‘z javob oynasi bilan ishlaydi
-const AI_PROVIDERS={gemini:{name:'Gemini'},gpt:{name:'GPT'},claude:{name:'Claude'}};
+
+const AI_PROVIDERS={gemini:{name:'Gemini',sub:'Google AI',icon:'✦',theme:'gemini',welcome:'Salom! Qanday yordam beray?'},gpt:{name:'ChatGPT',sub:'OpenAI',icon:'◎',theme:'gpt',welcome:'Bugun nimada yordam beray?'},claude:{name:'Claude',sub:'Anthropic',icon:'✺',theme:'claude',welcome:'Nima ustida birga ishlaymiz?'}};
 let aiCurrent=null;
 const aiHistory={gemini:[],gpt:[],claude:[]};
+function aiSaveHistory(){try{localStorage.setItem('vibe_ai_history_v1',JSON.stringify(aiHistory))}catch(e){}}
+try{const saved=JSON.parse(localStorage.getItem('vibe_ai_history_v1')||'{}');['gemini','gpt','claude'].forEach(k=>{if(Array.isArray(saved[k]))aiHistory[k]=saved[k].slice(-60)})}catch(e){}
 function aiOpenPanel(key){
- aiCurrent=key;
- document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
- document.getElementById('aiPanelOut').textContent=aiHistory[key].length?'':'Javob shu yerda chiqadi.';
- aiRenderHistory();
- document.getElementById('aiPanel').style.display='block';
- document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')?.includes("'"+key+"'")));
- setTimeout(()=>document.getElementById('aiPanelInput').focus(),50);
+ if(!AI_PROVIDERS[key])return;aiCurrent=key;
+ const p=AI_PROVIDERS[key],panel=document.getElementById('aiPanel');
+ panel.className='ai-workspace ai-theme-'+p.theme;
+ document.getElementById('aiPanelTitle').textContent=p.name;
+ document.getElementById('aiBrandSub').textContent=p.sub;
+ document.getElementById('aiBrandIcon').textContent=p.icon;
+ document.getElementById('aiWelcomeMark').textContent=p.icon;
+ document.getElementById('aiWelcomeTitle').textContent=p.welcome;
+ document.getElementById('aiWelcomeSub').textContent=p.name+' bilan suhbat';
+ panel.style.display='flex';
+ document.querySelectorAll('.ai-model').forEach(x=>x.classList.toggle('on',x.classList.contains('ai-'+key)));
+ aiRenderHistory();setTimeout(()=>document.getElementById('aiPanelInput').focus(),80);
 }
-function aiClosePanel(){
- document.getElementById('aiPanel').style.display='none';
- aiCurrent=null;
- document.querySelectorAll('.ai-model').forEach(b=>b.classList.remove('on'));
-}
+function aiClosePanel(){document.getElementById('aiPanel').style.display='none';aiCurrent=null;document.querySelectorAll('.ai-model').forEach(x=>x.classList.remove('on'))}
 function aiRenderHistory(){
- const out=document.getElementById('aiPanelOut');
- out.innerHTML='';
- const list=aiHistory[aiCurrent]||[];
- if(!list.length){out.textContent='Javob shu yerda chiqadi.';return}
- list.forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');d.textContent=m.text;out.append(d)});
- out.scrollTop=out.scrollHeight;
+ const out=document.getElementById('aiPanelOut');out.innerHTML='';if(!aiCurrent)return;
+ (aiHistory[aiCurrent]||[]).forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');if(m.role!=='user'){const l=document.createElement('div');l.className='ai-bot-label';l.textContent=AI_PROVIDERS[aiCurrent].name;d.append(l)}const t=document.createElement('div');t.textContent=m.text;d.append(t);out.append(d)});
+ out.scrollTop=out.scrollHeight;document.getElementById('aiWelcome').style.display=aiHistory[aiCurrent].length?'none':'block';
 }
+function aiQuickPrompt(t){const i=document.getElementById('aiPanelInput');i.value=t;aiSend()}
+function aiNewChat(){if(!aiCurrent)return;aiHistory[aiCurrent]=[];aiSaveHistory();aiRenderHistory();document.getElementById('aiPanelInput').focus()}
 async function aiSend(){
- const inp=document.getElementById('aiPanelInput');
- const text=inp.value.trim();
- if(!text||!aiCurrent)return;
- const key=aiCurrent;
- aiHistory[key].push({role:'user',text});
- inp.value='';
- aiRenderHistory();
- const wait={role:'bot',text:'...'};
- aiHistory[key].push(wait);aiRenderHistory();
+ const inp=document.getElementById('aiPanelInput'),text=inp.value.trim();if(!text||!aiCurrent)return;
+ const key=aiCurrent,history=aiHistory[key];history.push({role:'user',text});inp.value='';aiRenderHistory();
+ const wait={role:'assistant',text:'Javob tayyorlanmoqda…'};history.push(wait);aiRenderHistory();
+ const btn=document.getElementById('aiSendBtn');btn.disabled=true;
  try{
-  if(AI_CHAT_URL.includes('YOUR-PROJECT')){throw new Error('AI serveri ulanmagan (AI_CHAT_URL)')}
-  const r=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AI_CHAT_ANON},body:JSON.stringify({message:text,provider:key})});
-  const j=await r.json();
-  if(!r.ok||!j.ok||!j.reply)throw new Error(j.error||'Javob kelmadi');
+  const payload={provider:key,message:text,history:history.filter(x=>x!==wait).slice(0,-1).slice(-20).map(x=>({role:x.role==='assistant'?'assistant':'user',content:x.text}))};
+  const r=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const j=await r.json();if(!r.ok||!j.reply)throw new Error(j.error||'AI javob bermadi');
   wait.text=j.reply;
- }catch(e){wait.text='Xatolik: '+(e.message||'javob olinmadi')}
- aiRenderHistory();
+ }catch(e){wait.text='Ulanishda xatolik: '+(e.message||'Noma’lum xatolik')}
+ finally{btn.disabled=false;aiSaveHistory();aiRenderHistory();inp.focus()}
 }
+
 function aiOpenExternal(url){
  try{if(window.Telegram?.WebApp?.openLink){Telegram.WebApp.openLink(url);return}}catch(e){}
  window.open(url,'_blank','noopener');
