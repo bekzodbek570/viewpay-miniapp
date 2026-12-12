@@ -457,7 +457,19 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
    <button class="book-category" onclick="selectBookCategory('Bolalar kitoblari')">🧒 <b>Bolalar kitoblari</b><small>Bolalar uchun</small></button>
   </div>
   <div class="book-shelf-head"><h2>Haftalik TOP-10</h2><span>Ko‘p o‘qilgan</span></div>
-  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div
+  <div class="book-strip" id="bookResults"><div class="empty">Kitoblar yuklanmoqda...</div></div></div>
+
+ <div id="bookListTitle" class="book-shelf-head" style="display:none"><h2>Barcha kitoblar</h2><span onclick="selectBookCategory('')">Barchasi</span></div>
+ <div id="bookReader" class="book-reader" style="display:none">
+  <div class="reader-toolbar"><button onclick="closeBookReader()" aria-label="Orqaga">‹</button><div class="reader-name" id="readerTitle">Kitob</div><button onclick="toggleReaderTools()" aria-label="Mundarija">☰</button><button onclick="changeReaderFont(1)" aria-label="Shrift">Aa</button></div>
+  <div class="reader-subbar"><button onclick="closeBookReader()">‹</button><span id="readerSubtitle">Elektron kitob</span><button onclick="toggleReaderTools()">☷</button></div>
+  <div class="reader-pages" id="readerPages"><iframe id="bookFrame" title="Kitob sahifalari" loading="lazy"></iframe></div>
+  <div class="reader-tools-panel" id="readerTools"><button onclick="changeReaderFont(-1)">A−</button><button onclick="changeReaderFont(1)">A+</button><button onclick="closeBookReader()">Yopish</button></div>
+  <div class="reader-progress"><input id="readerSlider" type="range" min="1" max="100" value="1" oninput="readerSeek(this.value)"><div class="reader-progress-line"><span id="readerPageCount">1-bet</span><span id="readerPercent">1%</span></div></div>
+ </div>
+ <nav class="book-bottom"><button class="active" onclick="bookTab('categories',this)"><b>▥</b>Kutubxona</button><button onclick="document.getElementById('bookSearch').focus();bookTab('all',this)"><b>⌕</b>Qidiruv</button><button onclick="bookTab('saved',this)"><b>♧</b>Javonim</button></nav>
+</section>
+
 <section class="page" id="darslik">
  <button class="back-btn" onclick="go('home')">‹ Orqaga</button>
  <div class="darslik-wrap">
@@ -484,18 +496,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
    </div>
   </div>
  </div>
-</section>
-></div>
- </div>
- <div id="bookListTitle" class="book-shelf-head" style="display:none"><h2>Barcha kitoblar</h2><span onclick="selectBookCategory('')">Barchasi</span></div>
- <div id="bookReader" class="book-reader" style="display:none">
-  <div class="reader-toolbar"><button onclick="closeBookReader()" aria-label="Orqaga">‹</button><div class="reader-name" id="readerTitle">Kitob</div><button onclick="toggleReaderTools()" aria-label="Mundarija">☰</button><button onclick="changeReaderFont(1)" aria-label="Shrift">Aa</button></div>
-  <div class="reader-subbar"><button onclick="closeBookReader()">‹</button><span id="readerSubtitle">Elektron kitob</span><button onclick="toggleReaderTools()">☷</button></div>
-  <div class="reader-pages" id="readerPages"><iframe id="bookFrame" title="Kitob sahifalari" loading="lazy"></iframe></div>
-  <div class="reader-tools-panel" id="readerTools"><button onclick="changeReaderFont(-1)">A−</button><button onclick="changeReaderFont(1)">A+</button><button onclick="closeBookReader()">Yopish</button></div>
-  <div class="reader-progress"><input id="readerSlider" type="range" min="1" max="100" value="1" oninput="readerSeek(this.value)"><div class="reader-progress-line"><span id="readerPageCount">1-bet</span><span id="readerPercent">1%</span></div></div>
- </div>
- <nav class="book-bottom"><button class="active" onclick="bookTab('categories',this)"><b>▥</b>Kutubxona</button><button onclick="document.getElementById('bookSearch').focus();bookTab('all',this)"><b>⌕</b>Qidiruv</button><button onclick="bookTab('saved',this)"><b>♧</b>Javonim</button></nav>
 </section>
 
 
