@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHANNEL = "@Bkbloger";
-const APP_URL = "https://viewpay-miniapp.vercel.app";
+const APP_URL = "https://viewpay-miniapp-production-c8255402.up.railway.app";
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
 async function tg(method, body) {
