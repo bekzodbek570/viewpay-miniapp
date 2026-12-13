@@ -1,3 +1,4 @@
+
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -26,30 +27,22 @@ function getTier(code) {
 function getCountryName(code) {
   if (!code) return null;
   try {
-    return new Intl.DisplayNames(["uz"], { type: "region" }).of(code) || code;
+    return new Intl.DisplayNames(["uz"], {
+      type: "region"
+    }).of(code) || code;
   } catch {
     return code;
   }
 }
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "POST kerak" });
-  }
-
-  const { TELEGRAM_BOT_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
-
-  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
-    return res.status(500).json({ error: "Server sozlamalari yetishmaydi" });
-  }
-
-  const { initData } = req.body || {};
-  if (!initData) {
-    return res.status(400).json({ error: "Telegram ma'lumoti topilmadi" });
-  }
-
+function verifyTelegramInitData(initData, token) {
   const params = new URLSearchParams(initData);
   const hash = params.get("hash");
+
+  if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) {
+    return false;
+  }
+
   params.delete("hash");
 
   const dataCheckString = [...params.entries()]
@@ -57,78 +50,145 @@ export default async function handler(req, res) {
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
-  const secret = crypto.createHmac("sha256", "WebAppData")
-    .update(TELEGRAM_BOT_TOKEN).digest();
+  const secret = crypto
+    .createHmac("sha256", "WebAppData")
+    .update(token)
+    .digest();
 
-  const calculated = crypto.createHmac("sha256", secret)
-    .update(dataCheckString).digest("hex");
+  const calculated = crypto
+    .createHmac("sha256", secret)
+    .update(dataCheckString)
+    .digest("hex");
 
-  const received = Buffer.from(hash || "", "hex");
+  const received = Buffer.from(hash, "hex");
   const expected = Buffer.from(calculated, "hex");
 
-  if (!hash || received.length !== expected.length ||
-      !crypto.timingSafeEqual(received, expected)) {
-    return res.status(403).json({ error: "Telegram tekshiruvi xato" });
+  return received.length === expected.length &&
+    crypto.timingSafeEqual(received, expected);
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "POST kerak" });
   }
 
+  const {
+    TELEGRAM_BOT_TOKEN,
+    SUPABASE_URL,
+    SUPABASE_SECRET_KEY
+  } = process.env;
+
+  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL ||
+      !SUPABASE_SECRET_KEY) {
+    console.error("Server environment sozlamalari yetishmaydi");
+    return res.status(500).json({
+      error: "Server sozlamalari yetishmaydi"
+    });
+  }
+
+  const { initData } = req.body || {};
+
+  if (typeof initData !== "string" || !initData) {
+    return res.status(400).json({
+      error: "Telegram ma'lumoti topilmadi"
+    });
+  }
+
+  if (!verifyTelegramInitData(initData, TELEGRAM_BOT_TOKEN)) {
+    return res.status(403).json({
+      error: "Telegram tekshiruvi xato"
+    });
+  }
+
+  const params = new URLSearchParams(initData);
   const authDate = Number(params.get("auth_date"));
   const now = Date.now() / 1000;
 
-  if (!authDate || now - authDate > 86400 || authDate > now + 60) {
-    return res.status(403).json({ error: "Telegram ma'lumoti eskirgan" });
+  if (!authDate || now - authDate > 86400 ||
+      authDate > now + 60) {
+    return res.status(403).json({
+      error: "Telegram ma'lumoti eskirgan"
+    });
   }
 
   let user;
+
   try {
     user = JSON.parse(params.get("user") || "{}");
   } catch {
-    return res.status(400).json({ error: "Foydalanuvchi ma'lumoti xato" });
+    return res.status(400).json({
+      error: "Foydalanuvchi ma'lumoti xato"
+    });
   }
 
   if (!user.id) {
-    return res.status(400).json({ error: "Foydalanuvchi topilmadi" });
+    return res.status(400).json({
+      error: "Foydalanuvchi topilmadi"
+    });
   }
 
   const isAdmin = String(user.id) === ADMIN_ID;
-  const countryCode = String(req.headers["x-vercel-ip-country"] || "").toUpperCase() || null;
+
+  // Railway/Vercel va boshqa hostinglarda mamlakat sarlavhasi farq qilishi mumkin.
+  const countryCode = String(
+    req.headers["x-vercel-ip-country"] ||
+    req.headers["cf-ipcountry"] ||
+    ""
+  ).toUpperCase() || null;
+
   const countryName = getCountryName(countryCode);
   const tier = countryCode ? getTier(countryCode) : null;
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
+  try {
+    const supabase = createClient(
+      SUPABASE_URL,
+      SUPABASE_SECRET_KEY
+    );
 
-  const { data, error } = await supabase
-    .from("users")
-    .upsert({
-      telegram_id: user.id,
-      username: user.username || null,
-      country_code: countryCode,
-      country_name: countryName,
-      tier
-    }, { onConflict: "telegram_id" })
-    .select(`
-      telegram_id,
-      username,
-      balance,
-      country_code,
-      country_name,
-      tier,
-      referrals_count,
-      referral_earnings,
-      created_at
-    `)
-    .single();
+    const { data, error } = await supabase
+      .from("users")
+      .upsert({
+        telegram_id: user.id,
+        username: user.username || null,
+        country_code: countryCode,
+        country_name: countryName,
+        tier
+      }, {
+        onConflict: "telegram_id"
+      })
+      .select(`
+        telegram_id,
+        username,
+        balance,
+        country_code,
+        country_name,
+        tier,
+        referrals_count,
+        referral_earnings,
+        created_at
+      `)
+      .single();
 
-  if (error) {
-    console.error("Supabase xatosi:", error);
-    return res.status(500).json({ error: "Ma'lumot saqlanmadi" });
+    if (error) {
+      console.error("Supabase xatosi:", error);
+      return res.status(500).json({
+        error: "Ma'lumot saqlanmadi"
+      });
+    }
+
+    return res.status(200).json({
+      ...data,
+      created_at: data.created_at || null,
+      balance_uzs: Number(data.balance || 0),
+      referrals_count: Number(data.referrals_count || 0),
+      referral_earnings: Number(data.referral_earnings || 0),
+      admin: isAdmin
+    });
+
+  } catch (error) {
+    console.error("API xatosi:", error);
+    return res.status(500).json({
+      error: "Server ichki xatosi"
+    });
   }
-
-  return res.status(200).json({
-    ...data,
-    created_at: data.created_at || null,
-    balance_uzs: Number(data.balance || 0),
-    referrals_count: Number(data.referrals_count || 0),
-    referral_earnings: Number(data.referral_earnings || 0),
-    admin: isAdmin
-  });
 }
