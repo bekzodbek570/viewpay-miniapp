@@ -374,6 +374,14 @@ export default async function handler(req, res) {
       });
       if (error) throw error;
 
+      // Vibe qo‘ng‘iroq bildirishnomalari uchun: foydalanuvchi bot chat_id si
+      if (m.chat.type === "private") {
+        const { error: botUserError } = await db
+          .from("vibe_bot_users")
+          .upsert({ telegram_id: String(m.from.id), chat_id: m.chat.id, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
+        if (botUserError) console.error("vibe_bot_users save error:", botUserError);
+      }
+
       // YouTube yangi video bildirishnomalariga shaxsiy chatni obuna qilish
       if (m.chat.type === "private") {
         const { error: subscriberError } = await db
