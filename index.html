@@ -1691,10 +1691,52 @@ async function vqSendMessage(){
 }
 function vqBackToList(){if(vqRefreshTimer)clearInterval(vqRefreshTimer);vqRefreshTimer=null;chatShowList()}
 function chatBackToList(){vqBackToList()}
-function vqCall(kind){
- const notice=document.getElementById('vqCallNotice');notice.style.display='block';
- notice.textContent=kind==='video'?'Videoqo‘ng‘iroq interfeysi tayyorlanadi. Hozircha qo‘ng‘iroq serveri ulanmagan.':'Ovozli qo‘ng‘iroq interfeysi tayyorlanadi. Hozircha qo‘ng‘iroq serveri ulanmagan.';
+// Vibe WebRTC qo‘ng‘iroqlari — signal almashinuvi /api/vibe-chat orqali.
+let vqPeer=null,vqLocalStream=null,vqActiveCall=null,vqCallPoll=null,vqSeenCall=null,vqRemoteIceSeen=new Set();
+function vqCallNotice(text){const n=document.getElementById('vqCallNotice');if(n){n.style.display='block';n.textContent=text}}
+function vqCallUi(){
+ let el=document.getElementById('vqLiveCall');if(el)return el;
+ el=document.createElement('div');el.id='vqLiveCall';el.style.cssText='display:none;position:fixed;inset:0;z-index:100020;background:#050817f5;color:#fff;padding:22px;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:14px';
+ el.innerHTML='<div style="font-size:48px" id="vqCallIcon">📞</div><b id="vqCallTitle">Vibe qo‘ng‘iroq</b><div id="vqCallStatus" style="color:#b8c7dc">Ulanmoqda...</div><video id="vqRemoteVideo" autoplay playsinline style="display:none;width:100%;max-height:55vh;border-radius:16px;background:#111"></video><audio id="vqRemoteAudio" autoplay></audio><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="vqAcceptBtn" class="btn" type="button">Qabul qilish</button><button id="vqRejectBtn" class="btn secondary" type="button">Rad etish</button><button id="vqHangBtn" class="btn" type="button" style="background:#b42336">Tugatish</button></div>';
+ document.body.append(el);document.getElementById('vqAcceptBtn').onclick=vqAcceptCall;document.getElementById('vqRejectBtn').onclick=()=>vqEndCall('rejected');document.getElementById('vqHangBtn').onclick=()=>vqEndCall('ended');return el;
 }
+function vqShowCall(mode,title,status,incoming=false){const el=vqCallUi();el.style.display='flex';document.getElementById('vqCallIcon').textContent=mode==='video'?'🎥':'📞';document.getElementById('vqCallTitle').textContent=title||'Vibe qo‘ng‘iroq';document.getElementById('vqCallStatus').textContent=status||'';document.getElementById('vqAcceptBtn').style.display=incoming?'':'none';document.getElementById('vqRejectBtn').style.display=incoming?'':'none';document.getElementById('vqHangBtn').style.display=incoming?'none':'';document.getElementById('vqRemoteVideo').style.display=mode==='video'?'block':'none'}
+async function vqMedia(mode){return await navigator.mediaDevices.getUserMedia({audio:true,video:mode==='video'})}
+async function vqMakePeer(call){
+ if(!window.RTCPeerConnection)throw new Error('Brauzer WebRTC ni qo‘llamaydi');
+ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});vqPeer=pc;
+ pc.ontrack=e=>{const stream=e.streams[0];if(call.call_type==='video'){const v=document.getElementById('vqRemoteVideo');v.srcObject=stream;v.style.display='block'}else document.getElementById('vqRemoteAudio').srcObject=stream};
+ pc.onicecandidate=async e=>{if(e.candidate&&vqActiveCall){try{await vqApi('call_ice',{call_id:vqActiveCall.id,candidate:e.candidate.toJSON()})}catch(err){console.warn(err)}}};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')document.getElementById('vqCallStatus').textContent='Ulandi';if(['failed','disconnected','closed'].includes(pc.connectionState))document.getElementById('vqCallStatus').textContent='Aloqa uzildi'};
+ vqLocalStream=await vqMedia(call.call_type);vqLocalStream.getTracks().forEach(t=>pc.addTrack(t,vqLocalStream));return pc;
+}
+async function vqCall(kind='audio'){
+ try{
+  let target=String(vqCurrentPerson?.telegram_id||'');
+  if(!target){const raw=(document.getElementById('vqId')?.value||'').trim();if(!vqValidId(raw)){const e=document.getElementById('vqErr');if(e)e.textContent='Avval suhbatni oching yoki Telegram ID kiriting.';return}target=raw}
+  if(!tg?.initData)throw new Error('Qo‘ng‘iroq uchun Telegram ichidan Vibe’ga kiring.');
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Mikrofon/kamera uchun HTTPS va ruxsat kerak.');
+  vqShowCall(kind,'Qo‘ng‘iroq qilinmoqda…','Mikrofon ruxsati so‘ralmoqda…');
+  const d=await vqApi('call_create',{target_id:target,call_type:kind});vqActiveCall=d.call;
+  const pc=await vqMakePeer(vqActiveCall);const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await vqApi('call_offer',{call_id:vqActiveCall.id,offer:pc.localDescription});
+  document.getElementById('vqCallStatus').textContent='Javob kutilmoqda…';vqStartCallPolling();
+ }catch(e){vqCallNotice(e.message);const el=document.getElementById('vqLiveCall');if(el)el.style.display='none';await vqCleanupCall()}
+}
+function vqStartCallPolling(){if(vqCallPoll)clearInterval(vqCallPoll);vqCallPoll=setInterval(vqPollCalls,1800);vqPollCalls()}
+async function vqPollCalls(){try{
+ if(vqActiveCall){const d=await vqApi('call_state',{call_id:vqActiveCall.id});const c=d.call;if(!c||['ended','rejected','missed'].includes(c.status)){vqCallNotice(c?.status==='rejected'?'Qo‘ng‘iroq rad etildi':'Qo‘ng‘iroq tugadi');await vqCleanupCall();return}
+  if(c.answer&&vqPeer&&vqPeer.signalingState==='have-local-offer'){await vqPeer.setRemoteDescription(c.answer);document.getElementById('vqCallStatus').textContent='Ulanmoqda…'}
+  for(const item of (c.ice_candidates||[])){if(item.from===String(tg?.initDataUnsafe?.user?.id))continue;const candidate=item.candidate||item;const key=JSON.stringify(candidate);if(!vqRemoteIceSeen.has(key)&&vqPeer?.remoteDescription){try{await vqPeer.addIceCandidate(new RTCIceCandidate(candidate));vqRemoteIceSeen.add(key)}catch(e){console.warn('ICE',e)}}}
+  return;
+ }
+ const d=await vqApi('call_incoming');const c=d.call;if(c&&c.id!==vqSeenCall&&c.status==='ringing'){vqSeenCall=c.id;vqActiveCall=c;vqShowCall(c.call_type,'Kiruvchi qo‘ng‘iroq','Sizga qo‘ng‘iroq bo‘lyapti',true);}
+ }catch(e){console.warn('Vibe call poll:',e.message)}}
+async function vqAcceptCall(){try{const c=vqActiveCall;if(!c) return;vqShowCall(c.call_type,'Qo‘ng‘iroq','Ulanmoqda…');await vqApi('call_accept',{call_id:c.id});const pc=await vqMakePeer(c);const state=await vqApi('call_state',{call_id:c.id});if(!state.call?.offer)throw new Error('Qo‘ng‘iroq taklifi topilmadi');await pc.setRemoteDescription(state.call.offer);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await vqApi('call_answer',{call_id:c.id,answer:pc.localDescription});vqStartCallPolling()}catch(e){vqCallNotice(e.message);await vqCleanupCall()}}
+async function vqEndCall(status='ended'){try{if(vqActiveCall)await vqApi('call_end',{call_id:vqActiveCall.id,status})}catch(e){console.warn(e)}await vqCleanupCall()}
+async function vqCleanupCall(){if(vqCallPoll)clearInterval(vqCallPoll);vqCallPoll=null;if(vqPeer){vqPeer.ontrack=null;vqPeer.close();vqPeer=null}if(vqLocalStream){vqLocalStream.getTracks().forEach(t=>t.stop());vqLocalStream=null}vqActiveCall=null;vqRemoteIceSeen.clear();const el=document.getElementById('vqLiveCall');if(el)el.style.display='none';const v=document.getElementById('vqRemoteVideo');if(v)v.srcObject=null;const a=document.getElementById('vqRemoteAudio');if(a)a.srcObject=null}
+// Incoming call checks while Vibe is open.
+setTimeout(()=>{if(tg?.initData)vqStartCallPolling()},2500);
 function vpTab(which,btn){
  if(which==='saved'){toast('Saqlangan profillar tez orada ishga tushadi');return}
  if(which==='home'){if(typeof go==='function')go('home');return}
@@ -1970,8 +2012,8 @@ async function datingLoadMatches(){
  }catch(e){box.textContent='Xatolik: '+e.message}
 }
 // Real vaqt xabarlari (Supabase Realtime). Manzil va kalitni to‘ldiring.
-const RT_SUPABASE_URL='https://YOUR-PROJECT.supabase.co';
-const RT_SUPABASE_ANON='YOUR_SUPABASE_ANON_KEY';
+const RT_SUPABASE_URL='https://vuvqxsomfgyyyabierod.supabase.co';
+const RT_SUPABASE_ANON='sb_publishable_PFqLJw1oZa0EPAyRVOKGXA_5I_F3DbQ';
 let rtClient=null,rtChannel=null;
 function rtReady(){return !RT_SUPABASE_URL.includes('YOUR-PROJECT')}
 async function rtInit(){
@@ -2556,7 +2598,7 @@ function vqRenderStep(){
  box.innerHTML=head
   +'<p class="vq-hint">2-qadam: qo‘ng‘iroq qilmoqchi bo‘lgan odamning <b>Telegram ID raqamini</b> yozing.</p>'
   +'<input id="vqId" type="text" inputmode="numeric" autocomplete="off" placeholder="masalan: 987654321" maxlength="15">'
-  +'<button type="button" class="vq-go" onclick="vqCall()">Qo‘ng‘iroq qilish</button>'
+  +'<button type="button" class="vq-go" onclick="vqCallLegacy()">Qo‘ng‘iroq qilish</button>'
   +'<div id="vqErr" class="vq-err"></div>'
   +'<div class="vq-my">Sizning ID: '+my.replace(/\D/g,'')+' · <a href="#" onclick="vqChangeMy();return false" style="color:#fde68a">o‘zgartirish</a></div>';
  setTimeout(()=>document.getElementById('vqId')?.focus(),60);
@@ -2580,15 +2622,7 @@ function vqOpenDialog(){
  vqRenderStep();
 }
 function vqCloseDialog(){const d=document.getElementById('vqDialog');if(d)d.style.display='none'}
-function vqCall(){
- const raw=(document.getElementById('vqId').value||'').trim();
- const err=document.getElementById('vqErr');
- if(!vqValidId(raw)){err.textContent='Telegram ID noto‘g‘ri. Faqat raqamlar, 5–15 ta.';return}
- err.textContent='';
- const deep='tg://user?id='+raw;
- try{window.location.href=deep}catch(e){}
- vqCloseDialog();
-}
+function vqCallLegacy(){const raw=(document.getElementById('vqId')?.value||'').trim();const err=document.getElementById('vqErr');if(!vqValidId(raw)){if(err)err.textContent='Telegram ID noto‘g‘ri. Faqat raqamlar, 5–15 ta.';return}vqCloseDialog();vqCall('audio')}
 // Birinchi kirishda ro‘yxatdan o‘tish: ism va familiya (bir marta, qurilmada saqlanadi)
 const VB_REG_KEY='vibe_profile_v1';
 function vbGetProfile(){try{return JSON.parse(localStorage.getItem(VB_REG_KEY)||'null')}catch(e){return null}}
