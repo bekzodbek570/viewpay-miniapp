@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 // Sizning mavjud handlerlaringiz (o‘zgarmaydi)
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
-import hikoyalarHandler from "./api/stories.js";
+import hikoyalarHandler from "./api/hikoyalar.js";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
