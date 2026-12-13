@@ -1,11 +1,10 @@
-
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
-import hikoyalarHandler from "./api/hikoyalar.js";
+import hikoyalarHandler from "./api/stories.js";
 
 const app = express();
 
@@ -18,7 +17,7 @@ app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 // Telegram foydalanuvchisini tekshirish
 app.post("/api/me", meHandler);
 
-// Vibe qo‘ng‘iroq
+// Vibe chat API
 app.post("/api/vibe-chat", vibeChatHandler);
 
 // Hikoyalar API
@@ -30,6 +29,7 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+// Statik fayllar
 app.use(express.static(__dirname));
 
 const PORT = process.env.PORT || 3000;
