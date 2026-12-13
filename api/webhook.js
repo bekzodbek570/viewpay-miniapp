@@ -1,4 +1,3 @@
-
 import { createClient } from "@supabase/supabase-js";
 
 // ======================================
@@ -8,7 +7,11 @@ import { createClient } from "@supabase/supabase-js";
 const BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
+// Supabase URL manzilini avtomatik tozalash
+const SUPABASE_URL = (process.env.SUPABASE_URL || "")
+  .trim()
+  .replace(/\/rest\/v1\/?$/i, "")
+  .replace(/\/+$/, "");
 
 const SUPABASE_KEY =
   process.env.SUPABASE_SECRET_KEY ||
