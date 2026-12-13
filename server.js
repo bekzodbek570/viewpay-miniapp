@@ -132,7 +132,13 @@ app.post("/api/vibe-chat", vibeChatHandler);
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
-app.use(express.static(__dirname));
+// Faqat ruxsat etilgan ochiq fayllar (server.js, .env, api/ kodlari ochilmaydi)
+const PUBLIC_FILES = new Set(["books.json", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"]);
+app.get("/:file", (req, res, next) => {
+  if (!PUBLIC_FILES.has(req.params.file)) return next();
+  res.sendFile(path.join(__dirname, req.params.file));
+});
+app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => {
