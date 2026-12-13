@@ -136,9 +136,12 @@ app.get("/api/tv", async (req, res) => {
 });
 
 // ---- Mavjud endpointlaringiz ----
-// Eslatma: /api/stories (hikoyalar) vaqtincha o‘chirilgan, chunki api/hikoyalar.js deploy’da yo‘q.
 app.post("/api/me", meHandler);
+// Vibe chat va qo‘ng‘iroq (api/vibe-chat.js to‘liq boshqaradi)
 app.post("/api/vibe-chat", vibeChatHandler);
+app.post("/api/stories", storiesHandler);
+// Telegram bot webhook (setWebhook shu manzilga yo‘naltiriladi)
+app.post("/api/webhook", telegramBotWebhook);
 
 // Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
