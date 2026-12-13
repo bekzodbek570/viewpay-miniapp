@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 // Sizning mavjud handlerlaringiz (o‘zgarmaydi)
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
-import hikoyalarHandler from "./api/hikoyalar.js";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -124,11 +123,10 @@ app.get("/api/tv", async (req, res) => {
   }
 });
 
-// ---- Mavjud endpointlaringiz (o‘zgarmagan) ----
+// ---- Mavjud endpointlaringiz ----
+// Eslatma: /api/stories (hikoyalar) vaqtincha o‘chirilgan, chunki api/hikoyalar.js deploy’da yo‘q.
 app.post("/api/me", meHandler);
 app.post("/api/vibe-chat", vibeChatHandler);
-app.post("/api/hikoyalar", hikoyalarHandler);
-app.post("/api/stories", hikoyalarHandler);
 
 // Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
