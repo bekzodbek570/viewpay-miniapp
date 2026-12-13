@@ -1,8 +1,7 @@
 
 import { createClient } from "@supabase/supabase-js";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { ADMIN_TG_ID, verifyTelegramInitData } from "../lib/telegram-auth.js";
 
-const ADMIN_ID = "8728511614";
 
 let db = null;
 
@@ -18,49 +17,13 @@ function getDb() {
 }
 
 function verifyInitData(initData) {
-  if (!initData || !process.env.TELEGRAM_BOT_TOKEN) {
+  const user = verifyTelegramInitData(
+    initData,
+    process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN
+  );
+
+  if (!user) {
     throw new Error("Telegram orqali qayta kiring");
-  }
-
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-
-  if (!hash) {
-    throw new Error("Telegram tasdiqlash ma’lumoti topilmadi");
-  }
-
-  params.delete("hash");
-
-  const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${v}`)
-    .join("\n");
-
-  const secret = createHmac("sha256", "WebAppData")
-    .update(process.env.TELEGRAM_BOT_TOKEN)
-    .digest();
-
-  const calculated = createHmac("sha256", secret)
-    .update(dataCheckString)
-    .digest("hex");
-
-  const a = Buffer.from(calculated, "hex");
-  const b = Buffer.from(hash, "hex");
-
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    throw new Error("Telegram tasdiqlashi noto‘g‘ri");
-  }
-
-  const authDate = Number(params.get("auth_date") || 0);
-
-  if (!authDate || Date.now() / 1000 - authDate > 86400) {
-    throw new Error("Telegram sessiyasi eskirgan. Mini App’ni qayta oching");
-  }
-
-  const user = JSON.parse(params.get("user") || "{}");
-
-  if (!user.id) {
-    throw new Error("Foydalanuvchi aniqlanmadi");
   }
 
   return {
@@ -138,7 +101,7 @@ export default async function handler(req, res) {
 
     const body = req.body || {};
     const user = verifyInitData(body.initData);
-    const admin = user.id === ADMIN_ID;
+    const admin = user.id === ADMIN_TG_ID;
 
     await cleanExpired();
 

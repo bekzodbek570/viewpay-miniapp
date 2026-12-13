@@ -2,7 +2,8 @@
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const ADMIN_ID = "8728511614";
+import { ADMIN_TG_ID } from "../lib/telegram-auth.js";
+const ADMIN_ID = ADMIN_TG_ID;
 
 const EUROPE = new Set([
   "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ","DK","EE",
