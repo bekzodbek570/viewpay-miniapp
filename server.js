@@ -1,40 +1,142 @@
-
 import express from "express";
 import path from "path";
+import crypto from "crypto";
 import { fileURLToPath } from "url";
 
+// Sizning mavjud handlerlaringiz (o‘zgarmaydi)
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
 import hikoyalarHandler from "./api/stories.js";
 
 const app = express();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const SB = process.env.SUPABASE_URL;
+const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+const TV_SOURCE = process.env.TV_PLAYLIST_URL;
+const REASONS = ["spam", "haqorat", "firibgarlik", "yolgon_profil", "boshqa"];
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// Telegram foydalanuvchisini tekshirish
+// ---- Yordamchilar ----
+const sbHeaders = (extra = {}) => ({
+  apikey: SB_KEY,
+  Authorization: "Bearer " + SB_KEY,
+  "Content-Type": "application/json",
+  ...extra,
+});
+
+// Telegram WebApp initData imzosini tekshiradi. Qaytaradi: Telegram user yoki null.
+function verifyInitData(initData) {
+  if (!initData || !BOT_TOKEN) return null;
+  const params = new URLSearchParams(initData);
+  const hash = params.get("hash");
+  if (!hash) return null;
+  params.delete("hash");
+  const check = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => k + "=" + v)
+    .join("\n");
+  const secret = crypto.createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
+  const calc = crypto.createHmac("sha256", secret).update(check).digest("hex");
+  if (calc.length !== hash.length || !crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(hash))) return null;
+  const authDate = Number(params.get("auth_date") || 0);
+  if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
+  try { return JSON.parse(params.get("user") || "null"); } catch (e) { return null; }
+}
+
+const clean = (s) => String(s || "").trim().slice(0, 40);
+const nameOk = (s) => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
+
+// ---- Yangi endpointlar ----
+
+// Health
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+// Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
+app.get("/api/profile", async (req, res) => {
+  if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
+  const r = await fetch(SB + "/rest/v1/profiles?select=first,last,photo_url&order=updated_at.desc&limit=200", { headers: sbHeaders() });
+  if (!r.ok) return res.status(502).json({ error: "Ma’lumot olinmadi" });
+  res.json({ ok: true, items: await r.json() });
+});
+
+// Profil saqlash: faqat Telegram imzosi bilan
+app.post("/api/profile", async (req, res) => {
+  if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
+  const body = req.body || {};
+  const tgUser = verifyInitData(body.initData);
+  if (!tgUser || !tgUser.id) return res.status(401).json({ error: "Telegram orqali tasdiqlanmagan" });
+  const f = clean(body.first), l = clean(body.last);
+  if (!nameOk(f) || !nameOk(l)) return res.status(400).json({ error: "Ism va familiya noto‘g‘ri" });
+  const photo = typeof body.photo_url === "string" && body.photo_url.length < 300000 ? body.photo_url : null;
+  const row = { tg_id: String(tgUser.id), first: f, last: l, photo_url: photo, updated_at: new Date().toISOString() };
+  const r = await fetch(SB + "/rest/v1/profiles?on_conflict=tg_id", {
+    method: "POST",
+    headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify(row),
+  });
+  if (!r.ok) return res.status(502).json({ error: "Saqlanmadi" });
+  res.json({ ok: true });
+});
+
+// Shikoyat
+app.post("/api/report", async (req, res) => {
+  if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
+  const b = req.body || {};
+  const me = verifyInitData(b.initData);
+  if (!me || !me.id) return res.status(401).json({ error: "Telegram orqali tasdiqlanmagan" });
+  const target = String(b.targetId || "").replace(/\D/g, "");
+  if (!/^\d{5,15}$/.test(target) || target === String(me.id)) return res.status(400).json({ error: "Noto‘g‘ri nishon" });
+  const reason = REASONS.includes(b.reason) ? b.reason : "boshqa";
+  const note = String(b.note || "").slice(0, 300);
+  const r = await fetch(SB + "/rest/v1/reports", {
+    method: "POST",
+    headers: sbHeaders({ Prefer: "return=minimal" }),
+    body: JSON.stringify({ reporter_id: String(me.id), target_id: target, reason, note }),
+  });
+  if (!r.ok) return res.status(502).json({ error: "Saqlanmadi" });
+  res.json({ ok: true });
+});
+
+// TV: M3U proksi
+app.get("/api/tv", async (req, res) => {
+  if (!TV_SOURCE) return res.status(503).json({ error: "TV_PLAYLIST_URL sozlanmagan" });
+  let parsed;
+  try { parsed = new URL(TV_SOURCE); } catch (e) { return res.status(500).json({ error: "TV_PLAYLIST_URL noto‘g‘ri URL" }); }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return res.status(400).json({ error: "Faqat HTTP/HTTPS M3U manbasi qo‘llanadi" });
+  try {
+    const up = await fetch(parsed.toString(), {
+      headers: { Accept: "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*" },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!up.ok) return res.status(502).json({ error: "M3U manbasi javob bermadi (" + up.status + ")" });
+    const playlist = await up.text();
+    if (!playlist.trim().startsWith("#EXTM3U")) return res.status(502).json({ error: "Manba M3U formatida emas yoki bo‘sh" });
+    res.setHeader("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    res.send(playlist);
+  } catch (e) {
+    res.status(502).json({ error: "M3U manbasiga ulanib bo‘lmadi: " + (e.message || "network error") });
+  }
+});
+
+// ---- Mavjud endpointlaringiz (o‘zgarmagan) ----
 app.post("/api/me", meHandler);
-
-// Vibe chat API
 app.post("/api/vibe-chat", vibeChatHandler);
-
-// Hikoyalar API
 app.post("/api/hikoyalar", hikoyalarHandler);
 app.post("/api/stories", hikoyalarHandler);
 
-// Bosh sahifa
+// Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
-
-// Statik fayllar
 app.use(express.static(__dirname));
 
 const PORT = process.env.PORT || 3000;
-
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Vibe.uz server running on port " + PORT);
 });
