@@ -6,6 +6,8 @@ import { fileURLToPath } from "url";
 // Sizning mavjud handlerlaringiz (o‘zgarmaydi)
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
+import storiesHandler from "./api/stories.js";
+import telegramBotWebhook from "./api/webhook.js";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -124,9 +126,11 @@ app.get("/api/tv", async (req, res) => {
 });
 
 // ---- Mavjud endpointlaringiz ----
-// Eslatma: /api/stories (hikoyalar) vaqtincha o‘chirilgan, chunki api/hikoyalar.js deploy’da yo‘q.
 app.post("/api/me", meHandler);
 app.post("/api/vibe-chat", vibeChatHandler);
+app.post("/api/stories", storiesHandler);
+// Telegram bot webhook (BotFather/setWebhook shu manzilga yo‘naltiriladi)
+app.post("/api/webhook", telegramBotWebhook);
 
 // Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
