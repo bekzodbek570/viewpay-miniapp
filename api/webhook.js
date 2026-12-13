@@ -1,9 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+// Muhit o‘zgaruvchilari: ikkala nomdan biri yetarli
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY;
+const APP_URL = process.env.APP_URL || "https://viewpay-miniapp-production-758d2782.up.railway.app";
 const CHANNEL = "@Bkbloger";
-const APP_URL = "https://viewpay-miniapp.vercel.app";
-const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
+const db = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 async function tg(method, body) {
   const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -17,7 +20,7 @@ async function tg(method, body) {
   return d;
 }
 
-const mention = (p) => p.username ? `@${p.username}` : p.name;
+const mention = (p) => (p.username ? `@${p.username}` : p.name);
 const playerName = (u) =>
   [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || `O'yinchi ${u.id}`;
 
@@ -108,7 +111,7 @@ async function mafiaCommand(message) {
 
   const sent = await send(
     chatId,
-    "🕵️ **MAFIA O‘YINI**\n\nO‘yinga qo‘shilish uchun tugmani bosing.\nKamida 5 nafar o‘yinchi kerak.\n\nBoshlovchi: " + host.name + "\nO‘yinchilar: 1",
+    "🕵️ MAFIA O‘YINI\n\nO‘yinga qo‘shilish uchun tugmani bosing.\nKamida 5 nafar o‘yinchi kerak.\n\nBoshlovchi: " + host.name + "\nO‘yinchilar: 1",
     lobbyKeyboard(data.id)
   );
   initialState.message_id = sent.result.message_id;
@@ -176,7 +179,7 @@ async function startGame(q, game) {
     try {
       await send(p.id, `🎭 Sizning rolingiz: ${roleText}`);
     } catch (e) {
-      // Player must open the bot privately first to receive role/action messages.
+      // O‘yinchi rol va amal xabarlarini olishi uchun avval botga shaxsiy /start yuborishi kerak.
       await send(game.chat_id, `⚠️ ${p.name}: botga shaxsiy xabar yuboring va /start bosing, aks holda rolingizni ololmaysiz.`);
     }
   }
@@ -219,8 +222,11 @@ async function resolveNightIfReady(game) {
   if (killed) killed.alive = false;
 
   const commissionerTarget = s.players.find((p) => p.id === s.night.commissioner_target);
-  let result = saved ? "🩺 Doktor mafiyaning nishonini qutqardi. Bu kecha hech kim o‘lmadi." :
-    killed ? `☠️ Kechasi ${killed.name} o‘yindan chiqdi.` : "🌙 Bu kecha hech kimga hujum bo‘lmadi.";
+  const result = saved
+    ? "🩺 Doktor mafiyaning nishonini qutqardi. Bu kecha hech kim o‘lmadi."
+    : killed
+      ? `☠️ Kechasi ${killed.name} o‘yindan chiqdi.`
+      : "🌙 Bu kecha hech kimga hujum bo‘lmadi.";
   if (commissionerTarget && commissioner) {
     try {
       await send(commissioner.id, `🔎 Tekshiruv natijasi: ${commissionerTarget.name} — ${commissionerTarget.role === "mafia" ? "MAFIYA" : "mafiya emas"}.`);
@@ -238,7 +244,8 @@ async function resolveNightIfReady(game) {
   s.votes = {};
   await saveGame(game, s, "day");
   const alive = s.players.filter((p) => p.alive);
-  await send(game.chat_id,
+  await send(
+    game.chat_id,
     `${result}\n\n☀️ ${s.round}-kun boshlandi!\nTirik o‘yinchilar:\n${alive.map((p) => `• ${p.name}`).join("\n")}\n\nMuhokama qiling va ovoz bering:`,
     targetKeyboard(game.id, "vote", alive)
   );
@@ -311,7 +318,8 @@ async function handleMafiaCallback(q) {
       const out = s.players.find((p) => p.id === Number(leaders[0]) && p.alive);
       if (out) {
         out.alive = false;
-        result = `⚖️ Ovoz berish natijasi: ${out.name} o‘yindan chiqarildi. Uning roli: ${out.role === "mafia" ? "MAFIYA" : out.role === "doctor" ? "DOKTOR" : out.role === "commissioner" ? "KOMISSAR" : "TINCH AHOLI"}.`;
+        const roleName = { mafia: "MAFIYA", doctor: "DOKTOR", commissioner: "KOMISSAR", civilian: "TINCH AHOLI" }[out.role];
+        result = `⚖️ Ovoz berish natijasi: ${out.name} o‘yindan chiqarildi. Uning roli: ${roleName}.`;
       }
     } else {
       result = "⚖️ Ovozlar teng bo‘ldi. Hech kim chiqarilmadi.";
@@ -335,14 +343,15 @@ async function handleMafiaCallback(q) {
 }
 
 async function mafiaHelp(chatId) {
-  return send(chatId,
+  return send(
+    chatId,
     "📜 MAFIA QOIDALARI\n\n1. Guruhda /mafia yozib o‘yin oching.\n2. Kamida 5 kishi qo‘shilsin.\n3. Boshlovchi o‘yinni boshlaydi.\n4. MAFIYA kechasi bir kishini tanlaydi.\n5. DOKTOR bir kishini qutqaradi.\n6. KOMISSAR bir kishini tekshiradi.\n7. Kunduzi hamma ovoz beradi.\n8. Mafiya yo‘q qilinsa tinch aholi, mafiyalar soni qolganlarga tenglashsa mafiya yutadi.\n\nRollar bot orqali shaxsiy xabarda yuboriladi. Har bir o‘yinchi avval botga /start yuborishi kerak."
   );
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).send("Method not allowed");
-  if (!BOT_TOKEN || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+  if (!BOT_TOKEN || !db) {
     return res.status(500).send("Server sozlamalari yetishmaydi");
   }
 
@@ -369,15 +378,7 @@ export default async function handler(req, res) {
       if (m.chat.type === "private") {
         const { error: subscriberError } = await db
           .from("youtube_subscribers")
-          .upsert(
-            {
-              chat_id: m.chat.id,
-              telegram_id: m.from.id,
-              enabled: true,
-            },
-            { onConflict: "chat_id" }
-          );
-
+          .upsert({ chat_id: m.chat.id, telegram_id: m.from.id, enabled: true }, { onConflict: "chat_id" });
         if (subscriberError) {
           console.error("YouTube subscriber save error:", subscriberError);
           throw subscriberError;
