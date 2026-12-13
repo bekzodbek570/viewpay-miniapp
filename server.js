@@ -17,6 +17,7 @@ async function loadHandler(file) {
 const meHandler = await loadHandler("./api/me.js");
 const vibeChatHandler = await loadHandler("./api/vibe-chat.js");
 const storiesHandler = await loadHandler("./api/stories.js");
+const youtubeHandler = await loadHandler("./api/youtube.js");
 const telegramBotWebhook = await loadHandler("./api/webhook.js");
 
 const app = express();
@@ -140,6 +141,7 @@ app.post("/api/me", meHandler);
 // Vibe chat va qo‘ng‘iroq (api/vibe-chat.js to‘liq boshqaradi)
 app.post("/api/vibe-chat", vibeChatHandler);
 app.post("/api/stories", storiesHandler);
+app.post("/api/youtube", youtubeHandler);
 // Telegram bot webhook (setWebhook shu manzilga yo‘naltiriladi)
 app.post("/api/webhook", telegramBotWebhook);
 
