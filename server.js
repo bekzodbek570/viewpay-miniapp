@@ -3,11 +3,21 @@ import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
 
-// Sizning mavjud handlerlaringiz (o‘zgarmaydi)
-import vibeChatHandler from "./api/vibe-chat.js";
-import meHandler from "./api/me.js";
-import storiesHandler from "./api/stories.js";
-import telegramBotWebhook from "./api/webhook.js";
+// Mavjud handlerlar: fayl yo‘q yoki xato bo‘lsa ham server ishga tushadi (faqat o‘sha xizmat 503 qaytaradi)
+async function loadHandler(file) {
+  try {
+    const mod = await import(file);
+    if (typeof mod.default !== "function") throw new Error("default export yo‘q");
+    return mod.default;
+  } catch (e) {
+    console.error("Handler yuklanmadi:", file, "-", e.message);
+    return (req, res) => res.status(503).json({ error: "Bu xizmat hozir ishlamayapti" });
+  }
+}
+const meHandler = await loadHandler("./api/me.js");
+const vibeChatHandler = await loadHandler("./api/vibe-chat.js");
+const storiesHandler = await loadHandler("./api/stories.js");
+const telegramBotWebhook = await loadHandler("./api/webhook.js");
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -126,11 +136,9 @@ app.get("/api/tv", async (req, res) => {
 });
 
 // ---- Mavjud endpointlaringiz ----
+// Eslatma: /api/stories (hikoyalar) vaqtincha o‘chirilgan, chunki api/hikoyalar.js deploy’da yo‘q.
 app.post("/api/me", meHandler);
 app.post("/api/vibe-chat", vibeChatHandler);
-app.post("/api/stories", storiesHandler);
-// Telegram bot webhook (BotFather/setWebhook shu manzilga yo‘naltiriladi)
-app.post("/api/webhook", telegramBotWebhook);
 
 // Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
