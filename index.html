@@ -349,23 +349,20 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="30" height="34" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="vbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#e5bd70"/><stop offset="1" stop-color="#9a6b1f"/></linearGradient><filter id="vbGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M7 6 Q6 4 8 3 L34 19 Q36 21 34 23 L8 40 Q6 41 6 39 Z" fill="url(#vbG)" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" filter="url(#vbGl)"/><path d="M10 9 L28 19" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="go('chats');chatShowList()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="4"/><path d="M10 26h44M18 20l6-10M30 20l6-10M42 20l6-10"/><path d="M28 30l10 6-10 6z" fill="url(#gI)"/></g></svg></span>Kino</button><button onclick="go('music')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 46V14l24-5v32"/><circle cx="20" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></g></svg></span>Musiqa</button><button onclick="go('ai')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="20" width="32" height="26" rx="7"/><circle cx="26" cy="32" r="3" fill="url(#gI)"/><circle cx="38" cy="32" r="3" fill="url(#gI)"/><path d="M32 20v-7M28 46v4M36 46v4"/><circle cx="32" cy="12" r="2.5"/></g></svg></span>AI xizmat</button><button onclick="go('translator')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-8 10-8 34 0 44M32 10c8 10 8 34 0 44"/></g></svg></span>Tarjimon</button><button onclick="go('books')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12h28a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z"/><path d="M14 46a6 6 0 0 1 6-6h26"/><path d="M26 22h14M26 30h14"/></g></svg></span>Kitoblar</button><button onclick="go('dating');datingInit()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52S12 40 12 25a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 15-20 27-20 27z"/></g></svg></span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24h28a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3H25l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z"/><path d="M20 32v6M17 35h6"/><circle cx="42" cy="32" r="2" fill="url(#gI)"/><circle cx="46" cy="36" r="2" fill="url(#gI)"/></g></svg></span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="5"/><path d="M24 12l8 8 8-8M22 56h20"/><path d="M29 29l8 5-8 5z" fill="url(#gI)"/></g></svg></span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 56V34a22 22 0 0 1 44 0v22M22 56V42h20v14"/><path d="M32 12v-3"/><path d="M29 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></g></svg></span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 8v-2M8 24h-2M12 12l-1.4-1.4M36 12l1.4-1.4M12 36l-1.4 1.4"/><path d="M22 52h26a8 8 0 0 0 0-16 12 12 0 0 0-23 3 6 6 0 0 0-3 13z"/></g></svg></span>Ob-havo</button><button class="vibe-call-menu" onclick="go('chats');chatShowList()" aria-label="Vibe Qo‘ng‘iroq"><span class="vibe-call-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><path d="M19 11c-3-2-7 0-8 4-2 8 3 19 13 29s21 15 29 13c4-1 6-5 4-8l-8-10c-2-2-5-2-7 0l-5 5c-7-3-12-8-15-15l5-5c2-2 2-5 0-7z" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="vibe-flake f1">❄</i><i class="vibe-flake f2">❄</i><i class="vibe-flake f3">❄</i></span>Vibe Qo‘ng‘iroq</button><button onclick="vpOpenMore()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/><path d="M50 40l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g></svg></span>Boshqa xizmatlar</button><button onclick="go('serials');serialRender()"><span class="ic3">🎬</span>Seriallar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
-  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button></div>
+<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Rasm tanlash"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="4"/><path d="M10 26h44M18 20l6-10M30 20l6-10M42 20l6-10"/><path d="M28 30l10 6-10 6z" fill="url(#gI)"/></g></svg></span>Kino</button><button onclick="go('music')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 46V14l24-5v32"/><circle cx="20" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></g></svg></span>Musiqa</button><button onclick="go('ai')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="20" width="32" height="26" rx="7"/><circle cx="26" cy="32" r="3" fill="url(#gI)"/><circle cx="38" cy="32" r="3" fill="url(#gI)"/><path d="M32 20v-7M28 46v4M36 46v4"/><circle cx="32" cy="12" r="2.5"/></g></svg></span>AI xizmat</button><button onclick="go('translator')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-8 10-8 34 0 44M32 10c8 10 8 34 0 44"/></g></svg></span>Tarjimon</button><button onclick="go('books')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12h28a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z"/><path d="M14 46a6 6 0 0 1 6-6h26"/><path d="M26 22h14M26 30h14"/></g></svg></span>Kitoblar</button><button onclick="go('dating');datingInit()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52S12 40 12 25a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 15-20 27-20 27z"/></g></svg></span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24h28a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3H25l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z"/><path d="M20 32v6M17 35h6"/><circle cx="42" cy="32" r="2" fill="url(#gI)"/><circle cx="46" cy="36" r="2" fill="url(#gI)"/></g></svg></span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="5"/><path d="M24 12l8 8 8-8M22 56h20"/><path d="M29 29l8 5-8 5z" fill="url(#gI)"/></g></svg></span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 56V34a22 22 0 0 1 44 0v22M22 56V42h20v14"/><path d="M32 12v-3"/><path d="M29 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></g></svg></span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 8v-2M8 24h-2M12 12l-1.4-1.4M36 12l1.4-1.4M12 36l-1.4 1.4"/><path d="M22 52h26a8 8 0 0 0 0-16 12 12 0 0 0-23 3 6 6 0 0 0-3 13z"/></g></svg></span>Ob-havo</button><button class="vibe-call-menu" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq"><span class="vibe-call-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><path d="M19 11c-3-2-7 0-8 4-2 8 3 19 13 29s21 15 29 13c4-1 6-5 4-8l-8-10c-2-2-5-2-7 0l-5 5c-7-3-12-8-15-15l5-5c2-2 2-5 0-7z" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="vibe-flake f1">❄</i><i class="vibe-flake f2">❄</i><i class="vibe-flake f3">❄</i></span>Vibe Qo‘ng‘iroq</button><button onclick="go('serials');serialRender()" class="serials-tile"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gS)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="36" rx="5"/><path d="M8 22h6M8 30h6M8 38h6M50 22h6M50 30h6M50 38h6"/><path d="M28 25l11 7-11 7z" fill="url(#gS)"/></g></svg></span>Seriallar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
+  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button><button type="button" onclick="nsOpen()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gN)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="8"/><path d="M32 10v7M32 47v7M10 32h7M47 32h7M17.6 17.6l5 5M41.4 41.4l5 5M17.6 46.4l5-5M41.4 22.6l5-5"/><circle cx="32" cy="32" r="20"/></g></svg></span>Nastroyka</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
 <section class="page" id="serials">
  <button class="back-btn" onclick="go('home')">← Orqaga</button>
- <div class="section-title" style="margin-top:42px">🎬 Seriallar</div>
+ <div class="section-title serial-page-title" style="margin-top:42px">🎬 Seriallar</div>
  <div id="serialNewPromo" class="serial-new-promo" style="display:none"></div>
- <div class="serial-category-grid">
-  <button class="serial-category-card" onclick="serialSetCategory('uz')"><span class="serial-category-flag">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small><i>Ko‘rish →</i></button>
-  <button class="serial-category-card" onclick="serialSetCategory('tr')"><span class="serial-category-flag">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small><i>Ko‘rish →</i></button>
-  <button class="serial-category-card" onclick="serialSetCategory('ru')"><span class="serial-category-flag">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small><i>Ko‘rish →</i></button>
- </div>
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
+
+<div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
 </section>
 
 <section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
@@ -379,7 +376,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 <section class="page" id="ai">
  <div class="ai-page-title">✨ AI xizmatlar</div>
-<div class="ai-models"><button type="button" class="ai-model ai-gemini" onclick="aiOpenPanel('gemini')"><span>✦</span><b>Gemini</b><small>Google AI</small></button><button type="button" class="ai-model ai-gpt" onclick="aiOpenPanel('gpt')"><span>◎</span><b>GPT</b><small>OpenAI</small></button><button type="button" class="ai-model ai-claude" onclick="aiOpenPanel('claude')"><span>✺</span><b>Claude</b><small>Anthropic</small></button></div><div id="aiPanel" class="ai-panel" style="display:none"><div class="ai-panel-head"><b id="aiPanelTitle">AI</b><button type="button" class="ai-panel-x" onclick="aiClosePanel()" aria-label="Yopish">✕</button></div><textarea id="aiPanelInput" rows="4" placeholder="Savolingizni yozing..."></textarea><button type="button" class="btn gold" onclick="aiSend()">Yuborish</button><div id="aiPanelOut" class="ai-panel-out">Javob shu yerda chiqadi.</div></div></section>
+<div class="ai-models"><button type="button" class="ai-model ai-gemini" onclick="aiOpenPanel('gemini')"><span class="ai-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z" fill="#ffffff"/></svg></span><b>Gemini</b><small>Google AI</small></button><button type="button" class="ai-model ai-gpt" onclick="aiOpenPanel('gpt')"><span class="ai-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#ffffff" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="#ffffff"/></svg></span><b>GPT</b><small>OpenAI</small></button><button type="button" class="ai-model ai-claude" onclick="aiOpenPanel('claude')"><span class="ai-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></g></svg></span><b>Claude</b><small>Anthropic</small></button></div><div id="aiSheetWrap" class="ai-sheet-wrap" style="display:none" onclick="if(event.target===this)aiCloseSheet()"><div class="ai-pop" role="menu"><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/></svg></span><span>Kamera</span><input type="file" accept="image/*" capture="environment" onchange="aiPickFile(this,'Kamera')" hidden></label><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 2.5-2.5L20 18"/></svg></span><span>Foto</span><input type="file" accept="image/*" onchange="aiPickFile(this,'Foto')" hidden></label><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span>Fayllar</span><input type="file" onchange="aiPickFile(this,'Fayl')" hidden></label><button type="button" class="ai-row" onclick="aiSoon('Loyiha')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-1.5 11a2 2 0 0 1-2 1.8H6.5a2 2 0 0 1-2-1.8z"/><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9"/></svg></span><span>Loyiha</span></button><div class="ai-sep"></div><button type="button" class="ai-row" onclick="aiSoon('Ulanishlar')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Ulanishlar</span></button><button type="button" class="ai-row" onclick="aiSoon('Yana')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span>Yana</span></button></div></div><div id="aiPanel" class="ai-panel" style="display:none"><div class="ai-panel-head"><b id="aiPanelTitle">AI</b><button type="button" class="ai-panel-x" onclick="aiClosePanel()" aria-label="Yopish">✕</button></div><div id="aiPanelOut" class="ai-panel-out">Javob shu yerda chiqadi.</div><div class="ai-composer"><textarea id="aiPanelInput" rows="2" placeholder="Savolingizni yozing..."></textarea><div class="ai-composer-row"><button type="button" class="ai-c-btn" aria-label="Qo‘shish" onclick="aiPlusMenu()">+</button><span class="ai-c-model" id="aiModelPill">Model</span><button type="button" class="ai-c-send" onclick="aiSend()" aria-label="Yuborish">↑</button></div></div></div></section>
 
 <section class="page" id="music">
  <div class="section-title">🎵 Vibe Music</div>
@@ -2435,13 +2432,65 @@ const aiHistory={gemini:[],gpt:[],claude:[]};
 function aiOpenPanel(key){
  aiCurrent=key;
  document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
+ const __mp=document.getElementById('aiModelPill');if(__mp)__mp.textContent=AI_PROVIDERS[key].name;
  document.getElementById('aiPanelOut').textContent=aiHistory[key].length?'':'Javob shu yerda chiqadi.';
  aiRenderHistory();
- document.getElementById('aiPanel').style.display='block';
+ const __pn=document.getElementById('aiPanel');__pn.className='ai-panel ai-theme-'+key;__pn.style.display='block';
+document.getElementById('ai').classList.add('ai-chat-open');
  document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick')?.includes("'"+key+"'")));
  setTimeout(()=>document.getElementById('aiPanelInput').focus(),50);
 }
+// "+" menyusi (Gemini’dagidek): fayl/foto tanlash va boshqa vositalar
+function aiPlusMenu(){
+ const w=document.getElementById('aiSheetWrap');if(!w)return;
+ const key=aiCurrent||'gemini';
+ const ico={
+  cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/></svg>',
+  img:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 2.5-2.5L20 18"/></svg>',
+  fil:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  prj:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-1.5 11a2 2 0 0 1-2 1.8H6.5a2 2 0 0 1-2-1.8z"/><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9"/></svg>',
+  con:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  more:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'
+ };
+ const popover=()=>'<div class="ai-pop" role="menu">'
+  +'<label class="ai-row"><span class="ai-row-ic">'+ico.cam+'</span><span>Kamera</span><input type="file" accept="image/*" capture="environment" onchange="aiPickFile(this,\'Kamera\')" hidden></label>'
+  +'<label class="ai-row"><span class="ai-row-ic">'+ico.img+'</span><span>Foto</span><input type="file" accept="image/*" onchange="aiPickFile(this,\'Foto\')" hidden></label>'
+  +'<label class="ai-row"><span class="ai-row-ic">'+ico.fil+'</span><span>Fayllar</span><input type="file" onchange="aiPickFile(this,\'Fayl\')" hidden></label>'
+  +'<button type="button" class="ai-row" onclick="aiSoon(\'Loyiha\')"><span class="ai-row-ic">'+ico.prj+'</span><span>Loyiha</span></button>'
+  +'<div class="ai-sep"></div>'
+  +'<button type="button" class="ai-row" onclick="aiSoon(\'Ulanishlar\')"><span class="ai-row-ic">'+ico.con+'</span><span>Ulanishlar</span></button>'
+  +'<button type="button" class="ai-row" onclick="aiSoon(\'Yana\')"><span class="ai-row-ic">'+ico.more+'</span><span>Yana</span></button>'
+  +'</div>';
+ const gsheet=()=>'<div class="ai-gsheet"><div class="ai-gsheet-grip"></div>'
+  +'<div class="ai-gchips">'
+   +'<label class="ai-gchip"><span>🖼️</span><small>Foto</small><input type="file" accept="image/*" onchange="aiPickFile(this,\'Foto\')" hidden></label>'
+   +'<label class="ai-gchip"><span>📷</span><small>Kamera</small><input type="file" accept="image/*" capture="environment" onchange="aiPickFile(this,\'Kamera\')" hidden></label>'
+   +'<label class="ai-gchip"><span>📎</span><small>Fayllar</small><input type="file" onchange="aiPickFile(this,\'Fayl\')" hidden></label>'
+  +'</div>'
+  +'<div class="ai-glist">'
+   +'<button type="button" onclick="aiSoon(\'Rasm yaratish\')"><span>🎨</span><div><b>Rasm yaratish</b><small>Rasm yarating va tahrirlang</small></div></button>'
+   +'<button type="button" onclick="aiSoon(\'Video yaratish\')"><span>🎬</span><div><b>Video yaratish</b><small>G‘oyalarni videoga aylantiring</small></div></button>'
+   +'<button type="button" onclick="aiSoon(\'Musiqa yaratish\')"><span>🎵</span><div><b>Musiqa yaratish</b><small>Musiqa yarating</small></div></button>'
+   +'<button type="button" onclick="aiSoon(\'Canvas\')"><span>🧩</span><div><b>Canvas</b><small>Kod yoki matn yozing, taqdimot yarating</small></div></button>'
+   +'<button type="button" onclick="aiSoon(\'O‘rganish\')"><span>📘</span><div><b>O‘rganish</b><small>Bosqichma-bosqich ko‘rsatmalar</small></div></button>'
+  +'</div></div>';
+ // Har bir AI o‘z menyu tuzilmasi bilan: Gemini — pastki varaq, Claude — oq popover, GPT — to‘q popover
+ if(key==='gemini'){w.className='ai-sheet-wrap ai-theme-gemini ai-sheet-gemini';w.innerHTML=gsheet()}
+ else if(key==='claude'){w.className='ai-sheet-wrap ai-theme-claude';w.innerHTML=popover()}
+ else {w.className='ai-sheet-wrap ai-theme-gpt';w.innerHTML=popover()}
+ w.style.display='block';
+}
+function aiCloseSheet(){const w=document.getElementById('aiSheetWrap');if(w)w.style.display='none'}
+function aiPickFile(inp,label){
+ const f=inp.files&&inp.files[0];aiCloseSheet();if(!f)return;
+ const t=document.getElementById('aiPanelInput');
+ if(t){t.value=(t.value?t.value+'\n':'')+'['+label+': '+f.name+']';t.focus()}
+ inp.value='';
+}
+function aiSoon(name){aiCloseSheet();try{toast(name+' — tez orada')}catch(e){}}
+function aiTip(btn){const t=document.getElementById('aiPanelInput');if(t){t.value=btn.textContent;aiSend()}}
 function aiClosePanel(){
+ document.getElementById('ai').classList.remove('ai-chat-open');
  document.getElementById('aiPanel').style.display='none';
  aiCurrent=null;
  document.querySelectorAll('.ai-model').forEach(b=>b.classList.remove('on'));
@@ -2450,7 +2499,15 @@ function aiRenderHistory(){
  const out=document.getElementById('aiPanelOut');
  out.innerHTML='';
  const list=aiHistory[aiCurrent]||[];
- if(!list.length){out.textContent='Javob shu yerda chiqadi.';return}
+if(!list.length){
+ const G={
+  gemini:{hi:'Salom, Bekzodbek',sub:'Qanday yordam beray?',tips:['Reja tuzib ber','Matnni tarjima qil','Rasm g‘oyasi ber']},
+  claude:{hi:'Qanday yordam bera olaman?',sub:'',tips:['Matnni qisqartir','Kod tushuntir','Ilhom ber']},
+  gpt:{hi:'Bugun nimani o‘rganamiz?',sub:'',tips:['Maslahat ber','Rejani tuzib ber','Ssenariy yoz']}
+ }[aiCurrent]||{hi:'Javob shu yerda chiqadi.',sub:'',tips:[]};
+ const wrap=document.createElement('div');wrap.className='ai-empty ai-empty-'+aiCurrent;
+ wrap.innerHTML='<div class="ai-hi">'+G.hi.replace(/[<>&"]/g,'')+'</div>'+(G.sub?'<div class="ai-sub">'+G.sub+'</div>':'')  +'<div class="ai-tips">'+G.tips.map(t=>'<button type="button" onclick="aiTip(this)">'+t+'</button>').join('')+'</div>';
+ out.append(wrap);return}
  list.forEach(m=>{const d=document.createElement('div');d.className='ai-msg '+(m.role==='user'?'ai-me':'ai-bot');d.textContent=m.text;out.append(d)});
  out.scrollTop=out.scrollHeight;
 }
@@ -2473,22 +2530,231 @@ async function aiSend(){
  }catch(e){wait.text='Xatolik: '+(e.message||'javob olinmadi')}
  aiRenderHistory();
 }
-function aiOpenExternal(url){
- try{if(window.Telegram?.WebApp?.openLink){Telegram.WebApp.openLink(url);return}}catch(e){}
- window.open(url,'_blank','noopener');
+// Vibe Qo‘ng‘iroq: Telegram ID (raqamli, masalan 123456789) orqali. 1-qadam: o‘z ID’ni yozish, 2-qadam: qo‘ng‘iroq qilinadigan ID.
+const VQ_MY_KEY='vq_my_tg_id';
+function vqGetMyId(){
+ try{const u=window.Telegram?.WebApp?.initDataUnsafe?.user;if(u?.id)return String(u.id)}catch(e){}
+ try{return localStorage.getItem(VQ_MY_KEY)||''}catch(e){return ''}
 }
-// Yangi yilgacha qolgan vaqt (Yangi yil arafasi)
-function nyTick(){
- const el=document.getElementById('nyCount');if(!el)return;
- const now=new Date();
- const next=new Date(now.getFullYear()+1,0,1,0,0,0);
- let s=Math.max(0,Math.floor((next-now)/1000));
- const d=Math.floor(s/86400); s%=86400;
- const hh=Math.floor(s/3600); s%=3600;
- const mm=Math.floor(s/60); const ss=s%60;
- el.textContent='🎄 Yangi yilgacha: '+d+' kun '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+function vqSetMyId(v){try{localStorage.setItem(VQ_MY_KEY,v)}catch(e){}}
+function vqValidId(s){return /^\d{5,15}$/.test(s)}
+function vqRenderStep(){
+ const box=document.querySelector('#vqDialog .vq-box');
+ if(!box)return;
+ const my=vqGetMyId();
+ const head='<div class="vq-head"><b>📞 Vibe Qo‘ng‘iroq</b><button type="button" class="vq-x" onclick="vqCloseDialog()" aria-label="Yopish">✕</button></div>';
+ if(!my){
+  box.innerHTML=head
+   +'<p class="vq-hint">1-qadam: o‘zingizning <b>Telegram ID raqamingizni</b> yozing. Bu bir marta saqlanadi.</p>'
+   +'<input id="vqMyInput" type="text" inputmode="numeric" autocomplete="off" placeholder="masalan: 123456789" maxlength="15">'
+   +'<button type="button" class="vq-go" onclick="vqSaveMy()">Saqlash va davom etish</button>'
+   +'<div id="vqErr" class="vq-err"></div>'
+   +'<p class="vq-tip">ID’ni bilmasangiz, Telegram’da @userinfobot botiga /start yozing.</p>';
+  setTimeout(()=>document.getElementById('vqMyInput')?.focus(),60);
+  return;
+ }
+ box.innerHTML=head
+  +'<p class="vq-hint">2-qadam: qo‘ng‘iroq qilmoqchi bo‘lgan odamning <b>Telegram ID raqamini</b> yozing.</p>'
+  +'<input id="vqId" type="text" inputmode="numeric" autocomplete="off" placeholder="masalan: 987654321" maxlength="15">'
+  +'<button type="button" class="vq-go" onclick="vqCall()">Qo‘ng‘iroq qilish</button>'
+  +'<div id="vqErr" class="vq-err"></div>'
+  +'<div class="vq-my">Sizning ID: '+my.replace(/\D/g,'')+' · <a href="#" onclick="vqChangeMy();return false" style="color:#fde68a">o‘zgartirish</a></div>';
+ setTimeout(()=>document.getElementById('vqId')?.focus(),60);
 }
-setInterval(nyTick,1000); nyTick();
+function vqSaveMy(){
+ const v=(document.getElementById('vqMyInput').value||'').trim();
+ const err=document.getElementById('vqErr');
+ if(!vqValidId(v)){err.textContent='ID noto‘g‘ri. Faqat raqamlar, 5–15 ta.';return}
+ vqSetMyId(v);vqRenderStep();
+}
+function vqChangeMy(){try{localStorage.removeItem(VQ_MY_KEY)}catch(e){}vqRenderStep()}
+function vqOpenDialog(){
+ let dlg=document.getElementById('vqDialog');
+ if(!dlg){
+  dlg=document.createElement('div');dlg.id='vqDialog';dlg.className='vq-overlay';
+  dlg.innerHTML='<div class="vq-box"></div>';
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click',e=>{if(e.target===dlg)vqCloseDialog()});
+ }
+ dlg.style.display='flex';
+ vqRenderStep();
+}
+function vqCloseDialog(){const d=document.getElementById('vqDialog');if(d)d.style.display='none'}
+function vqCall(){
+ const raw=(document.getElementById('vqId').value||'').trim();
+ const err=document.getElementById('vqErr');
+ if(!vqValidId(raw)){err.textContent='Telegram ID noto‘g‘ri. Faqat raqamlar, 5–15 ta.';return}
+ err.textContent='';
+ const deep='tg://user?id='+raw;
+ try{window.location.href=deep}catch(e){}
+ vqCloseDialog();
+}
+// Birinchi kirishda ro‘yxatdan o‘tish: ism va familiya (bir marta, qurilmada saqlanadi)
+const VB_REG_KEY='vibe_profile_v1';
+function vbGetProfile(){try{return JSON.parse(localStorage.getItem(VB_REG_KEY)||'null')}catch(e){return null}}
+const PROFILE_API='/api/profile'; // Vercel: api/profile.js (serverga joylanganda ishlaydi)
+function vbSaveProfile(p){
+ try{localStorage.setItem(VB_REG_KEY,JSON.stringify(p))}catch(e){}
+ try{
+  const initData=window.Telegram?.WebApp?.initData||'';
+  if(!initData)return; // Telegram ichida bo‘lmasa serverga yuborilmaydi (imzo kerak)
+  fetch(PROFILE_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,first:p.first,last:p.last,photo_url:p.photo||null})}).catch(()=>{});
+ }catch(e){}
+}
+function vbGetMyId(){try{return localStorage.getItem('vq_my_tg_id')||''}catch(e){return ''}}
+function vbNeedsRegistration(){const p=vbGetProfile();return !(p&&p.first&&p.last)}
+function vbShowRegistration(){
+ const old=document.getElementById('vbReg');if(old)old.remove();
+ const saved=vbGetProfile()||{};
+ const editing=!!(saved.first&&saved.last);
+ const u=(()=>{try{return window.Telegram?.WebApp?.initDataUnsafe?.user||{}}catch(e){return {}}})();
+ const pf=(saved.first||(u.first_name?String(u.first_name):'')).replace(/[<>&"]/g,'');
+ const pl=(saved.last||(u.last_name?String(u.last_name):'')).replace(/[<>&"]/g,'');
+ const d=document.createElement('div');d.id='vbReg';d.className='vb-reg';
+ d.innerHTML='<div class="vb-reg-box"><div class="vb-reg-head">'+(editing?'Ma’lumotlarni o‘zgartirish':'Vibe.uz ga xush kelibsiz!')+'</div>'
+  +'<p class="vb-reg-hint">Davom etish uchun ro‘yxatdan o‘ting. Ism va familiyangiz ro‘yxatda ko‘rinadi.</p>'
+  +'<label>Ism</label><input id="vbFirst" type="text" maxlength="40" value="'+pf+'" placeholder="Ismingiz">'
+  +'<label>Familiya</label><input id="vbLast" type="text" maxlength="40" value="'+pl+'" placeholder="Familiyangiz">'
+  +'<button type="button" class="vb-reg-go" onclick="vbSubmitRegistration()">'+(editing?'Saqlash':'Ro‘yxatdan o‘tish')+'</button>'
+  +(editing?'<button type="button" class="vb-reg-back" onclick="vbCloseRegistration()">← Orqaga</button>':'')
+  +'<div id="vbRegErr" class="vb-reg-err"></div></div>';
+ document.body.appendChild(d);
+ setTimeout(()=>document.getElementById('vbFirst')?.focus(),60);
+}
+function vbCloseRegistration(){const d=document.getElementById('vbReg');if(d)d.remove()}
+function vbSubmitRegistration(){
+ const f=(document.getElementById('vbFirst').value||'').trim();
+ const l=(document.getElementById('vbLast').value||'').trim();
+ const err=document.getElementById('vbRegErr');
+ const ok=s=>/^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
+ if(!ok(f)||!ok(l)){err.textContent='Ism va familiyani harflar bilan kiriting (2 tadan ko‘p belgi).';return}
+ vbSaveProfile({first:f,last:l,at:Date.now()});
+ const d=document.getElementById('vbReg');if(d)d.remove();
+ try{toast('Xush kelibsiz, '+f+'!')}catch(e){}
+ vbApplyHomeName();
+}
+// Bosh sahifadagi foydalanuvchi kartochkasida ro‘yxatdan o‘tgan ism va familiya
+function vbApplyHomeName(){
+ const p=vbGetProfile()||{};
+ const el=document.getElementById('homeUserName');
+ const img=document.getElementById('homeUserPhoto'),fb=document.getElementById('homeUserFallback');
+ const tgPhoto=(()=>{try{return window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url||''}catch(e){return ''}})();
+ const src=p.photo||tgPhoto;
+ if(img&&fb){if(src){img.src=src;img.style.display='block';fb.style.display='none'}else{img.style.display='none';fb.style.display=''}}
+ if(!el)return;
+ if(p&&p.first&&p.last){
+  el.textContent=(p.first+' '+p.last).trim();
+  const meta=document.getElementById('homeUserMeta');
+  if(meta)meta.textContent='Vibe.uz\'ga ulangan';
+ }
+}
+// Har bir foydalanuvchi o‘ziga mos rasm qo‘yadi (avatar bosilganda tanlanadi, qurilmada saqlanadi)
+function vbPickAvatar(){
+ const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+ inp.onchange=()=>{
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+   const img=new Image();
+   img.onload=()=>{
+    const S=256,c=document.createElement('canvas');c.width=S;c.height=S;
+    const ctx=c.getContext('2d');
+    const m=Math.min(img.width,img.height),sx=(img.width-m)/2,sy=(img.height-m)/2;
+    ctx.drawImage(img,sx,sy,m,m,0,0,S,S);
+    const data=c.toDataURL('image/jpeg',0.85);
+    const p=vbGetProfile()||{};p.photo=data;vbSaveProfile(p);
+    vbApplyHomeName();
+    try{toast('Rasm saqlandi')}catch(e){}
+   };
+   img.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+ };
+ inp.click();
+}
+// Nastroyka: profil sozlamalari (ism-familiya, rasm, chiqish)
+function nsOpen(){
+ let d=document.getElementById('nsDialog');
+ if(!d){
+  d=document.createElement('div');d.id='nsDialog';d.className='vq-overlay';
+  d.innerHTML='<div class="vq-box" id="nsBox"></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click',e=>{if(e.target===d)nsClose()});
+ }
+ d.style.display='flex';nsRender();
+}
+function nsClose(){const d=document.getElementById('nsDialog');if(d)d.style.display='none'}
+function nsRender(){
+ const box=document.getElementById('nsBox');if(!box)return;
+ const p=vbGetProfile()||{};
+ const name=(p.first&&p.last)?(p.first+' '+p.last):'Kiritilmagan';
+ box.innerHTML='<div class="vq-head"><b>⚙️ Nastroyka</b><button type="button" class="vq-x" onclick="nsClose()" aria-label="Yopish">✕</button></div>'
+  +'<p class="vq-hint">Ism: <b>'+name.replace(/[<>&"]/g,'')+'</b></p>'
+  +'<button type="button" class="vq-go" onclick="nsEditName()">Ism va familiyani o‘zgartirish</button>'
+  +'<button type="button" class="vq-go ns-alt" onclick="nsPhoto()">Rasmni o‘zgartirish</button>'
+  +'<button type="button" class="vq-go ns-danger" onclick="nsLogout()">Profildan chiqish</button>';
+}
+function nsEditName(){
+ nsClose();
+ vbShowRegistration();
+}
+function nsPhoto(){nsClose();vbPickAvatar()}
+function nsLogout(){
+ if(!confirm('Profil ma’lumotlari bu qurilmadan o‘chiriladi. Davom etasizmi?'))return;
+ try{localStorage.removeItem(VB_REG_KEY)}catch(e){}
+ nsClose();
+ vbApplyHomeName();
+ vbShowRegistration();
+}
+// Shikoyat va bloklash: foydalanuvchi noxush profil yoki xabarni shikoyat qila oladi yoki bloklay oladi
+const VB_BLOCK_KEY='vibe_blocked_v1';
+const REPORT_API='/api/report';
+function vbBlockedList(){try{return JSON.parse(localStorage.getItem(VB_BLOCK_KEY)||'[]')}catch(e){return []}}
+function vbIsBlocked(id){return vbBlockedList().includes(String(id))}
+function vbBlockUser(id,name){
+ if(!confirm((name||'Bu foydalanuvchi')+'ni bloklaysizmi? Uning profili va xabarlari ko‘rinmaydi.'))return;
+ const l=vbBlockedList();if(!l.includes(String(id)))l.push(String(id));
+ try{localStorage.setItem(VB_BLOCK_KEY,JSON.stringify(l))}catch(e){}
+ try{toast('Bloklandi')}catch(e){}
+}
+function vbOpenReport(targetId,name){
+ let d=document.getElementById('vbReport');
+ if(!d){
+  d=document.createElement('div');d.id='vbReport';d.className='vb-reg';
+  d.innerHTML='<div class="vb-reg-box"><div class="vb-reg-head">⚑ Shikoyat</div><p class="vb-reg-hint" id="vbRepWho"></p>'
+   +'<div class="vb-rep-list">'
+    +'<label><input type="radio" name="vbRepR" value="spam" checked> Spam yoki reklama</label>'
+    +'<label><input type="radio" name="vbRepR" value="haqorat"> Haqorat yoki tahdid</label>'
+    +'<label><input type="radio" name="vbRepR" value="firibgarlik"> Firibgarlik</label>'
+    +'<label><input type="radio" name="vbRepR" value="yolgon_profil"> Soxta profil</label>'
+    +'<label><input type="radio" name="vbRepR" value="boshqa"> Boshqa</label>'
+   +'</div>'
+   +'<textarea id="vbRepNote" rows="2" maxlength="300" placeholder="Qo‘shimcha izoh (ixtiyoriy)"></textarea>'
+   +'<button type="button" class="vb-reg-go" onclick="vbSendReport()">Yuborish</button>'
+   +'<button type="button" class="vb-reg-back" onclick="vbCloseReport()">Bekor qilish</button>'
+   +'<div id="vbRepErr" class="vb-reg-err"></div></div>';
+  document.body.appendChild(d);
+ }
+ d.dataset.target=String(targetId);
+ document.getElementById('vbRepWho').textContent=(name||'Profil')+' haqida shikoyat';
+ d.style.display='flex';
+}
+function vbCloseReport(){const d=document.getElementById('vbReport');if(d)d.style.display='none'}
+async function vbSendReport(){
+ const d=document.getElementById('vbReport');
+ const reason=(d.querySelector('input[name="vbRepR"]:checked')||{}).value||'boshqa';
+ const note=(document.getElementById('vbRepNote').value||'').trim();
+ const initData=window.Telegram?.WebApp?.initData||'';
+ const err=document.getElementById('vbRepErr');
+ try{
+  if(!initData)throw new Error('Telegram ichida yuboring');
+  const r=await fetch(REPORT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,targetId:d.dataset.target,reason,note})});
+  if(!r.ok)throw new Error('Yuborilmadi');
+  vbCloseReport();try{toast('Shikoyat yuborildi. Rahmat!')}catch(e){}
+ }catch(e){err.textContent=e.message||'Xatolik'}
+}
+function vbInitRegistration(){if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>setTimeout(vbInitRegistration,600))}else{setTimeout(vbInitRegistration,600)}
 async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');const H48=48*60*60*1000;const fresh=(d.stories||[]).filter(s=>!s.created_at||(Date.now()-new Date(s.created_at).getTime())<H48);storyItems=[...(await vpUpdateStories()),...fresh];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty">Istoryalar yuklanmadi</div>'}}
 function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
 function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
@@ -3994,7 +4260,7 @@ function serialRender(){
    const videoId=serialVideoId(latest.url);
    const poster=latest.image||(videoId?'https://img.youtube.com/vi/'+encodeURIComponent(videoId)+'/hqdefault.jpg':'');
    promo.style.display='';
-   promo.innerHTML=`<div class="serial-new-promo-copy"><span>✨ YANGI SERIAL</span><b>${serialEscape(latest.title)}</b><small>Yangi qo‘shildi — hoziroq tomosha qiling</small><button type="button" onclick="serialOpen('${serialEscape(latest.url)}')">▶ Tomosha qilish</button></div>${poster?`<img src="${serialEscape(poster)}" alt="${serialEscape(latest.title)}" loading="lazy">`:''}`;
+   promo.innerHTML=`<div class="serial-new-promo-copy"><span>🆕 QO‘SHILDI</span><b>${serialEscape(latest.title)}</b><small>Yangi serial qo‘shildi — hoziroq tomosha qiling</small><button type="button" onclick="serialOpen('${serialEscape(latest.url)}')">▶ Tomosha qilish</button></div>${poster?`<img src="${serialEscape(poster)}" alt="${serialEscape(latest.title)}" loading="lazy">`:''}`;
   }else{promo.style.display='none';promo.innerHTML=''}
  }
  const items=allSerials.filter(x=>x.category===serialCategory);
@@ -4088,4 +4354,250 @@ body:has(#serials.active) #serials .section-title{margin-top:0!important;}
 .vibe-call-orbit{width:72px;height:72px;border-radius:22px;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.12));border:2px solid rgba(255,255,255,.72);box-shadow:inset 0 2px 9px rgba(255,255,255,.75),0 5px 15px rgba(90,20,0,.25);backdrop-filter:blur(4px)}
 .vibe-call-orbit svg{filter:drop-shadow(0 2px 3px rgba(80,20,0,.35));position:relative;z-index:1}
 .vibe-flake{position:absolute;color:#fff;font-style:normal;text-shadow:0 0 7px #fff;line-height:1}.vibe-flake.f1{font-size:17px;top:-9px;left:-8px}.vibe-flake.f2{font-size:13px;right:-8px;top:8px}.vibe-flake.f3{font-size:15px;bottom:-8px;right:2px}
+
+/* Seriallar tugmasi: Kino tugmasi bilan bir xil premium ko‘rinish */
+#home .main-menu>button.serials-tile{position:relative;overflow:hidden;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:22px!important;background:linear-gradient(145deg,#6d28d9,#3b0a6b)!important;box-shadow:0 7px 0 0 rgba(0,0,0,.5),0 14px 22px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -6px 12px rgba(0,0,0,.25),0 0 18px rgba(168,85,247,.35)!important}
+#home .main-menu>button.serials-tile:before{content:"";position:absolute;left:6%;right:6%;top:5%;height:42%;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04));pointer-events:none}
+#home .main-menu>button.serials-tile:active{transform:translateY(4px)}
+#home .main-menu>button.serials-tile .ic3{width:72px!important;height:72px!important;border-radius:24px!important;background:radial-gradient(circle at 30% 20%,rgba(255,247,224,.38),rgba(255,255,255,.05) 55%,rgba(0,0,0,.25) 100%)!important;border:1px solid rgba(229,189,112,.55)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -8px 16px rgba(0,0,0,.35)!important;display:flex;align-items:center;justify-content:center;margin:0 auto}
+#home .main-menu>button.serials-tile .ic3 svg{width:50px!important;height:50px!important}
+
+/* Seriallar sahifasi: Kino sahifasi bilan bir xil ko‘rinish */
+#serials{padding:12px 12px 30px!important}
+#serials.active{height:auto!important;overflow:visible!important}
+#serials .serial-kn-grid{margin:12px 0 16px!important}
+#serials .serial-page-title{font-size:20px!important;font-weight:800;color:#fff;margin:0 0 8px!important}
+#serials .serial-kn-grid .kn-card{min-height:118px!important}
+#serials #serialNewPromo{display:none}
+#serials #serialNewPromo[style*="block"],#serials #serialNewPromo:not([style*="none"]){display:block!important;position:relative;border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(120deg,#312e81,#4c1d95 55%,#7c2d12);border:1px solid rgba(165,180,252,.35);box-shadow:0 8px 18px rgba(0,0,0,.4);color:#fff}
+#serials #serialResults{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#serials #serialResults .empty{grid-column:1/-1;text-align:center;padding:26px 14px;border-radius:18px;border:1px dashed rgba(229,189,112,.45);background:linear-gradient(145deg,rgba(40,30,70,.55),rgba(14,20,38,.7));color:#e5e7eb;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+
+/* "O‘zbek seriallari" sarlavhasi olib tashlandi (faqat "Seriallar" qoladi) */
+#serials #serialCategoryTitle{display:none!important}
+
+/* Joylashuv: tugmalar biroz yuqoriga, "Hozircha seriallar qo‘shilmagan" biroz pastga */
+#serials .serial-kn-grid{margin-top:-34px!important}
+#serials #serialResults{margin-top:40px!important}
+
+/* "Seriallar" sarlavhasi olib tashlandi */
+#serials .serial-page-title{display:none!important}
+
+/* Seriallar: yangi serial reklamasi Kino sahifasidagidek (oltin belgi, katta sarlavha, tugma) */
+#serials #serialNewPromo{display:none}
+#serials #serialNewPromo:not([style*="display: none"]):not([style*="display:none"]){display:block!important;position:relative;border-radius:18px;padding:14px 14px 14px 16px;margin:0 0 14px;background:linear-gradient(120deg,#312e81,#4c1d95 55%,#7c2d12);border:1px solid rgba(165,180,252,.35);box-shadow:0 8px 18px rgba(0,0,0,.4);color:#fff;overflow:hidden}
+#serials .serial-new-promo-copy{display:flex;flex-direction:column;gap:4px}
+#serials .serial-new-promo-copy span{align-self:flex-start;background:#fbbf24;color:#1f2937;font-size:10px;font-weight:800;border-radius:8px;padding:2px 8px}
+#serials .serial-new-promo-copy b{font-size:17px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#serials .serial-new-promo-copy small{font-size:11px;color:#fde68a}
+#serials .serial-new-promo-copy button{align-self:flex-start;margin-top:6px;border:1px solid #fbbf24;background:transparent;color:#fbbf24;border-radius:999px;padding:6px 14px;font-weight:800;font-size:12px}
+
+/* Vibe Qo‘ng‘iroq: Telegram ID kiritish oynasi */
+.vq-overlay{position:fixed;inset:0;background:rgba(3,6,14,.72);display:none;align-items:center;justify-content:center;z-index:99990;padding:20px}
+.vq-box{width:100%;max-width:340px;background:linear-gradient(160deg,#1b2a4a,#0c1424);border:1px solid rgba(229,189,112,.45);border-radius:22px;padding:16px;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.vq-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vq-head b{font-size:17px;color:#e5bd70}
+.vq-x{border:0;background:#1e2a44;color:#fff;width:30px;height:30px;border-radius:50%}
+.vq-hint{font-size:13px;color:#cbd5e1;margin:6px 0 10px;line-height:1.4}
+.vq-box input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;font-size:15px;margin-bottom:10px}
+.vq-go{width:100%;border:0;border-radius:16px;padding:13px;font-weight:800;font-size:15px;color:#1d1408;background:linear-gradient(180deg,#e6c27a,#b98a3e);box-shadow:0 7px 0 0 #7a5a22,0 12px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)}
+.vq-go:active{transform:translateY(3px)}
+.vq-err{color:#fca5a5;font-size:12px;min-height:14px;margin-top:8px}
+.vq-my{font-size:12px;color:#fde68a;margin-top:6px}
+.vq-tip{font-size:11px;color:#94a3b8;margin:10px 0 0;line-height:1.4}
+
+/* Bosh sahifa tugmalari: to‘q apelsin markaz, qor bilan o‘ralgan chekka, muzli shisha ikonka */
+#home .main-menu>button{position:relative;overflow:hidden;border:0!important;color:#fff!important;border-radius:26px!important;
+ background:radial-gradient(ellipse at 50% 45%,#ff6a1a 0%,#f2530f 55%,#c93a06 100%)!important;
+ box-shadow:inset 0 0 0 3px rgba(255,255,255,.85),inset 0 0 14px 6px rgba(255,255,255,.75),inset 0 0 36px 18px rgba(255,255,255,.35),0 10px 22px rgba(0,0,0,.4),0 0 18px rgba(255,106,26,.35)!important}
+#home .main-menu>button:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.55) 0 1px,transparent 2px),radial-gradient(circle at 70% 30%,rgba(255,255,255,.45) 0 1px,transparent 2px),radial-gradient(circle at 40% 80%,rgba(255,255,255,.5) 0 1px,transparent 2px),radial-gradient(circle at 85% 70%,rgba(255,255,255,.4) 0 1px,transparent 2px);background-size:22px 22px,28px 28px,18px 18px,26px 26px;opacity:.9}
+#home .main-menu>button:after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 4px rgba(255,255,255,.55);filter:blur(1px)}
+#home .main-menu>button .ic3{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.12))!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.6)!important;border-radius:999px!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -6px 12px rgba(190,60,10,.25),0 6px 14px rgba(120,30,0,.35)!important}
+#home .main-menu>button .ic3 svg{filter:drop-shadow(0 1px 1px rgba(120,30,0,.35))}
+#home .main-menu>button:active{transform:translateY(3px)}
+
+/* "Boshqa xizmatlar" bo‘limi olib tashlandi */
+#home .main-menu>button[onclick*="vpOpenMore"]{display:none!important}
+
+/* Ro‘yxatdan o‘tish oynasi (birinchi kirish) */
+.vb-reg{position:fixed;inset:0;background:rgba(3,6,14,.85);display:flex;align-items:center;justify-content:center;z-index:99995;padding:20px}
+.vb-reg-box{width:100%;max-width:360px;background:linear-gradient(160deg,#1b2a4a,#0c1424);border:1px solid rgba(229,189,112,.5);border-radius:22px;padding:18px;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.vb-reg-head{font-size:18px;font-weight:800;color:#e5bd70;margin-bottom:6px}
+.vb-reg-hint{font-size:13px;color:#cbd5e1;margin:0 0 12px;line-height:1.4}
+.vb-reg-box label{display:block;font-size:12px;color:#94a3b8;margin:8px 0 4px}
+.vb-reg-box input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;font-size:15px}
+.vb-reg-go{width:100%;margin-top:14px;border:0;border-radius:16px;padding:13px;font-weight:800;font-size:15px;color:#1d1408;background:linear-gradient(180deg,#e6c27a,#b98a3e);box-shadow:0 7px 0 0 #7a5a22,0 12px 18px rgba(0,0,0,.4)}
+.vb-reg-go:active{transform:translateY(3px)}
+.vb-reg-err{color:#fca5a5;font-size:12px;min-height:14px;margin-top:8px}
+
+/* Avatar: bosilganda o‘z rasmini tanlash imkoni */
+.hm-av{position:relative}
+.hm-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* Nastroyka oynasidagi qo‘shimcha tugmalar */
+.vq-box .ns-alt{margin-top:10px;background:linear-gradient(180deg,#8ab4f8,#3b5fa8);color:#fff;box-shadow:0 7px 0 0 #22386a,0 12px 18px rgba(0,0,0,.4)}
+.vq-box .ns-danger{margin-top:10px;background:linear-gradient(180deg,#f87171,#b91c1c);color:#fff;box-shadow:0 7px 0 0 #6b1212,0 12px 18px rgba(0,0,0,.4)}
+
+.vb-reg-back{width:100%;margin-top:10px;border:1px solid #2f4a6e;border-radius:16px;padding:12px;font-weight:700;font-size:14px;color:#e5e7eb;background:#111c33}
+
+/* AI: tanlangan xizmatning paneli o‘zi bosilgan tugma rangida chiqadi */
+#aiPanel.ai-theme-gemini{background:linear-gradient(160deg,#1f3a8a,#111c33 70%)!important;border-color:#6d8fe8!important;box-shadow:0 0 24px rgba(59,91,220,.35)!important}
+#aiPanel.ai-theme-gpt{background:linear-gradient(160deg,#1c6b4e,#111c33 70%)!important;border-color:#4fbf93!important;box-shadow:0 0 24px rgba(16,163,127,.35)!important}
+#aiPanel.ai-theme-claude{background:linear-gradient(160deg,#9a4a12,#111c33 70%)!important;border-color:#e0943e!important;box-shadow:0 0 24px rgba(217,119,6,.35)!important}
+
+/* AI chat ko‘rinishi: uchala xizmat (Gemini, GPT, Claude) bir xil sahifa ko‘rinishida ochiladi */
+#ai.ai-chat-open .ai-models,#ai.ai-chat-open .ai-page-title{display:none!important}
+#ai.ai-chat-open{padding:0!important}
+#ai.ai-chat-open #aiPanel{position:fixed!important;left:0;right:0;top:58px;bottom:0;margin:0!important;border-radius:0!important;border-left:0!important;border-right:0!important;display:flex!important;flex-direction:column!important;max-height:none!important;height:auto!important;box-sizing:border-box;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:50}
+#ai.ai-chat-open #aiPanel .ai-panel-head{order:0;flex:0 0 auto}
+#ai.ai-chat-open #aiPanel .ai-panel-out{order:1;flex:1 1 auto;min-height:0;max-height:none!important;margin-top:8px!important;overflow-y:auto!important}
+#ai.ai-chat-open #aiPanel textarea{order:2;flex:0 0 auto;height:64px;margin-bottom:8px!important;resize:none}
+#ai.ai-chat-open #aiPanel .btn{order:3;flex:0 0 auto;width:100%}
+
+/* AI tugma ikonlari: uchalasi bir xil ko‘rinishda (bir xil doira, bir xil o‘lcham, bir xil uslub) */
+.ai-model .ai-ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 2px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),rgba(255,255,255,.12) 60%,rgba(0,0,0,.18));border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px rgba(0,0,0,.25)}
+.ai-model .ai-ic svg{display:block}
+
+/* AI chat: Claude ilovasidagi kabi tuzilma (xabarlar, pastda yumaloq yozish paneli, model tugmasi, yuborish tugmasi) */
+#ai.ai-chat-open #aiPanel{background:#14171f!important;border:0!important;box-shadow:none!important;padding:10px 14px 14px!important}
+#ai.ai-chat-open #aiPanel .ai-panel-head{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}
+#ai.ai-chat-open #aiPanel .ai-panel-head b{font-size:17px;color:#f3f4f6}
+#ai.ai-chat-open #aiPanel .ai-panel-x{background:rgba(255,255,255,.08)}
+#ai.ai-chat-open #aiPanel .ai-panel-out{gap:12px;padding:12px 2px;font-size:15px;color:#e5e7eb}
+#ai.ai-chat-open .ai-msg{max-width:82%;border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.5}
+#ai.ai-chat-open .ai-me{background:#2a2f3a;color:#f3f4f6;border-bottom-right-radius:6px}
+#ai.ai-chat-open .ai-bot{background:transparent;padding-left:0;color:#e5e7eb}
+#ai.ai-chat-open .ai-composer{order:2;flex:0 0 auto;background:#1d212b;border:1px solid rgba(255,255,255,.08);border-radius:26px;padding:10px 12px 8px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#ai.ai-chat-open .ai-composer textarea{width:100%;box-sizing:border-box;height:48px;background:transparent;border:0;outline:0;color:#f3f4f6;font-size:16px;padding:6px 4px;margin:0;resize:none;border-radius:0}
+#ai.ai-chat-open .ai-composer textarea::placeholder{color:#8b93a7}
+#ai.ai-chat-open .ai-composer-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+#ai.ai-chat-open .ai-c-btn{width:34px;height:34px;border-radius:50%;border:0;background:#2a2f3a;color:#e5e7eb;font-size:20px;line-height:1}
+#ai.ai-chat-open .ai-c-model{flex:1;text-align:left;font-size:13px;color:#cbd5e1;background:#2a2f3a;border-radius:999px;padding:7px 12px}
+#ai.ai-chat-open .ai-c-send{width:36px;height:36px;border-radius:50%;border:0;background:#f3f4f6;color:#111827;font-size:18px;font-weight:800;line-height:1}
+#ai.ai-chat-open .ai-c-send:active{transform:scale(.94)}
+#ai.ai-chat-open #aiPanel .ai-panel-out{order:1}
+
+/* "+" menyusi (Gemini uslubida pastdan chiqadigan varaq) */
+.ai-sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99980;align-items:flex-end;justify-content:center}
+.ai-sheet{width:100%;max-width:520px;background:#1d212b;border-radius:28px 28px 0 0;padding:10px 14px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.4);color:#f3f4f6;max-height:82vh;overflow-y:auto}
+.ai-sheet-grip{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 12px}
+.ai-chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px}
+.ai-chip{flex:0 0 96px;height:96px;border-radius:20px;background:#2a2f3a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.ai-chip-ic{font-size:24px}
+.ai-chip small{font-size:13px;color:#e5e7eb}
+.ai-list{display:flex;flex-direction:column;margin-top:6px}
+.ai-list button{display:flex;gap:14px;align-items:flex-start;text-align:left;background:transparent;border:0;color:#f3f4f6;padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.ai-list button span{font-size:22px;width:28px;text-align:center}
+.ai-list b{display:block;font-size:15px;font-weight:600}
+.ai-list small{display:block;font-size:12.5px;color:#9ca3af;margin-top:2px;line-height:1.35}
+
+/* "+" menyusi: Claude ilovasidagidek oq burchakli menyu, "+" tugmasi ustida */
+.ai-sheet-wrap{position:fixed;inset:0;background:transparent;z-index:99980;display:none}
+.ai-pop{position:fixed;left:14px;bottom:132px;width:min(250px,70vw);background:#ffffff;border-radius:22px;padding:8px 6px;box-shadow:0 12px 34px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.05);color:#111827}
+.ai-row{display:flex;align-items:center;gap:12px;width:100%;background:transparent;border:0;padding:11px 12px;border-radius:14px;font-size:16px;font-weight:500;color:#111827;text-align:left;cursor:pointer}
+.ai-row:active{background:#f3f4f6}
+.ai-row-ic{width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:0 0 26px}
+.ai-sep{height:1px;background:#e5e7eb;margin:6px 10px}
+
+/* Har bir AI chat o‘z xizmatining umumiy ko‘rinishida (rang va uslub; aynan nusxa emas, o‘z dizaynimiz) */
+/* GEMINI: yorug‘, yumshoq ko‘k-oq fon, ko‘k gradient yuborish tugmasi */
+#ai.ai-chat-open #aiPanel.ai-theme-gemini{background:linear-gradient(180deg,#f4f8ff 0%,#eaf1ff 100%)!important;border:0!important;box-shadow:none!important;color:#1f2937}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-panel-head b{color:#1f2937}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-panel-head{border-bottom-color:rgba(31,41,55,.08)}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-panel-x{background:#ffffff;color:#1f2937;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-panel-out{color:#1f2937}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-me{background:#dbe7ff;color:#1e3a8a;border-radius:20px}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-bot{color:#1f2937}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-composer{background:#ffffff;border:0;border-radius:28px;box-shadow:0 8px 24px rgba(30,64,175,.12)}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-composer textarea{color:#1f2937}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-composer textarea::placeholder{color:#7b8aa5}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-c-btn{background:#eef3ff;color:#1e3a8a}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-c-model{background:#eef3ff;color:#1e3a8a}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-c-send{background:linear-gradient(135deg,#4f7cff,#2a56e0);color:#fff}
+/* CLAUDE: iliq bej-oq fon, yumshoq sahifa, qora yuborish tugmasi */
+#ai.ai-chat-open #aiPanel.ai-theme-claude{background:#f6f3ec!important;border:0!important;box-shadow:none!important;color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-panel-head b{color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-panel-head{border-bottom-color:rgba(0,0,0,.06)}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-panel-x{background:#ebe6dc;color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-panel-out{color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-me{background:#e9e1d1;color:#1f1d1a;border-radius:16px}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-bot{color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-composer{background:#ffffff;border:1px solid #e3dccd;border-radius:24px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-composer textarea{color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-composer textarea::placeholder{color:#9a9384}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-c-btn{background:#f1ece0;color:#1f1d1a}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-c-model{background:#f1ece0;color:#4b463c}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-c-send{background:#1f1d1a;color:#f6f3ec}
+/* GPT: qorong‘i, minimal, yashil aksent, oq yuborish tugmasi */
+#ai.ai-chat-open #aiPanel.ai-theme-gpt{background:#212121!important;border:0!important;box-shadow:none!important;color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-panel-head b{color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-panel-head{border-bottom-color:rgba(255,255,255,.06)}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-panel-x{background:#2f2f2f;color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-panel-out{color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-me{background:#2f2f2f;color:#ececec;border-radius:20px}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-bot{color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-composer{background:#2f2f2f;border:0;border-radius:26px}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-composer textarea{color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-composer textarea::placeholder{color:#8e8e8e}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-c-btn{background:#3a3a3a;color:#ececec}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-c-model{background:#3a3a3a;color:#d1d1d1}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-c-send{background:#ececec;color:#212121}
+
+/* "+" menyusi: har bir AI o‘z ranglarida */
+.ai-sheet-wrap.ai-theme-gemini .ai-pop{background:#ffffff;color:#1f2937;border:1px solid #dbe7ff;box-shadow:0 14px 36px rgba(30,64,175,.22)}
+.ai-sheet-wrap.ai-theme-gemini .ai-row{color:#1f2937}
+.ai-sheet-wrap.ai-theme-gemini .ai-row:active{background:#eef3ff}
+.ai-sheet-wrap.ai-theme-gemini .ai-row-ic svg{stroke:#2a56e0}
+.ai-sheet-wrap.ai-theme-gemini .ai-sep{background:#e3ebff}
+.ai-sheet-wrap.ai-theme-claude .ai-pop{background:#fbf9f4;color:#1f1d1a;border:1px solid #e3dccd;box-shadow:0 14px 34px rgba(60,45,20,.18)}
+.ai-sheet-wrap.ai-theme-claude .ai-row{color:#1f1d1a}
+.ai-sheet-wrap.ai-theme-claude .ai-row:active{background:#f0eadc}
+.ai-sheet-wrap.ai-theme-claude .ai-row-ic svg{stroke:#4b463c}
+.ai-sheet-wrap.ai-theme-claude .ai-sep{background:#e6dfcf}
+.ai-sheet-wrap.ai-theme-gpt .ai-pop{background:#2f2f2f;color:#ececec;border:0;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.ai-sheet-wrap.ai-theme-gpt .ai-row{color:#ececec}
+.ai-sheet-wrap.ai-theme-gpt .ai-row:active{background:#3a3a3a}
+.ai-sheet-wrap.ai-theme-gpt .ai-row-ic svg{stroke:#ececec}
+.ai-sheet-wrap.ai-theme-gpt .ai-sep{background:#444}
+
+/* Gemini menyusi: pastdan chiqadigan varaq, yuqorida tezkor chiplar, pastda tavsifli qatorlar (Gemini tuzilmasi) */
+.ai-sheet-gemini{align-items:flex-end!important;justify-content:center!important;background:rgba(15,23,42,.35)!important}
+.ai-gsheet{width:100%;max-width:520px;background:#ffffff;border-radius:28px 28px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(30,64,175,.18);max-height:80vh;overflow-y:auto;color:#1f2937}
+.ai-gsheet-grip{width:44px;height:5px;border-radius:3px;background:#d1d9ee;margin:4px auto 12px}
+.ai-gchips{display:flex;gap:10px;overflow-x:auto;padding:2px 0 12px}
+.ai-gchip{flex:0 0 92px;height:92px;border-radius:22px;background:#eef3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.ai-gchip span{font-size:24px}
+.ai-gchip small{font-size:13px;color:#1e3a8a}
+.ai-glist button{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:0;padding:12px 4px;border-bottom:1px solid #eef1f8;color:#1f2937}
+.ai-glist button span{font-size:22px;width:28px;text-align:center;flex:0 0 28px}
+.ai-glist b{display:block;font-size:15px;font-weight:600}
+.ai-glist small{display:block;font-size:12.5px;color:#6b7280;margin-top:2px;line-height:1.35}
+
+/* Empty holat: har bir AI o‘z salomlashuvi va tavsiya tugmalari bilan */
+.ai-empty{display:flex;flex-direction:column;gap:10px;padding:18px 4px}
+.ai-hi{font-size:26px;font-weight:700;line-height:1.2}
+.ai-sub{font-size:16px;opacity:.7}
+.ai-tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ai-tips button{border:0;border-radius:14px;padding:9px 13px;font-size:14px;cursor:pointer}
+.ai-empty-gemini .ai-hi{background:linear-gradient(90deg,#4f7cff,#a855f7 60%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ai-empty-gemini .ai-tips button{background:#ffffff;color:#1e3a8a;box-shadow:0 2px 8px rgba(30,64,175,.12)}
+.ai-empty-claude .ai-hi{font-family:Georgia,'Times New Roman',serif;font-weight:500;color:#1f1d1a;font-size:24px}
+.ai-empty-claude .ai-tips button{background:#ffffff;color:#1f1d1a;border:1px solid #e3dccd}
+.ai-empty-gpt .ai-hi{color:#ececec;font-size:24px;font-weight:600;text-align:center}
+.ai-empty-gpt .ai-tips{justify-content:center}
+.ai-empty-gpt .ai-tips button{background:#2f2f2f;color:#ececec}
+/* Umumiy o‘lchamlar: har bir AI o‘z ustun kengligida */
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-panel-out,#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-panel-out{max-width:720px;width:100%;margin-left:auto;margin-right:auto}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-composer,#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-composer{max-width:720px;width:100%;margin-left:auto;margin-right:auto}
+/* Javob ikonkasi: har bir AI o‘z belgisi bilan */
+#ai.ai-chat-open .ai-bot{position:relative;padding-left:30px}
+#ai.ai-chat-open .ai-bot:before{content:"";position:absolute;left:0;top:10px;width:18px;height:18px;border-radius:50%}
+#ai.ai-chat-open #aiPanel.ai-theme-gemini .ai-bot:before{background:linear-gradient(135deg,#4f7cff,#a855f7)}
+#ai.ai-chat-open #aiPanel.ai-theme-claude .ai-bot:before{background:#d97706}
+#ai.ai-chat-open #aiPanel.ai-theme-gpt .ai-bot:before{background:transparent;border:2px solid #10a37f}
+
+/* Shikoyat oynasi */
+.vb-rep-list{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.vb-rep-list label{display:flex;align-items:center;gap:8px;font-size:14px;color:#e5e7eb}
+#vbReport textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;padding:10px;font-size:14px;margin-top:4px}
 </style>
