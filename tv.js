@@ -19,4 +19,3 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({ error: 'M3U manbasiga ulanib bo‘lmadi: ' + (error.message || 'network error') });
   }
 };
-
