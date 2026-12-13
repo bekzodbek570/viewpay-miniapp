@@ -7,12 +7,13 @@ import { fileURLToPath } from "url";
 import vibeChatHandler from "./api/vibe-chat.js";
 import meHandler from "./api/me.js";
 import hikoyalarHandler from "./api/hikoyalar.js";
+import { verifyTelegramInitData } from "./lib/telegram-auth.js";
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BOT_TOKEN = process.env.BOT_TOKEN;
+const BOT_TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
 const TV_SOURCE = process.env.TV_PLAYLIST_URL;
@@ -30,23 +31,7 @@ const sbHeaders = (extra = {}) => ({
 });
 
 // Telegram WebApp initData imzosini tekshiradi. Qaytaradi: Telegram user yoki null.
-function verifyInitData(initData) {
-  if (!initData || !BOT_TOKEN) return null;
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-  if (!hash) return null;
-  params.delete("hash");
-  const check = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => k + "=" + v)
-    .join("\n");
-  const secret = crypto.createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
-  const calc = crypto.createHmac("sha256", secret).update(check).digest("hex");
-  if (calc.length !== hash.length || !crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(hash))) return null;
-  const authDate = Number(params.get("auth_date") || 0);
-  if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
-  try { return JSON.parse(params.get("user") || "null"); } catch (e) { return null; }
-}
+const verifyInitData = (initData) => verifyTelegramInitData(initData, BOT_TOKEN);
 
 const clean = (s) => String(s || "").trim().slice(0, 40);
 const nameOk = (s) => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
