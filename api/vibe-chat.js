@@ -64,7 +64,18 @@ export default async function handler(req,res){
     const target=String(body.target_id||""),type=body.call_type==="video"?"video":"audio";if(!/^\d{5,15}$/.test(target)||target===me)return res.status(400).json({error:"Qabul qiluvchi ID noto'g'ri"});
     const exists=await db(`vibe_users?telegram_id=eq.${enc(target)}&select=telegram_id`);if(!exists.length)return res.status(404).json({error:"Bu foydalanuvchi Vibe’ni hali ochmagan"});
     const active=await db(`vibe_calls?or=(and(caller_id.eq.${enc(me)},status.in.(ringing,accepted)),and(callee_id.eq.${enc(me)},status.in.(ringing,accepted)))&select=id&limit=1`);if(active.length)return res.status(409).json({error:"Sizda boshqa faol qo‘ng‘iroq bor"});
-    const rows=await db("vibe_calls","POST",[{caller_id:me,callee_id:target,call_type:type,status:"ringing",ice_candidates:[]}]);return res.status(200).json({success:true,call:rows[0]});
+    const rows=await db("vibe_calls","POST",[{caller_id:me,callee_id:target,call_type:type,status:"ringing",ice_candidates:[]}]);
+    const call=rows[0];
+    const subscribers=await db(`vibe_bot_users?telegram_id=eq.${enc(target)}&select=chat_id`);
+    if(!subscribers.length){await db(`vibe_calls?id=eq.${enc(call.id)}`,"PATCH",{status:"ended",updated_at:new Date().toISOString()});return res.status(409).json({error:"Bu foydalanuvchi @ViewPayUzBot botini hali /start qilmagan"});}
+    const webUrl=process.env.VIBE_WEBAPP_URL||(process.env.RAILWAY_PUBLIC_DOMAIN?`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`:null);
+    if(!webUrl){await db(`vibe_calls?id=eq.${enc(call.id)}`,"PATCH",{status:"ended",updated_at:new Date().toISOString()});return res.status(500).json({error:"VIBE_WEBAPP_URL serverda sozlanmagan"});}
+    const callerRows=await db(`vibe_users?telegram_id=eq.${enc(me)}&select=display_name`);
+    const callerName=callerRows[0]?.display_name||"Vibe foydalanuvchisi";
+    const tgSend=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:subscribers[0].chat_id,text:`📞 ${callerName} sizga Vibe’da ${type==="video"?"video":"ovozli"} qo‘ng‘iroq qilyapti.\n\nQo‘ng‘iroqqa ulanish uchun Vibe’ni oching:`,reply_markup:{inline_keyboard:[[{text:"📲 Vibe’da qabul qilish",web_app:{url:webUrl}}],[{text:"❌ Rad etish",callback_data:`vibe_reject:${call.id}`}]]}})});
+    const tgResult=await tgSend.json();
+    if(!tgResult.ok){await db(`vibe_calls?id=eq.${enc(call.id)}`,"PATCH",{status:"ended",updated_at:new Date().toISOString()});return res.status(409).json({error:"Telegram xabar yubormadi. Qabul qiluvchi botni /start qilganini tekshiring."});}
+    return res.status(200).json({success:true,call});
    }
    if(action==="call_incoming"){
     const rows=await db(`vibe_calls?callee_id=eq.${enc(me)}&status=eq.ringing&select=*&order=created_at.desc&limit=1`);return res.status(200).json({success:true,call:rows[0]||null});
