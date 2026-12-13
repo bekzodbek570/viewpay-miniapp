@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
 
-        webView.loadUrl("https://viewpay-miniapp.vercel.app/");
+        webView.loadUrl("https://viewpay-miniapp-production-c8255402.up.railway.app/");
     }
 
     @Override
