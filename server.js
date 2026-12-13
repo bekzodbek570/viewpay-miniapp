@@ -151,7 +151,9 @@ app.get("/", (req, res) => {
 const PUBLIC_FILES = new Set(["books.json", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"]);
 app.get("/:file", (req, res, next) => {
   if (!PUBLIC_FILES.has(req.params.file)) return next();
-  res.sendFile(path.join(__dirname, req.params.file));
+  res.sendFile(path.join(__dirname, req.params.file), (err) => {
+    if (err) res.status(404).json({ error: "Topilmadi" });
+  });
 });
 app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 
