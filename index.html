@@ -2085,7 +2085,7 @@ const videoCategoryInfo={
  youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
 function vhSearchGo(){
- const q=document.getElementById('vhSearch').value.trim();
+ const q=(document.getElementById('vhSearch')?.value||'').trim();
  if(!q)return toast('Video nomini yozing');
  openVideoCategory('youtube');
  setTimeout(()=>{const vq=document.getElementById('videoQuery');if(vq){vq.value=q;searchVideos()}},200);
