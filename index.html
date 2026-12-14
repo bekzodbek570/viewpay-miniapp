@@ -2287,8 +2287,7 @@ function playMusicYouTube(id,title,artist){
 }
 renderMusicArtists();
 
-// Video serveri manzili. Supabase Edge Function (youtube) manzilini shu yerga yozing.
-const VIDEO_API_URL="https://YOUR-PROJECT.supabase.co/functions/v1/youtube";
+const VIDEO_API_URL="/api/youtube";
 async function requestYouTubeVideos(query,order="relevance"){
  if(VIDEO_API_URL.includes("YOUR-PROJECT"))throw Error("Video serveri ulanmagan: VIDEO_API_URL ni kiriting");
  const r=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
