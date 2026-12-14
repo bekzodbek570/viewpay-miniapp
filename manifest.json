@@ -1,0 +1,8 @@
+{
+  "name": "Vibe.uz",
+  "short_name": "Vibe.uz",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050817",
+  "theme_color": "#050817"
+}
