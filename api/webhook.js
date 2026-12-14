@@ -20,7 +20,7 @@ const SUPABASE_KEY =
 
 const APP_URL =
   process.env.APP_URL ||
-  "https://viewpay-miniapp-production-758d2782.up.railway.app";
+  "https://viewpay-miniapp-production-74ef6ad2.up.railway.app";
 
 const CHANNEL = "@Bkbloger";
 
