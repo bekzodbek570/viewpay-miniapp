@@ -8,19 +8,33 @@ Kino, multfilm va YouTube qidiruvi uchun Railway service variables ichida
 Google Cloud Console’dan olinadi. Ilova `/api/youtube` endpointi orqali
 so‘rov yuboradi; kalit brauzerga uzatilmaydi.
 
-## Telegram AI dizayn yordamchisi
+## Telegram AI yordamchisi va kanal postlari
 
 Administrator (`8728511614`) botda `/start` yuborib **AI dizayn bilan gaplashish**
 tugmasini bosishi yoki botga dizayn so‘rovini yozishi mumkin. Yordamchi yangi
 CSS taklifini `index.html` dagi dizayn qatlamiga qo‘shib, GitHub pull request va
 vaqtinchalik preview tayyorlaydi. Previewni ko‘rib, Telegram’da **Tasdiqlab
 chiqarish** bosilmaguncha asosiy branch va foydalanuvchilardagi dizayn
-o‘zgarmaydi. Har bir keyingi so‘rov ochiq turgan dizayn draftini yangilaydi.
+o‘zgarmaydi. Bot/Mini App kodi uchun ham o‘zgarishlar PR’da tayyorlanadi va
+tasdiqdan oldin live’ga chiqmaydi.
+
+Admin `/kanal` buyrug‘i orqali mavzu bo‘yicha yoki GitHub’dagi so‘nggi
+yangilanishlardan kanal posti tayyorlaydi. AI o‘zbekcha matn va vertikal rasm
+yaratib, so‘rovdan so‘ng rasmli postni avtomatik `@Vibe_uz9` kanaliga yuboradi.
+Bu 24 soatlik Telegram Channel Story emas, kanal lentasidagi rasmli postdir.
+Botni `@Vibe_uz9` kanaliga administrator qilib qo‘shing va post yozish
+huquqini bering. Bot obunani tekshirishi uchun ham kanalda administrator bo‘lishi
+kerak.
+
+Bot va Mini App’dan foydalanish uchun oddiy foydalanuvchilar `@Vibe_uz9` ga
+obuna bo‘lishi shart. Admin bu tekshiruvdan ozod.
 
 Railway service variables’da quyidagilar bo‘lishi kerak:
 
 - `OPENAI_API_KEY` — asosiy AI dizayn provayderi uchun. OpenAI’ni yaratish
-  uchun https://platform.openai.com/api-keys sahifasi.
+  uchun https://platform.openai.com/api-keys sahifasi. AI kanal rasmlari uchun
+  kalitda image generation imkoniyati ham bo‘lishi kerak.
+- `OPENAI_IMAGE_MODEL` — ixtiyoriy rasm modeli; odatiy qiymati `gpt-image-1`.
 - `GEMINI_API_KEY` — ixtiyoriy zaxira provayder. OpenAI kaliti bo‘lmasa
   ishlatiladi.
 - `GITHUB_TOKEN` — ushbu repozitoriyaga branch/PR yaratish va tasdiqlangan PR’ni
@@ -30,5 +44,5 @@ Railway service variables’da quyidagilar bo‘lishi kerak:
 - `APP_URL` yoki Railway tomonidan beriladigan `RAILWAY_PUBLIC_DOMAIN`.
 
 Tokenlar faqat Railway Variables’da saqlanadi. Yordamchi kodni ishga
-tushirmaydi; faqat asosiy ilovaning CSS qatlamini taklif qiladi. Yangi dizayn
-previewi imzolangan, 24 soatlik havola bilan himoyalanadi.
+tushirmaydi. Yangi dizayn previewi imzolangan, 24 soatlik havola bilan
+himoyalanadi.

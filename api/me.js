@@ -7,6 +7,8 @@ const ADMIN_ID = "8728511614";
 const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN ||
   process.env.BOT_TOKEN;
+const CHANNEL = "@Vibe_uz9";
+const CHANNEL_URL = "https://t.me/Vibe_uz9";
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "")
   .trim()
@@ -81,6 +83,24 @@ function verifyTelegramInitData(initData, token) {
     crypto.timingSafeEqual(received, expected);
 }
 
+async function isChannelMember(userId) {
+  const response = await fetch(
+    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getChatMember`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: CHANNEL, user_id: userId }),
+      signal: AbortSignal.timeout(10000),
+    }
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) {
+    throw new Error(result.description || "Telegram obuna tekshiruvi xatosi");
+  }
+  return ["member", "administrator", "creator"].includes(result.result?.status) ||
+    (result.result?.status === "restricted" && result.result?.is_member === true);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "POST kerak" });
@@ -135,6 +155,23 @@ export default async function handler(req, res) {
   }
 
   const isAdmin = String(user.id) === ADMIN_ID;
+
+  if (!isAdmin) {
+    try {
+      if (!(await isChannelMember(user.id))) {
+        return res.status(403).json({
+          code: "CHANNEL_SUBSCRIPTION_REQUIRED",
+          error: `Davom etish uchun ${CHANNEL} kanaliga obuna bo‘ling.`,
+          channel_url: CHANNEL_URL,
+        });
+      }
+    } catch (error) {
+      console.error("Telegram channel membership check failed:", error);
+      return res.status(503).json({
+        error: "Obunani tekshirib bo‘lmadi. Bot kanal administratori ekanini tekshiring.",
+      });
+    }
+  }
 
   // Railway/Vercel va boshqa hostinglarda mamlakat sarlavhasi farq qilishi mumkin.
   const countryCode = String(

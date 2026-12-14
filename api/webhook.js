@@ -1,9 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import {
+  closeCodeDraft,
   closeDesignDraft,
   createOrUpdateDesignDraft,
+  mergeCodeDraft,
   mergeDesignDraft,
 } from "./design-agent.js";
+import { createChannelPost } from "./channel-agent.js";
 
 // ======================================
 // ENVIRONMENT
@@ -30,9 +33,13 @@ const APP_URL = (
     : "")
 ).replace(/\/+$/, "");
 
-const CHANNEL = "@Bkbloger";
+const CHANNEL = "@Vibe_uz9";
+const CHANNEL_URL = "https://t.me/Vibe_uz9";
 const ADMIN_ID = "8728511614";
-const designJobs = new Set();
+const assistantJobs = new Set();
+const assistantHistory = new Map();
+const channelJobs = new Set();
+const awaitingChannelTopic = new Set();
 
 const db =
   SUPABASE_URL && SUPABASE_KEY
@@ -69,6 +76,64 @@ async function send(chat_id, text, reply_markup) {
     ...(reply_markup ? { reply_markup } : {}),
     disable_web_page_preview: true,
   });
+}
+
+async function isChannelMember(userId) {
+  const member = await tg("getChatMember", {
+    chat_id: CHANNEL,
+    user_id: userId,
+  });
+  return ["member", "administrator", "creator"].includes(member.result?.status) ||
+    (member.result?.status === "restricted" && member.result?.is_member === true);
+}
+
+function subscriptionKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: "📢 Kanalga obuna bo‘lish", url: CHANNEL_URL }],
+      [{ text: "✅ Obunani tekshirish", callback_data: "check_subscription" }],
+    ],
+  };
+}
+
+async function publishChannelPost(chatId, { topic, includeRepositoryNews = false }) {
+  if (channelJobs.has(ADMIN_ID)) {
+    return send(chatId, "⏳ Kanal posti tayyorlanmoqda. Biroz kutib turing.");
+  }
+  channelJobs.add(ADMIN_ID);
+  try {
+    await send(chatId, "🎨 AI rasm va kanal matnini tayyorlayapti...");
+  } catch (error) {
+    channelJobs.delete(ADMIN_ID);
+    throw error;
+  }
+
+  void createChannelPost({ topic, includeRepositoryNews })
+    .then(async ({ caption, image }) => {
+      const form = new FormData();
+      form.append("chat_id", CHANNEL);
+      form.append("caption", caption);
+      form.append("photo", new Blob([image], { type: "image/png" }), "vibe-channel.png");
+      const response = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
+        { method: "POST", body: form, signal: AbortSignal.timeout(60000) }
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.description || "Telegram kanalga rasmli post yubormadi.");
+      }
+      const messageId = result.result?.message_id;
+      const postUrl = messageId
+        ? `\nhttps://t.me/${CHANNEL.slice(1)}/${messageId}`
+        : "";
+      await send(chatId, `✅ AI rasmli post ${CHANNEL} kanaliga joylandi.${postUrl}`);
+    })
+    .catch(async (error) => {
+      console.error("Channel post failed:", error);
+      await send(chatId, `❌ Kanal posti tayyorlanmadi: ${error.message}`)
+        .catch((sendError) => console.error("Could not notify admin about channel post failure:", sendError));
+    })
+    .finally(() => channelJobs.delete(ADMIN_ID));
 }
 
 function playerName(u) {
@@ -773,8 +838,8 @@ export default async function handler(req, res) {
       await send(
         m.chat.id,
         isAdmin
-          ? "👋 Xush kelibsiz, administrator!\n\nIsh panelini oching yoki ViewPay ilovasiga kiring."
-          : "👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun @Bkbloger kanaliga obuna bo'ling va tekshiring.",
+          ? "👋 Xush kelibsiz, administrator!\n\nAI yordamchi, kanal posti yoki ish panelini tanlang."
+          : `👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun ${CHANNEL} kanaliga obuna bo‘ling va tekshiring.`,
         isAdmin
           ? {
               inline_keyboard: [
@@ -784,6 +849,7 @@ export default async function handler(req, res) {
                     callback_data: "design_start",
                   },
                 ],
+                [{ text: "📢 AI rasmli kanal posti", callback_data: "channel_menu" }],
                 [
                   {
                     text: "🛡 Ish paneli",
@@ -793,20 +859,7 @@ export default async function handler(req, res) {
               ],
             }
           : {
-              inline_keyboard: [
-                [
-                  {
-                    text: "📢 Kanalga obuna bo'lish",
-                    url: "https://t.me/Bkbloger",
-                  },
-                ],
-                [
-                  {
-                    text: "✅ Obunani tekshirish",
-                    callback_data: "check_subscription",
-                  },
-                ],
-              ],
+              ...subscriptionKeyboard(),
             }
       );
 
@@ -886,9 +939,76 @@ export default async function handler(req, res) {
       return res.status(200).send("OK");
     }
 
+    const privateMessage = u.message?.chat?.type === "private";
+    const privateCallback = u.callback_query?.message?.chat?.type === "private";
+    const privateUserId = u.message?.from?.id || u.callback_query?.from?.id;
+    if (
+      (privateMessage || privateCallback) &&
+      String(privateUserId || "") !== ADMIN_ID &&
+      u.callback_query?.data !== "check_subscription"
+    ) {
+      try {
+        if (!(await isChannelMember(privateUserId))) {
+          if (privateMessage) {
+            await send(
+              u.message.chat.id,
+              `🔒 Botdan foydalanish uchun avval ${CHANNEL} kanaliga obuna bo‘ling.`,
+              subscriptionKeyboard()
+            );
+          } else {
+            await tg("answerCallbackQuery", {
+              callback_query_id: u.callback_query.id,
+              text: `Avval ${CHANNEL} kanaliga obuna bo‘ling.`,
+              show_alert: true,
+            });
+          }
+          return res.status(200).send("OK");
+        }
+      } catch (error) {
+        console.error("Subscription gate failed:", error);
+        if (privateMessage) {
+          await send(u.message.chat.id, "❌ Obunani hozir tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.");
+        } else {
+          await tg("answerCallbackQuery", {
+            callback_query_id: u.callback_query.id,
+            text: "Obunani tekshirishda xatolik. Qayta urinib ko‘ring.",
+            show_alert: true,
+          });
+        }
+        return res.status(200).send("OK");
+      }
+    }
+
     // ==================================
     // MAFIA COMMAND
     // ==================================
+
+    if (
+      u.message?.chat?.type === "private" &&
+      String(u.message.from?.id || "") === ADMIN_ID &&
+      /^\/kanal(?:@\w+)?(?:\s|$)/i.test(u.message.text || "")
+    ) {
+      await send(u.message.chat.id, `📢 ${CHANNEL} kanaliga AI rasmli post tayyorlang:`, {
+        inline_keyboard: [
+          [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
+          [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
+        ],
+      });
+      return res.status(200).send("OK");
+    }
+
+    if (
+      u.message?.chat?.type === "private" &&
+      String(u.message.from?.id || "") === ADMIN_ID &&
+      awaitingChannelTopic.has(ADMIN_ID) &&
+      typeof u.message.text === "string" &&
+      u.message.text.trim() &&
+      !u.message.text.trim().startsWith("/")
+    ) {
+      awaitingChannelTopic.delete(ADMIN_ID);
+      await publishChannelPost(u.message.chat.id, { topic: u.message.text });
+      return res.status(200).send("OK");
+    }
 
     if (
       u.message?.text &&
@@ -912,51 +1032,57 @@ export default async function handler(req, res) {
       !u.message.text.trim().startsWith("/")
     ) {
       const chatId = u.message.chat.id;
-      if (designJobs.has(ADMIN_ID)) {
-        await send(chatId, "⏳ Hozirgi dizayn so‘rovingiz ishlab chiqilyapti. Tugagach, keyingisini yuboring.");
+      if (assistantJobs.has(ADMIN_ID)) {
+        await send(chatId, "⏳ Hozirgi so‘rovingiz ustida ishlayapman. Tugagach, keyingisini yuboring.");
       } else {
-        designJobs.add(ADMIN_ID);
+        assistantJobs.add(ADMIN_ID);
         try {
-          await send(chatId, "🎨 So‘rovingizni ko‘rib chiqyapman. Tayyor bo‘lganda preview va tasdiqlash tugmalarini yuboraman.");
+          await send(chatId, "💬 Xabaringizni ko‘rib chiqyapman...");
         } catch (error) {
-          designJobs.delete(ADMIN_ID);
+          assistantJobs.delete(ADMIN_ID);
           throw error;
         }
+        const history = assistantHistory.get(ADMIN_ID) || [];
+        history.push({ role: "user", content: u.message.text.trim().slice(0, 2000) });
         void createOrUpdateDesignDraft({
           adminId: ADMIN_ID,
           request: u.message.text,
+          history,
         })
           .then((draft) => {
-            if (draft.kind === "reply") return send(chatId, draft.answer);
+            const answer = draft.answer || "";
+            if (draft.kind === "reply") {
+              history.push({ role: "assistant", content: answer });
+              assistantHistory.set(ADMIN_ID, history.slice(-16));
+              return send(chatId, answer);
+            }
+            const buttons = draft.kind === "design"
+              ? [
+                  [{ text: "👀 Preview ko‘rish", web_app: { url: draft.previewUrl } }],
+                  [
+                    { text: "✅ Tasdiqlab chiqarish", callback_data: `design_merge:${draft.number}` },
+                    { text: "❌ Bekor qilish", callback_data: `design_close:${draft.number}` },
+                  ],
+                  [{ text: "GitHub PR’ni ko‘rish", url: draft.url }],
+                ]
+              : [
+                  [{ text: "👀 Kodni PR’da ko‘rish", url: draft.url }],
+                  [
+                    { text: "✅ Kodni tasdiqlash", callback_data: `code_merge:${draft.number}` },
+                    { text: "❌ Bekor qilish", callback_data: `code_close:${draft.number}` },
+                  ],
+                ];
+            history.push({
+              role: "assistant",
+              content: `${answer}\nDraft PR: ${draft.url}`,
+            });
+            assistantHistory.set(ADMIN_ID, history.slice(-16));
             return send(
               chatId,
-              `✅ Dizayn preview tayyor.\n\nSo‘rov: ${draft.summary}\n\nPreview’ni ko‘rib chiqing. Tasdiqlamaguningizcha production o‘zgarmaydi.`,
-              {
-                inline_keyboard: [
-                  [
-                    {
-                      text: "👀 Preview ko‘rish",
-                      web_app: { url: draft.previewUrl },
-                    },
-                  ],
-                  [
-                    {
-                      text: "✅ Tasdiqlab chiqarish",
-                      callback_data: `design_merge:${draft.number}`,
-                    },
-                    {
-                      text: "❌ Bekor qilish",
-                      callback_data: `design_close:${draft.number}`,
-                    },
-                  ],
-                  [
-                    {
-                      text: "GitHub PR’ni ko‘rish",
-                      url: draft.url,
-                    },
-                  ],
-                ],
-              }
+              draft.kind === "design"
+                ? `🎨 Dizayn preview tayyor.\n\n${answer}\nSo‘rov: ${draft.summary}\n\nTasdiqlamaguningizcha production o‘zgarmaydi.`
+                : `🧩 Kod o‘zgarishi PR’da tayyor.\n\n${answer}\nFayllar: ${draft.files.join(", ")}\n\nPR’ni ko‘rib chiqing. Tasdiqlamaguningizcha production kodi o‘zgarmaydi.`,
+              { inline_keyboard: buttons }
             );
           })
           .catch((error) => {
@@ -964,7 +1090,7 @@ export default async function handler(req, res) {
             return send(chatId, `❌ Dizayn tayyorlanmadi: ${error.message}`)
               .catch((sendError) => console.error("Could not notify admin about AI design failure:", sendError));
           })
-          .finally(() => designJobs.delete(ADMIN_ID));
+          .finally(() => assistantJobs.delete(ADMIN_ID));
       }
       return res.status(200).send("OK");
     }
@@ -998,13 +1124,17 @@ export default async function handler(req, res) {
         } else {
           await send(
             q.message.chat.id,
-            "🤖 AI dizayn yordamchisi yoqildi.\n\nSayt yoki ilovaning ko‘rinishini oddiy tilda yozing. Masalan: “Bosh sahifani yorqinroq va zamonaviyroq qil, mobil ko‘rinishni saqla.” Men preview tayyorlayman; faqat siz tasdiqlasangiz live’ga chiqadi."
+            "🤖 AI yordamchi tayyor.\n\nBot yoki Mini App haqida savol bering, dizayn so‘rang yoki bot funksiyasini o‘zgartirishni so‘rang. Dizayn preview’ni ko‘rasiz; kod esa GitHub PR’da tekshiriladi. Hech narsa siz tasdiqlamaguncha live’ga chiqmaydi."
           );
         }
       }
     }
 
-    if (/^design_(merge|close):\d+$/.test(u.callback_query?.data || "")) {
+    if (
+      ["channel_menu", "channel_topic", "channel_news"].includes(
+        u.callback_query?.data || ""
+      )
+    ) {
       const q = u.callback_query;
       if (String(q.from.id) !== ADMIN_ID) {
         await tg("answerCallbackQuery", {
@@ -1013,25 +1143,58 @@ export default async function handler(req, res) {
           show_alert: true,
         });
       } else {
-        const [, action, number] = q.data.match(/^design_(merge|close):(\d+)$/);
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: q.data === "channel_news" ? "Yangilik posti tayyorlanmoqda." : "Kanal paneli ochildi.",
+        });
+        if (q.data === "channel_menu") {
+          await send(q.message.chat.id, `📢 ${CHANNEL} kanaliga AI rasmli post tayyorlang:`, {
+            inline_keyboard: [
+              [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
+              [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
+            ],
+          });
+        } else if (q.data === "channel_topic") {
+          awaitingChannelTopic.add(ADMIN_ID);
+          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI o‘zbekcha matn va vertikal rasm tayyorlab, kanalga joylaydi.");
+        } else {
+          await publishChannelPost(q.message.chat.id, { includeRepositoryNews: true });
+        }
+      }
+    }
+
+    if (/^(design|code)_(merge|close):\d+$/.test(u.callback_query?.data || "")) {
+      const q = u.callback_query;
+      if (String(q.from.id) !== ADMIN_ID) {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Bu amal faqat administrator uchun.",
+          show_alert: true,
+        });
+      } else {
+        const [, kind, action, number] = q.data.match(/^(design|code)_(merge|close):(\d+)$/);
         try {
           if (action === "merge") {
-            await mergeDesignDraft(number);
+            if (kind === "design") await mergeDesignDraft(number);
+            else await mergeCodeDraft(number);
             await tg("answerCallbackQuery", {
               callback_query_id: q.id,
-              text: "Tasdiqlandi va live’ga chiqarildi.",
+              text: kind === "design" ? "Dizayn tasdiqlandi." : "Kod tasdiqlandi.",
             });
             await send(
               q.message.chat.id,
-              "✅ Dizayn tasdiqlandi va asosiy branch’ga qo‘shildi. Railway deploy’idan so‘ng hamma foydalanuvchi bir xil yangi dizaynni ko‘radi."
+              kind === "design"
+                ? "✅ Dizayn tasdiqlandi va asosiy branch’ga qo‘shildi. Railway deploy’idan so‘ng foydalanuvchilar yangi ko‘rinishni ko‘radi."
+                : "✅ Kod tasdiqlandi va asosiy branch’ga qo‘shildi. Railway deploy’idan so‘ng bot/Mini App yangilangan kodni ishlatadi."
             );
           } else {
-            await closeDesignDraft(number);
+            if (kind === "design") await closeDesignDraft(number);
+            else await closeCodeDraft(number);
             await tg("answerCallbackQuery", {
               callback_query_id: q.id,
-              text: "Dizayn drafti bekor qilindi.",
+              text: `${kind === "design" ? "Dizayn" : "Kod"} drafti bekor qilindi.`,
             });
-            await send(q.message.chat.id, "Dizayn drafti bekor qilindi. Sayt o‘zgarmadi.");
+            await send(q.message.chat.id, "Draft bekor qilindi. Sayt yoki bot kodi o‘zgarmadi.");
           }
         } catch (error) {
           console.error("AI design approval failed:", error);
@@ -1048,19 +1211,10 @@ export default async function handler(req, res) {
       const q = u.callback_query;
 
       try {
-        const member = await tg("getChatMember", {
-          chat_id: CHANNEL,
-          user_id: q.from.id,
-        });
-
-        if (
-          !["member", "administrator", "creator"].includes(
-            member.result?.status
-          )
-        ) {
+        if (!(await isChannelMember(q.from.id))) {
           await tg("answerCallbackQuery", {
             callback_query_id: q.id,
-            text: "Avval @Bkbloger kanaliga obuna bo'ling!",
+            text: `Avval ${CHANNEL} kanaliga obuna bo‘ling!`,
             show_alert: true,
           });
         } else {

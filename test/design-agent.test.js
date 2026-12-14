@@ -56,17 +56,12 @@ test("creates a GitHub preview draft without publishing to the base branch", asy
     requestedUrls.push({ url, method: options.method || "GET" });
     let result = {};
     if (url.hostname === "api.openai.com") {
-      result = {
-        choices: [{
-          message: {
-            content: JSON.stringify({
-              kind: "change",
-              answer: "Ranglar yangilandi",
-              css: "body { color: white; }",
-            }),
-          },
-        }],
-      };
+      const requestBody = JSON.parse(options.body);
+      const prompt = requestBody.messages.at(-1).content;
+      const content = prompt.includes("Classify the admin's latest message")
+        ? { kind: "design", answer: "Dizayn so‘rovi aniqlandi", paths: [] }
+        : { css: "body { color: white; }" };
+      result = { choices: [{ message: { content: JSON.stringify(content) } }] };
     } else if (url.pathname.endsWith("/pulls") && !options.method) {
       result = [];
     } else if (url.pathname.endsWith("/contents/index.html")) {
@@ -94,6 +89,84 @@ test("creates a GitHub preview draft without publishing to the base branch", asy
     ));
     assert.ok(requestedUrls.some(({ url, method }) =>
       url.pathname.endsWith("/contents/index.html") && method === "PUT"
+    ));
+    assert.ok(requestedUrls.some(({ url, method }) =>
+      url.pathname.endsWith("/pulls") && method === "POST"
+    ));
+  } finally {
+    globalThis.fetch = savedFetch;
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("creates a constrained code-change PR for admin approval", async () => {
+  const savedFetch = globalThis.fetch;
+  const savedEnv = {
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  };
+  const source = "export default function handler(req, res) { return res.json({ ok: true }); }\n";
+  const requestedUrls = [];
+
+  process.env.GITHUB_TOKEN = "test-github-token";
+  process.env.OPENAI_API_KEY = "test-openai-key";
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    requestedUrls.push({ url, method: options.method || "GET" });
+    let result = {};
+    if (url.hostname === "api.openai.com") {
+      const prompt = JSON.parse(options.body).messages.at(-1).content;
+      const content = prompt.includes("Classify the admin's latest message")
+        ? {
+            kind: "code",
+            answer: "Health tekshiruvi qo‘shiladi.",
+            paths: ["api/ai.js"],
+          }
+        : {
+            changes: [{
+              path: "api/ai.js",
+              edits: [{
+                find: "return res.json({ ok: true });",
+                replace: "return res.json({ ok: true, status: 'ready' });",
+              }],
+            }],
+          };
+      result = { choices: [{ message: { content: JSON.stringify(content) } }] };
+    } else if (url.pathname.endsWith("/pulls") && !options.method) {
+      result = [];
+    } else if (url.pathname.endsWith("/contents/api/ai.js")) {
+      result = {
+        encoding: "base64",
+        content: Buffer.from(source).toString("base64"),
+        sha: "file-sha",
+      };
+    } else if (url.pathname.endsWith("/git/ref/heads/main")) {
+      result = { object: { sha: "base-sha" } };
+    } else if (url.pathname.endsWith("/pulls") && options.method === "POST") {
+      result = {
+        number: 43,
+        html_url: "https://github.com/bekzodbek570/viewpay-miniapp/pull/43",
+      };
+    }
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const draft = await createOrUpdateDesignDraft({
+      adminId: "8728511614",
+      request: "Add a health status to the API",
+    });
+    assert.equal(draft.kind, "code");
+    assert.equal(draft.number, 43);
+    assert.deepEqual(draft.files, ["api/ai.js"]);
+    assert.ok(requestedUrls.some(({ url, method }) =>
+      url.pathname.endsWith("/contents/api/ai.js") && method === "PUT"
     ));
     assert.ok(requestedUrls.some(({ url, method }) =>
       url.pathname.endsWith("/pulls") && method === "POST"

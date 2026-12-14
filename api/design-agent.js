@@ -5,6 +5,8 @@ const REPO = process.env.GITHUB_REPO || "viewpay-miniapp";
 const BASE = process.env.GITHUB_BASE_BRANCH || "main";
 const DESIGN_STYLE_ID = "copilot-design-preview";
 const MAX_CSS_LENGTH = 16000;
+const MAX_CODE_FILES = 3;
+const CODE_PATH_ALLOWLIST = /^(?:server\.js|api\/[a-z0-9._-]+\.js)$/i;
 
 function githubHeaders() {
   const token = process.env.GITHUB_TOKEN;
@@ -106,23 +108,7 @@ export function createPreviewUrl(number, appUrl) {
   return `${String(appUrl).replace(/\/+$/, "")}/design-preview/${number}?expires=${expires}&sig=${signature}`;
 }
 
-async function callDesignModel(request, currentCss, originalCss) {
-  const prompt = [
-    "You are a senior UI designer and helpful Uzbek-speaking assistant for the ViewPay Telegram Mini App.",
-    "If the user is asking a question, chatting, or requesting a non-visual feature, return kind=reply and answer helpfully in Uzbek. Explain that this bot can currently change visual design only, not add backend features or arbitrary app behavior.",
-    "If the user clearly asks for visual changes to the app, return kind=change and provide a polished CSS redesign.",
-    "Return only a JSON object with exactly these fields: kind (reply or change), answer (short Uzbek response), css (CSS string; empty for reply).",
-    "The CSS is inserted into an HTML style element. Do not output HTML, scripts, imports, URLs, external assets, or @-rules other than safe @media blocks.",
-    "Preserve existing functionality, layout interactions, accessibility and mobile responsiveness.",
-    "Use existing CSS selectors where possible. Do not hide navigation, account, money, safety, or admin controls.",
-    "Keep the whole override concise and within 16000 characters.",
-    "Original app stylesheet:",
-    originalCss,
-    "Current design draft (empty if no draft exists yet):",
-    currentCss || "(none)",
-    "Administrator's requested change:",
-    request,
-  ].join("\n\n");
+async function callJsonModel(prompt, { maxTokens = 7000 } = {}) {
   const openAiKey = process.env.OPENAI_API_KEY;
   let output = "";
 
@@ -138,12 +124,12 @@ async function callDesignModel(request, currentCss, originalCss) {
         messages: [
           {
             role: "system",
-            content: "You are a UI design assistant. Always obey the JSON response contract and never return JavaScript or HTML.",
+            content: "You are a private software assistant. Follow the user's task and always return valid JSON matching the requested schema. Never expose secrets.",
           },
           { role: "user", content: prompt },
         ],
         temperature: 0.4,
-        max_tokens: 7000,
+        max_tokens: maxTokens,
         response_format: { type: "json_object" },
       }),
       signal: AbortSignal.timeout(60000),
@@ -169,7 +155,7 @@ async function callDesignModel(request, currentCss, originalCss) {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 7000,
+          maxOutputTokens: maxTokens,
           responseMimeType: "application/json",
         },
       }),
@@ -190,113 +176,263 @@ async function callDesignModel(request, currentCss, originalCss) {
   } catch {
     throw new Error("AI javobini o‘qib bo‘lmadi; qayta urinib ko‘ring.");
   }
-  if (result.kind === "reply" && typeof result.answer === "string" && result.answer.trim()) {
-    return { kind: "reply", answer: result.answer.trim().slice(0, 3000) };
-  }
-  if (result.kind !== "change") {
-    throw new Error("AI so‘rov turini aniqlay olmadi; qayta urinib ko‘ring.");
-  }
-  return {
-    kind: "change",
-    answer: typeof result.answer === "string" ? result.answer.trim().slice(0, 300) : "",
-    css: sanitizeDesignCss(result.css),
-  };
+  return result;
 }
 
 async function getIndex(branch) {
   return github(repoPath(`/contents/index.html?ref=${encodeURIComponent(branch)}`));
 }
 
-async function openDraftForAdmin(adminId) {
+async function openDraftForAdmin(adminId, kind) {
   const result = await github(
     repoPath(`/pulls?state=open&base=${encodeURIComponent(BASE)}&per_page=100`)
   );
   return result.find((pr) =>
-    pr.head?.ref?.startsWith(`copilot-design-${adminId}-`) &&
+    pr.head?.ref?.startsWith(`copilot-${kind}-${adminId}-`) &&
     pr.head?.repo?.full_name === `${OWNER}/${REPO}`
   ) || null;
 }
 
-export async function createOrUpdateDesignDraft({ adminId, request }) {
-  const text = String(request || "").trim();
-  if (!text || text.length > 2000) throw new Error("Dizayn so‘rovi 1–2000 belgi bo‘lishi kerak.");
-  if (!/^\d{1,20}$/.test(String(adminId))) throw new Error("Admin ID noto‘g‘ri.");
+function appPublicUrl() {
+  return process.env.APP_URL ||
+    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "");
+}
 
-  const existingPr = await openDraftForAdmin(adminId);
-  const branch = existingPr?.head?.ref ||
-    `copilot-design-${adminId}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
-  let file;
-  if (existingPr) {
-    file = await getIndex(branch);
-  } else {
-    file = await getIndex(BASE);
+function assertCodePath(path) {
+  if (!CODE_PATH_ALLOWLIST.test(path) || path.includes("..")) {
+    throw new Error(`AI so‘ragan faylga o‘zgartirishga ruxsat yo‘q: ${path}`);
   }
+}
 
-  const html = decodeContent(file);
-  const originalCss = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] || "";
-  const currentCss = html.match(new RegExp(`<style id="${DESIGN_STYLE_ID}">([\\s\\S]*?)<\\/style>`))?.[1] || "";
-  const proposal = await callDesignModel(text, currentCss, originalCss);
-  if (proposal.kind === "reply") return proposal;
-  const updatedHtml = addDesignCss(html, proposal.css);
+async function getCodeFile(path, ref) {
+  assertCodePath(path);
+  return github(repoPath(`/contents/${path}?ref=${encodeURIComponent(ref)}`));
+}
 
+function createBranchName(kind, adminId) {
+  return `copilot-${kind}-${adminId}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+}
+
+async function createPullRequest({ kind, adminId, request, changes, existingPr = null }) {
+  const branch = existingPr?.head?.ref || createBranchName(kind, adminId);
   if (!existingPr) {
     const ref = await github(repoPath(`/git/ref/heads/${encodeURIComponent(BASE)}`));
     await github(repoPath("/git/refs"), {
       method: "POST",
+      body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: ref.object.sha }),
+    });
+  }
+
+  for (const change of changes) {
+    if (kind === "design") {
+      if (change.path !== "index.html") throw new Error("Dizayn drafti faqat index.html o‘zgartirishi mumkin.");
+    } else {
+      assertCodePath(change.path);
+    }
+    const prior = kind === "design"
+      ? await getIndex(branch)
+      : await getCodeFile(change.path, branch);
+    await github(repoPath(`/contents/${change.path}`), {
+      method: "PUT",
       body: JSON.stringify({
-        ref: `refs/heads/${branch}`,
-        sha: ref.object.sha,
+        message: `AI ${kind} update: ${String(request).slice(0, 55)}`,
+        content: encodeContent(change.content),
+        sha: prior.sha,
+        branch,
       }),
     });
   }
 
-  await github(repoPath(`/contents/index.html`), {
-    method: "PUT",
-    body: JSON.stringify({
-      message: `Draft design update: ${text.slice(0, 60)}`,
-      content: encodeContent(updatedHtml),
-      sha: file.sha,
-      branch,
-    }),
-  });
-
-  let pr = existingPr;
-  const title = `AI dizayn: ${text.replace(/\s+/g, " ").slice(0, 65)}`;
+  const title = `${kind === "design" ? "AI dizayn" : "AI kod"}: ${request.replace(/\s+/g, " ").slice(0, 65)}`;
   const body = [
-    "## AI dizayn taklifi",
+    `## AI ${kind === "design" ? "dizayn" : "kod"} taklifi`,
     "",
-    `Admin so‘rovi: ${text}`,
+    `Admin so‘rovi: ${request}`,
     "",
-    "Bu o‘zgarish faqat `index.html` dagi CSS dizayn qatlamini yangilaydi. Preview va admin tasdig‘isiz production’ga chiqarilmaydi.",
+    `O‘zgartirilgan fayllar: ${changes.map((change) => `\`${change.path}\``).join(", ")}`,
     "",
-    "Tasdiqlash botdagi `Tasdiqlab chiqarish` tugmasi orqali bajariladi.",
+    "Production faqat admin Telegram botidagi tasdiqlash tugmasi bosilgandan keyin o‘zgaradi.",
   ].join("\n");
-  if (pr) {
-    pr = await github(repoPath(`/pulls/${pr.number}`), {
-      method: "PATCH",
-      body: JSON.stringify({ title, body }),
-    });
-  } else {
-    pr = await github(repoPath("/pulls"), {
-      method: "POST",
-      body: JSON.stringify({ title, body, head: branch, base: BASE, draft: false }),
-    });
+  const pr = existingPr
+    ? await github(repoPath(`/pulls/${existingPr.number}`), {
+        method: "PATCH",
+        body: JSON.stringify({ title, body }),
+      })
+    : await github(repoPath("/pulls"), {
+        method: "POST",
+        body: JSON.stringify({ title, body, head: branch, base: BASE, draft: false }),
+      });
+  return { number: pr.number, url: pr.html_url, branch };
+}
+
+function buildPlannerPrompt(request, history, fileManifest) {
+  return [
+    "You are the private Uzbek-speaking AI project assistant for the ViewPay Telegram bot and Mini App.",
+    "Classify the admin's latest message. For normal conversation/questions, return kind=reply and answer naturally in Uzbek.",
+    "For visual appearance changes, return kind=design.",
+    "For a feature, bug fix, bot behavior, or code change, return kind=code and select only existing relevant files from the provided allowlist. Select at most 3 files, and never select a file not in the list.",
+    "Only change this app's code. Do not access personal Telegram chats; you only see messages sent directly to this bot.",
+    "Do not suggest changing secrets, permissions, billing, destructive database operations, deployment infrastructure, package manifests or GitHub workflows. Explain limitations in Uzbek instead.",
+    "Return JSON only: {kind:'reply'|'design'|'code', answer:string, paths:string[]}. For reply/design paths must be [].",
+    "Available code files:",
+    JSON.stringify(fileManifest),
+    "Recent conversation:",
+    JSON.stringify(history.slice(-8)),
+    "Admin's latest message:",
+    request,
+  ].join("\n\n");
+}
+
+async function buildCodeChanges(request, paths, history, files) {
+  if (!paths.length || paths.length > MAX_CODE_FILES) {
+    throw new Error("AI kod o‘zgarishi uchun ruxsatli fayllarni aniqlamadi.");
   }
+  const contents = [];
+  let totalChars = 0;
+  for (const path of paths) {
+    assertCodePath(path);
+    const file = await getCodeFile(path, BASE);
+    if (file.encoding !== "base64" || typeof file.content !== "string") {
+      throw new Error(`Fayl mazmunini o‘qib bo‘lmadi: ${path}`);
+    }
+    const content = decodeContent(file);
+    if (content.length > 30000) {
+      throw new Error(`${path} katta fayl; bu kod agenti hozircha faqat kichik backend fayllarni tahrirlaydi.`);
+    }
+    totalChars += content.length;
+    contents.push({ path, content });
+  }
+  if (totalChars > 60000) throw new Error("Tanlangan fayllar kod agenti uchun juda katta.");
+
+  const result = await callJsonModel([
+    "Modify only the supplied existing JavaScript files to implement the admin's requested feature or fix.",
+    "Return JSON only: {changes:[{path:string,edits:[{find:string,replace:string}]}]}.",
+    "Each find must be a non-empty exact substring occurring exactly once in that file. Keep edits focused; do not replace whole files.",
+    "Do not add dependencies, secrets, eval/Function, child processes, shell commands, new external network destinations, or destructive database operations.",
+    "Do not alter authentication, authorization, admin IDs, token checks, payment/withdrawal rules, or safety checks.",
+    "Preserve existing behavior and use existing project patterns. Keep each file's edits in order.",
+    "Recent conversation:",
+    JSON.stringify(history.slice(-8)),
+    "Admin request:",
+    request,
+    "Selected source files:",
+    JSON.stringify(contents),
+  ].join("\n\n"), { maxTokens: 9000 });
+  if (!Array.isArray(result.changes) || result.changes.length !== contents.length) {
+    throw new Error("AI kod tahrirlari kutilgan formatda emas.");
+  }
+
+  const changed = [];
+  for (const source of contents) {
+    const proposal = result.changes.find((item) => item.path === source.path);
+    if (!proposal || !Array.isArray(proposal.edits) || proposal.edits.length < 1 || proposal.edits.length > 8) {
+      throw new Error(`${source.path} uchun AI tahrirlari noto‘g‘ri.`);
+    }
+    let updated = source.content;
+    for (const edit of proposal.edits) {
+      if (typeof edit.find !== "string" || !edit.find || typeof edit.replace !== "string") {
+        throw new Error(`${source.path} ichidagi AI patch noto‘g‘ri.`);
+      }
+      const first = updated.indexOf(edit.find);
+      if (first < 0 || updated.indexOf(edit.find, first + edit.find.length) >= 0) {
+        throw new Error(`${source.path} ichida patch mos kelmadi yoki bir nechta joyga mos tushdi.`);
+      }
+      updated = updated.slice(0, first) + edit.replace + updated.slice(first + edit.find.length);
+    }
+    if (updated === source.content || updated.length > 50000) {
+      throw new Error(`${source.path} uchun o‘zgarish bo‘sh yoki juda katta.`);
+    }
+    changed.push({ path: source.path, content: updated });
+  }
+  return changed;
+}
+
+export async function createOrUpdateDesignDraft({ adminId, request, history = [] }) {
+  const text = String(request || "").trim();
+  if (!text || text.length > 2000) throw new Error("So‘rov 1–2000 belgi bo‘lishi kerak.");
+  if (!/^\d{1,20}$/.test(String(adminId))) throw new Error("Admin ID noto‘g‘ri.");
+
+  const fileManifest = [
+    "server.js",
+    "api/admin.js",
+    "api/ai-chat.js",
+    "api/ai.js",
+    "api/dating.js",
+    "api/me.js",
+    "api/online.js",
+    "api/profile.js",
+    "api/report.js",
+    "api/stories.js",
+    "api/telegram-webhook.js",
+    "api/track.js",
+    "api/vibe-chat.js",
+    "api/webhook.js",
+    "api/withdraw.js",
+    "api/youtube-cron.js",
+    "api/youtube.js",
+  ];
+  const plan = await callJsonModel(buildPlannerPrompt(text, history, fileManifest), { maxTokens: 1200 });
+  if (plan.kind === "reply" && typeof plan.answer === "string" && plan.answer.trim()) {
+    return { kind: "reply", answer: plan.answer.trim().slice(0, 3000) };
+  }
+  if (plan.kind !== "design" && plan.kind !== "code") {
+    throw new Error("AI so‘rov turini aniqlay olmadi; qayta yozib ko‘ring.");
+  }
+  const kind = plan.kind;
+
+  if (kind === "code") {
+    const paths = [...new Set(plan.paths || [])];
+    for (const path of paths) assertCodePath(path);
+    const changes = await buildCodeChanges(text, paths, history);
+    const pr = await createPullRequest({ kind, adminId, request: text, changes });
+    return {
+      kind,
+      number: pr.number,
+      url: pr.url,
+      answer: plan.answer || "Kod o‘zgarishi tayyorlandi.",
+      summary: text.slice(0, 300),
+      files: changes.map((change) => change.path),
+    };
+  }
+
+  const existingPr = await openDraftForAdmin(adminId, kind);
+  const branch = existingPr?.head?.ref || createBranchName(kind, adminId);
+  const file = existingPr ? await getIndex(branch) : await getIndex(BASE);
+  const html = decodeContent(file);
+  const originalCss = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] || "";
+  const currentCss = html.match(new RegExp(`<style id="${DESIGN_STYLE_ID}">([\\s\\S]*?)<\\/style>`))?.[1] || "";
+  const design = await callJsonModel([
+    "Create a polished visual redesign for ViewPay Telegram Mini App.",
+    "Return JSON only: {css:string}. Return only safe CSS, no HTML, script, @import, URLs, external assets, or hiding controls.",
+    "Preserve functionality, layout interactions, accessibility and mobile responsiveness.",
+    "Original stylesheet:", originalCss,
+    "Current design draft:", currentCss || "(none)",
+    "Admin request:", text,
+  ].join("\n\n"));
+  const updatedHtml = addDesignCss(html, design.css);
+  const pr = await createPullRequest({
+    kind,
+    adminId,
+    request: text,
+    changes: [{ path: "index.html", content: updatedHtml }],
+    existingPr,
+  });
   return {
+    kind,
     number: pr.number,
-    url: pr.html_url,
-    previewUrl: createPreviewUrl(pr.number, process.env.APP_URL ||
-      (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "")),
+    url: pr.url,
+    previewUrl: createPreviewUrl(pr.number, appPublicUrl()),
+    answer: design.answer || "Dizayn o‘zgarishi tayyorlandi.",
     summary: text.slice(0, 300),
   };
 }
 
-async function getOwnedOpenDraft(number) {
+async function getOwnedOpenDraft(number, kind = "design") {
   const pr = await github(repoPath(`/pulls/${number}`));
   if (
     pr.state !== "open" ||
     pr.base?.ref !== BASE ||
-    !pr.head?.ref?.startsWith(`copilot-design-${ADMIN_ID}-`) ||
+    !pr.head?.ref?.startsWith(`copilot-${kind}-${ADMIN_ID}-`) ||
     pr.head?.repo?.full_name !== `${OWNER}/${REPO}`
   ) {
     throw new Error("Bu ochiq AI dizayn drafti topilmadi yoki ruxsat yo‘q.");
@@ -328,7 +464,7 @@ async function assertDraftOnlyChangesDesign(pr) {
 }
 
 export async function mergeDesignDraft(number) {
-  const pr = await getOwnedOpenDraft(number);
+  const pr = await getOwnedOpenDraft(number, "design");
   await assertDraftOnlyChangesDesign(pr);
   const result = await github(repoPath(`/pulls/${number}/merge`), {
     method: "PUT",
@@ -339,7 +475,37 @@ export async function mergeDesignDraft(number) {
 }
 
 export async function closeDesignDraft(number) {
-  await getOwnedOpenDraft(number);
+  await getOwnedOpenDraft(number, "design");
+  return github(repoPath(`/pulls/${number}`), {
+    method: "PATCH",
+    body: JSON.stringify({ state: "closed" }),
+  });
+}
+
+async function assertCodeDraft(pr) {
+  const files = await github(repoPath(`/pulls/${pr.number}/files?per_page=100`));
+  if (
+    files.length < 1 ||
+    files.length > MAX_CODE_FILES ||
+    files.some((file) => !CODE_PATH_ALLOWLIST.test(file.filename) || file.status !== "modified")
+  ) {
+    throw new Error("Tasdiqlash bekor qilindi: kod draftida ruxsat etilmagan fayl o‘zgarishi bor.");
+  }
+}
+
+export async function mergeCodeDraft(number) {
+  const pr = await getOwnedOpenDraft(number, "code");
+  await assertCodeDraft(pr);
+  const result = await github(repoPath(`/pulls/${number}/merge`), {
+    method: "PUT",
+    body: JSON.stringify({ merge_method: "squash", sha: pr.head.sha }),
+  });
+  if (!result.merged) throw new Error(result.message || "Kod PR merge qilinmadi.");
+  return result;
+}
+
+export async function closeCodeDraft(number) {
+  await getOwnedOpenDraft(number, "code");
   return github(repoPath(`/pulls/${number}`), {
     method: "PATCH",
     body: JSON.stringify({ state: "closed" }),
