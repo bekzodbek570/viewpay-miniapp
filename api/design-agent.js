@@ -3,10 +3,14 @@ import crypto from "crypto";
 const OWNER = process.env.GITHUB_OWNER || "bekzodbek570";
 const REPO = process.env.GITHUB_REPO || "viewpay-miniapp";
 const BASE = process.env.GITHUB_BASE_BRANCH || "main";
+const ADMIN_ID = "8728511614";
 const DESIGN_STYLE_ID = "copilot-design-preview";
 const MAX_CSS_LENGTH = 16000;
-const MAX_CODE_FILES = 3;
-const CODE_PATH_ALLOWLIST = /^(?:server\.js|api\/[a-z0-9._-]+\.js)$/i;
+const MAX_CODE_FILES = 8;
+const MAX_CODE_FILE_SIZE = 500000;
+const MAX_CODE_TOTAL_SIZE = 650000;
+const CODE_PATH_ALLOWLIST =
+  /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
 
 function githubHeaders() {
   const token = process.env.GITHUB_TOKEN;
@@ -199,7 +203,12 @@ function appPublicUrl() {
 }
 
 function assertCodePath(path) {
-  if (!CODE_PATH_ALLOWLIST.test(path) || path.includes("..")) {
+  if (
+    typeof path !== "string" ||
+    !CODE_PATH_ALLOWLIST.test(path) ||
+    path.includes("..") ||
+    path.startsWith("/")
+  ) {
     throw new Error(`AI so‘ragan faylga o‘zgartirishga ruxsat yo‘q: ${path}`);
   }
 }
@@ -270,9 +279,9 @@ function buildPlannerPrompt(request, history, fileManifest) {
     "You are the private Uzbek-speaking AI project assistant for the ViewPay Telegram bot and Mini App.",
     "Classify the admin's latest message. For normal conversation/questions, return kind=reply and answer naturally in Uzbek.",
     "For visual appearance changes, return kind=design.",
-    "For a feature, bug fix, bot behavior, or code change, return kind=code and select only existing relevant files from the provided allowlist. Select at most 3 files, and never select a file not in the list.",
+    "For a feature, bug fix, bot behavior, or code change, return kind=code and select only existing relevant files from the provided allowlist. Select at most 8 files, and never select a file not in the list.",
     "Only change this app's code. Do not access personal Telegram chats; you only see messages sent directly to this bot.",
-    "Do not suggest changing secrets, permissions, billing, destructive database operations, deployment infrastructure, package manifests or GitHub workflows. Explain limitations in Uzbek instead.",
+    "Do not suggest changing secrets, permissions, billing, destructive database operations, authentication, payment or withdrawal rules, package manifests, dependencies, deployment infrastructure, protected source files or GitHub workflows. Explain limitations in Uzbek instead.",
     "Return JSON only: {kind:'reply'|'design'|'code', answer:string, paths:string[]}. For reply/design paths must be [].",
     "Available code files:",
     JSON.stringify(fileManifest),
@@ -296,20 +305,22 @@ async function buildCodeChanges(request, paths, history, files) {
       throw new Error(`Fayl mazmunini o‘qib bo‘lmadi: ${path}`);
     }
     const content = decodeContent(file);
-    if (content.length > 30000) {
-      throw new Error(`${path} katta fayl; bu kod agenti hozircha faqat kichik backend fayllarni tahrirlaydi.`);
+    if (content.length > MAX_CODE_FILE_SIZE) {
+      throw new Error(`${path} AI tahriri uchun juda katta.`);
     }
     totalChars += content.length;
     contents.push({ path, content });
   }
-  if (totalChars > 60000) throw new Error("Tanlangan fayllar kod agenti uchun juda katta.");
+  if (totalChars > MAX_CODE_TOTAL_SIZE) {
+    throw new Error("Tanlangan fayllar AI tahriri uchun jami juda katta.");
+  }
 
   const result = await callJsonModel([
-    "Modify only the supplied existing JavaScript files to implement the admin's requested feature or fix.",
+    "Modify only the supplied existing app source files to implement the admin's requested feature or fix.",
     "Return JSON only: {changes:[{path:string,edits:[{find:string,replace:string}]}]}.",
     "Each find must be a non-empty exact substring occurring exactly once in that file. Keep edits focused; do not replace whole files.",
     "Do not add dependencies, secrets, eval/Function, child processes, shell commands, new external network destinations, or destructive database operations.",
-    "Do not alter authentication, authorization, admin IDs, token checks, payment/withdrawal rules, or safety checks.",
+    "Do not alter authentication, authorization, admin IDs, token checks, payment/withdrawal rules, safety checks, or protected files.",
     "Preserve existing behavior and use existing project patterns. Keep each file's edits in order.",
     "Recent conversation:",
     JSON.stringify(history.slice(-8)),
@@ -339,7 +350,7 @@ async function buildCodeChanges(request, paths, history, files) {
       }
       updated = updated.slice(0, first) + edit.replace + updated.slice(first + edit.find.length);
     }
-    if (updated === source.content || updated.length > 50000) {
+    if (updated === source.content || updated.length > MAX_CODE_FILE_SIZE) {
       throw new Error(`${source.path} uchun o‘zgarish bo‘sh yoki juda katta.`);
     }
     changed.push({ path: source.path, content: updated });
@@ -354,22 +365,24 @@ export async function createOrUpdateDesignDraft({ adminId, request, history = []
 
   const fileManifest = [
     "server.js",
-    "api/admin.js",
     "api/ai-chat.js",
     "api/ai.js",
     "api/dating.js",
-    "api/me.js",
     "api/online.js",
     "api/profile.js",
     "api/report.js",
     "api/stories.js",
-    "api/telegram-webhook.js",
     "api/track.js",
     "api/vibe-chat.js",
     "api/webhook.js",
-    "api/withdraw.js",
     "api/youtube-cron.js",
     "api/youtube.js",
+    "index.html",
+    "admin.html",
+    "reels.html",
+    "dating-profile.js",
+    "tv.js",
+    "sw.js",
   ];
   const plan = await callJsonModel(buildPlannerPrompt(text, history, fileManifest), { maxTokens: 1200 });
   if (plan.kind === "reply" && typeof plan.answer === "string" && plan.answer.trim()) {
@@ -382,7 +395,12 @@ export async function createOrUpdateDesignDraft({ adminId, request, history = []
 
   if (kind === "code") {
     const paths = [...new Set(plan.paths || [])];
-    for (const path of paths) assertCodePath(path);
+    for (const path of paths) {
+      assertCodePath(path);
+      if (!fileManifest.includes(path)) {
+        throw new Error(`AI so‘ragan fayl mavjud loyiha ro‘yxatida yo‘q: ${path}`);
+      }
+    }
     const changes = await buildCodeChanges(text, paths, history);
     const pr = await createPullRequest({ kind, adminId, request: text, changes });
     return {
@@ -466,6 +484,7 @@ async function assertDraftOnlyChangesDesign(pr) {
 export async function mergeDesignDraft(number) {
   const pr = await getOwnedOpenDraft(number, "design");
   await assertDraftOnlyChangesDesign(pr);
+  await assertPassingAssistantChecks(pr.head.sha);
   const result = await github(repoPath(`/pulls/${number}/merge`), {
     method: "PUT",
     body: JSON.stringify({ merge_method: "squash", sha: pr.head.sha }),
@@ -493,9 +512,24 @@ async function assertCodeDraft(pr) {
   }
 }
 
+async function assertPassingAssistantChecks(sha) {
+  const checks = await github(
+    repoPath(`/commits/${encodeURIComponent(sha)}/check-runs?filter=latest`)
+  );
+  const validation = (checks.check_runs || []).find(
+    (check) => check.name === "validate" && check.app?.slug === "github-actions"
+  );
+  if (validation?.status !== "completed" || validation.conclusion !== "success") {
+    throw new Error(
+      "AI o‘zgarishini chiqarish uchun GitHub’dagi AI assistant validation tekshiruvi muvaffaqiyatli tugashi kerak."
+    );
+  }
+}
+
 export async function mergeCodeDraft(number) {
   const pr = await getOwnedOpenDraft(number, "code");
   await assertCodeDraft(pr);
+  await assertPassingAssistantChecks(pr.head.sha);
   const result = await github(repoPath(`/pulls/${number}/merge`), {
     method: "PUT",
     body: JSON.stringify({ merge_method: "squash", sha: pr.head.sha }),

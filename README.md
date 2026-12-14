@@ -13,12 +13,19 @@ so‘rov yuboradi; kalit brauzerga uzatilmaydi.
 Administrator (`8728511614`) botda `/start` yuborib
 **AI bilan suhbat / xato tuzatish** tugmasini bosishi yoki botga bevosita
 xabar yuborishi mumkin. Oddiy savollarga bot chatda javob beradi; xato matni
-yoki tuzatish so‘rovi yuborilganda yordamchi GitHub PR tayyorlaydi. Yordamchi
-yangi CSS taklifini `index.html` dagi dizayn qatlamiga qo‘shib, GitHub pull request va
-vaqtinchalik preview tayyorlaydi. Previewni ko‘rib, Telegram’da **Tasdiqlab
-chiqarish** bosilmaguncha asosiy branch va foydalanuvchilardagi dizayn
-o‘zgarmaydi. Bot/Mini App kodi uchun ham o‘zgarishlar PR’da tayyorlanadi va
-tasdiqdan oldin live’ga chiqmaydi.
+yoki tuzatish so‘rovi yuborilganda yordamchi GitHub PR tayyorlaydi. U backend
+va Mini App manba fayllaridagi kod, matn va interfeys o‘zgarishlarini taklif
+qila oladi. Ruxsat etilgan fayllardagi o‘zgarishlar GitHub testlari
+muvaffaqiyatli tugagach avtomatik `main` branch’ga qo‘shiladi va Railway
+deploy qiladi. Dizayn PR’i uchun vaqtinchalik preview ham beriladi.
+
+Avtomatik chiqarish xavfsizligi uchun autentifikatsiya, admin huquqlari,
+to‘lov/pul yechish qoidalari, maxfiy kalitlar, dependency manifestlari,
+deploy sozlamalari va GitHub workflow fayllari AI tahriridan himoyalangan.
+GitHub Actions’da **AI assistant validation** workflow’i muvaffaqiyatli
+ishlashi shart; workflow’lar tasdiq kutayotgan bo‘lsa, GitHub Actions sahifasida
+run’ni tasdiqlang. Tekshiruv o‘tmasa yoki himoyalangan fayl kerak bo‘lsa,
+avtomatik deploy bo‘lmaydi.
 
 Admin `/kanal` buyrug‘i orqali mavzu bo‘yicha yoki GitHub’dagi so‘nggi
 yangilanishlardan kanal posti tayyorlaydi. AI o‘zbekcha matn va vertikal rasm

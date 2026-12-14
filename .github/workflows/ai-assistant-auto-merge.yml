@@ -1,0 +1,80 @@
+name: AI assistant auto-merge
+
+on:
+  workflow_run:
+    workflows: ["AI assistant validation"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge validated AI change
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            if (run.repository?.full_name !== `${owner}/${repo}`) return;
+
+            const response = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: "open",
+              base: "main",
+              per_page: 100,
+            });
+            const pr = response.data.find((item) => item.head.sha === run.head_sha);
+            if (!pr || itemRepo(pr.head.repo) !== `${owner}/${repo}`) return;
+
+            const codeBranch = pr.head.ref.startsWith("copilot-code-8728511614-");
+            const designBranch = pr.head.ref.startsWith("copilot-design-8728511614-");
+            if (!codeBranch && !designBranch) return;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const codePath = /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
+            if (
+              files.length < 1 ||
+              files.length > 8 ||
+              files.some((file) =>
+                file.status !== "modified" ||
+                (designBranch
+                  ? file.filename !== "index.html"
+                  : !codePath.test(file.filename))
+              )
+            ) {
+              core.warning(`PR #${pr.number} includes files outside the AI auto-merge allowlist.`);
+              return;
+            }
+
+            const merged = await github.rest.pulls.merge({
+              owner,
+              repo,
+              pull_number: pr.number,
+              merge_method: "squash",
+              sha: pr.head.sha,
+            });
+            if (!merged.data.merged) {
+              throw new Error(merged.data.message || `Could not merge PR #${pr.number}.`);
+            }
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: pr.number,
+              body: "AI assistant validation passed. This change was automatically merged to `main`.",
+            });
+
+            function itemRepo(value) {
+              return value?.full_name || "";
+            }

@@ -1059,18 +1059,12 @@ export default async function handler(req, res) {
             const buttons = draft.kind === "design"
               ? [
                   [{ text: "👀 Preview ko‘rish", web_app: { url: draft.previewUrl } }],
-                  [
-                    { text: "✅ Tasdiqlab chiqarish", callback_data: `design_merge:${draft.number}` },
-                    { text: "❌ Bekor qilish", callback_data: `design_close:${draft.number}` },
-                  ],
+                  [{ text: "❌ Bekor qilish", callback_data: `design_close:${draft.number}` }],
                   [{ text: "GitHub PR’ni ko‘rish", url: draft.url }],
                 ]
               : [
                   [{ text: "👀 Kodni PR’da ko‘rish", url: draft.url }],
-                  [
-                    { text: "✅ Kodni tasdiqlash", callback_data: `code_merge:${draft.number}` },
-                    { text: "❌ Bekor qilish", callback_data: `code_close:${draft.number}` },
-                  ],
+                  [{ text: "❌ Bekor qilish", callback_data: `code_close:${draft.number}` }],
                 ];
             history.push({
               role: "assistant",
@@ -1080,8 +1074,8 @@ export default async function handler(req, res) {
             return send(
               chatId,
               draft.kind === "design"
-                ? `🎨 Dizayn preview tayyor.\n\n${answer}\nSo‘rov: ${draft.summary}\n\nTasdiqlamaguningizcha production o‘zgarmaydi.`
-                : `🧩 Kod o‘zgarishi PR’da tayyor.\n\n${answer}\nFayllar: ${draft.files.join(", ")}\n\nPR’ni ko‘rib chiqing. Tasdiqlamaguningizcha production kodi o‘zgarmaydi.`,
+                ? `🎨 Dizayn preview tayyor.\n\n${answer}\nSo‘rov: ${draft.summary}\n\nGitHub tekshiruvlari muvaffaqiyatli o‘tsa, o‘zgarish avtomatik production’ga chiqadi.`
+                : `🧩 Kod o‘zgarishi PR’da tayyor.\n\n${answer}\nFayllar: ${draft.files.join(", ")}\n\nGitHub testlari muvaffaqiyatli o‘tsa, o‘zgarish avtomatik main’ga qo‘shilib deploy bo‘ladi.`,
               { inline_keyboard: buttons }
             );
           })
@@ -1124,7 +1118,7 @@ export default async function handler(req, res) {
         } else {
           await send(
             q.message.chat.id,
-            "🤖 AI yordamchi tayyor. Shu chatga oddiy xabar yuboring: savol bering, bot xatosi yoki log matnini yuboring, yoxud o‘zgarish so‘rang.\n\nOddiy savollarga shu yerda javob beraman. Dizayn uchun preview va kod/xato tuzatish uchun GitHub PR tayyorlayman. Hech narsa siz tasdiqlamaguncha production’ga chiqmaydi."
+            "🤖 AI yordamchi tayyor. Shu chatga oddiy xabar yuboring: savol bering, bot xatosi yoki log matnini yuboring, yoxud o‘zgarish so‘rang.\n\nOddiy savollarga javob beraman. Dizayn previewi yoki kod PR’i tayyorlayman; ruxsat etilgan o‘zgarishlar GitHub testlari muvaffaqiyatli tugagach avtomatik production’ga chiqadi. Maxfiy kalitlar, autentifikatsiya, to‘lov va pul yechish qoidalari hamda deploy sozlamalari AI tomonidan o‘zgartirilmaydi."
           );
         }
       }

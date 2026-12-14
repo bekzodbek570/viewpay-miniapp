@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addDesignCss,
   createOrUpdateDesignDraft,
+  mergeCodeDraft,
   sanitizeDesignCss,
 } from "../api/design-agent.js";
 
@@ -177,5 +178,136 @@ test("creates a constrained code-change PR for admin approval", async () => {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
+  }
+});
+
+test("supports a large Mini App source file in a code-change PR", async () => {
+  const savedFetch = globalThis.fetch;
+  const savedEnv = {
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  };
+  const source = `<!doctype html>\n${"<!-- layout -->\n".repeat(2200)}<p>Original label</p>\n`;
+  const requestedUrls = [];
+
+  process.env.GITHUB_TOKEN = "test-github-token";
+  process.env.OPENAI_API_KEY = "test-openai-key";
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    requestedUrls.push({ url, method: options.method || "GET" });
+    let result = {};
+    if (url.hostname === "api.openai.com") {
+      const prompt = JSON.parse(options.body).messages.at(-1).content;
+      const content = prompt.includes("Classify the admin's latest message")
+        ? {
+            kind: "code",
+            answer: "Mini App matni yangilanadi.",
+            paths: ["index.html"],
+          }
+        : {
+            changes: [{
+              path: "index.html",
+              edits: [{
+                find: "<p>Original label</p>",
+                replace: "<p>Updated label</p>",
+              }],
+            }],
+          };
+      result = { choices: [{ message: { content: JSON.stringify(content) } }] };
+    } else if (url.pathname.endsWith("/pulls") && !options.method) {
+      result = [];
+    } else if (url.pathname.endsWith("/contents/index.html")) {
+      result = {
+        encoding: "base64",
+        content: Buffer.from(source).toString("base64"),
+        sha: "html-sha",
+      };
+    } else if (url.pathname.endsWith("/git/ref/heads/main")) {
+      result = { object: { sha: "base-sha" } };
+    } else if (url.pathname.endsWith("/pulls") && options.method === "POST") {
+      result = {
+        number: 44,
+        html_url: "https://github.com/bekzodbek570/viewpay-miniapp/pull/44",
+      };
+    }
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const draft = await createOrUpdateDesignDraft({
+      adminId: "8728511614",
+      request: "Update the Mini App label",
+    });
+    assert.equal(draft.kind, "code");
+    assert.deepEqual(draft.files, ["index.html"]);
+    assert.ok(requestedUrls.some(({ url, method }) =>
+      url.pathname.endsWith("/contents/index.html") && method === "PUT"
+    ));
+  } finally {
+    globalThis.fetch = savedFetch;
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("refuses to merge an AI code PR unless the validation check passed", async () => {
+  const savedFetch = globalThis.fetch;
+  const savedToken = process.env.GITHUB_TOKEN;
+  const requests = [];
+  let checkConclusion = "failure";
+  process.env.GITHUB_TOKEN = "test-github-token";
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    requests.push({ url, method: options.method || "GET" });
+    let result;
+    if (url.pathname.endsWith("/pulls/45/merge")) {
+      result = { merged: true };
+    } else if (url.pathname.endsWith("/pulls/45")) {
+      result = {
+          state: "open",
+          base: { ref: "main" },
+          head: {
+            ref: "copilot-code-8728511614-test",
+            sha: "test-head-sha",
+            repo: { full_name: "bekzodbek570/viewpay-miniapp" },
+          },
+        };
+    } else if (url.pathname.endsWith("/files")) {
+      result = [{ filename: "api/ai.js", status: "modified" }];
+    } else {
+      result = {
+        check_runs: [{
+          name: "validate",
+          status: "completed",
+          conclusion: checkConclusion,
+          app: { slug: "github-actions" },
+        }],
+      };
+    }
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    await assert.rejects(mergeCodeDraft(45), /validation tekshiruvi muvaffaqiyatli/);
+    assert.ok(!requests.some(({ url, method }) =>
+      url.pathname.endsWith("/pulls/45/merge") && method === "PUT"
+    ));
+    checkConclusion = "success";
+    await mergeCodeDraft(45);
+    assert.ok(requests.some(({ url, method }) =>
+      url.pathname.endsWith("/pulls/45/merge") && method === "PUT"
+    ));
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = savedToken;
   }
 });
