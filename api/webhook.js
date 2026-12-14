@@ -1,4 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
+import {
+  closeDesignDraft,
+  createOrUpdateDesignDraft,
+  mergeDesignDraft,
+} from "./design-agent.js";
 
 // ======================================
 // ENVIRONMENT
@@ -18,14 +23,16 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_KEY ||
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const APP_URL =
+const APP_URL = (
   process.env.APP_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : "https://viewpay-miniapp-production-436a32be.up.railway.app");
+    : "https://viewpay-miniapp-production-436a32be.up.railway.app")
+).replace(/\/+$/, "");
 
 const CHANNEL = "@Bkbloger";
 const ADMIN_ID = "8728511614";
+const designJobs = new Set();
 
 const db =
   SUPABASE_URL && SUPABASE_KEY
@@ -773,11 +780,13 @@ export default async function handler(req, res) {
               inline_keyboard: [
                 [
                   {
-                    text: "🛡 Ish paneli",
-                    callback_data: "open_admin_panel",
+                    text: "🤖 AI dizayn bilan gaplashish",
+                    callback_data: "design_start",
                   },
+                ],
+                [
                   {
-                    text: "🚀 Mini App",
+                    text: "🛡 Ish paneli",
                     web_app: { url: APP_URL },
                   },
                 ],
@@ -895,11 +904,79 @@ export default async function handler(req, res) {
       await mafiaHelp(u.message.chat.id);
     }
 
+    if (
+      u.message?.chat?.type === "private" &&
+      String(u.message.from?.id || "") === ADMIN_ID &&
+      typeof u.message.text === "string" &&
+      u.message.text.trim() &&
+      !u.message.text.trim().startsWith("/")
+    ) {
+      const chatId = u.message.chat.id;
+      if (designJobs.has(ADMIN_ID)) {
+        await send(chatId, "⏳ Hozirgi dizayn so‘rovingiz ishlab chiqilyapti. Tugagach, keyingisini yuboring.");
+      } else {
+        designJobs.add(ADMIN_ID);
+        try {
+          await send(chatId, "🎨 So‘rovingizni ko‘rib chiqyapman. Tayyor bo‘lganda preview va tasdiqlash tugmalarini yuboraman.");
+        } catch (error) {
+          designJobs.delete(ADMIN_ID);
+          throw error;
+        }
+        void createOrUpdateDesignDraft({
+          adminId: ADMIN_ID,
+          request: u.message.text,
+        })
+          .then((draft) => {
+            if (draft.kind === "reply") return send(chatId, draft.answer);
+            return send(
+              chatId,
+              `✅ Dizayn preview tayyor.\n\nSo‘rov: ${draft.summary}\n\nPreview’ni ko‘rib chiqing. Tasdiqlamaguningizcha production o‘zgarmaydi.`,
+              {
+                inline_keyboard: [
+                  [
+                    {
+                      text: "👀 Preview ko‘rish",
+                      web_app: { url: draft.previewUrl },
+                    },
+                  ],
+                  [
+                    {
+                      text: "✅ Tasdiqlab chiqarish",
+                      callback_data: `design_merge:${draft.number}`,
+                    },
+                    {
+                      text: "❌ Bekor qilish",
+                      callback_data: `design_close:${draft.number}`,
+                    },
+                  ],
+                  [
+                    {
+                      text: "GitHub PR’ni ko‘rish",
+                      url: draft.url,
+                    },
+                  ],
+                ],
+              }
+            );
+          })
+          .catch((error) => {
+            console.error("AI design request failed:", error);
+            return send(chatId, `❌ Dizayn tayyorlanmadi: ${error.message}`)
+              .catch((sendError) => console.error("Could not notify admin about AI design failure:", sendError));
+          })
+          .finally(() => designJobs.delete(ADMIN_ID));
+      }
+      return res.status(200).send("OK");
+    }
+
     // ==================================
     // SUBSCRIPTION CHECK
     // ==================================
 
-    if (u.callback_query?.data === "open_admin_panel") {
+    if (
+      u.callback_query?.data === "design_start" ||
+      u.callback_query?.data === "open_admin_panel"
+    ) {
       const q = u.callback_query;
 
       if (String(q.from.id) !== ADMIN_ID) {
@@ -911,23 +988,59 @@ export default async function handler(req, res) {
       } else {
         await tg("answerCallbackQuery", {
           callback_query_id: q.id,
-          text: "Ish paneli ochilmoqda.",
+          text: q.data === "design_start" ? "Dizayn yordamchisi tayyor." : "Ish paneli ochilmoqda.",
         });
 
-        await send(
-          q.message.chat.id,
-          "🛡 ViewPay ish paneli.",
-          {
-            inline_keyboard: [
-              [
-                {
-                  text: "Ish panelini ochish",
-                  web_app: { url: APP_URL },
-                },
-              ],
-            ],
+        if (q.data === "open_admin_panel") {
+          await send(q.message.chat.id, "🛡 ViewPay ish paneli.", {
+            inline_keyboard: [[{ text: "Ish panelini ochish", web_app: { url: APP_URL } }]],
+          });
+        } else {
+          await send(
+            q.message.chat.id,
+            "🤖 AI dizayn yordamchisi yoqildi.\n\nSayt yoki ilovaning ko‘rinishini oddiy tilda yozing. Masalan: “Bosh sahifani yorqinroq va zamonaviyroq qil, mobil ko‘rinishni saqla.” Men preview tayyorlayman; faqat siz tasdiqlasangiz live’ga chiqadi."
+          );
+        }
+      }
+    }
+
+    if (/^design_(merge|close):\d+$/.test(u.callback_query?.data || "")) {
+      const q = u.callback_query;
+      if (String(q.from.id) !== ADMIN_ID) {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Bu amal faqat administrator uchun.",
+          show_alert: true,
+        });
+      } else {
+        const [, action, number] = q.data.match(/^design_(merge|close):(\d+)$/);
+        try {
+          if (action === "merge") {
+            await mergeDesignDraft(number);
+            await tg("answerCallbackQuery", {
+              callback_query_id: q.id,
+              text: "Tasdiqlandi va live’ga chiqarildi.",
+            });
+            await send(
+              q.message.chat.id,
+              "✅ Dizayn tasdiqlandi va asosiy branch’ga qo‘shildi. Railway deploy’idan so‘ng hamma foydalanuvchi bir xil yangi dizaynni ko‘radi."
+            );
+          } else {
+            await closeDesignDraft(number);
+            await tg("answerCallbackQuery", {
+              callback_query_id: q.id,
+              text: "Dizayn drafti bekor qilindi.",
+            });
+            await send(q.message.chat.id, "Dizayn drafti bekor qilindi. Sayt o‘zgarmadi.");
           }
-        );
+        } catch (error) {
+          console.error("AI design approval failed:", error);
+          await tg("answerCallbackQuery", {
+            callback_query_id: q.id,
+            text: error.message || "Amal bajarilmadi.",
+            show_alert: true,
+          });
+        }
       }
     }
 

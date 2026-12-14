@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
+import { getDesignPreview } from "./api/design-agent.js";
 
 // Mavjud handlerlar: fayl yo‘q yoki xato bo‘lsa ham server ishga tushadi (faqat o‘sha xizmat 503 qaytaradi)
 async function loadHandler(file) {
@@ -24,16 +25,16 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BOT_TOKEN = process.env.BOT_TOKEN;
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
 const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
 const TV_SOURCE = process.env.TV_PLAYLIST_URL;
 const REASONS = ["spam", "haqorat", "firibgarlik", "yolgon_profil", "boshqa"];
 const APP_URL =
-  process.env.APP_URL ||
+  (process.env.APP_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : "https://viewpay-miniapp-production-436a32be.up.railway.app");
+    : "https://viewpay-miniapp-production-436a32be.up.railway.app")).replace(/\/+$/, "");
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
@@ -198,6 +199,25 @@ app.post("/api/youtube", youtubeHandler);
 app.post("/api/webhook", telegramBotWebhook);
 
 // Bosh sahifa va statik fayllar
+app.get("/design-preview/:number", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  try {
+    const html = await getDesignPreview(
+      req.params.number,
+      req.query.expires,
+      req.query.sig
+    );
+    const banner = `<div style="position:fixed;z-index:2147483647;inset:0 0 auto;background:#f5d37a;color:#1b1b1b;padding:10px 14px;text-align:center;font:600 14px Arial;box-shadow:0 2px 12px #0005">👀 Dizayn preview — production hali o‘zgarmagan. Tasdiqlash uchun botga qayting.</div><div style="height:42px"></div>`;
+    const previewHtml = html
+      .replace("</head>", '<base href="/">\n</head>')
+      .replace("<body>", `<body>${banner}`);
+    res.type("html").send(previewHtml);
+  } catch (e) {
+    console.error("Design preview error:", e.message);
+    res.status(403).json({ error: "Preview ochilmadi yoki muddati tugagan." });
+  }
+});
+
 app.get("/", (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   res.setHeader("Pragma", "no-cache");
