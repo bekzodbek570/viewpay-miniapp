@@ -42,30 +42,28 @@ test("creates a GitHub preview draft without publishing to the base branch", asy
   const savedFetch = globalThis.fetch;
   const savedEnv = {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     APP_URL: process.env.APP_URL,
   };
   const baseHtml = "<html><head><style>body { color: black; }</style></head><body></body></html>";
   const requestedUrls = [];
 
   process.env.GITHUB_TOKEN = "test-github-token";
-  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.OPENAI_API_KEY = "test-openai-key";
   process.env.APP_URL = "https://preview.example";
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     requestedUrls.push({ url, method: options.method || "GET" });
     let result = {};
-    if (url.hostname === "generativelanguage.googleapis.com") {
+    if (url.hostname === "api.openai.com") {
       result = {
-        candidates: [{
-          content: {
-            parts: [{
-              text: JSON.stringify({
-                kind: "change",
-                answer: "Ranglar yangilandi",
-                css: "body { color: white; }",
-              }),
-            }],
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              kind: "change",
+              answer: "Ranglar yangilandi",
+              css: "body { color: white; }",
+            }),
           },
         }],
       };

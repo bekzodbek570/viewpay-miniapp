@@ -19,7 +19,10 @@ o‘zgarmaydi. Har bir keyingi so‘rov ochiq turgan dizayn draftini yangilaydi.
 
 Railway service variables’da quyidagilar bo‘lishi kerak:
 
-- `GEMINI_API_KEY` — dizayn takliflarini yaratish uchun.
+- `OPENAI_API_KEY` — asosiy AI dizayn provayderi uchun. OpenAI’ni yaratish
+  uchun https://platform.openai.com/api-keys sahifasi.
+- `GEMINI_API_KEY` — ixtiyoriy zaxira provayder. OpenAI kaliti bo‘lmasa
+  ishlatiladi.
 - `GITHUB_TOKEN` — ushbu repozitoriyaga branch/PR yaratish va tasdiqlangan PR’ni
   merge qilish huquqiga ega fine-grained token (Contents va Pull requests:
   read/write; Metadata: read). Tokenni Telegram chatga yubormang.

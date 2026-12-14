@@ -104,8 +104,6 @@ export function createPreviewUrl(number, appUrl) {
 }
 
 async function callDesignModel(request, currentCss, originalCss) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("Railway sozlamalarida GEMINI_API_KEY yo‘q.");
   const prompt = [
     "You are a senior UI designer and helpful Uzbek-speaking assistant for the ViewPay Telegram Mini App.",
     "If the user is asking a question, chatting, or requesting a non-visual feature, return kind=reply and answer helpfully in Uzbek. Explain that this bot can currently change visual design only, not add backend features or arbitrary app behavior.",
@@ -122,30 +120,66 @@ async function callDesignModel(request, currentCss, originalCss) {
     "Administrator's requested change:",
     request,
   ].join("\n\n");
-  const endpoint = new URL(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash")}:generateContent`
-  );
-  endpoint.searchParams.set("key", apiKey);
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 7000,
-        responseMimeType: "application/json",
+  const openAiKey = process.env.OPENAI_API_KEY;
+  let output = "";
+
+  if (openAiKey) {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openAiKey}`,
+        "Content-Type": "application/json",
       },
-    }),
-    signal: AbortSignal.timeout(60000),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error?.message || `Gemini API xatosi (${response.status}).`);
+      body: JSON.stringify({
+        model: process.env.OPENAI_DESIGN_MODEL || "gpt-4.1-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a UI design assistant. Always obey the JSON response contract and never return JavaScript or HTML.",
+          },
+          { role: "user", content: prompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 7000,
+        response_format: { type: "json_object" },
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error?.message || `OpenAI API xatosi (${response.status}).`);
+    }
+    output = data.choices?.[0]?.message?.content || "";
+  } else {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (!geminiKey) {
+      throw new Error("Railway sozlamalarida OPENAI_API_KEY yo‘q.");
+    }
+    const endpoint = new URL(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash")}:generateContent`
+    );
+    endpoint.searchParams.set("key", geminiKey);
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 7000,
+          responseMimeType: "application/json",
+        },
+      }),
+      signal: AbortSignal.timeout(60000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error?.message || `Gemini API xatosi (${response.status}).`);
+    }
+    output = (data.candidates?.[0]?.content?.parts || [])
+      .map((part) => part.text || "")
+      .join("\n");
   }
-  const output = (data.candidates?.[0]?.content?.parts || [])
-    .map((part) => part.text || "")
-    .join("\n");
   if (!output) throw new Error("AI bo‘sh javob qaytardi.");
   let result;
   try {
