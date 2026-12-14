@@ -34,7 +34,7 @@ const APP_URL =
   (process.env.APP_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : "https://viewpay-miniapp-production-436a32be.up.railway.app")).replace(/\/+$/, "");
+    : "")).replace(/\/+$/, "");
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
@@ -48,7 +48,12 @@ async function configureTelegram() {
   const api = `https://api.telegram.org/bot${BOT_TOKEN}`;
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
-  try {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (!APP_URL) {
+      console.warn("APP_URL yoki RAILWAY_PUBLIC_DOMAIN yo‘q; webhook hali sozlanmadi");
+      return;
+    }
+    try {
     const webhookBody = {
       url: `${APP_URL}/api/webhook`,
       ...(secret ? { secret_token: secret } : {}),
@@ -80,9 +85,12 @@ async function configureTelegram() {
       throw new Error(menuResult.description || "setChatMenuButton xatosi");
     }
 
-    console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", APP_URL);
-  } catch (e) {
-    console.error("Telegram avtomatik sozlanmadi:", e.message);
+      console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", APP_URL);
+      return;
+    } catch (e) {
+      console.error(`Telegram sozlash urinishi ${attempt}/3 xatosi:`, e.message);
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
+    }
   }
 }
 
@@ -119,7 +127,11 @@ const nameOk = (s) => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
 // ---- Yangi endpointlar ----
 
 // Health
-app.get("/health", (req, res) => res.json({ ok: true }));
+app.get("/health", (req, res) => res.json({
+  ok: true,
+  telegramConfigured: Boolean(BOT_TOKEN),
+  publicUrlConfigured: Boolean(APP_URL),
+}));
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
 app.get("/api/profile", async (req, res) => {

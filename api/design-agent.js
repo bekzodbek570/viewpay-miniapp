@@ -95,6 +95,9 @@ function validPreviewSignature(number, expires, signature) {
 export function createPreviewUrl(number, appUrl) {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error("Railway sozlamalarida GITHUB_TOKEN yo‘q.");
+  if (!String(appUrl || "").trim()) {
+    throw new Error("Railway sozlamalarida APP_URL yoki RAILWAY_PUBLIC_DOMAIN yo‘q.");
+  }
   const expires = String(Math.floor(Date.now() / 1000) + 86400);
   const signature = crypto
     .createHmac("sha256", token)
@@ -283,7 +286,7 @@ export async function createOrUpdateDesignDraft({ adminId, request }) {
     number: pr.number,
     url: pr.html_url,
     previewUrl: createPreviewUrl(pr.number, process.env.APP_URL ||
-      (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "https://viewpay-miniapp-production-436a32be.up.railway.app")),
+      (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "")),
     summary: text.slice(0, 300),
   };
 }
