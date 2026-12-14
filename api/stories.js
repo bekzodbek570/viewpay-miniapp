@@ -1,23 +1,41 @@
+
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const ADMIN_ID = "8728511614";
 
+const BOT_TOKEN =
+  process.env.TELEGRAM_BOT_TOKEN ||
+  process.env.BOT_TOKEN;
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || "")
+  .trim()
+  .replace(/\/rest\/v1\/?$/i, "")
+  .replace(/\/+$/, "");
+
+const SUPABASE_KEY =
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 let db = null;
 
 function getDb() {
   if (!db) {
-    db = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SECRET_KEY,
-      { auth: { persistSession: false } }
-    );
+    if (!SUPABASE_URL || !SUPABASE_KEY) {
+      throw new Error("Supabase sozlamalari topilmadi");
+    }
+
+    db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: false }
+    });
   }
+
   return db;
 }
 
 function verifyInitData(initData) {
-  if (!initData || !process.env.TELEGRAM_BOT_TOKEN) {
+  if (!initData || !BOT_TOKEN) {
     throw new Error("Telegram orqali qayta kiring");
   }
 
@@ -35,8 +53,9 @@ function verifyInitData(initData) {
     .map(([k, v]) => `${k}=${v}`)
     .join("\n");
 
-  const secret = createHmac("sha256", "WebAppData")
-    .update(process.env.TELEGRAM_BOT_TOKEN)
+  // Telegram WebApp initData uchun to'g'ri HMAC tartibi
+  const secret = createHmac("sha256", BOT_TOKEN)
+    .update("WebAppData")
     .digest();
 
   const calculated = createHmac("sha256", secret)
@@ -46,14 +65,22 @@ function verifyInitData(initData) {
   const a = Buffer.from(calculated, "hex");
   const b = Buffer.from(hash, "hex");
 
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+  if (
+    a.length !== b.length ||
+    !timingSafeEqual(a, b)
+  ) {
     throw new Error("Telegram tasdiqlashi noto‘g‘ri");
   }
 
   const authDate = Number(params.get("auth_date") || 0);
 
-  if (!authDate || Date.now() / 1000 - authDate > 86400) {
-    throw new Error("Telegram sessiyasi eskirgan. Mini App’ni qayta oching");
+  if (
+    !authDate ||
+    Date.now() / 1000 - authDate > 86400
+  ) {
+    throw new Error(
+      "Telegram sessiyasi eskirgan. Mini App’ni qayta oching"
+    );
   }
 
   const user = JSON.parse(params.get("user") || "{}");
@@ -66,7 +93,9 @@ function verifyInitData(initData) {
     id: String(user.id),
     username: user.username || null,
     name:
-      [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+      [user.first_name, user.last_name]
+        .filter(Boolean)
+        .join(" ") ||
       user.username ||
       `ID ${user.id}`
   };
@@ -84,14 +113,21 @@ async function cleanExpired() {
 
   const paths = (expired || [])
     .map(row => {
-      const marker = "/storage/v1/object/public/viewpay-stories/";
-      const at = String(row.media_url || "").indexOf(marker);
+      const marker =
+        "/storage/v1/object/public/viewpay-stories/";
 
-      return at >= 0
-        ? decodeURIComponent(
-            String(row.media_url).slice(at + marker.length)
-          )
-        : null;
+      const mediaUrl = String(row.media_url || "");
+      const at = mediaUrl.indexOf(marker);
+
+      if (at < 0) return null;
+
+      try {
+        return decodeURIComponent(
+          mediaUrl.slice(at + marker.length)
+        );
+      } catch {
+        return mediaUrl.slice(at + marker.length);
+      }
     })
     .filter(Boolean);
 
@@ -101,7 +137,10 @@ async function cleanExpired() {
       .remove(paths);
 
     if (storageError) {
-      console.error("Expired story media cleanup:", storageError.message);
+      console.error(
+        "Expired story media cleanup:",
+        storageError.message
+      );
     }
   }
 
@@ -119,14 +158,12 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
-  if (
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SECRET_KEY ||
-    !process.env.TELEGRAM_BOT_TOKEN
-  ) {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !BOT_TOKEN) {
     return res.status(500).json({
       error: "Server sozlamalari yetishmaydi"
     });
@@ -134,8 +171,8 @@ export default async function handler(req, res) {
 
   try {
     const database = getDb();
-
     const body = req.body || {};
+
     const user = verifyInitData(body.initData);
     const admin = user.id === ADMIN_ID;
 
@@ -169,9 +206,10 @@ export default async function handler(req, res) {
         if (le) throw le;
 
         for (const row of likeRows || []) {
-          likes[row.story_id] = (likes[row.story_id] || 0) + 1;
+          likes[row.story_id] =
+            (likes[row.story_id] || 0) + 1;
 
-          if (row.telegram_id === user.id) {
+          if (String(row.telegram_id) === user.id) {
             mine.add(row.story_id);
           }
         }
@@ -208,7 +246,12 @@ export default async function handler(req, res) {
 
       const mime = String(body.mime_type || "");
 
-      if (!(mime.startsWith("image/") || mime.startsWith("video/"))) {
+      if (
+        !(
+          mime.startsWith("image/") ||
+          mime.startsWith("video/")
+        )
+      ) {
         return res.status(400).json({
           error: "Faqat rasm yoki video yuklash mumkin"
         });
@@ -224,34 +267,48 @@ export default async function handler(req, res) {
 
       const buffer = Buffer.from(encoded, "base64");
 
-      if (!buffer.length || buffer.length > 3 * 1024 * 1024) {
+      if (
+        !buffer.length ||
+        buffer.length > 3 * 1024 * 1024
+      ) {
         return res.status(413).json({
           error: "Fayl 3 MB dan kichik bo‘lishi kerak"
         });
       }
 
-      const { data: buckets } = await database.storage.listBuckets();
+      const { data: buckets, error: bucketsError } =
+        await database.storage.listBuckets();
 
-      if (!(buckets || []).some(x => x.name === "viewpay-stories")) {
-        const { error: bucketError } = await database.storage.createBucket(
-          "viewpay-stories",
-          {
-            public: true,
-            fileSizeLimit: "3MB",
-            allowedMimeTypes: ["image/*", "video/*"]
-          }
-        );
+      if (bucketsError) throw bucketsError;
+
+      if (
+        !(buckets || []).some(
+          x => x.name === "viewpay-stories"
+        )
+      ) {
+        const { error: bucketError } =
+          await database.storage.createBucket(
+            "viewpay-stories",
+            {
+              public: true,
+              fileSizeLimit: "3MB",
+              allowedMimeTypes: ["image/*", "video/*"]
+            }
+          );
 
         if (
           bucketError &&
-          !String(bucketError.message || "").toLowerCase().includes("already")
+          !String(bucketError.message || "")
+            .toLowerCase()
+            .includes("already")
         ) {
           throw bucketError;
         }
       }
 
       const ext =
-        mime.split("/")[1].replace(/[^a-z0-9.+-]/gi, "") || "bin";
+        mime.split("/")[1]
+          .replace(/[^a-z0-9.+-]/gi, "") || "bin";
 
       const key = `${user.id}/${Date.now()}-${Math.random()
         .toString(36)
@@ -283,10 +340,19 @@ export default async function handler(req, res) {
         });
       }
 
-      const title = String(body.title || "").trim().slice(0, 100);
-      const content = String(body.content || "").trim().slice(0, 3000);
+      const title = String(body.title || "")
+        .trim()
+        .slice(0, 100);
 
-      const mediaType = ["none", "image", "video"].includes(body.media_type)
+      const content = String(body.content || "")
+        .trim()
+        .slice(0, 3000);
+
+      const mediaType = [
+        "none",
+        "image",
+        "video"
+      ].includes(body.media_type)
         ? body.media_type
         : "none";
 
@@ -327,11 +393,19 @@ export default async function handler(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json({ story: data });
+      return res.status(200).json({
+        story: data
+      });
     }
 
     if (action === "view") {
       const storyId = Number(body.story_id);
+
+      if (!Number.isInteger(storyId) || storyId <= 0) {
+        return res.status(400).json({
+          error: "Istorya ID noto‘g‘ri"
+        });
+      }
 
       const { error } = await database
         .from("viewpay_story_views")
@@ -350,18 +424,27 @@ export default async function handler(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({
+        ok: true
+      });
     }
 
     if (action === "like") {
       const storyId = Number(body.story_id);
 
-      const { data: existing, error: findError } = await database
-        .from("viewpay_story_likes")
-        .select("story_id")
-        .eq("story_id", storyId)
-        .eq("telegram_id", user.id)
-        .maybeSingle();
+      if (!Number.isInteger(storyId) || storyId <= 0) {
+        return res.status(400).json({
+          error: "Istorya ID noto‘g‘ri"
+        });
+      }
+
+      const { data: existing, error: findError } =
+        await database
+          .from("viewpay_story_likes")
+          .select("story_id")
+          .eq("story_id", storyId)
+          .eq("telegram_id", user.id)
+          .maybeSingle();
 
       if (findError) throw findError;
 
@@ -388,7 +471,10 @@ export default async function handler(req, res) {
 
       const { count, error } = await database
         .from("viewpay_story_likes")
-        .select("story_id", { count: "exact", head: true })
+        .select("story_id", {
+          count: "exact",
+          head: true
+        })
         .eq("story_id", storyId);
 
       if (error) throw error;
@@ -401,7 +487,15 @@ export default async function handler(req, res) {
 
     if (action === "comment") {
       const storyId = Number(body.story_id);
-      const content = String(body.content || "").trim().slice(0, 1000);
+      const content = String(body.content || "")
+        .trim()
+        .slice(0, 1000);
+
+      if (!Number.isInteger(storyId) || storyId <= 0) {
+        return res.status(400).json({
+          error: "Istorya ID noto‘g‘ri"
+        });
+      }
 
       if (!content) {
         return res.status(400).json({
@@ -421,7 +515,9 @@ export default async function handler(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({
+        ok: true
+      });
     }
 
     if (action === "admin_details") {
@@ -433,6 +529,12 @@ export default async function handler(req, res) {
 
       const storyId = Number(body.story_id);
 
+      if (!Number.isInteger(storyId) || storyId <= 0) {
+        return res.status(400).json({
+          error: "Istorya ID noto‘g‘ri"
+        });
+      }
+
       const [
         { data: views, error: ve },
         { data: comments, error: ce },
@@ -440,7 +542,9 @@ export default async function handler(req, res) {
       ] = await Promise.all([
         database
           .from("viewpay_story_views")
-          .select("telegram_id,username,display_name,created_at")
+          .select(
+            "telegram_id,username,display_name,created_at"
+          )
           .eq("story_id", storyId)
           .order("created_at", { ascending: false }),
 
@@ -454,12 +558,16 @@ export default async function handler(req, res) {
 
         database
           .from("viewpay_story_likes")
-          .select("telegram_id,username,display_name,created_at")
+          .select(
+            "telegram_id,username,display_name,created_at"
+          )
           .eq("story_id", storyId)
           .order("created_at", { ascending: false })
       ]);
 
-      if (ve || ce || le) throw ve || ce || le;
+      if (ve || ce || le) {
+        throw ve || ce || le;
+      }
 
       return res.status(200).json({
         views: views || [],
@@ -475,14 +583,24 @@ export default async function handler(req, res) {
         });
       }
 
+      const storyId = Number(body.story_id);
+
+      if (!Number.isInteger(storyId) || storyId <= 0) {
+        return res.status(400).json({
+          error: "Istorya ID noto‘g‘ri"
+        });
+      }
+
       const { error } = await database
         .from("viewpay_stories")
         .delete()
-        .eq("id", Number(body.story_id));
+        .eq("id", storyId);
 
       if (error) throw error;
 
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({
+        ok: true
+      });
     }
 
     return res.status(400).json({
