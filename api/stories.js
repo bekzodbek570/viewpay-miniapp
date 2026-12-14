@@ -52,9 +52,8 @@ function verifyInitData(initData) {
     .map(([k, v]) => `${k}=${v}`)
     .join("\n");
 
-  // Telegram WebApp initData uchun to'g'ri HMAC tartibi
-  const secret = createHmac("sha256", BOT_TOKEN)
-    .update("WebAppData")
+  const secret = createHmac("sha256", "WebAppData")
+    .update(BOT_TOKEN)
     .digest();
 
   const calculated = createHmac("sha256", secret)
