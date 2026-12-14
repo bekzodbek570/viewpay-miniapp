@@ -147,6 +147,9 @@ app.post("/api/webhook", telegramBotWebhook);
 
 // Bosh sahifa va statik fayllar
 app.get("/", (req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
   res.sendFile(path.join(__dirname, "index.html"));
 });
 // Faqat ruxsat etilgan ochiq fayllar (server.js, .env, api/ kodlari ochilmaydi)

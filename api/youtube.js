@@ -1,5 +1,5 @@
-// Vercel serverless function: YouTube Data API v3 search
-// Configure YOUTUBE_API_KEY in Vercel > Project Settings > Environment Variables.
+// Railway/Express YouTube Data API v3 search
+// Configure YOUTUBE_API_KEY in Railway service variables.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
   if (req.method !== 'POST') {
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
     return res.status(503).json({
-      error: 'YouTube API kaliti sozlanmagan. Vercel Environment Variables bo‘limiga YOUTUBE_API_KEY qo‘shing.'
+      error: 'YouTube API kaliti sozlanmagan. Railway Variables bo‘limiga YOUTUBE_API_KEY qo‘shing.'
     });
   }
 
