@@ -10,9 +10,11 @@ so‘rov yuboradi; kalit brauzerga uzatilmaydi.
 
 ## Telegram AI yordamchisi va kanal postlari
 
-Administrator (`8728511614`) botda `/start` yuborib **AI dizayn bilan gaplashish**
-tugmasini bosishi yoki botga dizayn so‘rovini yozishi mumkin. Yordamchi yangi
-CSS taklifini `index.html` dagi dizayn qatlamiga qo‘shib, GitHub pull request va
+Administrator (`8728511614`) botda `/start` yuborib
+**AI bilan suhbat / xato tuzatish** tugmasini bosishi yoki botga bevosita
+xabar yuborishi mumkin. Oddiy savollarga bot chatda javob beradi; xato matni
+yoki tuzatish so‘rovi yuborilganda yordamchi GitHub PR tayyorlaydi. Yordamchi
+yangi CSS taklifini `index.html` dagi dizayn qatlamiga qo‘shib, GitHub pull request va
 vaqtinchalik preview tayyorlaydi. Previewni ko‘rib, Telegram’da **Tasdiqlab
 chiqarish** bosilmaguncha asosiy branch va foydalanuvchilardagi dizayn
 o‘zgarmaydi. Bot/Mini App kodi uchun ham o‘zgarishlar PR’da tayyorlanadi va

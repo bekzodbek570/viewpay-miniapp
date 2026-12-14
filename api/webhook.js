@@ -845,7 +845,7 @@ export default async function handler(req, res) {
               inline_keyboard: [
                 [
                   {
-                    text: "🤖 AI dizayn bilan gaplashish",
+                    text: "💬 AI bilan suhbat / xato tuzatish",
                     callback_data: "design_start",
                   },
                 ],
@@ -1087,8 +1087,8 @@ export default async function handler(req, res) {
           })
           .catch((error) => {
             console.error("AI design request failed:", error);
-            return send(chatId, `❌ Dizayn tayyorlanmadi: ${error.message}`)
-              .catch((sendError) => console.error("Could not notify admin about AI design failure:", sendError));
+            return send(chatId, `❌ AI yordamchi so‘rovni bajara olmadi: ${error.message}`)
+              .catch((sendError) => console.error("Could not notify admin about AI assistant failure:", sendError));
           })
           .finally(() => assistantJobs.delete(ADMIN_ID));
       }
@@ -1124,7 +1124,7 @@ export default async function handler(req, res) {
         } else {
           await send(
             q.message.chat.id,
-            "🤖 AI yordamchi tayyor.\n\nBot yoki Mini App haqida savol bering, dizayn so‘rang yoki bot funksiyasini o‘zgartirishni so‘rang. Dizayn preview’ni ko‘rasiz; kod esa GitHub PR’da tekshiriladi. Hech narsa siz tasdiqlamaguncha live’ga chiqmaydi."
+            "🤖 AI yordamchi tayyor. Shu chatga oddiy xabar yuboring: savol bering, bot xatosi yoki log matnini yuboring, yoxud o‘zgarish so‘rang.\n\nOddiy savollarga shu yerda javob beraman. Dizayn uchun preview va kod/xato tuzatish uchun GitHub PR tayyorlayman. Hech narsa siz tasdiqlamaguncha production’ga chiqmaydi."
           );
         }
       }
