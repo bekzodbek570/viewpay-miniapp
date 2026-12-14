@@ -16,7 +16,7 @@ async function loadHandler(file) {
 }
 const meHandler = await loadHandler("./api/me.js");
 const vibeChatHandler = await loadHandler("./api/vibe-chat.js");
-const storiesHandler = await loadHandler("./api/stories.js");
+const storiesHandler = await loadHandler("./api/hikoyalar.js");
 const telegramBotWebhook = await loadHandler("./api/webhook.js");
 
 const app = express();
@@ -122,40 +122,4 @@ app.get("/api/tv", async (req, res) => {
   try {
     const up = await fetch(parsed.toString(), {
       headers: { Accept: "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*" },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!up.ok) return res.status(502).json({ error: "M3U manbasi javob bermadi (" + up.status + ")" });
-    const playlist = await up.text();
-    if (!playlist.trim().startsWith("#EXTM3U")) return res.status(502).json({ error: "Manba M3U formatida emas yoki bo‘sh" });
-    res.setHeader("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-    res.send(playlist);
-  } catch (e) {
-    res.status(502).json({ error: "M3U manbasiga ulanib bo‘lmadi: " + (e.message || "network error") });
-  }
-});
-
-// ---- Mavjud endpointlaringiz ----
-app.post("/api/me", meHandler);
-// Vibe chat va qo‘ng‘iroq (api/vibe-chat.js to‘liq boshqaradi)
-app.post("/api/vibe-chat", vibeChatHandler);
-app.post("/api/stories", storiesHandler);
-// Telegram bot webhook (setWebhook shu manzilga yo‘naltiriladi)
-app.post("/api/webhook", telegramBotWebhook);
-
-// Bosh sahifa va statik fayllar
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-// Faqat ruxsat etilgan ochiq fayllar (server.js, .env, api/ kodlari ochilmaydi)
-const PUBLIC_FILES = new Set(["books.json", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"]);
-app.get("/:file", (req, res, next) => {
-  if (!PUBLIC_FILES.has(req.params.file)) return next();
-  res.sendFile(path.join(__dirname, req.params.file));
-});
-app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log("Vibe.uz server running on port " + PORT);
-});
+      signal: Abor
