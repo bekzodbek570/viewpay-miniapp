@@ -29,9 +29,61 @@ const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
 const TV_SOURCE = process.env.TV_PLAYLIST_URL;
 const REASONS = ["spam", "haqorat", "firibgarlik", "yolgon_profil", "boshqa"];
+const APP_URL =
+  process.env.APP_URL ||
+  (process.env.RAILWAY_PUBLIC_DOMAIN
+    ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+    : "https://viewpay-miniapp-production-436a32be.up.railway.app");
 
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+
+async function configureTelegram() {
+  if (!BOT_TOKEN) {
+    console.warn("TELEGRAM_BOT_TOKEN/BOT_TOKEN sozlanmagan; Telegram avtomatik sozlanmadi");
+    return;
+  }
+
+  const api = `https://api.telegram.org/bot${BOT_TOKEN}`;
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+
+  try {
+    const webhookBody = {
+      url: `${APP_URL}/api/webhook`,
+      ...(secret ? { secret_token: secret } : {}),
+      drop_pending_updates: false,
+    };
+    const webhookResponse = await fetch(`${api}/setWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(webhookBody),
+    });
+    const webhookResult = await webhookResponse.json();
+    if (!webhookResponse.ok || !webhookResult.ok) {
+      throw new Error(webhookResult.description || "setWebhook xatosi");
+    }
+
+    const menuResponse = await fetch(`${api}/setChatMenuButton`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        menu_button: {
+          type: "web_app",
+          text: "ViewPay",
+          web_app: { url: APP_URL },
+        },
+      }),
+    });
+    const menuResult = await menuResponse.json();
+    if (!menuResponse.ok || !menuResult.ok) {
+      throw new Error(menuResult.description || "setChatMenuButton xatosi");
+    }
+
+    console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", APP_URL);
+  } catch (e) {
+    console.error("Telegram avtomatik sozlanmadi:", e.message);
+  }
+}
 
 // ---- Yordamchilar ----
 const sbHeaders = (extra = {}) => ({
@@ -163,4 +215,5 @@ app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Vibe.uz server running on port " + PORT);
+  configureTelegram();
 });

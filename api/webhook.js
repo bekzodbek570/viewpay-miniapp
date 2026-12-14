@@ -22,9 +22,10 @@ const APP_URL =
   process.env.APP_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : "https://viewpay-miniapp-production-74ef6ad2.up.railway.app");
+    : "https://viewpay-miniapp-production-436a32be.up.railway.app");
 
 const CHANNEL = "@Bkbloger";
+const ADMIN_ID = "8728511614";
 
 const db =
   SUPABASE_URL && SUPABASE_KEY
@@ -759,28 +760,45 @@ export default async function handler(req, res) {
       /^\/start(?:@\w+)?(?:\s|$)/i.test(u.message.text)
     ) {
       const m = u.message;
+      const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
       // 1. Avval foydalanuvchiga javob
       await send(
         m.chat.id,
-        "👋 ViewPay botiga xush kelibsiz!\n\n" +
-          "Davom etish uchun @Bkbloger kanaliga obuna bo'ling va tekshiring.",
-        {
-          inline_keyboard: [
-            [
-              {
-                text: "📢 Kanalga obuna bo'lish",
-                url: "https://t.me/Bkbloger",
-              },
-            ],
-            [
-              {
-                text: "✅ Obunani tekshirish",
-                callback_data: "check_subscription",
-              },
-            ],
-          ],
-        }
+        isAdmin
+          ? "👋 Xush kelibsiz, administrator!\n\nIsh panelini oching yoki ViewPay ilovasiga kiring."
+          : "👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun @Bkbloger kanaliga obuna bo'ling va tekshiring.",
+        isAdmin
+          ? {
+              inline_keyboard: [
+                [
+                  {
+                    text: "🛡 Ish paneli",
+                    callback_data: "open_admin_panel",
+                  },
+                  {
+                    text: "🚀 Mini App",
+                    web_app: { url: APP_URL },
+                  },
+                ],
+              ],
+            }
+          : {
+              inline_keyboard: [
+                [
+                  {
+                    text: "📢 Kanalga obuna bo'lish",
+                    url: "https://t.me/Bkbloger",
+                  },
+                ],
+                [
+                  {
+                    text: "✅ Obunani tekshirish",
+                    callback_data: "check_subscription",
+                  },
+                ],
+              ],
+            }
       );
 
       // 2. Endi Supabase amallari.
@@ -880,6 +898,38 @@ export default async function handler(req, res) {
     // ==================================
     // SUBSCRIPTION CHECK
     // ==================================
+
+    if (u.callback_query?.data === "open_admin_panel") {
+      const q = u.callback_query;
+
+      if (String(q.from.id) !== ADMIN_ID) {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Bu panel faqat administrator uchun.",
+          show_alert: true,
+        });
+      } else {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Ish paneli ochilmoqda.",
+        });
+
+        await send(
+          q.message.chat.id,
+          "🛡 ViewPay ish paneli.",
+          {
+            inline_keyboard: [
+              [
+                {
+                  text: "Ish panelini ochish",
+                  web_app: { url: APP_URL },
+                },
+              ],
+            ],
+          }
+        );
+      }
+    }
 
     if (u.callback_query?.data === "check_subscription") {
       const q = u.callback_query;
