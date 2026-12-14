@@ -27,6 +27,7 @@ button,.btn{cursor:pointer}.btn{border:0;border-radius:11px;background:linear-gr
 input,textarea,select{width:100%;margin:7px 0 10px;padding:12px;border-radius:11px;border:1px solid #4a6384;background:#07142b;color:white;font:inherit;outline:none}
 textarea{resize:vertical}select option{background:#07142b}.muted{color:var(--muted);font-size:11px;line-height:1.5}
 .section-title{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:16px}.section-title small{color:var(--cyan);font-size:10px}
+.game-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.game-actions button{flex:1;min-width:90px;padding:12px;border:1px solid #49688d;border-radius:12px;background:#172d4d;color:#fff;font-size:14px;font-weight:bold}.game-score{display:flex;justify-content:space-around;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:#07152a;text-align:center}.game-score b,.game-score small{display:block}.game-score small{margin-top:4px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{padding:13px}.card h3{font-size:13px;margin-bottom:7px}
 .balance{padding:23px;text-align:center;border-radius:18px;background:linear-gradient(130deg,#7a1e39,#b8863e)}.balance strong{display:block;font-size:30px;margin:8px}
 .task{padding:13px;margin:9px 0}.task b{font-size:13px}.task p{font-size:11px;color:var(--muted);margin:6px 0}
@@ -355,6 +356,32 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
+<section class="page" id="games">
+ <button class="back-btn" onclick="go('home')">← Orqaga</button>
+ <div class="section-title" style="margin-top:42px">🎮 O‘yinlar</div>
+ <div class="panel" style="padding:16px;margin:12px 0">
+  <h2>Tosh, qog‘oz, qaychi</h2>
+  <p class="muted">Tanlang va kompyuter bilan o‘ynang.</p>
+  <div class="game-score" aria-live="polite">
+   <span><b id="miniGameWins">0</b><small>Yutuq</small></span>
+   <span><b id="miniGameDraws">0</b><small>Durrang</small></span>
+   <span><b id="miniGameLosses">0</b><small>Mag‘lubiyat</small></span>
+  </div>
+  <div class="game-actions">
+   <button type="button" onclick="playMiniGame('rock')">🪨 Tosh</button>
+   <button type="button" onclick="playMiniGame('paper')">📄 Qog‘oz</button>
+   <button type="button" onclick="playMiniGame('scissors')">✂️ Qaychi</button>
+  </div>
+  <p id="miniGameResult" class="empty" aria-live="polite">Boshlash uchun tanlovni bosing.</p>
+  <button type="button" class="btn secondary" onclick="resetMiniGame()">Hisobni yangilash</button>
+ </div>
+ <div class="panel" style="padding:16px;margin:12px 0">
+  <h3>🕵️ Mafia</h3>
+  <p class="muted">Mafia Telegram guruhida o‘ynaladi. Botni guruhga qo‘shib, guruhda <code>/mafia</code> yuboring. O‘yinni boshlash uchun kamida 5 kishi kerak.</p>
+  <details class="muted"><summary>Mafia qoidalari</summary><p>Guruhda /mafia yozib o‘yin oching. O‘yinga kamida 5 kishi qo‘shilsin. Mafiya kechasi hujum qiladi, doktor qutqaradi, komissar tekshiradi; kunduzi esa guruh ovoz beradi.</p></details>
+ </div>
+</section>
+
 <section class="page" id="serials">
  <button class="back-btn" onclick="go('home')">← Orqaga</button>
  <div class="section-title serial-page-title" style="margin-top:42px">🎬 Seriallar</div>
@@ -365,7 +392,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="toast('Ingliz tili darslari tez orada')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('cartoon')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2077,11 +2104,20 @@ async function datingSendMessage(){
 
 
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
+const gamesMenuButton=[...document.querySelectorAll(".main-menu > button")].find(button=>button.textContent.trim()==="O‘yinlar");
+if(gamesMenuButton)gamesMenuButton.onclick=()=>go("games");
+const miniGameChoices={rock:"Tosh",paper:"Qog‘oz",scissors:"Qaychi"};
+const miniGameScore={wins:0,draws:0,losses:0};
+function renderMiniGameScore(){document.getElementById("miniGameWins").textContent=miniGameScore.wins;document.getElementById("miniGameDraws").textContent=miniGameScore.draws;document.getElementById("miniGameLosses").textContent=miniGameScore.losses}
+function playMiniGame(choice){if(!Object.hasOwn(miniGameChoices,choice))return;const choices=Object.keys(miniGameChoices),computer=choices[Math.floor(Math.random()*choices.length)],beats={rock:"scissors",paper:"rock",scissors:"paper"};let outcome;if(choice===computer){miniGameScore.draws++;outcome="Durrang!"}else if(beats[choice]===computer){miniGameScore.wins++;outcome="Siz yutdingiz!"}else{miniGameScore.losses++;outcome="Kompyuter yutdi."}renderMiniGameScore();document.getElementById("miniGameResult").textContent=`Siz: ${miniGameChoices[choice]} · Kompyuter: ${miniGameChoices[computer]}. ${outcome}`}
+function resetMiniGame(){miniGameScore.wins=0;miniGameScore.draws=0;miniGameScore.losses=0;renderMiniGameScore();document.getElementById("miniGameResult").textContent="Hisob yangilandi. Yana o‘ynang!"}
 let activeVideoCategory="";
 const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
  uzbek:{title:"🇺🇿 O‘zbek filmlari",description:"Faqat o‘zbek tilida suratga olingan milliy filmlar.",query:"o‘zbek filmi to‘liq o‘zbek kino"},
  cartoon:{title:"🎬 Multfilmlar",description:"Faqat multfilmlar. Har birining nomi va rasmi alohida ko‘rsatiladi.",query:"o‘zbek tilida multfilm multik to‘liq"},
+ english:{title:"📘 Bolajonlar uchun ingliz tili",description:"Bolalar uchun ingliz tili darslari.",query:"English lessons for kids beginners Uzbek children"},
+ masha:{title:"🐻 Masha va Medved",description:"Masha va Medved multfilmlarini qidiring.",query:"Masha and the Bear official episodes"},
  youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
 function vhSearchGo(){
@@ -2093,9 +2129,9 @@ function vhSearchGo(){
 // Kinolar bo‘limi tepasidagi reklama: oxirgi qo‘shilgan kinolar
 const KN_LATEST_URL='https://YOUR-PROJECT.supabase.co/functions/v1/latest-movies';
 const KN_DEFAULT=[
- {title:'Yangi kino #1',year:'2026',category:'O‘zbek kino',icon:'🎬',desc:'Oxirgi qo‘shilgan kino. Ma’lumotni serverdan yuklang.',cat:'uzbek'},
- {title:'Yangi kino #2',year:'2026',category:'Tarjima kino',icon:'🍿',desc:'Oxirgi qo‘shilgan tarjima kino.',cat:'translated'},
- {title:'Yangi multfilm',year:'2026',category:'Multfilm',icon:'🧸',desc:'Bolalar uchun yangi multfilm.',cat:'cartoon'}
+ {title:'O‘zbek kinolari',category:'YouTube qidiruvi',icon:'🎬',desc:'O‘zbek filmlarini tomosha qilish uchun qidiring.',cat:'uzbek'},
+ {title:'Tarjima kinolar',category:'YouTube qidiruvi',icon:'🍿',desc:'O‘zbek tilidagi tarjima filmlarni qidiring.',cat:'translated'},
+ {title:'Multfilmlar',category:'YouTube qidiruvi',icon:'🧸',desc:'Bolalar uchun multfilmlarni qidiring.',cat:'cartoon'}
 ];
 let knItems=KN_DEFAULT,knIdx=0,knTimer=null;
 async function knLoadLatest(){
@@ -2287,11 +2323,8 @@ function playMusicYouTube(id,title,artist){
 }
 renderMusicArtists();
 
-// Video serveri manzili. Supabase Edge Function (youtube) manzilini shu yerga yozing.
-const VIDEO_API_URL="https://YOUR-PROJECT.supabase.co/functions/v1/youtube";
 async function requestYouTubeVideos(query,order="relevance"){
- if(VIDEO_API_URL.includes("YOUR-PROJECT"))throw Error("Video serveri ulanmagan: VIDEO_API_URL ni kiriting");
- const r=await fetch(VIDEO_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
+ const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
  const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
  return d.items||d.videos||[];
 }
