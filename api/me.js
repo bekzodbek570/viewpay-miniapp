@@ -4,6 +4,20 @@ import { createClient } from "@supabase/supabase-js";
 
 const ADMIN_ID = "8728511614";
 
+const TELEGRAM_BOT_TOKEN =
+  process.env.TELEGRAM_BOT_TOKEN ||
+  process.env.BOT_TOKEN;
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || "")
+  .trim()
+  .replace(/\/rest\/v1\/?$/i, "")
+  .replace(/\/+$/, "");
+
+const SUPABASE_KEY =
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 const EUROPE = new Set([
   "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ","DK","EE",
   "FI","FR","DE","GR","HU","IS","IE","IT","XK","LV","LI","LT",
@@ -72,14 +86,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "POST kerak" });
   }
 
-  const {
-    TELEGRAM_BOT_TOKEN,
-    SUPABASE_URL,
-    SUPABASE_SECRET_KEY
-  } = process.env;
-
-  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL ||
-      !SUPABASE_SECRET_KEY) {
+  if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_KEY) {
     console.error("Server environment sozlamalari yetishmaydi");
     return res.status(500).json({
       error: "Server sozlamalari yetishmaydi"
@@ -142,7 +149,7 @@ export default async function handler(req, res) {
   try {
     const supabase = createClient(
       SUPABASE_URL,
-      SUPABASE_SECRET_KEY
+      SUPABASE_KEY
     );
 
     const { data, error } = await supabase
