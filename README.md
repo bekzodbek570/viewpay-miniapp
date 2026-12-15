@@ -3,10 +3,11 @@ ViewPay Telegram Mini App
 
 ## Railway sozlamalari
 
-Kino, multfilm va YouTube qidiruvi uchun Railway service variables ichida
+Kino, multfilm, seriallar va YouTube qidiruvi uchun Railway service variables ichida
 `YOUTUBE_API_KEY` qiymatini o‘rnating. Kalit YouTube Data API v3 uchun
 Google Cloud Console’dan olinadi. Ilova `/api/youtube` endpointi orqali
-so‘rov yuboradi; kalit brauzerga uzatilmaydi.
+so‘rov yuboradi; kalit brauzerga uzatilmaydi. Serial kategoriyalari YouTube
+qidiruv natijalarini ko‘rsatadi; video ochilganda YouTube’ga o‘tiladi.
 
 ## Telegram AI yordamchisi va kanal postlari
 

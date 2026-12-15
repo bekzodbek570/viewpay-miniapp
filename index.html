@@ -388,10 +388,9 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <button class="back-btn" onclick="go('home')">← Orqaga</button>
  <div class="section-title serial-page-title" style="margin-top:42px">🎬 Seriallar</div>
  <div id="serialNewPromo" class="serial-new-promo" style="display:none"></div>
+ <div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" data-serial-category="uz" aria-pressed="true" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" data-serial-category="tr" aria-pressed="false" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" data-serial-category="ru" aria-pressed="false" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
-
-<div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
 </section>
 
 <section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
@@ -2315,8 +2314,8 @@ function playMusicYouTube(id,title,artist){
 }
 renderMusicArtists();
 
-async function requestYouTubeVideos(query,order="relevance"){
- const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:"UZ",relevanceLanguage:"uz"})});
+async function requestYouTubeVideos(query,order="relevance",options={}){
+ const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:options.regionCode||"UZ",relevanceLanguage:options.relevanceLanguage||"uz"})});
  const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
  return d.items||d.videos||[];
 }
@@ -4329,14 +4328,28 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 
 <script>
 const SERIAL_STORE_KEY='vibe_youtube_serials_v1';
+const SERIAL_CATEGORIES={
+ uz:{label:'🇺🇿 O‘zbek seriallari',query:"o'zbek seriali barcha qismlar",regionCode:'UZ',relevanceLanguage:'uz'},
+ tr:{label:'🇹🇷 Turk seriallari',query:'türk dizileri tüm bölümler',regionCode:'TR',relevanceLanguage:'tr'},
+ ru:{label:'🇷🇺 Rus seriallari',query:'русские сериалы все серии',regionCode:'RU',relevanceLanguage:'ru'}
+};
+const serialCache=new Map();
 let serialCategory='uz';
+let serialRequestVersion=0;
 function serialLoad(){try{return JSON.parse(localStorage.getItem(SERIAL_STORE_KEY)||'[]')}catch(e){return []}}
 function serialVideoId(url){try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.hostname.includes('youtube.com'))return u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();}catch(e){}return ''}
-function serialSetCategory(cat){serialCategory=cat;serialRender()}
-function serialRender(){
- const labels={uz:'🇺🇿 O‘zbek seriallari',tr:'🇹🇷 Turk seriallari',ru:'🇷🇺 Rus seriallari'};
+function serialSetCategory(cat){
+ if(!Object.prototype.hasOwnProperty.call(SERIAL_CATEGORIES,cat))return;
+ serialCategory=cat;
+ serialRender();
+ document.getElementById('serialCategoryTitle')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function serialRender(){
+ const category=serialCategory,info=SERIAL_CATEGORIES[category],version=++serialRequestVersion;
  const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
- if(!title||!box)return;title.textContent=labels[serialCategory];
+ if(!title||!box)return;
+ title.textContent=info.label;
+ document.querySelectorAll('[data-serial-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.serialCategory===category)));
  const allSerials=serialLoad();
  const promo=document.getElementById('serialNewPromo');
  if(promo){
@@ -4348,12 +4361,51 @@ function serialRender(){
    promo.innerHTML=`<div class="serial-new-promo-copy"><span>🆕 QO‘SHILDI</span><b>${serialEscape(latest.title)}</b><small>Yangi serial qo‘shildi — hoziroq tomosha qiling</small><button type="button" onclick="serialOpen('${serialEscape(latest.url)}')">▶ Tomosha qilish</button></div>${poster?`<img src="${serialEscape(poster)}" alt="${serialEscape(latest.title)}" loading="lazy">`:''}`;
   }else{promo.style.display='none';promo.innerHTML=''}
  }
- const items=allSerials.filter(x=>x.category===serialCategory);
- if(!items.length){box.innerHTML='<div class="serial-empty"><span>🎬</span><b>Hozircha seriallar qo‘shilmagan</b><small>Yangi seriallar tez orada joylanadi.</small></div>';return}
- box.innerHTML=items.map(x=>{const id=serialVideoId(x.url);const thumb=x.image||(id?'https://img.youtube.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg':'');return `<article class="serial-card" onclick="serialOpen('${serialEscape(x.url)}')"><div class="serial-poster">${thumb?`<img src="${serialEscape(thumb)}" alt="${serialEscape(x.title)}" loading="lazy">`: '<span>🎬</span>'}<span class="serial-play">▶</span><span class="serial-youtube">YouTube</span></div><div class="serial-card-info"><b>${serialEscape(x.title)}</b><small>Serialni tomosha qilish</small></div></article>`}).join('');
+ box.innerHTML='<div class="empty">YouTube’dan seriallar yuklanmoqda...</div>';
+ try{
+  let videos=serialCache.get(category);
+  if(!videos){
+   videos=await requestYouTubeVideos(info.query,'relevance',info);
+   if(version!==serialRequestVersion)return;
+   serialCache.set(category,videos);
+  }
+  if(version!==serialRequestVersion)return;
+  const saved=allSerials.filter(x=>x.category===category);
+  const found=videos.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.id?.videoId||'')).map(x=>({title:x.snippet?.title||'YouTube video',url:'https://www.youtube.com/watch?v='+x.id.videoId}));
+  const items=[...saved,...found];
+  if(!items.length){box.innerHTML='<div class="serial-empty">Bu kategoriyada serial topilmadi.</div>';return}
+  serialShowCards(box,items);
+ }catch(error){
+  if(version!==serialRequestVersion)return;
+  box.innerHTML='<div class="empty">YouTube’dan seriallarni yuklab bo‘lmadi: '+serialEscape(error.message)+'. <button type="button" class="btn" onclick="serialRender()">Qayta urinish</button></div>';
+  serialShowCards(box,allSerials.filter(x=>x.category===category),true);
+ }
+}
+function serialShowCards(box,items,append=false){
+ if(!append)box.innerHTML='';
+ items.forEach(item=>{
+  const card=document.createElement('article');
+  card.className='serial-card';
+  card.tabIndex=0;
+  card.setAttribute('role','button');
+  card.onclick=()=>serialOpen(item.url);
+  card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();serialOpen(item.url)}};
+  const poster=document.createElement('div');
+  poster.className='serial-poster';
+  const id=serialVideoId(item.url),thumb=item.image||(id?'https://img.youtube.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg':'');
+  if(thumb){const image=document.createElement('img');image.src=thumb;image.alt=item.title||'';image.loading='lazy';poster.append(image)}
+  else{const icon=document.createElement('span');icon.textContent='🎬';poster.append(icon)}
+  const play=document.createElement('span');play.className='serial-play';play.textContent='▶';
+  const badge=document.createElement('span');badge.className='serial-youtube';badge.textContent='YouTube';
+  poster.append(play,badge);
+  const info=document.createElement('div');info.className='serial-card-info';
+  const title=document.createElement('b');title.textContent=item.title||'';
+  const subtitle=document.createElement('small');subtitle.textContent='Serialni tomosha qilish';
+  info.append(title,subtitle);card.append(poster,info);box.append(card);
+ });
 }
 function serialEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function serialOpen(url){if(!serialVideoId(url)){toast('YouTube havolasi noto‘g‘ri');return}window.open(url,'_blank','noopener')}
+function serialOpen(url){if(!serialVideoId(url)){toast('YouTube havolasi noto‘g‘ri');return}if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener')}
 </script>
 
 <style id="vibe-serials-design">
@@ -4448,12 +4500,9 @@ body:has(#serials.active) #serials .section-title{margin-top:0!important;}
 #serials #serialResults{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #serials #serialResults .empty{grid-column:1/-1;text-align:center;padding:26px 14px;border-radius:18px;border:1px dashed rgba(229,189,112,.45);background:linear-gradient(145deg,rgba(40,30,70,.55),rgba(14,20,38,.7));color:#e5e7eb;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 
-/* "O‘zbek seriallari" sarlavhasi olib tashlandi (faqat "Seriallar" qoladi) */
-#serials #serialCategoryTitle{display:none!important}
-
-/* Joylashuv: tugmalar biroz yuqoriga, "Hozircha seriallar qo‘shilmagan" biroz pastga */
-#serials .serial-kn-grid{margin-top:-34px!important}
-#serials #serialResults{margin-top:40px!important}
+#serials #serialCategoryTitle{display:block;margin:20px 0 8px}
+#serials .serial-kn-grid [aria-pressed="true"]{outline:2px solid #fff;outline-offset:2px}
+#serials #serialResults{margin-top:8px!important}
 
 /* "Seriallar" sarlavhasi olib tashlandi */
 #serials .serial-page-title{display:none!important}
