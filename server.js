@@ -3,6 +3,10 @@ import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
 import { getDesignPreview } from "./api/design-agent.js";
+import {
+  isTelegramWebhookOwner,
+  TELEGRAM_WEBHOOK_URL,
+} from "./api/telegram-webhook-owner.js";
 
 // Mavjud handlerlar: fayl yo‘q yoki xato bo‘lsa ham server ishga tushadi (faqat o‘sha xizmat 503 qaytaradi)
 async function loadHandler(file) {
@@ -45,17 +49,18 @@ async function configureTelegram() {
     return;
   }
 
+  if (!isTelegramWebhookOwner(process.env.RAILWAY_PUBLIC_DOMAIN, APP_URL)) {
+    console.log("Telegram webhook boshqa Railway servisida boshqariladi; sozlash o‘tkazib yuborildi");
+    return;
+  }
+
   const api = `https://api.telegram.org/bot${BOT_TOKEN}`;
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
-    if (!APP_URL) {
-      console.warn("APP_URL yoki RAILWAY_PUBLIC_DOMAIN yo‘q; webhook hali sozlanmadi");
-      return;
-    }
     try {
     const webhookBody = {
-      url: `${APP_URL}/api/webhook`,
+      url: `${TELEGRAM_WEBHOOK_URL}/api/webhook`,
       ...(secret ? { secret_token: secret } : {}),
       drop_pending_updates: false,
     };
@@ -76,7 +81,7 @@ async function configureTelegram() {
         menu_button: {
           type: "web_app",
           text: "ViewPay",
-          web_app: { url: APP_URL },
+          web_app: { url: TELEGRAM_WEBHOOK_URL },
         },
       }),
     });
@@ -85,7 +90,7 @@ async function configureTelegram() {
       throw new Error(menuResult.description || "setChatMenuButton xatosi");
     }
 
-      console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", APP_URL);
+      console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", TELEGRAM_WEBHOOK_URL);
       return;
     } catch (e) {
       console.error(`Telegram sozlash urinishi ${attempt}/3 xatosi:`, e.message);

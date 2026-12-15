@@ -54,6 +54,10 @@ Railway service variables’da quyidagilar bo‘lishi kerak:
 - `BOT_TOKEN` yoki `TELEGRAM_BOT_TOKEN` — Telegram bot tokeni.
 - `APP_URL` yoki Railway tomonidan beriladigan `RAILWAY_PUBLIC_DOMAIN`.
 
+Telegram webhook faqat `viewpay-production.up.railway.app` domeniga tegishli
+Railway servisidan sozlanadi. Boshqa Railway servislar shu bot tokenini ishlatsa
+ham webhook’ni qayta tayinlamaydi.
+
 Tokenlar faqat Railway Variables’da saqlanadi. Yordamchi kodni ishga
 tushirmaydi. Yangi dizayn previewi imzolangan, 24 soatlik havola bilan
 himoyalanadi.
