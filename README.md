@@ -7,7 +7,8 @@ Kino, multfilm, seriallar va YouTube qidiruvi uchun Railway service variables ic
 `YOUTUBE_API_KEY` qiymatini o‘rnating. Kalit YouTube Data API v3 uchun
 Google Cloud Console’dan olinadi. Ilova `/api/youtube` endpointi orqali
 so‘rov yuboradi; kalit brauzerga uzatilmaydi. Serial kategoriyalari YouTube
-qidiruv natijalarini ko‘rsatadi; video ochilganda YouTube’ga o‘tiladi.
+qidiruv natijalarini ko‘rsatadi; joylashtirishga ruxsat berilgan videolar
+ilova ichidagi YouTube pleyerida ochiladi.
 
 ## Telegram AI yordamchisi va kanal postlari
 

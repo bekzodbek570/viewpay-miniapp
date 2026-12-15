@@ -353,7 +353,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="30" height="34" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="vbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#e5bd70"/><stop offset="1" stop-color="#9a6b1f"/></linearGradient><filter id="vbGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M7 6 Q6 4 8 3 L34 19 Q36 21 34 23 L8 40 Q6 41 6 39 Z" fill="url(#vbG)" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" filter="url(#vbGl)"/><path d="M10 9 L28 19" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Rasm tanlash"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="4"/><path d="M10 26h44M18 20l6-10M30 20l6-10M42 20l6-10"/><path d="M28 30l10 6-10 6z" fill="url(#gI)"/></g></svg></span>Kino</button><button onclick="go('music')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 46V14l24-5v32"/><circle cx="20" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></g></svg></span>Musiqa</button><button onclick="go('ai')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="20" width="32" height="26" rx="7"/><circle cx="26" cy="32" r="3" fill="url(#gI)"/><circle cx="38" cy="32" r="3" fill="url(#gI)"/><path d="M32 20v-7M28 46v4M36 46v4"/><circle cx="32" cy="12" r="2.5"/></g></svg></span>AI xizmat</button><button onclick="go('translator')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-8 10-8 34 0 44M32 10c8 10 8 34 0 44"/></g></svg></span>Tarjimon</button><button onclick="go('books')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12h28a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z"/><path d="M14 46a6 6 0 0 1 6-6h26"/><path d="M26 22h14M26 30h14"/></g></svg></span>Kitoblar</button><button onclick="go('dating');datingInit()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52S12 40 12 25a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 15-20 27-20 27z"/></g></svg></span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24h28a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3H25l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z"/><path d="M20 32v6M17 35h6"/><circle cx="42" cy="32" r="2" fill="url(#gI)"/><circle cx="46" cy="36" r="2" fill="url(#gI)"/></g></svg></span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="5"/><path d="M24 12l8 8 8-8M22 56h20"/><path d="M29 29l8 5-8 5z" fill="url(#gI)"/></g></svg></span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 56V34a22 22 0 0 1 44 0v22M22 56V42h20v14"/><path d="M32 12v-3"/><path d="M29 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></g></svg></span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 8v-2M8 24h-2M12 12l-1.4-1.4M36 12l1.4-1.4M12 36l-1.4 1.4"/><path d="M22 52h26a8 8 0 0 0 0-16 12 12 0 0 0-23 3 6 6 0 0 0-3 13z"/></g></svg></span>Ob-havo</button><button class="vibe-call-menu" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq"><span class="vibe-call-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><path d="M19 11c-3-2-7 0-8 4-2 8 3 19 13 29s21 15 29 13c4-1 6-5 4-8l-8-10c-2-2-5-2-7 0l-5 5c-7-3-12-8-15-15l5-5c2-2 2-5 0-7z" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="vibe-flake f1">❄</i><i class="vibe-flake f2">❄</i><i class="vibe-flake f3">❄</i></span>Vibe Qo‘ng‘iroq</button><button onclick="go('serials');serialRender()" class="serials-tile"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gS)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="36" rx="5"/><path d="M8 22h6M8 30h6M8 38h6M50 22h6M50 30h6M50 38h6"/><path d="M28 25l11 7-11 7z" fill="url(#gS)"/></g></svg></span>Seriallar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
+<section class="page active" id="home"><div class="hm-top"><button type="button" class="hm-burger" onclick="vpOpenLang()" aria-label="Til">☰</button><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Rasm tanlash"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><div class="hm-dots"><i class="on"></i><i></i><i></i></div></div><div class="main-menu"><button onclick="go('videos')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="4"/><path d="M10 26h44M18 20l6-10M30 20l6-10M42 20l6-10"/><path d="M28 30l10 6-10 6z" fill="url(#gI)"/></g></svg></span>Kino</button><button onclick="go('music')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 46V14l24-5v32"/><circle cx="20" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></g></svg></span>Musiqa</button><button onclick="go('ai')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="20" width="32" height="26" rx="7"/><circle cx="26" cy="32" r="3" fill="url(#gI)"/><circle cx="38" cy="32" r="3" fill="url(#gI)"/><path d="M32 20v-7M28 46v4M36 46v4"/><circle cx="32" cy="12" r="2.5"/></g></svg></span>AI xizmat</button><button onclick="go('translator')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-8 10-8 34 0 44M32 10c8 10 8 34 0 44"/></g></svg></span>Tarjimon</button><button onclick="go('books')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12h28a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z"/><path d="M14 46a6 6 0 0 1 6-6h26"/><path d="M26 22h14M26 30h14"/></g></svg></span>Kitoblar</button><button onclick="go('dating');datingInit()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52S12 40 12 25a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 15-20 27-20 27z"/></g></svg></span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24h28a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3H25l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z"/><path d="M20 32v6M17 35h6"/><circle cx="42" cy="32" r="2" fill="url(#gI)"/><circle cx="46" cy="36" r="2" fill="url(#gI)"/></g></svg></span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="5"/><path d="M24 12l8 8 8-8M22 56h20"/><path d="M29 29l8 5-8 5z" fill="url(#gI)"/></g></svg></span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 56V34a22 22 0 0 1 44 0v22M22 56V42h20v14"/><path d="M32 12v-3"/><path d="M29 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></g></svg></span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 8v-2M8 24h-2M12 12l-1.4-1.4M36 12l1.4-1.4M12 36l-1.4 1.4"/><path d="M22 52h26a8 8 0 0 0 0-16 12 12 0 0 0-23 3 6 6 0 0 0-3 13z"/></g></svg></span>Ob-havo</button><button class="vibe-call-menu" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq"><span class="vibe-call-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><path d="M19 11c-3-2-7 0-8 4-2 8 3 19 13 29s21 15 29 13c4-1 6-5 4-8l-8-10c-2-2-5-2-7 0l-5 5c-7-3-12-8-15-15l5-5c2-2 2-5 0-7z" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="vibe-flake f1">❄</i><i class="vibe-flake f2">❄</i><i class="vibe-flake f3">❄</i></span>Vibe Qo‘ng‘iroq</button><button onclick="go('serials')" class="serials-tile"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gS)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="36" rx="5"/><path d="M8 22h6M8 30h6M8 38h6M50 22h6M50 30h6M50 38h6"/><path d="M28 25l11 7-11 7z" fill="url(#gS)"/></g></svg></span>Seriallar</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
   <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button><button type="button" onclick="nsOpen()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gN)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="8"/><path d="M32 10v7M32 47v7M10 32h7M47 32h7M17.6 17.6l5 5M41.4 41.4l5 5M17.6 46.4l5-5M41.4 22.6l5-5"/><circle cx="32" cy="32" r="20"/></g></svg></span>Nastroyka</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
@@ -387,9 +387,12 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <section class="page" id="serials">
  <button class="back-btn" onclick="go('home')">← Orqaga</button>
  <div class="section-title serial-page-title" style="margin-top:42px">🎬 Seriallar</div>
- <div id="serialNewPromo" class="serial-new-promo" style="display:none"></div>
- <div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" data-serial-category="uz" aria-pressed="true" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" data-serial-category="tr" aria-pressed="false" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" data-serial-category="ru" aria-pressed="false" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
+ <div class="kn-grid serial-kn-grid"><button type="button" class="kn-card kn-blue" onclick="serialSetCategory('uz')"><span class="kn-ic">🇺🇿</span><b>O‘zbek seriallari</b><small>O‘zbek tilidagi seriallar</small></button><button type="button" class="kn-card kn-green" onclick="serialSetCategory('tr')"><span class="kn-ic">🇹🇷</span><b>Turk seriallari</b><small>Turk tilidagi seriallar</small></button><button type="button" class="kn-card kn-purple" onclick="serialSetCategory('ru')"><span class="kn-ic">🇷🇺</span><b>Rus seriallari</b><small>Rus tilidagi seriallar</small></button></div>
+</section>
+
+<section class="page" id="serialCategoryPage">
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
+ <div id="serialPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
 </section>
 
@@ -2315,7 +2318,7 @@ function playMusicYouTube(id,title,artist){
 renderMusicArtists();
 
 async function requestYouTubeVideos(query,order="relevance",options={}){
- const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:options.regionCode||"UZ",relevanceLanguage:options.relevanceLanguage||"uz"})});
+ const r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query,order,maxResults:24,regionCode:options.regionCode||"UZ",relevanceLanguage:options.relevanceLanguage||"uz",...(options.embeddable?{embeddable:true}:{})})});
  const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
  return d.items||d.videos||[];
 }
@@ -2353,10 +2356,10 @@ async function toggleVideoLandscape(wrap,button){
  }
 }
 
-function playYouTubeVideo(id){
+function playYouTubeVideo(id,playerId="videoPlayer"){
  if(!id)return toast("Video havolasi topilmadi");
  document.body.classList.add("video-active");
- const p=document.getElementById("videoPlayer");p.style.display="block";p.innerHTML="";
+ const p=document.getElementById(playerId);p.style.display="block";p.innerHTML="";
  const wrap=document.createElement("div");wrap.className="video-player-wrap";
  const frame=document.createElement("iframe");
  frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&fs=1&rel=0";
@@ -3004,7 +3007,7 @@ document.querySelectorAll(".page:not(#home):not(#videos):not(.page-no-back)").fo
  const b=document.createElement("button");
  b.type="button";b.className="vid-hdr-back";b.textContent="← Orqaga";
  b.setAttribute("aria-label","Orqaga");
- b.addEventListener("click",()=>go(document.getElementById("videoCategory")?.classList.contains("active")?"videos":"home"));
+ b.addEventListener("click",()=>go(document.getElementById("serialCategoryPage")?.classList.contains("active")?"serials":document.getElementById("videoCategory")?.classList.contains("active")?"videos":"home"));
  hd.prepend(b);
 })();
 // Til ekranida Vibe.uz yonida Orqaga tugmasi
@@ -3073,9 +3076,10 @@ loadUser();
 loadBooks();
 loadStories();
 const originalGo=go;
-function stopActiveVideo(){
- const player=document.getElementById("videoPlayer");
+function stopActiveVideo(playerId="videoPlayer"){
+ const player=document.getElementById(playerId);
  if(player){
+  if(player.querySelector(".vp-landscape"))document.body.style.overflow="";
   player.querySelectorAll("video,audio").forEach(m=>{try{m.pause();m.currentTime=0;m.removeAttribute("src");m.load?.()}catch(e){}});
   player.querySelectorAll("iframe").forEach(f=>{try{f.src="about:blank"}catch(e){}});
   player.innerHTML="";player.style.display="none";
@@ -3089,6 +3093,7 @@ go=function(id){
  document.body.classList.toggle("dating-page-open",id==="dating");
  const current=document.querySelector(".page.active")?.id;
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
+ if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
  originalGo(id);
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
@@ -4329,9 +4334,9 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 <script>
 const SERIAL_STORE_KEY='vibe_youtube_serials_v1';
 const SERIAL_CATEGORIES={
- uz:{label:'🇺🇿 O‘zbek seriallari',query:"o'zbek seriali barcha qismlar",regionCode:'UZ',relevanceLanguage:'uz'},
- tr:{label:'🇹🇷 Turk seriallari',query:'türk dizileri tüm bölümler',regionCode:'TR',relevanceLanguage:'tr'},
- ru:{label:'🇷🇺 Rus seriallari',query:'русские сериалы все серии',regionCode:'RU',relevanceLanguage:'ru'}
+ uz:{label:'🇺🇿 O‘zbek seriallari',query:"o'zbek seriali barcha qismlar",regionCode:'UZ',relevanceLanguage:'uz',embeddable:true},
+ tr:{label:'🇹🇷 Turk seriallari',query:'türk dizileri tüm bölümler',regionCode:'TR',relevanceLanguage:'tr',embeddable:true},
+ ru:{label:'🇷🇺 Rus seriallari',query:'русские сериалы все серии',regionCode:'RU',relevanceLanguage:'ru',embeddable:true}
 };
 const serialCache=new Map();
 let serialCategory='uz';
@@ -4341,26 +4346,15 @@ function serialVideoId(url){try{const u=new URL(url);if(u.hostname.includes('you
 function serialSetCategory(cat){
  if(!Object.prototype.hasOwnProperty.call(SERIAL_CATEGORIES,cat))return;
  serialCategory=cat;
+ go('serialCategoryPage');
  serialRender();
- document.getElementById('serialCategoryTitle')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function serialRender(){
  const category=serialCategory,info=SERIAL_CATEGORIES[category],version=++serialRequestVersion;
  const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
  if(!title||!box)return;
  title.textContent=info.label;
- document.querySelectorAll('[data-serial-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.serialCategory===category)));
  const allSerials=serialLoad();
- const promo=document.getElementById('serialNewPromo');
- if(promo){
-  const latest=allSerials[0];
-  if(latest){
-   const videoId=serialVideoId(latest.url);
-   const poster=latest.image||(videoId?'https://img.youtube.com/vi/'+encodeURIComponent(videoId)+'/hqdefault.jpg':'');
-   promo.style.display='';
-   promo.innerHTML=`<div class="serial-new-promo-copy"><span>🆕 QO‘SHILDI</span><b>${serialEscape(latest.title)}</b><small>Yangi serial qo‘shildi — hoziroq tomosha qiling</small><button type="button" onclick="serialOpen('${serialEscape(latest.url)}')">▶ Tomosha qilish</button></div>${poster?`<img src="${serialEscape(poster)}" alt="${serialEscape(latest.title)}" loading="lazy">`:''}`;
-  }else{promo.style.display='none';promo.innerHTML=''}
- }
  box.innerHTML='<div class="empty">YouTube’dan seriallar yuklanmoqda...</div>';
  try{
   let videos=serialCache.get(category);
@@ -4405,7 +4399,11 @@ function serialShowCards(box,items,append=false){
  });
 }
 function serialEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function serialOpen(url){if(!serialVideoId(url)){toast('YouTube havolasi noto‘g‘ri');return}if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener')}
+function serialOpen(url){
+ const id=serialVideoId(url);
+ if(!/^[A-Za-z0-9_-]{11}$/.test(id)){toast('YouTube havolasi noto‘g‘ri');return}
+ playYouTubeVideo(id,'serialPlayer');
+}
 </script>
 
 <style id="vibe-serials-design">
@@ -4438,18 +4436,18 @@ function serialOpen(url){if(!serialVideoId(url)){toast('YouTube havolasi noto‘
 #serials .serial-new-promo-copy>button{margin-top:4px;padding:8px 12px;border:0;border-radius:9px;background:#e5bd70;color:#17233a;font-size:12px;font-weight:800}
 #serials .serial-new-promo>img{width:92px;height:92px;flex:0 0 92px;object-fit:cover;border-radius:12px;box-shadow:0 4px 14px #0006}
 @media(max-width:380px){#serials .serial-new-promo{padding:11px;gap:8px}#serials .serial-new-promo>img{width:76px;height:76px;flex-basis:76px}#serials .serial-new-promo-copy>b{font-size:15px}}
-#serials .serial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 90px}
-#serials .serial-card{overflow:hidden;border:1px solid rgba(177,115,255,.35);border-radius:17px;background:linear-gradient(145deg,#19172f,#0c1021);box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;min-width:0}
-#serials .serial-poster{height:auto;aspect-ratio:16/10;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#38235e,#11182d);overflow:hidden}
-#serials .serial-poster img{width:100%;height:100%;object-fit:cover;display:block}
-#serials .serial-poster>span:not(.serial-play):not(.serial-youtube){font-size:40px}
-#serials .serial-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(117,57,190,.86);border:1px solid rgba(255,255,255,.65);box-shadow:0 0 20px rgba(175,99,255,.55)}
-#serials .serial-youtube{position:absolute;left:8px;bottom:8px;border-radius:6px;padding:4px 7px;background:#d71920;color:#fff;font-size:10px;font-weight:700}
-#serials .serial-card-info{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px}
-#serials .serial-card-info b{font-size:13px;line-height:1.3;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#serials .serial-card-info small{font-size:10px;color:#b7b2c9}
-#serials .serial-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 12px;color:#fff;text-align:center;border:1px dashed rgba(177,115,255,.35);border-radius:16px;background:rgba(20,18,42,.65)}
-#serials .serial-empty span{font-size:35px}#serials .serial-empty small{color:#aaa4bd}
+#serialCategoryPage .serial-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 90px}
+#serialCategoryPage .serial-card{overflow:hidden;border:1px solid rgba(177,115,255,.35);border-radius:17px;background:linear-gradient(145deg,#19172f,#0c1021);box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;min-width:0}
+#serialCategoryPage .serial-poster{height:auto;aspect-ratio:16/10;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#38235e,#11182d);overflow:hidden}
+#serialCategoryPage .serial-poster img{width:100%;height:100%;object-fit:cover;display:block}
+#serialCategoryPage .serial-poster>span:not(.serial-play):not(.serial-youtube){font-size:40px}
+#serialCategoryPage .serial-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(117,57,190,.86);border:1px solid rgba(255,255,255,.65);box-shadow:0 0 20px rgba(175,99,255,.55)}
+#serialCategoryPage .serial-youtube{position:absolute;left:8px;bottom:8px;border-radius:6px;padding:4px 7px;background:#d71920;color:#fff;font-size:10px;font-weight:700}
+#serialCategoryPage .serial-card-info{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px}
+#serialCategoryPage .serial-card-info b{font-size:13px;line-height:1.3;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#serialCategoryPage .serial-card-info small{font-size:10px;color:#b7b2c9}
+#serialCategoryPage .serial-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 12px;color:#fff;text-align:center;border:1px dashed rgba(177,115,255,.35);border-radius:16px;background:rgba(20,18,42,.65)}
+#serialCategoryPage .serial-empty span{font-size:35px}#serialCategoryPage .serial-empty small{color:#aaa4bd}
 @media(max-width:380px){#serials .serial-category-grid{gap:7px}#serials .serial-category-card{padding:11px 8px;min-height:135px}#serials .serial-category-card b{font-size:11px}}
 </style>
 
@@ -4497,12 +4495,12 @@ body:has(#serials.active) #serials .section-title{margin-top:0!important;}
 #serials .serial-kn-grid .kn-card{min-height:118px!important}
 #serials #serialNewPromo{display:none}
 #serials #serialNewPromo[style*="block"],#serials #serialNewPromo:not([style*="none"]){display:block!important;position:relative;border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(120deg,#312e81,#4c1d95 55%,#7c2d12);border:1px solid rgba(165,180,252,.35);box-shadow:0 8px 18px rgba(0,0,0,.4);color:#fff}
-#serials #serialResults{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#serials #serialResults .empty{grid-column:1/-1;text-align:center;padding:26px 14px;border-radius:18px;border:1px dashed rgba(229,189,112,.45);background:linear-gradient(145deg,rgba(40,30,70,.55),rgba(14,20,38,.7));color:#e5e7eb;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#serialCategoryPage #serialResults{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#serialCategoryPage #serialResults .empty{grid-column:1/-1;text-align:center;padding:26px 14px;border-radius:18px;border:1px dashed rgba(229,189,112,.45);background:linear-gradient(145deg,rgba(40,30,70,.55),rgba(14,20,38,.7));color:#e5e7eb;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 
-#serials #serialCategoryTitle{display:block;margin:20px 0 8px}
+#serialCategoryPage #serialCategoryTitle{display:block;margin:20px 0 8px}
 #serials .serial-kn-grid [aria-pressed="true"]{outline:2px solid #fff;outline-offset:2px}
-#serials #serialResults{margin-top:8px!important}
+#serialCategoryPage #serialResults{margin-top:8px!important}
 
 /* "Seriallar" sarlavhasi olib tashlandi */
 #serials .serial-page-title{display:none!important}

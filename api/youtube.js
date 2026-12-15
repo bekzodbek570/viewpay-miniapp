@@ -33,6 +33,7 @@ export default async function handler(req, res) {
     safeSearch: 'moderate',
     key: apiKey
   });
+  if (body.embeddable === true) params.set('videoEmbeddable', 'true');
 
   try {
     const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString());
