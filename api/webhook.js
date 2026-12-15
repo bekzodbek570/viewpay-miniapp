@@ -102,31 +102,24 @@ async function publishChannelPost(chatId, { topic, includeRepositoryNews = false
   }
   channelJobs.add(ADMIN_ID);
   try {
-    await send(chatId, "🎨 AI rasm va kanal matnini tayyorlayapti...");
+    await send(chatId, "✍️ AI kanal matnini tayyorlayapti...");
   } catch (error) {
     channelJobs.delete(ADMIN_ID);
     throw error;
   }
 
   void createChannelPost({ topic, includeRepositoryNews })
-    .then(async ({ caption, image }) => {
-      const form = new FormData();
-      form.append("chat_id", CHANNEL);
-      form.append("caption", caption);
-      form.append("photo", new Blob([image], { type: "image/png" }), "vibe-channel.png");
-      const response = await fetch(
-        `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
-        { method: "POST", body: form, signal: AbortSignal.timeout(60000) }
-      );
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) {
-        throw new Error(result.description || "Telegram kanalga rasmli post yubormadi.");
-      }
+    .then(async ({ caption }) => {
+      const result = await tg("sendMessage", {
+        chat_id: CHANNEL,
+        text: caption,
+        disable_web_page_preview: true,
+      });
       const messageId = result.result?.message_id;
       const postUrl = messageId
         ? `\nhttps://t.me/${CHANNEL.slice(1)}/${messageId}`
         : "";
-      await send(chatId, `✅ AI rasmli post ${CHANNEL} kanaliga joylandi.${postUrl}`);
+      await send(chatId, `✅ AI matnli post ${CHANNEL} kanaliga joylandi.${postUrl}`);
     })
     .catch(async (error) => {
       console.error("Channel post failed:", error);
@@ -849,7 +842,7 @@ export default async function handler(req, res) {
                     callback_data: "design_start",
                   },
                 ],
-                [{ text: "📢 AI rasmli kanal posti", callback_data: "channel_menu" }],
+                [{ text: "📢 AI kanal posti", callback_data: "channel_menu" }],
                 [
                   {
                     text: "🛡 Ish paneli",
@@ -988,7 +981,7 @@ export default async function handler(req, res) {
       String(u.message.from?.id || "") === ADMIN_ID &&
       /^\/kanal(?:@\w+)?(?:\s|$)/i.test(u.message.text || "")
     ) {
-      await send(u.message.chat.id, `📢 ${CHANNEL} kanaliga AI rasmli post tayyorlang:`, {
+      await send(u.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
         inline_keyboard: [
           [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
           [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
@@ -1142,7 +1135,7 @@ export default async function handler(req, res) {
           text: q.data === "channel_news" ? "Yangilik posti tayyorlanmoqda." : "Kanal paneli ochildi.",
         });
         if (q.data === "channel_menu") {
-          await send(q.message.chat.id, `📢 ${CHANNEL} kanaliga AI rasmli post tayyorlang:`, {
+          await send(q.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
             inline_keyboard: [
               [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
               [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
@@ -1150,7 +1143,7 @@ export default async function handler(req, res) {
           });
         } else if (q.data === "channel_topic") {
           awaitingChannelTopic.add(ADMIN_ID);
-          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI o‘zbekcha matn va vertikal rasm tayyorlab, kanalga joylaydi.");
+          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI o‘zbekcha matn tayyorlab, kanalga joylaydi.");
         } else {
           await publishChannelPost(q.message.chat.id, { includeRepositoryNews: true });
         }

@@ -1,4 +1,9 @@
 import crypto from "crypto";
+import {
+  DEEPSEEK_CHAT_MODEL,
+  DEEPSEEK_CODING_MODEL,
+  deepseekChat,
+} from "./deepseek.js";
 
 const OWNER = process.env.GITHUB_OWNER || "bekzodbek570";
 const REPO = process.env.GITHUB_REPO || "viewpay-miniapp";
@@ -10,7 +15,7 @@ const MAX_CODE_FILES = 8;
 const MAX_CODE_FILE_SIZE = 500000;
 const MAX_CODE_TOTAL_SIZE = 650000;
 const CODE_PATH_ALLOWLIST =
-  /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
+  /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|deepseek|telegram-auth|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
 
 function githubHeaders() {
   const token = process.env.GITHUB_TOKEN;
@@ -112,67 +117,23 @@ export function createPreviewUrl(number, appUrl) {
   return `${String(appUrl).replace(/\/+$/, "")}/design-preview/${number}?expires=${expires}&sig=${signature}`;
 }
 
-async function callJsonModel(prompt, { maxTokens = 7000 } = {}) {
-  const openAiKey = process.env.OPENAI_API_KEY;
-  let output = "";
-
-  if (openAiKey) {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${openAiKey}`,
-        "Content-Type": "application/json",
+async function callJsonModel(prompt, {
+  maxTokens = 7000,
+  model = DEEPSEEK_CHAT_MODEL,
+} = {}) {
+  const output = await deepseekChat({
+    model,
+    messages: [
+      {
+        role: "system",
+        content: "You are a private software assistant. Follow the user's task and always return valid JSON matching the requested schema. Never expose secrets.",
       },
-      body: JSON.stringify({
-        model: process.env.OPENAI_DESIGN_MODEL || "gpt-4.1-mini",
-        messages: [
-          {
-            role: "system",
-            content: "You are a private software assistant. Follow the user's task and always return valid JSON matching the requested schema. Never expose secrets.",
-          },
-          { role: "user", content: prompt },
-        ],
-        temperature: 0.4,
-        max_tokens: maxTokens,
-        response_format: { type: "json_object" },
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error?.message || `OpenAI API xatosi (${response.status}).`);
-    }
-    output = data.choices?.[0]?.message?.content || "";
-  } else {
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (!geminiKey) {
-      throw new Error("Railway sozlamalarida OPENAI_API_KEY yo‘q.");
-    }
-    const endpoint = new URL(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash")}:generateContent`
-    );
-    endpoint.searchParams.set("key", geminiKey);
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: maxTokens,
-          responseMimeType: "application/json",
-        },
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error?.message || `Gemini API xatosi (${response.status}).`);
-    }
-    output = (data.candidates?.[0]?.content?.parts || [])
-      .map((part) => part.text || "")
-      .join("\n");
-  }
+      { role: "user", content: prompt },
+    ],
+    temperature: 0.4,
+    maxTokens,
+    responseFormat: { type: "json_object" },
+  });
   if (!output) throw new Error("AI bo‘sh javob qaytardi.");
   let result;
   try {
@@ -328,7 +289,7 @@ async function buildCodeChanges(request, paths, history, files) {
     request,
     "Selected source files:",
     JSON.stringify(contents),
-  ].join("\n\n"), { maxTokens: 9000 });
+  ].join("\n\n"), { maxTokens: 9000, model: DEEPSEEK_CODING_MODEL });
   if (!Array.isArray(result.changes) || result.changes.length !== contents.length) {
     throw new Error("AI kod tahrirlari kutilgan formatda emas.");
   }
