@@ -539,16 +539,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 
 <section class="page" id="admin">
- <div class="section-title">🎬 Seriallar katalogini boshqarish</div>
- <p class="muted">YouTube serial havolasini va tegishli til kategoriyasini kiriting.</p>
- <div class="panel" style="padding:14px;margin:10px 0">
-  <input id="serialAdminTitle" placeholder="Serial nomi">
-  <select id="serialAdminCategory"><option value="uz">🇺🇿 O‘zbek</option><option value="tr">🇹🇷 Turk</option><option value="ru">🇷🇺 Rus</option></select>
-  <input id="serialAdminUrl" placeholder="YouTube havolasi (https://youtube.com/...)">
-  <input id="serialAdminImage" placeholder="Muqova rasmi URL (ixtiyoriy)">
-  <button class="btn gold" onclick="serialAdminAdd()">＋ Serial qo‘shish</button>
- </div>
- <div id="serialAdminList" class="empty"></div>
  <div class="section-title">🛡 Admin panel — Istoryalar</div>
  <p class="muted">Yangi istorya bosh sahifadagi «Mening hikoyam +» tugmasi orqali kamera yoki galereyadan joylanadi.</p>
  <div class="panel" style="padding:14px;margin:12px 0"><b>🎅 Qorbobo e’loni</b><p class="muted" style="margin:7px 0 12px">Qorbobo ekranning pastidan chiqib, istoryalar tomonga ko‘tariladi va ularni ko‘rishni taklif qiladi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="adminShowSanta()">🎅 Qorboboni ishga tushirish</button><button class="btn secondary" onclick="adminHideSanta()">To‘xtatish</button></div><small class="muted" style="display:block;margin-top:9px">Hozircha bu tugma joriy ochilgan ilovada ishlaydi.</small></div>
@@ -4341,7 +4331,6 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 const SERIAL_STORE_KEY='vibe_youtube_serials_v1';
 let serialCategory='uz';
 function serialLoad(){try{return JSON.parse(localStorage.getItem(SERIAL_STORE_KEY)||'[]')}catch(e){return []}}
-function serialSave(items){localStorage.setItem(SERIAL_STORE_KEY,JSON.stringify(items))}
 function serialVideoId(url){try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.hostname.includes('youtube.com'))return u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();}catch(e){}return ''}
 function serialSetCategory(cat){serialCategory=cat;serialRender()}
 function serialRender(){
@@ -4365,17 +4354,6 @@ function serialRender(){
 }
 function serialEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function serialOpen(url){if(!serialVideoId(url)){toast('YouTube havolasi noto‘g‘ri');return}window.open(url,'_blank','noopener')}
-function serialAdminAdd(){
- if(typeof isAdmin==='function'&&!isAdmin()){toast('Faqat administrator qo‘sha oladi');return}
- const title=document.getElementById('serialAdminTitle').value.trim(),category=document.getElementById('serialAdminCategory').value,url=document.getElementById('serialAdminUrl').value.trim(),image=document.getElementById('serialAdminImage').value.trim();
- if(!title||!serialVideoId(url)){toast('Serial nomi va to‘g‘ri YouTube havolasini kiriting');return}
- const items=serialLoad();items.unshift({id:Date.now(),title,category,url,image});serialSave(items);
- document.getElementById('serialAdminTitle').value='';document.getElementById('serialAdminUrl').value='';document.getElementById('serialAdminImage').value='';
- serialAdminRender();serialRender();toast('Serial qo‘shildi');
-}
-function serialAdminDelete(id){if(typeof isAdmin==='function'&&!isAdmin()){toast('Ruxsat yo‘q');return}serialSave(serialLoad().filter(x=>x.id!==id));serialAdminRender();serialRender()}
-function serialAdminRender(){const box=document.getElementById('serialAdminList');if(!box)return;const labels={uz:'🇺🇿',tr:'🇹🇷',ru:'🇷🇺'};const items=serialLoad();box.innerHTML=items.length?items.map(x=>`<div class="dating-admin-item"><b>${labels[x.category]||''} ${serialEscape(x.title)}</b><div class="actions"><button class="btn secondary" onclick="serialOpen('${serialEscape(x.url)}')">Ko‘rish</button><button class="btn" onclick="serialAdminDelete(${Number(x.id)})">O‘chirish</button></div></div>`).join(''):'<div class="empty">Hozircha serial qo‘shilmagan.</div>'}
-document.addEventListener('DOMContentLoaded',serialAdminRender);
 </script>
 
 <style id="vibe-serials-design">
