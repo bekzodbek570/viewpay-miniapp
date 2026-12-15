@@ -1,16 +1,95 @@
-// Vercel serverless API for Vibe.uz AI chat, attachments and voice messages.
-const json=(res,code,body)=>res.status(code).json(body);
-function decodeDataUrl(value){const m=/^data:([^;]+);base64,([\s\S]+)$/.exec(value||'');if(!m)throw new Error('Fayl formati noto‘g‘ri.');return{mime:m[1],buffer:Buffer.from(m[2],'base64')}}
-async function transcribeAudio(a){if(!process.env.OPENAI_API_KEY)throw new Error('Ovozli xabar uchun OPENAI_API_KEY kerak.');const {buffer,mime}=decodeDataUrl(a.data);const form=new FormData();form.append('file',new Blob([buffer],{type:mime}),a.name||'voice.webm');form.append('model','whisper-1');const r=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`},body:form});const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Ovozli xabarni tanib bo‘lmadi.');return d.text||''}
-module.exports=async function handler(req,res){res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return json(res,405,{error:'Method not allowed'});try{
- const {provider,message='',history=[],attachment=null}=req.body||{};if(!['gemini','gpt','claude'].includes(provider))return json(res,400,{error:'AI tanlovi noto‘g‘ri.'});if(typeof message!=='string'||message.length>12000)return json(res,400,{error:'Xabar juda uzun.'});
- const h=Array.isArray(history)?history.slice(-20).map(x=>({role:x.role==='assistant'?'assistant':'user',content:String(x.content||'').slice(0,12000)})):[];let prompt=message.trim(),image=null;
- if(attachment?.data){const decoded=decodeDataUrl(attachment.data);if(decoded.buffer.length>50*1024*1024)throw new Error('Fayl hajmi 50 MB dan oshmasin.')}if(attachment?.kind==='audio'){prompt=[prompt,'Ovozli xabar matni: '+await transcribeAudio(attachment)].filter(Boolean).join('\\n\\n')}
- else if(attachment?.kind==='text'){prompt=[prompt,`Biriktirilgan fayl: ${attachment.name}\\n\\n${String(attachment.text||'').slice(0,60000)}`].filter(Boolean).join('\\n\\n')}
- else if(attachment?.kind==='image'||attachment?.kind==='file')image=decodeDataUrl(attachment.data);
- if(!prompt&&!image)return json(res,400,{error:'Xabar yoki fayl yuboring.'});let reply='';
- if(provider==='gpt'){if(!process.env.OPENAI_API_KEY)throw new Error('OPENAI_API_KEY sozlanmagan.');if(image?.mime==='application/pdf')throw new Error('GPT uchun PDF hozircha qo‘llanmaydi.');const c=[];if(prompt)c.push({type:'text',text:prompt});if(image)c.push({type:'image_url',image_url:{url:`data:${image.mime};base64,${image.buffer.toString('base64')}`}});const msgs=[...h,{role:'user',content:c.length===1?prompt:c}];const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-4.1-mini',messages:msgs,temperature:.7})});const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'OpenAI API xatosi.');reply=d.choices?.[0]?.message?.content||''}
- else if(provider==='claude'){if(!process.env.ANTHROPIC_API_KEY)throw new Error('ANTHROPIC_API_KEY sozlanmagan.');const c=[];if(prompt)c.push({type:'text',text:prompt});if(image?.mime.startsWith('image/'))c.push({type:'image',source:{type:'base64',media_type:image.mime,data:image.buffer.toString('base64')}});if(image?.mime==='application/pdf')c.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:image.buffer.toString('base64')}});const msgs=[...h,{role:'user',content:c}];const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':process.env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:process.env.CLAUDE_MODEL||'claude-3-7-sonnet-latest',max_tokens:2048,messages:msgs})});const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Claude API xatosi.');reply=(d.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\\n')}
- else{if(!process.env.GEMINI_API_KEY)throw new Error('GEMINI_API_KEY sozlanmagan.');const parts=[];if(prompt)parts.push({text:prompt});if(image)parts.push({inlineData:{mimeType:image.mime,data:image.buffer.toString('base64')}});const contents=[...h.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content}]})),{role:'user',parts}];const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,generationConfig:{temperature:.7,maxOutputTokens:2048}})});const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Gemini API xatosi.');reply=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('\\n')}
- if(!reply)throw new Error('AI bo‘sh javob qaytardi.');return json(res,200,{reply});
- }catch(e){return json(res,500,{error:e.message||'Server xatosi.'})}};
+import {
+  DEEPSEEK_CHAT_MODEL,
+  deepseekChat,
+  deepseekTranscribe,
+} from "./deepseek.js";
+import { verifyTelegramInitData } from "./telegram-auth.js";
+
+const json = (res, code, body) => res.status(code).json(body);
+
+function decodeDataUrl(value) {
+  const match = /^data:([^;]+);base64,([\s\S]+)$/.exec(value || "");
+  if (!match) throw new Error("Fayl formati noto‘g‘ri.");
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 8 * 1024 * 1024) {
+    throw new Error("Biriktirma bo‘sh yoki 8 MB dan katta.");
+  }
+  return { mime: match[1].toLowerCase(), buffer };
+}
+
+function cleanHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history.slice(-20).map((item) => {
+    if (!["user", "assistant"].includes(item?.role) || typeof item.content !== "string") {
+      throw new Error("Suhbat tarixi noto‘g‘ri.");
+    }
+    return { role: item.role, content: item.content.slice(0, 12000) };
+  });
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
+
+  try {
+    const body = req.body || {};
+    if (!verifyTelegramInitData(body.initData)) {
+      return json(res, 401, { error: "Telegram orqali tasdiqlanmagan." });
+    }
+    if (typeof body.message !== "string" || body.message.length > 12000) {
+      return json(res, 400, { error: "Xabar juda uzun yoki noto‘g‘ri." });
+    }
+
+    const history = cleanHistory(body.history);
+    const attachment = body.attachment;
+    let prompt = body.message.trim();
+    let image;
+
+    if (attachment?.kind === "audio") {
+      const { mime, buffer } = decodeDataUrl(attachment.data);
+      const transcript = await deepseekTranscribe({
+        buffer,
+        mime,
+        filename: attachment.name,
+      });
+      prompt = [prompt, `Ovozli xabar matni: ${transcript}`].filter(Boolean).join("\n\n");
+    } else if (attachment?.kind === "text") {
+      const text = String(attachment.text || "").slice(0, 60000);
+      if (!text.trim()) throw new Error("Biriktirilgan matnli fayl bo‘sh.");
+      prompt = [
+        prompt,
+        `Biriktirilgan fayl: ${String(attachment.name || "fayl").slice(0, 150)}\n\n${text}`,
+      ].filter(Boolean).join("\n\n");
+    } else if (attachment?.kind === "image") {
+      image = decodeDataUrl(attachment.data);
+      if (!image.mime.startsWith("image/")) throw new Error("Faqat rasm fayli yuboring.");
+    } else if (attachment) {
+      throw new Error("Bu fayl turi qo‘llanmaydi. Rasm, matn yoki mos ovozli fayl yuboring.");
+    }
+
+    if (!prompt && !image) return json(res, 400, { error: "Xabar yoki fayl yuboring." });
+    const content = [];
+    if (prompt) content.push({ type: "text", text: prompt });
+    if (image) {
+      content.push({
+        type: "image_url",
+        image_url: {
+          url: `data:${image.mime};base64,${image.buffer.toString("base64")}`,
+        },
+      });
+    }
+    const reply = await deepseekChat({
+      model: DEEPSEEK_CHAT_MODEL,
+      messages: [
+        ...history,
+        { role: "user", content: image ? content : prompt },
+      ],
+      temperature: 0.7,
+      maxTokens: 2048,
+    });
+    return json(res, 200, { reply });
+  } catch (error) {
+    console.error("[AI chat] So‘rov bajarilmadi:", error.message);
+    return json(res, 500, { error: error.message || "AI so‘rovi bajarilmadi." });
+  }
+}

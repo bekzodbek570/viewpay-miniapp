@@ -2,55 +2,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createChannelPost, parsePost } from "../api/channel-agent.js";
 
-test("parses a short Uzbek channel post and image prompt", () => {
+test("parses a short Uzbek text-only channel post", () => {
   assert.deepEqual(
-    parsePost(JSON.stringify({
-      caption: "Vibe.uz yangiliklari",
-      image_prompt: "Vertical editorial illustration",
-    })),
-    {
-      caption: "Vibe.uz yangiliklari",
-      imagePrompt: "Vertical editorial illustration",
-    }
+    parsePost(JSON.stringify({ caption: "Vibe.uz yangiliklari" })),
+    { caption: "Vibe.uz yangiliklari" }
   );
 });
 
-test("rejects incomplete or oversized channel post output", () => {
-  assert.throws(() => parsePost('{"caption":"Yangilik"}'), /matn yoki rasm tavsifi/);
+test("rejects empty or oversized channel post output", () => {
+  assert.throws(() => parsePost('{"caption":"  "}'), /matn qaytmadi/);
   assert.throws(
-    () => parsePost(JSON.stringify({
-      caption: "x".repeat(1025),
-      image_prompt: "Vertical image",
-    })),
-    /caption limitidan oshdi/
+    () => parsePost(JSON.stringify({ caption: "x".repeat(3501) })),
+    /xabar limitidan oshdi/
   );
 });
 
-test("generates a vertical image and caption from the configured OpenAI models", async () => {
+test("generates a text-only post with the official DeepSeek model", async () => {
   const savedFetch = globalThis.fetch;
-  const savedEnv = {
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-    OPENAI_IMAGE_MODEL: process.env.OPENAI_IMAGE_MODEL,
-  };
+  const savedKey = process.env.DEEPSEEK_API_KEY;
   const requests = [];
-  process.env.OPENAI_API_KEY = "test-openai-key";
-  process.env.OPENAI_IMAGE_MODEL = "test-image-model";
+  process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
   globalThis.fetch = async (input, options) => {
     const url = new URL(String(input));
-    requests.push({ url, body: JSON.parse(options.body) });
-    const result = url.pathname.endsWith("/chat/completions")
-      ? {
-          choices: [{
-            message: {
-              content: JSON.stringify({
-                caption: "Vibe.uz yangiliklari",
-                image_prompt: "Editorial portrait illustration",
-              }),
-            },
-          }],
-        }
-      : { data: [{ b64_json: Buffer.from("image-data").toString("base64") }] };
-    return new Response(JSON.stringify(result), {
+    requests.push({ url, body: JSON.parse(options.body), headers: options.headers });
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ caption: "Vibe.uz yangiliklari" }) } }],
+    }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -58,16 +35,15 @@ test("generates a vertical image and caption from the configured OpenAI models",
 
   try {
     const post = await createChannelPost({ topic: "Texnologiya yangiliklari" });
-    assert.equal(post.caption, "Vibe.uz yangiliklari");
-    assert.equal(post.image.toString(), "image-data");
-    assert.equal(requests[1].body.model, "test-image-model");
-    assert.equal(requests[1].body.size, "1024x1536");
+    assert.deepEqual(post, { caption: "Vibe.uz yangiliklari" });
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url.href, "https://api.deepseek.com/chat/completions");
+    assert.equal(requests[0].body.model, "deepseek-flash");
     assert.match(requests[0].body.messages[1].content, /Texnologiya yangiliklari/);
+    assert.equal(requests[0].headers.Authorization, "Bearer test-deepseek-key");
   } finally {
     globalThis.fetch = savedFetch;
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
+    if (savedKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = savedKey;
   }
 });

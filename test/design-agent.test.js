@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   addDesignCss,
   createOrUpdateDesignDraft,
@@ -43,20 +44,20 @@ test("creates a GitHub preview draft without publishing to the base branch", asy
   const savedFetch = globalThis.fetch;
   const savedEnv = {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
     APP_URL: process.env.APP_URL,
   };
   const baseHtml = "<html><head><style>body { color: black; }</style></head><body></body></html>";
   const requestedUrls = [];
 
   process.env.GITHUB_TOKEN = "test-github-token";
-  process.env.OPENAI_API_KEY = "test-openai-key";
+  process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
   process.env.APP_URL = "https://preview.example";
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     requestedUrls.push({ url, method: options.method || "GET" });
     let result = {};
-    if (url.hostname === "api.openai.com") {
+    if (url.hostname === "api.deepseek.com") {
       const requestBody = JSON.parse(options.body);
       const prompt = requestBody.messages.at(-1).content;
       const content = prompt.includes("Classify the admin's latest message")
@@ -107,18 +108,18 @@ test("creates a constrained code-change PR for admin approval", async () => {
   const savedFetch = globalThis.fetch;
   const savedEnv = {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
   };
   const source = "export default function handler(req, res) { return res.json({ ok: true }); }\n";
   const requestedUrls = [];
 
   process.env.GITHUB_TOKEN = "test-github-token";
-  process.env.OPENAI_API_KEY = "test-openai-key";
+  process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     requestedUrls.push({ url, method: options.method || "GET" });
     let result = {};
-    if (url.hostname === "api.openai.com") {
+    if (url.hostname === "api.deepseek.com") {
       const prompt = JSON.parse(options.body).messages.at(-1).content;
       const content = prompt.includes("Classify the admin's latest message")
         ? {
@@ -185,18 +186,18 @@ test("supports a large Mini App source file in a code-change PR", async () => {
   const savedFetch = globalThis.fetch;
   const savedEnv = {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
-    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
   };
   const source = `<!doctype html>\n${"<!-- layout -->\n".repeat(2200)}<p>Original label</p>\n`;
   const requestedUrls = [];
 
   process.env.GITHUB_TOKEN = "test-github-token";
-  process.env.OPENAI_API_KEY = "test-openai-key";
+  process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(String(input));
     requestedUrls.push({ url, method: options.method || "GET" });
     let result = {};
-    if (url.hostname === "api.openai.com") {
+    if (url.hostname === "api.deepseek.com") {
       const prompt = JSON.parse(options.body).messages.at(-1).content;
       const content = prompt.includes("Classify the admin's latest message")
         ? {
@@ -293,6 +294,7 @@ test("refuses to merge an AI code PR unless the validation check passed", async 
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
+
   };
 
   try {
@@ -305,6 +307,47 @@ test("refuses to merge an AI code PR unless the validation check passed", async 
     assert.ok(requests.some(({ url, method }) =>
       url.pathname.endsWith("/pulls/45/merge") && method === "PUT"
     ));
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = savedToken;
+  }
+});
+
+test("blocks AI auto-merge of DeepSeek credentials and Telegram authentication helpers", async () => {
+  const savedFetch = globalThis.fetch;
+  const savedToken = process.env.GITHUB_TOKEN;
+  let filename;
+  let merged = false;
+  process.env.GITHUB_TOKEN = "test-github-token";
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/merge")) merged = true;
+    const data = url.pathname.endsWith("/files")
+      ? [{ filename, status: "modified" }]
+      : {
+          state: "open",
+          base: { ref: "main" },
+          head: {
+            ref: "copilot-code-8728511614-test",
+            sha: "test-head-sha",
+            repo: { full_name: "bekzodbek570/viewpay-miniapp" },
+          },
+        };
+    return new Response(JSON.stringify(data), { status: 200 });
+  };
+  try {
+    for (filename of ["api/deepseek.js", "api/telegram-auth.js"]) {
+      await assert.rejects(mergeCodeDraft(45), /ruxsat etilmagan fayl/);
+    }
+    assert.equal(merged, false);
+    const workflow = await readFile(new URL("../.github/workflows/ai-assistant-auto-merge.yml", import.meta.url), "utf8");
+    const match = workflow.match(/const codePath = \/(.+)\/i;/);
+    assert.ok(match, "auto-merge workflow allowlist not found");
+    const allowlist = new RegExp(match[1], "i");
+    assert.equal(allowlist.test("api/ai.js"), true);
+    assert.equal(allowlist.test("api/deepseek.js"), false);
+    assert.equal(allowlist.test("api/telegram-auth.js"), false);
   } finally {
     globalThis.fetch = savedFetch;
     if (savedToken === undefined) delete process.env.GITHUB_TOKEN;

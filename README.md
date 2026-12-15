@@ -30,9 +30,9 @@ run’ni tasdiqlang. Tekshiruv o‘tmasa yoki himoyalangan fayl kerak bo‘lsa,
 avtomatik deploy bo‘lmaydi.
 
 Admin `/kanal` buyrug‘i orqali mavzu bo‘yicha yoki GitHub’dagi so‘nggi
-yangilanishlardan kanal posti tayyorlaydi. AI o‘zbekcha matn va vertikal rasm
-yaratib, so‘rovdan so‘ng rasmli postni avtomatik `@Vibe_uz9` kanaliga yuboradi.
-Bu 24 soatlik Telegram Channel Story emas, kanal lentasidagi rasmli postdir.
+yangilanishlardan o‘zbekcha matnli kanal posti tayyorlaydi va uni
+`@Vibe_uz9` kanaliga yuboradi. DeepSeek API rasm yaratmagani sababli postlar
+matn ko‘rinishida yuboriladi.
 Botni `@Vibe_uz9` kanaliga administrator qilib qo‘shing va post yozish
 huquqini bering. Bot obunani tekshirishi uchun ham kanalda administrator bo‘lishi
 kerak.
@@ -42,12 +42,15 @@ obuna bo‘lishi shart. Admin bu tekshiruvdan ozod.
 
 Railway service variables’da quyidagilar bo‘lishi kerak:
 
-- `OPENAI_API_KEY` — asosiy AI dizayn provayderi uchun. OpenAI’ni yaratish
-  uchun https://platform.openai.com/api-keys sahifasi. AI kanal rasmlari uchun
-  kalitda image generation imkoniyati ham bo‘lishi kerak.
-- `OPENAI_IMAGE_MODEL` — ixtiyoriy rasm modeli; odatiy qiymati `gpt-image-1`.
-- `GEMINI_API_KEY` — ixtiyoriy zaxira provayder. OpenAI kaliti bo‘lmasa
-  ishlatiladi.
+- `DEEPSEEK_API_KEY` — Mini App chat/tarjima, admin AI yordamchisi, kanal posti
+  va qo‘llab-quvvatlanadigan rasm/ovoz so‘rovlari uchun DeepSeek API kaliti.
+  Kalitni https://platform.deepseek.com/api_keys sahifasidan oling.
+- DeepSeek modellari kodda rasmiy `deepseek-flash` (umumiy chat va rasm
+  tahlili) hamda `deepseek-v4-pro` (kod tahlili va murakkab o‘zgarishlar)
+  sifatida belgilangan.
+- DeepSeek ovozni matnga o‘girish uchun OGG/Opus yoki WAV faylini qabul qiladi;
+  WebM ovozli fayllari hozircha qo‘llanmaydi. PDF hujjatlarni bevosita tahlil
+  qilish ham qo‘llanmaydi.
 - `GITHUB_TOKEN` — ushbu repozitoriyaga branch/PR yaratish va tasdiqlangan PR’ni
   merge qilish huquqiga ega fine-grained token (Contents va Pull requests:
   read/write; Metadata: read). Tokenni Telegram chatga yubormang.
@@ -58,6 +61,8 @@ Telegram webhook faqat `viewpay-production.up.railway.app` domeniga tegishli
 Railway servisidan sozlanadi. Boshqa Railway servislar shu bot tokenini ishlatsa
 ham webhook’ni qayta tayinlamaydi.
 
-Tokenlar faqat Railway Variables’da saqlanadi. Yordamchi kodni ishga
+Telegram Mini App AI endpointlari Telegram `initData` imzosini tekshiradi.
+AI endpointlari uchun `DEEPSEEK_API_KEY` server tomonda, faqat Railway
+Variables’da saqlanadi. Yordamchi kodni ishga
 tushirmaydi. Yangi dizayn previewi imzolangan, 24 soatlik havola bilan
 himoyalanadi.

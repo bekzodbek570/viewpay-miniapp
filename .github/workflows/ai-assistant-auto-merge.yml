@@ -43,7 +43,7 @@ jobs:
               pull_number: pr.number,
               per_page: 100,
             });
-            const codePath = /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
+            const codePath = /^(?:server\.js|api\/(?!(?:design-agent|channel-agent|deepseek|telegram-auth|admin|me|withdraw)\.js$)[a-z0-9._-]+\.js|(?:index|admin|reels)\.html|(?:dating-profile|tv|sw)\.js)$/i;
             if (
               files.length < 1 ||
               files.length > 8 ||
