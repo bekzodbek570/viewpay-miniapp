@@ -78,15 +78,56 @@ export default async function handler(req, res) {
         },
       });
     }
-    const reply = await deepseekChat({
-      model: DEEPSEEK_CHAT_MODEL,
-      messages: [
-        ...history,
-        { role: "user", content: image ? content : prompt },
-      ],
-      temperature: 0.7,
-      maxTokens: 2048,
-    });
+    const messages = [
+      ...history,
+      { role: "user", content: image ? content : prompt },
+    ];
+    let reply;
+    if (body.provider === "claude") {
+      const key = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+      if (!key) throw new Error("Claude API kaliti topilmadi. Railway Variables’da ANTHROPIC_API_KEY yoki CLAUDE_API_KEY kiriting.");
+      const claudeMessages = messages.map((item) => ({
+        role: item.role,
+        content: typeof item.content === "string"
+          ? item.content
+          : item.content.map((part) => part.type === "text"
+            ? { type: "text", text: part.text }
+            : ({ type: "image", source: {
+                type: "base64",
+                media_type: part.image_url.url.match(/^data:([^;]+);base64,/)?.[1] || "image/jpeg",
+                data: part.image_url.url.split(",")[1] || "",
+              } })),
+      }));
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929",
+          max_tokens: 2048,
+          messages: claudeMessages,
+        }),
+        signal: AbortSignal.timeout(90000),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = String(result.error?.message || "Claude API so‘rovi bajarilmadi.")
+          .replaceAll(key, "[REDACTED]").slice(0, 500);
+        throw new Error("Claude API xatosi (" + response.status + "): " + message);
+      }
+      reply = (result.content || []).filter((part) => part.type === "text").map((part) => part.text).join("\\n").trim();
+      if (!reply) throw new Error("Claude bo‘sh javob qaytardi.");
+    } else {
+      reply = await deepseekChat({
+        model: DEEPSEEK_CHAT_MODEL,
+        messages,
+        temperature: 0.7,
+        maxTokens: 2048,
+      });
+    }
     return json(res, 200, { reply });
   } catch (error) {
     console.error("[AI chat] So‘rov bajarilmadi:", error.message);
