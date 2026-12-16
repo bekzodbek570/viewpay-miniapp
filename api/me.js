@@ -174,32 +174,22 @@ export default async function handler(req, res) {
   }
 
   // Railway/Vercel va boshqa hostinglarda mamlakat sarlavhasi farq qilishi mumkin.
-  const countryCode = String(
-    req.headers["x-vercel-ip-country"] ||
-    req.headers["cf-ipcountry"] ||
-    ""
-  ).toUpperCase() || null;
-
-  const countryName = getCountryName(countryCode);
-  const tier = countryCode ? getTier(countryCode) : null;
-
   try {
-    const supabase = createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
-
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { data: previousUser, error: previousUserError } = await supabase
+      .from("users").select("country_code,country_name,tier")
+      .eq("telegram_id", user.id).maybeSingle();
+    if (previousUserError) {
+      console.error("Oldingi foydalanuvchi ma’lumotini olishda xato:", previousUserError);
+      return res.status(500).json({ error: "Foydalanuvchi ma’lumoti olinmadi" });
+    }
+    const detectedCountryCode = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || "").toUpperCase() || null;
+    const countryCode = detectedCountryCode || previousUser?.country_code || null;
+    const countryName = detectedCountryCode ? getCountryName(detectedCountryCode) : (previousUser?.country_name || getCountryName(countryCode));
+    const tier = countryCode ? getTier(countryCode) : Number(previousUser?.tier || 1);
     const { data, error } = await supabase
       .from("users")
-      .upsert({
-        telegram_id: user.id,
-        username: user.username || null,
-        country_code: countryCode,
-        country_name: countryName,
-        tier
-      }, {
-        onConflict: "telegram_id"
-      })
+      .upsert({ telegram_id: user.id, username: user.username || null, country_code: countryCode, country_name: countryName, tier }, { onConflict: "telegram_id" })
       .select(`
         telegram_id,
         username,
