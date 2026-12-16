@@ -1,4 +1,4 @@
-import { DEEPSEEK_CHAT_MODEL, deepseekChat } from "./deepseek.js";
+import { assistantChat } from "./ai-provider.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
 
 export default async function handler(req, res) {
@@ -23,11 +23,11 @@ export default async function handler(req, res) {
       return { role: item.role, content: item.content };
     });
 
-    const answer = await deepseekChat({
-      model: DEEPSEEK_CHAT_MODEL,
+    const answer = await assistantChat({
       messages: cleanMessages,
       temperature: 0.7,
       maxTokens: 2048,
+      deepseekModel: "deepseek-flash",
     });
     return res.status(200).json({ answer });
   } catch (error) {

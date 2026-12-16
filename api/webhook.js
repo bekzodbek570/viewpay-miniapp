@@ -7,6 +7,15 @@ import {
   mergeDesignDraft,
 } from "./design-agent.js";
 import { createChannelPost } from "./channel-agent.js";
+import {
+  createBotReply,
+  createVibeContent,
+  saveVibeDraft,
+} from "./vibe-publications.js";
+import {
+  isTelegramStoryPublisherConfigured,
+  publishTelegramStory,
+} from "./telegram-story-publisher.js";
 
 // ======================================
 // ENVIRONMENT
@@ -40,6 +49,8 @@ const assistantJobs = new Set();
 const assistantHistory = new Map();
 const channelJobs = new Set();
 const awaitingChannelTopic = new Set();
+const awaitingContentKind = new Map();
+const userReplyJobs = new Set();
 
 const db =
   SUPABASE_URL && SUPABASE_KEY
@@ -96,37 +107,83 @@ function subscriptionKeyboard() {
   };
 }
 
-async function publishChannelPost(chatId, { topic, includeRepositoryNews = false }) {
+async function publishChannelPost(chatId, {
+  topic,
+  includeRepositoryNews = false,
+  kind = "post",
+  news = false,
+}) {
   if (channelJobs.has(ADMIN_ID)) {
-    return send(chatId, "⏳ Kanal posti tayyorlanmoqda. Biroz kutib turing.");
+    return send(chatId, "⏳ AI kontenti tayyorlanmoqda. Biroz kutib turing.");
   }
   channelJobs.add(ADMIN_ID);
   try {
-    await send(chatId, "✍️ AI kanal matnini tayyorlayapti...");
+    await send(chatId, "✍️ AI kontent tayyorlayapti...");
   } catch (error) {
     channelJobs.delete(ADMIN_ID);
     throw error;
   }
 
-  void createChannelPost({ topic, includeRepositoryNews })
-    .then(async ({ caption }) => {
-      const result = await tg("sendMessage", {
-        chat_id: CHANNEL,
-        text: caption,
-        disable_web_page_preview: true,
+  const generate = includeRepositoryNews
+    ? createChannelPost({ topic, includeRepositoryNews }).then(({ caption }) => ({
+        title: "GitHub yangiliklari",
+        caption,
+        sources: [],
+        imageUrl: null,
+      }))
+    : createVibeContent({ kind, topic, news });
+
+  void generate
+    .then(async (content) => {
+      const status = ["ad_material", "collaboration"].includes(kind) ? "draft" : "pending";
+      const draftId = await saveVibeDraft(db, {
+        kind: includeRepositoryNews ? "post" : kind,
+        payload: content,
+        status,
       });
-      const messageId = result.result?.message_id;
-      const postUrl = messageId
-        ? `\nhttps://t.me/${CHANNEL.slice(1)}/${messageId}`
-        : "";
-      await send(chatId, `✅ AI matnli post ${CHANNEL} kanaliga joylandi.${postUrl}`);
+      if (content.imageUrl) {
+        await tg("sendPhoto", {
+          chat_id: chatId,
+          photo: content.imageUrl,
+          caption: content.title || "Vibe.uz Story tasviri",
+        });
+      }
+
+      const buttons = status === "pending" && (kind !== "story" || content.imageUrl)
+        ? [[{ text: "✅ Kanalga joylash", callback_data: `vibe_publish:${draftId}` }]]
+        : [];
+      buttons.push([{ text: "🗑 Draftni bekor qilish", callback_data: `vibe_cancel:${draftId}` }]);
+      await send(
+        chatId,
+        `📝 AI draft tayyor (${kind}).\n\n${content.caption}\n\n` +
+          (kind === "story" && !content.imageUrl
+            ? "\nRasm hali yaratilmagan; A1_IMAGE_MODEL_ID va A1 API ruxsatini sozlang."
+            : "") +
+          (kind === "collaboration"
+            ? "\n\nBu taklif faqat draft. Hamkor kanalga avtomatik yuborilmaydi."
+            : ""),
+        { inline_keyboard: buttons }
+      );
     })
     .catch(async (error) => {
-      console.error("Channel post failed:", error);
-      await send(chatId, `❌ Kanal posti tayyorlanmadi: ${error.message}`)
-        .catch((sendError) => console.error("Could not notify admin about channel post failure:", sendError));
+      console.error("AI publication draft failed:", error);
+      await send(chatId, `❌ AI kontent tayyorlanmadi: ${error.message}`)
+        .catch((sendError) => console.error("Could not notify admin about AI draft failure:", sendError));
     })
     .finally(() => channelJobs.delete(ADMIN_ID));
+}
+
+function channelContentMenu(chatId) {
+  return send(chatId, `📢 ${CHANNEL} uchun AI kontent turini tanlang:`, {
+    inline_keyboard: [
+      [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
+      [{ text: "📰 Internet yangiliklari", callback_data: "channel_news" }],
+      [{ text: "🖼 Rasmli Story drafti", callback_data: "channel_story" }],
+      [{ text: "📣 Reklama materiali", callback_data: "channel_ad" }],
+      [{ text: "🤝 Hamkorlik taklifi", callback_data: "channel_collab" }],
+      [{ text: "📦 GitHub yangiliklari", callback_data: "channel_github_news" }],
+    ],
+  });
 }
 
 function playerName(u) {
@@ -981,12 +1038,7 @@ export default async function handler(req, res) {
       String(u.message.from?.id || "") === ADMIN_ID &&
       /^\/kanal(?:@\w+)?(?:\s|$)/i.test(u.message.text || "")
     ) {
-      await send(u.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
-        inline_keyboard: [
-          [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
-          [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
-        ],
-      });
+      await channelContentMenu(u.message.chat.id);
       return res.status(200).send("OK");
     }
 
@@ -999,7 +1051,12 @@ export default async function handler(req, res) {
       !u.message.text.trim().startsWith("/")
     ) {
       awaitingChannelTopic.delete(ADMIN_ID);
-      await publishChannelPost(u.message.chat.id, { topic: u.message.text });
+      const kind = awaitingContentKind.get(ADMIN_ID) || "post";
+      awaitingContentKind.delete(ADMIN_ID);
+      await publishChannelPost(u.message.chat.id, {
+        topic: u.message.text,
+        kind,
+      });
       return res.status(200).send("OK");
     }
 
@@ -1015,6 +1072,32 @@ export default async function handler(req, res) {
       /^\/mafiahelp(?:@\w+)?(?:\s|$)/i.test(u.message.text)
     ) {
       await mafiaHelp(u.message.chat.id);
+    }
+
+    if (
+      u.message?.chat?.type === "private" &&
+      String(u.message.from?.id || "") !== ADMIN_ID &&
+      typeof u.message.text === "string" &&
+      u.message.text.trim() &&
+      !u.message.text.trim().startsWith("/")
+    ) {
+      const chatId = u.message.chat.id;
+      const userId = String(u.message.from.id);
+      if (userReplyJobs.has(userId)) {
+        await send(chatId, "⏳ Savolingiz ustida ishlayapman. Birozdan so‘ng qayta yozing.");
+      } else {
+        userReplyJobs.add(userId);
+        await send(chatId, "🤖 Savolingizga javob tayyorlayapman...");
+        void createBotReply(u.message.text)
+          .then((answer) => send(chatId, answer))
+          .catch(async (error) => {
+            console.error("Vibe user AI reply failed:", error);
+            await send(chatId, "Kechirasiz, hozir javob bera olmadim. Keyinroq qayta urinib ko‘ring.")
+              .catch((sendError) => console.error("Could not notify user about AI failure:", sendError));
+          })
+          .finally(() => userReplyJobs.delete(userId));
+      }
+      return res.status(200).send("OK");
     }
 
     if (
@@ -1118,7 +1201,15 @@ export default async function handler(req, res) {
     }
 
     if (
-      ["channel_menu", "channel_topic", "channel_news"].includes(
+      [
+        "channel_menu",
+        "channel_topic",
+        "channel_news",
+        "channel_story",
+        "channel_ad",
+        "channel_collab",
+        "channel_github_news",
+      ].includes(
         u.callback_query?.data || ""
       )
     ) {
@@ -1132,20 +1223,136 @@ export default async function handler(req, res) {
       } else {
         await tg("answerCallbackQuery", {
           callback_query_id: q.id,
-          text: q.data === "channel_news" ? "Yangilik posti tayyorlanmoqda." : "Kanal paneli ochildi.",
+          text: ["channel_news", "channel_story", "channel_github_news"].includes(q.data)
+            ? "AI draft tayyorlanmoqda."
+            : "Kanal paneli ochildi.",
         });
         if (q.data === "channel_menu") {
-          await send(q.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
-            inline_keyboard: [
-              [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
-              [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
-            ],
-          });
+          await channelContentMenu(q.message.chat.id);
         } else if (q.data === "channel_topic") {
           awaitingChannelTopic.add(ADMIN_ID);
-          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI o‘zbekcha matn tayyorlab, kanalga joylaydi.");
-        } else {
+          awaitingContentKind.set(ADMIN_ID, "post");
+          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI matnli draft tayyorlaydi; kanalga joylash admin tasdig‘ini kutadi.");
+        } else if (q.data === "channel_ad" || q.data === "channel_collab") {
+          awaitingChannelTopic.add(ADMIN_ID);
+          awaitingContentKind.set(ADMIN_ID, q.data === "channel_ad" ? "ad_material" : "collaboration");
+          await send(
+            q.message.chat.id,
+            q.data === "channel_ad"
+              ? "Bot yoki kanal reklama materiali uchun mavzu/auditoriyani yuboring."
+              : "Hamkor kanal yoki taklif tafsilotlarini yuboring. Taklif draft bo‘lib qoladi va tashqariga yuborilmaydi."
+          );
+        } else if (q.data === "channel_story") {
+          await publishChannelPost(q.message.chat.id, { kind: "story", news: true });
+        } else if (q.data === "channel_github_news") {
           await publishChannelPost(q.message.chat.id, { includeRepositoryNews: true });
+        } else {
+          await publishChannelPost(q.message.chat.id, { kind: "post", news: true });
+        }
+      }
+    }
+
+    if (/^vibe_(publish|cancel):[0-9a-f-]{36}$/i.test(u.callback_query?.data || "")) {
+      const q = u.callback_query;
+      if (String(q.from.id) !== ADMIN_ID) {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Bu amal faqat administrator uchun.",
+          show_alert: true,
+        });
+      } else if (!db) {
+        await tg("answerCallbackQuery", {
+          callback_query_id: q.id,
+          text: "Supabase sozlanmagan; draft holati o‘zgartirilmadi.",
+          show_alert: true,
+        });
+      } else {
+        const [, action, draftId] = q.data.match(/^vibe_(publish|cancel):([0-9a-f-]{36})$/i);
+        try {
+          const { data: draft, error: readError } = await db
+            .from("vibe_ai_drafts")
+            .select("id, kind, status, payload")
+            .eq("id", draftId)
+            .maybeSingle();
+          if (readError) throw readError;
+          if (!draft || !["pending", "draft"].includes(draft.status)) {
+            throw new Error("Draft topilmadi yoki avval ishlatilgan.");
+          }
+          if (action === "cancel") {
+            const { data: cancelled, error } = await db
+              .from("vibe_ai_drafts")
+              .update({ status: "cancelled", updated_at: new Date().toISOString() })
+              .eq("id", draftId)
+              .in("status", ["pending", "draft"])
+              .select("id")
+              .maybeSingle();
+            if (error) throw error;
+            if (!cancelled) throw new Error("Draft avval ishlatilgan.");
+            await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Draft bekor qilindi." });
+            await send(q.message.chat.id, "🗑 Draft bekor qilindi. Hech narsa joylanmadi.");
+          } else {
+            if (!["post", "story"].includes(draft.kind)) {
+              throw new Error("Faqat kanal posti yoki Story joylash mumkin.");
+            }
+            if (draft.kind === "story") {
+              if (!draft.payload.imageUrl) throw new Error("Story rasm draftida yo‘q.");
+              if (!isTelegramStoryPublisherConfigured()) {
+                throw new Error("TDLib/MTProto publisher sozlanmagan; Story drafti saqlanib qoldi.");
+              }
+            }
+            const { data: claimed, error: claimError } = await db
+              .from("vibe_ai_drafts")
+              .update({ status: "publishing", updated_at: new Date().toISOString() })
+              .eq("id", draftId)
+              .eq("status", "pending")
+              .select("id")
+              .maybeSingle();
+            if (claimError) throw claimError;
+            if (!claimed) throw new Error("Draft allaqachon tasdiqlangan yoki bekor qilingan.");
+
+            try {
+              let publishedUrl = "";
+              if (draft.kind === "story") {
+                await publishTelegramStory({
+                  mediaUrl: draft.payload.imageUrl,
+                  caption: draft.payload.caption,
+                });
+              } else {
+                const result = await tg("sendMessage", {
+                  chat_id: CHANNEL,
+                  text: draft.payload.caption,
+                  disable_web_page_preview: true,
+                });
+                const messageId = result.result?.message_id;
+                if (messageId) publishedUrl = ` https://t.me/${CHANNEL.slice(1)}/${messageId}`;
+              }
+              const { error: updateError } = await db
+                .from("vibe_ai_drafts")
+                .update({ status: "published", updated_at: new Date().toISOString() })
+                .eq("id", draftId);
+              if (updateError) throw updateError;
+              await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Admin tasdig‘i qabul qilindi." });
+              await send(
+                q.message.chat.id,
+                draft.kind === "story"
+                  ? `✅ Story publisher so‘rovi yuborildi: ${CHANNEL}`
+                  : `✅ Post joylandi: ${CHANNEL}${publishedUrl}`
+              );
+            } catch (publishError) {
+              await db
+                .from("vibe_ai_drafts")
+                .update({ status: "failed", updated_at: new Date().toISOString() })
+                .eq("id", draftId);
+              throw publishError;
+            }
+          }
+        } catch (error) {
+          console.error("Vibe draft action failed:", error);
+          await tg("answerCallbackQuery", {
+            callback_query_id: q.id,
+            text: error.message || "Draft amali bajarilmadi.",
+            show_alert: true,
+          });
         }
       }
     }

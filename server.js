@@ -26,6 +26,7 @@ const telegramBotWebhook = await loadHandler("./api/webhook.js");
 const youtubeHandler = await loadHandler("./api/youtube.js");
 const aiHandler = await loadHandler("./api/ai.js");
 const aiChatHandler = await loadHandler("./api/ai-chat.js");
+const vibeAiCronHandler = await loadHandler("./api/vibe-ai-cron.js");
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -216,6 +217,7 @@ app.post("/api/stories", storiesHandler);
 app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
 app.post("/api/ai-chat", aiChatHandler);
+app.post("/api/vibe-ai-cron", vibeAiCronHandler);
 // Telegram bot webhook (setWebhook shu manzilga yo‘naltiriladi)
 app.post("/api/webhook", telegramBotWebhook);
 

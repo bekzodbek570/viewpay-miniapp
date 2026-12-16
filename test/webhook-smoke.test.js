@@ -65,7 +65,10 @@ test("Telegram webhook sends admin welcome and expected inline menus", async () 
     const channelButtons = channelReply.reply_markup.inline_keyboard.flat().map((button) => button.callback_data);
     assert.ok(channelButtons.includes("channel_topic"));
     assert.ok(channelButtons.includes("channel_news"));
-    assert.match(channelReply.text, /matnli post/);
+    assert.ok(channelButtons.includes("channel_story"));
+    assert.ok(channelButtons.includes("channel_ad"));
+    assert.ok(channelButtons.includes("channel_collab"));
+    assert.match(channelReply.text, /AI kontent turini tanlang/);
   } finally {
     globalThis.fetch = savedFetch;
   }
