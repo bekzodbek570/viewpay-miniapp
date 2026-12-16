@@ -2108,7 +2108,7 @@ async function datingSendMessage(){
 }
 
 
-function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();window.scrollTo(0,0)}
+function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="admin"&&typeof vpLoadPromos==="function")vpLoadPromos();window.scrollTo(0,0)}
 const gamesMenuButton=[...document.querySelectorAll(".main-menu > button")].find(button=>button.textContent.trim()==="O‘yinlar");
 if(gamesMenuButton)gamesMenuButton.onclick=()=>go("games");
 const miniGameChoices={rock:"Tosh",paper:"Qog‘oz",scissors:"Qaychi"};
