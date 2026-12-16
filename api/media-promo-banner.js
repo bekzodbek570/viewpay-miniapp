@@ -2,7 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 
 export default async function handler(req,res) {
   if (req.method !== "GET") return res.status(405).json({error:"GET kerak"});
-  const url=process.env.SUPABASE_URL;
+  const rawUrl=process.env.SUPABASE_URL;
+  const url=rawUrl ? rawUrl.trim().replace(/\\/rest\\/v1\\/?$/i, "").replace(/\\/+$/, "") : "";
   const key=process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
   if(!url || !key) return res.status(500).json({error:"Supabase sozlamalari yetishmaydi"});
   const db=createClient(url,key);
