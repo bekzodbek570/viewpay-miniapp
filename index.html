@@ -544,17 +544,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="section-title">🛡 Admin panel — Istoryalar</div>
  <p class="muted">Yangi istorya bosh sahifadagi «Mening hikoyam +» tugmasi orqali kamera yoki galereyadan joylanadi.</p>
  <div class="panel" style="padding:14px;margin:12px 0"><b>🎅 Qorbobo e’loni</b><p class="muted" style="margin:7px 0 12px">Qorbobo ekranning pastidan chiqib, istoryalar tomonga ko‘tariladi va ularni ko‘rishni taklif qiladi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="adminShowSanta()">🎅 Qorboboni ishga tushirish</button><button class="btn secondary" onclick="adminHideSanta()">To‘xtatish</button></div><small class="muted" style="display:block;margin-top:9px">Hozircha bu tugma joriy ochilgan ilovada ishlaydi.</small></div>
- <div class="panel" style="padding:14px;margin:12px 0">
-  <div class="section-title">📢 Promo tasdiqlash</div>
-  <p class="muted">Katalogdagi kinoni tanlang, reklama matnini yozing va tasdiqlash navbatiga yuboring.</p>
-  <select id="vpPromoMedia" style="width:100%;padding:12px;border-radius:10px;margin:8px 0"><option value="">Katalog yuklanmoqda...</option></select>
-  <textarea id="vpPromoText" rows="3" placeholder="Reklama matni (ixtiyoriy)" style="width:100%;padding:12px;border-radius:10px;margin:8px 0"></textarea>
-  <input id="vpPromoDate" type="datetime-local" style="width:100%;padding:12px;border-radius:10px;margin:8px 0">
-  <button class="btn gold" onclick="vpLoadPromos()">🔄 Yangilash</button>
-  <button class="btn gold" onclick="vpCreatePromo()">Tasdiqlashga yuborish</button>
-  <div id="vpPromoStatus" class="muted" style="margin-top:10px"></div>
-  <div id="vpPromoQueue"></div>
- </div>
  <div class="section-title">❤️ Tanishuv profillari</div>
  <p class="muted">Foydalanuvchi profilini yashirish, spam deb belgilash yoki o‘chirish.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn gold" onclick="loadDatingAdminProfiles()">🔄 Profillarni yangilash</button></div>
@@ -2908,38 +2897,6 @@ async function loadAdminStories(){const box=document.getElementById('adminStorie
 async function showStoryAdminDetails(id){const box=document.getElementById('storyAdminDetails'+id);box.textContent='Yuklanmoqda...';try{const d=await storiesApi('admin_details',{story_id:id});box.innerHTML=`<div class="story-admin-details"><b>❤️ Yoqdi (${d.likes.length}):</b><br>${d.likes.length?d.likes.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''}`).join('<br>'):'Hali like yo‘q'}<br><br><b>👁 Ko‘rganlar (${d.views.length}):</b><br>${d.views.length?d.views.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''} · ${new Date(v.created_at).toLocaleString('uz-UZ')}`).join('<br>'):'Hali ko‘rganlar yo‘q'}<hr style="border-color:#344c70"><b>💬 Kommentariyalar (${d.comments.length}):</b><br>${d.comments.length?d.comments.map(c=>`<p><b>${escapeStoryHtml(c.display_name||'Foydalanuvchi')}</b> ${c.username?'(@'+escapeStoryHtml(c.username)+')':''}<br>${escapeStoryHtml(c.content)}<br><small>${new Date(c.created_at).toLocaleString('uz-UZ')}</small></p>`).join(''):'Kommentariya yo‘q'}</div>`}catch(e){box.textContent=e.message}}
 async function deleteStory(id){if(!confirm('Istorya va unga tegishli like/commentariyalarni o‘chirasizmi?'))return;try{await storiesApi('delete',{story_id:id});toast('Istorya o‘chirildi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}}
 
-async function vpPromoRequest(method,body){
- const initData=window.Telegram?.WebApp?.initData||"";
- if(!initData)throw new Error("Telegram ichidan qayta oching");
- const url="/api/media-promos"+(method==="GET"?"?initData="+encodeURIComponent(initData):"");
- const r=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:method==="POST"?JSON.stringify({...body,initData}):undefined,cache:"no-store"});
- const d=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error((d.error||"Promo API xatosi ("+r.status+")")+(d.detail?" — "+d.detail:""));
- return d;
-}
-async function vpLoadPromos(){
- const status=document.getElementById("vpPromoStatus"),select=document.getElementById("vpPromoMedia"),queue=document.getElementById("vpPromoQueue");
- if(status)status.textContent="Reklamalar yuklanmoqda...";
- try{
-  const d=await vpPromoRequest("GET");
-  if(select)select.innerHTML='<option value="">Kino yoki serialni tanlang</option>'+(d.catalog||[]).map(m=>'<option value="'+String(m.id).replace(/"/g,"&quot;")+'">'+String(m.title||("Media #"+m.id)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>').join("");
-  if(queue)queue.innerHTML=(d.items||[]).length?(d.items||[]).map(x=>'<div class="panel" style="padding:10px;margin-top:8px"><b>'+String(x.media_catalog?.title||("Media #"+x.media_id)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</b><p>Holat: '+x.status+'</p><p>'+String(x.promo_text||"")+'</p>'+(["pending","rejected"].includes(x.status)?'<button class="btn gold" onclick="vpUpdatePromo('+Number(x.id)+',\'approve\')">Tasdiqlash</button> <button class="btn secondary" onclick="vpUpdatePromo('+Number(x.id)+',\'reject\')">Rad etish</button>':"")+'</div>').join(""):'<p class="muted">Hozircha reklama yo‘q.</p>';
-  if(status)status.textContent="Katalog: "+(d.catalog||[]).length+" ta · Navbat: "+(d.items||[]).length+" ta";
- }catch(e){if(status)status.textContent="Xatolik: "+e.message}
-}
-async function vpCreatePromo(){
- try{
-  const mediaId=document.getElementById("vpPromoMedia")?.value;
-  if(!mediaId)throw new Error("Avval katalogdan kino yoki serial tanlang");
-  const raw=document.getElementById("vpPromoDate")?.value;
-  await vpPromoRequest("POST",{action:"create",mediaId,promoText:document.getElementById("vpPromoText")?.value||"",scheduledAt:raw?new Date(raw).toISOString():null});
-  document.getElementById("vpPromoStatus").textContent="Reklama tasdiqlash navbatiga qo‘shildi.";
-  await vpLoadPromos();
- }catch(e){document.getElementById("vpPromoStatus").textContent="Xatolik: "+e.message}
-}
-async function vpUpdatePromo(queueId,action){
- try{await vpPromoRequest("POST",{queueId,action});await vpLoadPromos()}catch(e){document.getElementById("vpPromoStatus").textContent="Xatolik: "+e.message}
-}
 async function loadUser(){
  if(!tg?.initData){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
  try{let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});let d=await r.json();if(r.status===403&&d.code==="CHANNEL_SUBSCRIPTION_REQUIRED"){document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#050817;color:#f6f8ff;font:16px Arial,sans-serif;text-align:center"><section style="max-width:420px;padding:26px;border:1px solid #927548;border-radius:18px;background:#111e39"><h2>Kanalga obuna bo‘ling</h2><p>ViewPay ilovasidan foydalanish uchun avval @Vibe_uz9 kanaliga obuna bo‘ling.</p><a href="${d.channel_url}" style="display:block;margin:20px 0;padding:14px;border-radius:12px;background:#9b7135;color:white;text-decoration:none;font-weight:bold" onclick="if(window.Telegram?.WebApp?.openTelegramLink){event.preventDefault();Telegram.WebApp.openTelegramLink(this.href)}">📢 Kanalga obuna bo‘lish</a><button onclick="location.reload()" style="padding:12px 18px;border:1px solid #48648d;border-radius:10px;background:#253c63;color:white;font-weight:bold">✅ Obuna bo‘ldim — tekshirish</button></section></main>`;return}if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
