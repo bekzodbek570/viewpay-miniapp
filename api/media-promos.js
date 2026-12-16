@@ -35,7 +35,11 @@ export default async function handler(req,res) {
       .select("id,media_id,promo_text,status,scheduled_at,sent_at,created_at,media_catalog(id,title,description,poster_url,category,content_type,content_url)")
       .order("created_at",{ascending:false}).limit(100);
     if (error) return res.status(500).json({error:"Promo navbatini olishda xato",detail:error.message});
-    return res.status(200).json({success:true,items:data || []});
+    const {data:catalog,error:catalogError} = await db.from("media_catalog")
+      .select("id,title,description,poster_url,category,content_type,content_url")
+      .order("created_at",{ascending:false}).limit(100);
+    if (catalogError) return res.status(500).json({error:"Katalogni olishda xato",detail:catalogError.message});
+    return res.status(200).json({success:true,items:data || [],catalog:catalog || []});
   }
 
   const {action,mediaId,promoText,scheduledAt,queueId} = req.body || {};
