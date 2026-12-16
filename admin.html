@@ -71,6 +71,7 @@
 <div class="tabs">
   <button class="tab active" data-tab="users">Foydalanuvchilar</button>
   <button class="tab" data-tab="activity">Faollik</button>
+  <button class="tab" data-tab="promos">Promo tasdiqlash</button>
 </div>
 
 <div id="status" class="status">Yuklanmoqda...</div>
@@ -78,6 +79,7 @@
 
 <div id="tab-users" class="list hidden"></div>
 <div id="tab-activity" class="list hidden"></div>
+<div id="tab-promos" class="list hidden"></div>
 
 <script>
   const tg = window.Telegram?.WebApp;
@@ -135,12 +137,84 @@
     `).join("");
   }
 
+  async function loadPromos() {
+    const initData = tg?.initData || "";
+    $("tab-promos").innerHTML = '<div class="status">Reklamalar yuklanmoqda...</div>';
+    try {
+      const res = await fetch("/api/media-promos?initData=" + encodeURIComponent(initData));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Reklamalar olinmadi");
+      const options = (data.catalog || []).map(m =>
+        '<option value="' + esc(m.id) + '">' + esc(m.title || ("Media #" + m.id)) + '</option>'
+      ).join("");
+      const form = '<div class="row"><b>📢 Reklama qo‘shish</b><label for="promo-media-select">Kino yoki serial</label><select id="promo-media-select" style="width:100%;padding:10px;margin:6px 0 12px;border-radius:8px"><option value="">Tanlang</option>' + options + '</select><label for="promo-text-input">Reklama matni</label><textarea id="promo-text-input" rows="3" style="width:100%;margin:6px 0 12px;border-radius:8px" placeholder="Ixtiyoriy reklama matni"></textarea><label for="promo-date-input">Chiqarish vaqti (ixtiyoriy)</label><input id="promo-date-input" type="datetime-local" style="width:100%;padding:10px;margin:6px 0 12px;border-radius:8px"><button id="promo-create-btn" class="tab active" type="button">Tasdiqlashga yuborish</button></div>';
+      const items = data.items || [];
+      const list = items.length ? items.map(item => {
+        const media = item.media_catalog || {};
+        const actions = item.status === "pending" || item.status === "rejected"
+          ? '<div style="display:flex;gap:8px;margin-top:10px"><button data-promo-action="approve" data-id="' + esc(item.id) + '" class="tab active">Tasdiqlash</button><button data-promo-action="reject" data-id="' + esc(item.id) + '" class="tab">Rad etish</button></div>'
+          : "";
+        return '<div class="row"><b>' + esc(media.title || ("Media #" + item.media_id)) + '</b><div>Holat: ' + esc(item.status) + '</div><div>' + esc(item.promo_text || media.description || "") + '</div><div class="muted">ID: ' + esc(item.media_id) + ' · Vaqt: ' + esc(fmtDate(item.scheduled_at)) + '</div>' + actions + '</div>';
+      }).join("") : '<div class="status">Hozircha reklama yo‘q</div>';
+      $("tab-promos").innerHTML = form + list;
+      $("promo-create-btn")?.addEventListener("click", createPromo);
+      $("tab-promos").querySelectorAll("[data-promo-action]").forEach(button => {
+        button.addEventListener("click", () => updatePromo(button.dataset.id, button.dataset.promoAction));
+      });
+    } catch (error) {
+      $("tab-promos").innerHTML = '<div class="error">' + esc(error.message) + '</div>';
+    }
+  }
+
+  async function createPromo() {
+    const mediaId = $("promo-media-select")?.value;
+    if (!mediaId) return alert("Avval katalogdan kino yoki serialni tanlang.");
+    const rawDate = $("promo-date-input")?.value;
+    const scheduledAt = rawDate ? new Date(rawDate).toISOString() : null;
+    try {
+      const res = await fetch("/api/media-promos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          initData: tg?.initData || "",
+          action: "create",
+          mediaId,
+          promoText: $("promo-text-input")?.value || "",
+          scheduledAt
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Reklama qo‘shilmadi");
+      alert("Reklama tasdiqlash navbatiga qo‘shildi.");
+      await loadPromos();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function updatePromo(queueId, action) {
+    try {
+      const res = await fetch("/api/media-promos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg?.initData || "", queueId, action })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Holat yangilanmadi");
+      await loadPromos();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
   function switchTab(name) {
     document.querySelectorAll(".tab").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tab === name);
     });
     $("tab-users").classList.toggle("hidden", name !== "users");
     $("tab-activity").classList.toggle("hidden", name !== "activity");
+    $("tab-promos").classList.toggle("hidden", name !== "promos");
+    if (name === "promos") loadPromos();
   }
 
   async function loadAdminData() {

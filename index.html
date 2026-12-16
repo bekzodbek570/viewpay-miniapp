@@ -2120,37 +2120,52 @@ function vhSearchGo(){
  openVideoCategory('youtube');
  setTimeout(()=>{const vq=document.getElementById('videoQuery');if(vq){vq.value=q;searchVideos()}},200);
 }
-// Kinolar bo‘limi tepasidagi reklama: oxirgi qo‘shilgan kinolar
-const KN_LATEST_URL='https://YOUR-PROJECT.supabase.co/functions/v1/latest-movies';
+// Kinolar bo‘limidagi banner: admin tasdiqlagan reklama chiqadi.
 const KN_DEFAULT=[
  {title:'O‘zbek kinolari',category:'YouTube qidiruvi',icon:'🎬',desc:'O‘zbek filmlarini tomosha qilish uchun qidiring.',cat:'uzbek'},
  {title:'Tarjima kinolar',category:'YouTube qidiruvi',icon:'🍿',desc:'O‘zbek tilidagi tarjima filmlarni qidiring.',cat:'translated'},
  {title:'Multfilmlar',category:'YouTube qidiruvi',icon:'🧸',desc:'Bolalar uchun multfilmlarni qidiring.',cat:'cartoon'}
 ];
-let knItems=KN_DEFAULT,knIdx=0,knTimer=null;
+let knItems=KN_DEFAULT,knIdx=0,knTimer=null,knPromos=[];
 async function knLoadLatest(){
- if(!KN_LATEST_URL.includes('YOUR-PROJECT')){
-  try{const r=await fetch(KN_LATEST_URL);const j=await r.json();if(Array.isArray(j.items)&&j.items.length)knItems=j.items.slice(0,6)}catch(e){}
- }
- knRender();knStart();knBindSwipe();
+ try{
+  const r=await fetch('/api/media-promo-banner',{cache:'no-store'});
+  const j=await r.json();
+  knPromos=Array.isArray(j.items)?j.items:[];
+ }catch(e){knPromos=[]}
+ knItems=knPromos.length?knPromos.slice(0,6).map(x=>({
+  title:x.title||'Yangi kino',
+  category:'📢 Reklama · '+(x.category||'Kino'),
+  icon:'🎬',desc:x.description||'ViewPay’da tomosha qiling',
+  posterUrl:x.posterUrl||'',contentUrl:x.contentUrl||'',mediaId:x.mediaId,cat:'uzbek',isPromo:true
+ })):KN_DEFAULT;
+ knIdx=0;knRender();knStart();knBindSwipe();
 }
 function knRender(){
  const box=document.getElementById('knAds');if(!box)return;
  box.innerHTML='';
  const it=knItems[knIdx]||knItems[0];
- const card=document.createElement('button');card.type='button';card.className='kn-ad';
- card.innerHTML='<div class="kn-ad-ic"></div><div class="kn-ad-txt"><small class="kn-ad-tag">🆕 Oxirgi qo‘shilgan</small><h2></h2><p class="kn-ad-meta"></p><p class="kn-ad-desc"></p></div><span class="kn-ad-go">→</span>';
- card.querySelector('.kn-ad-ic').textContent=it.icon||'🎬';
+ const card=document.createElement('button');card.type='button';card.className='kn-ad'+(it.isPromo?' kn-ad-promo':'');
+ card.innerHTML='<div class="kn-ad-ic"></div><div class="kn-ad-txt"><small class="kn-ad-tag"></small><h2></h2><p class="kn-ad-meta"></p><p class="kn-ad-desc"></p></div><span class="kn-ad-go">→</span>';
+ const icon=card.querySelector('.kn-ad-ic');
+ if(it.posterUrl){const img=document.createElement('img');img.src=it.posterUrl;img.alt='';img.loading='lazy';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:12px';icon.textContent='';icon.append(img)}
+ else icon.textContent=it.icon||'🎬';
+ card.querySelector('.kn-ad-tag').textContent=it.isPromo?'📢 REKLAMA':'🆕 Oxirgi qo‘shilgan';
  card.querySelector('h2').textContent=it.title;
- card.querySelector('.kn-ad-meta').textContent=(it.year?it.year+' · ':'')+(it.category||'');
+ card.querySelector('.kn-ad-meta').textContent=it.category||'';
  card.querySelector('.kn-ad-desc').textContent=it.desc||'';
- card.onclick=()=>openVideoCategory(it.cat||'uzbek');
+ card.onclick=()=>{
+  if(it.isPromo&&it.contentUrl){window.open(it.contentUrl,'_blank','noopener');return}
+  if(it.isPromo&&it.mediaId){openVideoCategory('uzbek');return}
+  openVideoCategory(it.cat||'uzbek');
+ };
  box.append(card);
- const dots=document.createElement('div');dots.className='kn-dots';
- knItems.slice(0,6).forEach((_,i)=>{const d=document.createElement('i');if(i===knIdx)d.className='on';d.onclick=(ev)=>{ev.stopPropagation();knIdx=i;knRender()};dots.append(d)});
- box.append(dots);
+ if(knItems.length>1){
+  const dots=document.createElement('div');dots.className='kn-dots';
+  knItems.slice(0,6).forEach((_,i)=>{const d=document.createElement('i');if(i===knIdx)d.className='on';d.onclick=(ev)=>{ev.stopPropagation();knIdx=i;knRender()};dots.append(d)});
+  box.append(dots);
+ }
 }
-// Reklama: qo‘l bilan chapga-o‘ngga surib almashtirish
 function knBindSwipe(){
  const box=document.getElementById('knAds');if(!box||box.dataset.swipe)return;
  box.dataset.swipe='1';
@@ -2162,8 +2177,7 @@ function knBindSwipe(){
   if(Math.abs(dx)<40)return;
   const n=Math.max(1,knItems.length);
   knIdx=dx<0?(knIdx+1)%n:(knIdx-1+n)%n;
-  moved=true;
-  knRender();knStart();
+  moved=true;knRender();knStart();
  };
  box.addEventListener('touchstart',e=>start(e.touches[0].clientX),{passive:true});
  box.addEventListener('touchend',e=>end(e.changedTouches[0].clientX),{passive:true});
@@ -2174,8 +2188,8 @@ function knBindSwipe(){
 function knStart(){
  clearInterval(knTimer);
  knTimer=setInterval(()=>{
-  if(!document.getElementById('videos')?.classList.contains('active'))return;
-  knIdx=(knIdx+1)%Math.max(1,knItems.length);knRender();
+  if(!document.getElementById('videos')?.classList.contains('active')||knItems.length<2)return;
+  knIdx=(knIdx+1)%knItems.length;knRender();
  },5000);
 }
 function openVideoCategory(key){
@@ -2889,7 +2903,7 @@ async function loadUser(){
  let u=tg.initDataUnsafe?.user||{},admin=isAdmin();updateHomeUserCard(u,d);document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
  let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
- document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier||"—";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
+ document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier?`${d.tier}-daraja`:"1-daraja";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Ulandi";
  }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
 }
 async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
