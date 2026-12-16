@@ -22,7 +22,7 @@ const SUPABASE_KEY =
 
 const EUROPE = new Set([
   "AL","AD","AT","BY","BE","BA","BG","HR","CY","CZ","DK","EE",
-  "FI","FR","DE","GR","HU","IS","IE","IT","XK","LV","LI","LT",
+  "FI","FR","DE","GR","HU","RU","IS","IE","IT","XK","LV","LI","LT",
   "LU","MT","MD","MC","ME","NL","MK","NO","PL","PT","RO","SM",
   "RS","SK","SI","ES","SE","CH","UA","GB","VA"
 ]);
@@ -183,7 +183,8 @@ export default async function handler(req, res) {
       console.error("Oldingi foydalanuvchi ma’lumotini olishda xato:", previousUserError);
       return res.status(500).json({ error: "Foydalanuvchi ma’lumoti olinmadi" });
     }
-    const detectedCountryCode = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || "").toUpperCase() || null;
+    const clientCountryCode = /^[A-Z]{2}$/.test(String(req.body?.countryCode || "").toUpperCase()) ? String(req.body.countryCode).toUpperCase() : null;
+    const detectedCountryCode = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || clientCountryCode || "").toUpperCase() || null;
     const countryCode = detectedCountryCode || previousUser?.country_code || null;
     const countryName = detectedCountryCode ? getCountryName(detectedCountryCode) : (previousUser?.country_name || getCountryName(countryCode));
     const tier = countryCode ? getTier(countryCode) : Number(previousUser?.tier || 1);
