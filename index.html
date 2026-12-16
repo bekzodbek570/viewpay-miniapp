@@ -2914,7 +2914,7 @@ async function vpPromoRequest(method,body){
  const url="/api/media-promos"+(method==="GET"?"?initData="+encodeURIComponent(initData):"");
  const r=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:method==="POST"?JSON.stringify({...body,initData}):undefined,cache:"no-store"});
  const d=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(d.error||"Promo API xatosi ("+r.status+")");
+ if(!r.ok)throw new Error((d.error||"Promo API xatosi ("+r.status+")")+(d.detail?" — "+d.detail:""));
  return d;
 }
 async function vpLoadPromos(){
