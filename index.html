@@ -2512,39 +2512,42 @@ function aiQuick(text){
  if(t)t.value=text;
  if(typeof sendAIRequest==='function')sendAIRequest();
 }
-// Har bir AI tugmasi o‘z javob oynasi bilan ishlaydi
-const AI_PROVIDERS={deepseek:{name:'DeepSeek'}};
+// AI xizmatlari: DeepSeek va Claude
+const AI_PROVIDERS={deepseek:{name:'DeepSeek'},claude:{name:'Claude'}};
 let aiCurrent=null;
-const aiHistory={deepseek:[]};
+const aiHistory={deepseek:[],claude:[]};
 let aiAttachment=null;
 const aiModels=document.querySelector('.ai-models');
 if(aiModels){
  aiModels.replaceChildren();
- aiModels.style.gridTemplateColumns='1fr';
- const button=document.createElement('button');
- button.type='button';
- button.className='ai-model ai-deepseek';
- button.style.background='linear-gradient(145deg,#2563eb,#172554)';
- button.innerHTML='<span class="ai-ic">✦</span><b>DeepSeek</b><small>AI · Chat va kodlash</small>';
- button.onclick=()=>aiOpenPanel('deepseek');
- aiModels.append(button);
+ aiModels.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+ const models=[
+  {key:'deepseek',name:'DeepSeek',sub:'AI · Chat va kodlash',icon:'✦',cls:'ai-deepseek',bg:'linear-gradient(145deg,#2563eb,#172554)'},
+  {key:'claude',name:'Claude',sub:'Anthropic AI',icon:'✳',cls:'ai-claude',bg:'linear-gradient(145deg,#d97706,#7c2d12)'}
+ ];
+ models.forEach(model=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='ai-model '+model.cls;button.style.background=model.bg;
+  button.innerHTML='<span class="ai-ic">'+model.icon+'</span><b>'+model.name+'</b><small>'+model.sub+'</small>';
+  button.onclick=()=>aiOpenPanel(model.key);
+  aiModels.append(button);
+ });
 }
 function aiOpenPanel(key){
- key='deepseek';
+ if(!AI_PROVIDERS[key])return;
  aiCurrent=key;
  document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
  const __mp=document.getElementById('aiModelPill');if(__mp)__mp.textContent=AI_PROVIDERS[key].name;
- document.getElementById('aiPanelOut').textContent=aiHistory[key].length?'':'Javob shu yerda chiqadi.';
  aiRenderHistory();
- const __pn=document.getElementById('aiPanel');__pn.className='ai-panel ai-theme-deepseek ai-theme-gpt';__pn.style.display='block';
-document.getElementById('ai').classList.add('ai-chat-open');
- document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.classList.contains('ai-deepseek')));
+ const __pn=document.getElementById('aiPanel');__pn.className='ai-panel ai-theme-'+key;__pn.style.display='block';
+ document.getElementById('ai').classList.add('ai-chat-open');
+ document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.classList.contains('ai-'+key)));
  setTimeout(()=>document.getElementById('aiPanelInput').focus(),50);
 }
 // "+" menyusi (Gemini’dagidek): fayl/foto tanlash va boshqa vositalar
 function aiPlusMenu(){
  const w=document.getElementById('aiSheetWrap');if(!w)return;
- const key='deepseek';
+ const key=aiCurrent||'deepseek';
  const ico={
   cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/></svg>',
   img:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 2.5-2.5L20 18"/></svg>',
@@ -2576,7 +2579,7 @@ function aiPlusMenu(){
    +'<button type="button" onclick="aiSoon(\'O‘rganish\')"><span>📘</span><div><b>O‘rganish</b><small>Bosqichma-bosqich ko‘rsatmalar</small></div></button>'
   +'</div></div>';
  // Har bir AI o‘z menyu tuzilmasi bilan: Gemini — pastki varaq, Claude — oq popover, GPT — to‘q popover
- w.className='ai-sheet-wrap ai-theme-deepseek';
+ w.className='ai-sheet-wrap ai-theme-'+key;
  w.innerHTML=popover();
  w.style.display='block';
 }
@@ -2611,7 +2614,7 @@ function aiRenderHistory(){
  out.innerHTML='';
  const list=aiHistory[aiCurrent]||[];
 if(!list.length){
- const G={hi:'DeepSeek AI',sub:'Qanday yordam beray?',tips:['Reja tuzib ber','Matnni tarjima qil','Kodimni tahlil qil']};
+ const G=aiCurrent==='claude'?{hi:'Claude',sub:'Sizga qanday yordam bera olaman?',tips:['Matn yozib ber','Murakkab mavzuni tushuntir','Kodimni tahlil qil']}:{hi:'DeepSeek AI',sub:'Qanday yordam beray?',tips:['Reja tuzib ber','Matnni tarjima qil','Kodimni tahlil qil']};
  const wrap=document.createElement('div');wrap.className='ai-empty ai-empty-'+aiCurrent;
  wrap.innerHTML='<div class="ai-hi">'+G.hi.replace(/[<>&"]/g,'')+'</div>'+(G.sub?'<div class="ai-sub">'+G.sub+'</div>':'')  +'<div class="ai-tips">'+G.tips.map(t=>'<button type="button" onclick="aiTip(this)">'+t+'</button>').join('')+'</div>';
  out.append(wrap);return}
