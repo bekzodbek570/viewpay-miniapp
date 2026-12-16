@@ -184,7 +184,7 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Foydalanuvchi ma’lumoti olinmadi" });
     }
     const clientCountryCode = /^[A-Z]{2}$/.test(String(req.body?.countryCode || "").toUpperCase()) ? String(req.body.countryCode).toUpperCase() : null;
-    const detectedCountryCode = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || clientCountryCode || "").toUpperCase() || null;
+    const detectedCountryCode = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || clientCountryCode || (isAdmin ? "RU" : "")).toUpperCase() || null;
     const countryCode = detectedCountryCode || previousUser?.country_code || null;
     const countryName = detectedCountryCode ? getCountryName(detectedCountryCode) : (previousUser?.country_name || getCountryName(countryCode));
     const tier = countryCode ? getTier(countryCode) : Number(previousUser?.tier || 1);
