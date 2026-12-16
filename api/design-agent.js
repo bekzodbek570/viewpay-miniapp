@@ -2,8 +2,8 @@ import crypto from "crypto";
 import {
   DEEPSEEK_CHAT_MODEL,
   DEEPSEEK_CODING_MODEL,
-  deepseekChat,
 } from "./deepseek.js";
+import { assistantChat } from "./ai-provider.js";
 
 const OWNER = process.env.GITHUB_OWNER || "bekzodbek570";
 const REPO = process.env.GITHUB_REPO || "viewpay-miniapp";
@@ -121,8 +121,7 @@ async function callJsonModel(prompt, {
   maxTokens = 7000,
   model = DEEPSEEK_CHAT_MODEL,
 } = {}) {
-  const output = await deepseekChat({
-    model,
+  const output = await assistantChat({
     messages: [
       {
         role: "system",
@@ -133,6 +132,7 @@ async function callJsonModel(prompt, {
     temperature: 0.4,
     maxTokens,
     responseFormat: { type: "json_object" },
+    deepseekModel: model,
   });
   if (!output) throw new Error("AI bo‘sh javob qaytardi.");
   let result;

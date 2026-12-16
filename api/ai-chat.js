@@ -1,8 +1,5 @@
-import {
-  DEEPSEEK_CHAT_MODEL,
-  deepseekChat,
-  deepseekTranscribe,
-} from "./deepseek.js";
+import { deepseekTranscribe } from "./deepseek.js";
+import { assistantChat } from "./ai-provider.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
 
 const json = (res, code, body) => res.status(code).json(body);
@@ -78,14 +75,14 @@ export default async function handler(req, res) {
         },
       });
     }
-    const reply = await deepseekChat({
-      model: DEEPSEEK_CHAT_MODEL,
+    const reply = await assistantChat({
       messages: [
         ...history,
         { role: "user", content: image ? content : prompt },
       ],
       temperature: 0.7,
       maxTokens: 2048,
+      deepseekModel: "deepseek-flash",
     });
     return json(res, 200, { reply });
   } catch (error) {

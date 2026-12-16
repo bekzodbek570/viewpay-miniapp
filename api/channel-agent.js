@@ -1,4 +1,4 @@
-import { DEEPSEEK_CHAT_MODEL, deepseekChat } from "./deepseek.js";
+import { assistantChat } from "./ai-provider.js";
 
 const OWNER = process.env.GITHUB_OWNER || "bekzodbek570";
 const REPO = process.env.GITHUB_REPO || "viewpay-miniapp";
@@ -58,8 +58,7 @@ export async function createChannelPost({ topic, includeRepositoryNews = false }
     updates.length ? `Recent repository updates:\n${updates.join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
 
-  const content = await deepseekChat({
-    model: DEEPSEEK_CHAT_MODEL,
+  const content = await assistantChat({
     messages: [
       {
         role: "system",
@@ -70,6 +69,7 @@ export async function createChannelPost({ topic, includeRepositoryNews = false }
     temperature: 0.6,
     maxTokens: 1200,
     responseFormat: { type: "json_object" },
+    deepseekModel: "deepseek-flash",
   });
   return parsePost(content);
 }
