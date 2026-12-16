@@ -7,8 +7,9 @@ export default async function handler(req,res) {
   if(!url || !key) return res.status(500).json({error:"Supabase sozlamalari yetishmaydi"});
   const db=createClient(url,key);
   const {data,error}=await db.from("media_promo_queue")
-    .select("id,media_id,promo_text,scheduled_at,media_catalog(title,description,poster_url,category,content_type,content_url)")
+    .select("id,media_id,promo_text,scheduled_at,media_catalog!inner(title,description,poster_url,category,content_type,content_url)")
     .eq("status","approved")
+    .eq("media_catalog.is_published",true)
     .or(`scheduled_at.is.null,scheduled_at.lte.${new Date().toISOString()}`)
     .order("created_at",{ascending:false}).limit(6);
   if(error){console.error("media promo banner:",error);return res.status(500).json({error:"Reklamalarni olishda xato"});}
