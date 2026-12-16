@@ -24,7 +24,7 @@ export default async function handler(req,res) {
   if (!["GET","POST"].includes(req.method)) return res.status(405).json({error:"GET yoki POST kerak"});
   const token = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
   if (!token || !url || !key) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
   const user = verifyTelegram(req.method === "GET" ? req.query?.initData : req.body?.initData, token);
   if (String(user?.id || "") !== ADMIN_ID) return res.status(403).json({error:"Admin ruxsati yo‘q"});
