@@ -507,7 +507,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
 </section>
 
-<section class="page" id="videos"><div id="cinemaShelf"><div class="cinema-heading"><b>Bot ichida kino</b><button type="button" onclick="openCinema()">Hammasi →</button></div><div id="cinemaRow"></div></div><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div id="cinemaShelf"><div class="cinema-heading"><b>O‘zbekcha tarjima</b><button type="button" onclick="openCinema(null,true)">Hammasi →</button></div><div id="cinemaRow"></div><button type="button" class="otherFilms" onclick="openCinema()">Boshqa filmlar →</button></div><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2518,7 +2518,9 @@ function knStart(){
  },5000);
 }
 function openVideoCategory(key){
+ if(key==="translated")return openCinema(null,true);
  stopActiveVideo();
+ if(key==="youtubeTranslated")key="translated";
  const info=videoCategoryInfo[key];if(!info)return;
  activeVideoCategory=key;
  document.getElementById("videoCategoryTitle").textContent=info.title;
@@ -2779,9 +2781,16 @@ const directFilms=[
  const base="https://archive.org/download/"+key+"/";
  return {title,author,duration,genre,key,license,url:base+file,poster:base+key+".thumbs/"+still+".jpg"};
 });
-function filmButtons(box){
+const uzMovies=[
+ ["Insoniy tashvishlar","2:21:08","Hind filmi · O‘zbekcha","insoniy-tashvishlar-hind-film-ozbek-tilida","Insoniy tashvishlar - Hind Film O`zbek tilida","000414"],
+ ["Tabaluga","1:20:10","Multfilm · O‘zbekcha","tabaluga-multfilm-2018-ozbek-tilida-tarjima-kino","uzmovi.com tabaluga","000414"]
+].map(([title,duration,genre,key,file,stamp])=>{
+ const root="https://archive.org/download/"+key+"/",base=encodeURIComponent(file);
+ return {title,duration,genre,key,url:root+base+".ia.mp4",alternate:root+base+".mp4",poster:root+key+".thumbs/"+base+"_"+stamp+".jpg"};
+});
+function filmButtons(box,translated=false){
  box.replaceChildren();
- directFilms.forEach((film,i)=>{
+ (translated?uzMovies:directFilms).forEach((film,i)=>{
   const button=document.createElement("button");
   button.type="button";button.className="cinema-film";
   button.innerHTML='<span class="cinema-cover"><img alt="" loading="lazy"><i>▶</i><small></small></span><b></b><span></span>';
@@ -2790,22 +2799,28 @@ function filmButtons(box){
   button.querySelector("small").textContent=film.duration;
   button.querySelector("b").textContent=film.title;
   button.lastChild.textContent=film.genre;
-  button.onclick=()=>openCinema(i);
+  button.onclick=()=>openCinema(i,translated);
   box.append(button);
  });
 }
-function openCinema(index){
+function openCinema(index,translated=false){
  ++categoryRequest;
  activeVideoCategory="cinema";
  stopActiveVideo();
  go("videoCategory");
- const film=directFilms[index];
+ const film=(translated?uzMovies:directFilms)[index];
  document.getElementById("youtubeSearchBar").style.display="none";
- document.getElementById("videoCategoryTitle").textContent=film?.title||"Bot ichida kino";
+ document.getElementById("videoCategoryTitle").textContent=film?.title||(translated?"O‘zbekcha tarjima":"Boshqa filmlar");
  document.getElementById("videoCategoryDescription").textContent=film?film.genre+" · "+film.duration:"Filmni tanlang";
  const grid=document.createElement("div");grid.className="cinema-grid";
  document.getElementById("videoResults").replaceChildren(grid);
- filmButtons(grid);
+ filmButtons(grid,translated);
+ if(translated){
+  const next=document.createElement("button");
+  next.type="button";next.className="otherFilms";next.textContent="YouTube’dagi tarjima kinolar →";
+  next.onclick=()=>openVideoCategory("youtubeTranslated");
+  grid.after(next);
+ }
  if(!film)return;
  document.body.classList.add("video-active");
  const panel=document.getElementById("videoPlayer"),v=document.createElement("video");
@@ -2813,22 +2828,23 @@ function openCinema(index){
  const status=document.createElement("div"),retry=document.createElement("button"),credits=document.createElement("div");
  status.className="cinema-status";status.setAttribute("role","status");
  credits.className="cinema-credit";
- credits.textContent=film.author+" · Internet Archive · "+film.license+(film.license.startsWith("CC BY")?" · creativecommons.org/licenses/by/3.0/"+(film.license.endsWith("US")?"us/":""):"");
+ credits.textContent=translated?"Manba · Internet Archive":film.author+" · Internet Archive · "+film.license+(film.license.startsWith("CC BY")?" · creativecommons.org/licenses/by/3.0/"+(film.license.endsWith("US")?"us/":""):"");
  retry.type="button";retry.className="yt-link";retry.textContent="Qayta urinish";retry.hidden=true;
  v.controls=true;v.playsInline=true;v.className="cinema-screen";v.poster=film.poster;v.title=film.title;
+ let alternate=false;
  const start=()=>{
   retry.hidden=true;status.textContent="Film yuklanmoqda…";
-  v.src=film.url;
+  v.src=alternate?film.alternate:film.url;
   v.play().catch(e=>{if(v.isConnected&&!v.error&&e.name==="NotAllowedError")status.textContent="Boshlash uchun ▶ ni bosing."});
  };
  v.onplaying=()=>{status.textContent="";retry.hidden=true};
  v.onwaiting=()=>{status.textContent="Yuklanmoqda…"};
  v.onerror=()=>{if(v.getAttribute("src")){status.textContent="Film manbasiga ulanib bo‘lmadi.";retry.hidden=false}};
- retry.onclick=start;
+ retry.onclick=()=>{if(film.alternate)alternate=!alternate;start()};
  panel.append(v,status,retry,credits);
  start();
 }
-filmButtons(document.getElementById("cinemaRow"));
+filmButtons(document.getElementById("cinemaRow"),true);
 
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
@@ -5527,6 +5543,8 @@ button.cinema-film{min-width:0;background:#11263d;border:1px solid #39536f;borde
 .cinema-credit,.cinema-status{margin-top:8px;font-size:12px;line-height:1.45;color:#bfd0de;overflow-wrap:anywhere}
 .cinema-status{color:#ffe09a}
 #videoPlayer .yt-link[hidden],.cinema-status:empty{display:none}
+#cinemaRow button.cinema-film{flex:1 1 0}
+.otherFilms{background:transparent;color:#ffe098;font-size:14px;font-weight:700;width:100%;border:1px solid #3c5974;padding:11px;margin:10px 0 0;border-radius:12px}
 </style>
 </body>
 </html>
