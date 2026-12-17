@@ -507,7 +507,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div id="cinemaShelf"><div class="cinema-heading"><b>Bot ichida kino</b><button type="button" onclick="openCinema()">Hammasi →</button></div><div id="cinemaRow"></div></div><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2769,6 +2769,67 @@ const seriesPicks={
  ru:[["8Cb-kMNNn1w","Кухня · 1–10"],["jixhvwkSssY","Кухня · 11–20"],["E1b5_iN1zUE","Кухня · 3-fasl"]]
 };
 let categoryRequest=0;
+const directFilms=[
+ ["The General","Buster Keaton · 1926","1:07:19","Ovozsiz komediya","TheGeneral","The_General_512kb.mp4","The_General_000300","Public domain"],
+ ["Sita Sings the Blues","Nina Paley · 2008","1:21:31","Inglizcha · Musiqiy film","Sita_Sings_the_Blues","SITA_SINGS_MOVIE_ONLY.mp4","SITA_SINGS_MOVIE_ONLY_000733","CC0 1.0"],
+ ["Big Buck Bunny","Blender Foundation · 2008","9:56","Dialogsiz · Multfilm","BigBuckBunny_328","BigBuckBunny_512kb.mp4","BigBuckBunny_000150","CC BY 3.0 US"],
+ ["Sintel","Blender Foundation · 2010","14:48","Inglizcha · Fantastika","Sintel","sintel-2048-stereo_512kb.mp4","sintel-2048-stereo_000120","CC BY 3.0"],
+ ["Elephants Dream","Blender Foundation / Netherlands Media Art Institute · 2006","10:54","Inglizcha · Fantastika","ElephantsDream","ed_1024_512kb.mp4","ed_1024_000150","CC BY 3.0 US"]
+].map(([title,author,duration,genre,key,file,still,license])=>{
+ const base="https://archive.org/download/"+key+"/";
+ return {title,author,duration,genre,key,license,url:base+file,poster:base+key+".thumbs/"+still+".jpg"};
+});
+function filmButtons(box){
+ box.replaceChildren();
+ directFilms.forEach((film,i)=>{
+  const button=document.createElement("button");
+  button.type="button";button.className="cinema-film";
+  button.innerHTML='<span class="cinema-cover"><img alt="" loading="lazy"><i>▶</i><small></small></span><b></b><span></span>';
+  const image=button.querySelector("img");
+  image.onerror=()=>image.remove();image.src=film.poster;
+  button.querySelector("small").textContent=film.duration;
+  button.querySelector("b").textContent=film.title;
+  button.lastChild.textContent=film.genre;
+  button.onclick=()=>openCinema(i);
+  box.append(button);
+ });
+}
+function openCinema(index){
+ ++categoryRequest;
+ activeVideoCategory="cinema";
+ stopActiveVideo();
+ go("videoCategory");
+ const film=directFilms[index];
+ document.getElementById("youtubeSearchBar").style.display="none";
+ document.getElementById("videoCategoryTitle").textContent=film?.title||"Bot ichida kino";
+ document.getElementById("videoCategoryDescription").textContent=film?film.genre+" · "+film.duration:"Filmni tanlang";
+ const grid=document.createElement("div");grid.className="cinema-grid";
+ document.getElementById("videoResults").replaceChildren(grid);
+ filmButtons(grid);
+ if(!film)return;
+ document.body.classList.add("video-active");
+ const panel=document.getElementById("videoPlayer"),v=document.createElement("video");
+ panel.style.display="block";
+ const status=document.createElement("div"),retry=document.createElement("button"),credits=document.createElement("div");
+ status.className="cinema-status";status.setAttribute("role","status");
+ credits.className="cinema-credit";
+ credits.textContent=film.author+" · Internet Archive · "+film.license+(film.license.startsWith("CC BY")?" · creativecommons.org/licenses/by/3.0/"+(film.license.endsWith("US")?"us/":""):"");
+ retry.type="button";retry.className="yt-link";retry.textContent="Qayta urinish";retry.hidden=true;
+ v.controls=true;v.playsInline=true;v.className="cinema-screen";v.poster=film.poster;v.title=film.title;
+ const start=()=>{
+  retry.hidden=true;status.textContent="Film yuklanmoqda…";
+  v.src=film.url;
+  v.play().catch(e=>{if(v.isConnected&&!v.error&&e.name==="NotAllowedError")status.textContent="Boshlash uchun ▶ ni bosing."});
+ };
+ v.onplaying=()=>{status.textContent="";retry.hidden=true};
+ v.onwaiting=()=>{status.textContent="Yuklanmoqda…"};
+ v.onerror=()=>{if(v.getAttribute("src")){status.textContent="Film manbasiga ulanib bo‘lmadi.";retry.hidden=false}};
+ retry.onclick=start;
+ panel.append(v,status,retry,credits);
+ start();
+}
+filmButtons(document.getElementById("cinemaRow"));
+
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
@@ -5448,6 +5509,24 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #nativeForm input,#nativeSerials button{box-sizing:border-box;width:100%;margin:6px 0}
 #nativeForm summary{color:#ffdf8a;cursor:pointer}
 #uploadState{font-size:13px;color:#c3d6e8}
+#cinemaShelf{margin:0 0 16px}
+#cinemaShelf .cinema-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between!important;padding:0;min-height:0;height:auto;border:0;background:none;margin:0 0 7px}
+#cinemaShelf .cinema-heading b{font-size:17px}
+#cinemaShelf .cinema-heading button{border:0;background:transparent;color:#ffe099;font-size:13px;font-weight:700;padding:10px 0}
+#cinemaRow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px}
+#cinemaRow button{flex:0 0 46%;scroll-snap-align:start}
+.cinema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button.cinema-film{min-width:0;background:#11263d;border:1px solid #39536f;border-radius:14px;overflow:hidden;padding:0 0 10px;color:white;text-align:left;display:flex;flex-direction:column;gap:5px}
+.cinema-film b,.cinema-film>span:last-child{padding:0 8px;font-size:14px}
+.cinema-film>span:last-child{color:#c3d6e8;font-size:11px}
+.cinema-cover{position:relative;display:grid;place-items:center;aspect-ratio:16/10;width:100%;background:linear-gradient(130deg,#204773,#0a1427)}
+.cinema-cover img{position:absolute;width:100%;height:100%;object-fit:cover}
+.cinema-cover i,.cinema-cover small{position:absolute;color:#fff;background:#071428d9;border-radius:6px;padding:3px 6px;font:600 10px system-ui;bottom:5px;right:5px}
+.cinema-cover i{inset:auto;font-size:16px;border:1px solid #ffdc87;border-radius:50%;padding:5px 8px;color:#ffdc87}
+#videoPlayer video.cinema-screen{display:block;width:100%;max-height:68vh;aspect-ratio:16/9;background:#000;object-fit:contain}
+.cinema-credit,.cinema-status{margin-top:8px;font-size:12px;line-height:1.45;color:#bfd0de;overflow-wrap:anywhere}
+.cinema-status{color:#ffe09a}
+#videoPlayer .yt-link[hidden],.cinema-status:empty{display:none}
 </style>
 </body>
 </html>
