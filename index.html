@@ -2657,17 +2657,43 @@ async function requestYouTubeVideos(query,order="relevance",options={}){
  const d=await r.json();if(!r.ok)throw Error(d.error||"YouTube API xatosi");
  return d.items||d.videos||[];
 }
+const uzbekFilmShelf=[
+ ["afCFvAnCdmA","Shum bola"],
+ ["uiL7efSDc4o","Suyunchi"],
+ ["PbDfeYRYcns","Kelinlar qo‘zg‘oloni"],
+ ["BzZu2ZvjmjE","Mahallada duv-duv gap"],
+ ["y21BKp5o0OE","Temir xotin"],
+ ["HcVdd4jdQzk","Sen yetim emassan"]
+].map(([id,title])=>({id,title,channelTitle:"Uzbekkino",thumbnail:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"}));
+let categoryRequest=0;
 async function loadCategoryVideos(key){
+ const request=++categoryRequest;
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
- box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
+ const shelf=key==="uzbek"?uzbekFilmShelf:[];
+ if(shelf.length)renderYouTubeVideos(shelf);
+ else box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
  try{
-  // YouTube qidiruv faqat YouTube bo‘limida ko‘rinadi. Qolgan bo‘limlar tayyor mavzu bilan avtomatik yuklanadi.
   const items=await requestYouTubeVideos(key==="youtube"?"uzbekistan latest videos":info.query,key==="youtube"?"date":"relevance",{embeddable:true});
-  renderYouTubeVideos(items);
- }catch(e){box.innerHTML='<div class="empty">Videolarni yuklab bo‘lmadi: '+escapeVideoText(e.message)+'. Serverdagi /api/youtube YouTube Data API bilan ulanganini tekshiring.</div>';}
+  if(request!==categoryRequest||key!==activeVideoCategory)return;
+  if(!shelf.length)return renderYouTubeVideos(items);
+  const seen=new Set(shelf.map(v=>v.id));
+  const extra=items.filter(v=>{
+   const id=v.id?.videoId||v.videoId||v.id;
+   if(typeof id!=="string"||!/^[A-Za-z0-9_-]{11}$/.test(id)||seen.has(id))return false;
+   seen.add(id);return true;
+  });
+  if(extra.length)renderYouTubeVideos([...shelf,...extra]);
+ }catch(e){
+  if(request!==categoryRequest||key!==activeVideoCategory||shelf.length)return;
+  box.textContent="Videolarni hozir yuklab bo‘lmadi. ";
+  const retry=document.createElement("button");
+  retry.type="button";retry.className="btn";retry.textContent="Qayta urinish";retry.onclick=()=>loadCategoryVideos(key);
+  box.append(retry);
+ }
 }
 function escapeVideoText(text){return String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function searchVideos(){
+ categoryRequest++;
  if(activeVideoCategory!=="youtube")return;
  const q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
  if(!q)return toast("YouTube qidiruviga so‘z yozing");
@@ -3359,6 +3385,7 @@ function toggleReaderTools(){const p=document.getElementById('readerTools');p.st
 function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
 function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
 async function searchVideos(){
+ categoryRequest++;
  let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
  if(!q)return toast("Video nomini yozing");
  box.textContent="Qidirilmoqda...";
@@ -5205,6 +5232,14 @@ body:has(#home.active) #snow{display:none}
 .vb-rep-list label{display:flex;align-items:center;gap:8px;font-size:14px;color:#e5e7eb}
 #vbReport textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;padding:10px;font-size:14px;margin-top:4px}
 
+#videoCategory.page{padding-top:18px!important;min-height:calc(100dvh - 58px);background:#061428;color:white}
+#videoCategoryTitle{text-align:center;font-size:21px;font-weight:800;margin:2px 0 6px}
+#videoCategoryDescription{text-align:center;margin:0 0 12px;color:#c3d6e8}
+#videoResults.empty{padding:0}
+#videoResults .video-result-card{display:flex;flex-direction:column}
+#videoResults .video-result-info{flex:1}
+#videoResults .video-result-card button{font-size:clamp(11px,3.3vw,15px);padding:10px 2px}
+body:has(#videoCategory.active) #snow{display:none}
 </style>
 </body>
 </html>
