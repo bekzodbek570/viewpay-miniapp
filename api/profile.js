@@ -10,7 +10,7 @@ const cors = {
 };
 const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_KEY;
-const BOT_TOKEN = process.env.BOT_TOKEN;
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
 const hdr = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
 const clean = s => String(s || '').trim().slice(0, 40);
 const nameOk = s => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
@@ -50,7 +50,16 @@ module.exports = async function handler(req, res) {
     if (!tgUser || !tgUser.id) return res.status(401).json({ error: 'Telegram orqali tasdiqlanmagan' });
     const f = clean(body.first), l = clean(body.last);
     if (!nameOk(f) || !nameOk(l)) return res.status(400).json({ error: 'Ism va familiya noto‘g‘ri' });
-    const photo = typeof body.photo_url === 'string' && body.photo_url.length < 300000 ? body.photo_url : null;
+    let photo = typeof body.photo_url === 'string' && body.photo_url.startsWith('https://') && body.photo_url.length < 300000 ? body.photo_url : null;
+    // Telegram Mini App user obyektida photo_url bermaydi. Rasmni Bot API orqali olamiz.
+    if (!photo && BOT_TOKEN) {
+      try {
+        const photosRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUserProfilePhotos?user_id=${tgUser.id}&limit=1`);
+        const photosJson = await photosRes.json();
+        const fileId = photosJson?.result?.photos?.[0]?.slice(-1)?.[0]?.file_id;
+        if (photosJson?.ok && fileId) photo = `/api/profile-photo?user_id=${encodeURIComponent(tgUser.id)}`;
+      } catch (e) { console.error('Telegram profil rasmi olinmadi:', e); }
+    }
     const row = { tg_id: String(tgUser.id), first: f, last: l, photo_url: photo, updated_at: new Date().toISOString() };
     const r = await fetch(SB + '/rest/v1/profiles?on_conflict=tg_id', {
       method: 'POST',
