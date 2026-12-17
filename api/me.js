@@ -1,5 +1,5 @@
 
-import crypto from "crypto";
+import { verifyTelegramInitData } from "./telegram-init.js";
 import { createClient } from "@supabase/supabase-js";
 
 const ADMIN_ID = "8728511614";
@@ -51,37 +51,6 @@ function getCountryName(code) {
   }
 }
 
-function verifyTelegramInitData(initData, token) {
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-
-  if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) {
-    return false;
-  }
-
-  params.delete("hash");
-
-  const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${value}`)
-    .join("\n");
-
-  const secret = crypto
-    .createHmac("sha256", "WebAppData")
-    .update(token)
-    .digest();
-
-  const calculated = crypto
-    .createHmac("sha256", secret)
-    .update(dataCheckString)
-    .digest("hex");
-
-  const received = Buffer.from(hash, "hex");
-  const expected = Buffer.from(calculated, "hex");
-
-  return received.length === expected.length &&
-    crypto.timingSafeEqual(received, expected);
-}
 
 async function isChannelMember(userId) {
   const response = await fetch(
