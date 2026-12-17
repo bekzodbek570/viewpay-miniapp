@@ -2341,7 +2341,7 @@ async function loadCategoryVideos(key){
  box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
  try{
   // YouTube qidiruv faqat YouTube bo‘limida ko‘rinadi. Qolgan bo‘limlar tayyor mavzu bilan avtomatik yuklanadi.
-  const items=await requestYouTubeVideos(key==="youtube"?"uzbekistan latest videos":info.query,key==="youtube"?"date":"relevance");
+  const items=await requestYouTubeVideos(key==="youtube"?"uzbekistan latest videos":info.query,key==="youtube"?"date":"relevance",{embeddable:true});
   renderYouTubeVideos(items);
  }catch(e){box.innerHTML='<div class="empty">Videolarni yuklab bo‘lmadi: '+escapeVideoText(e.message)+'. Serverdagi /api/youtube YouTube Data API bilan ulanganini tekshiring.</div>';}
 }
@@ -2351,7 +2351,7 @@ async function searchVideos(){
  const q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
  if(!q)return toast("YouTube qidiruviga so‘z yozing");
  box.innerHTML='<div class="empty">YouTube’dan qidirilmoqda...</div>';
- try{const items=await requestYouTubeVideos(q,"relevance");renderYouTubeVideos(items);}
+ try{const items=await requestYouTubeVideos(q,"relevance",{embeddable:true});renderYouTubeVideos(items);}
  catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
 }
 async function toggleVideoLandscape(wrap,button){
@@ -2385,6 +2385,14 @@ function playYouTubeVideo(id,playerId="videoPlayer"){
  wrap.append(frame);
  const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
  p.append(wrap);
+ const fallback=document.createElement("a");
+ fallback.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);
+ fallback.target="_blank";fallback.rel="noopener noreferrer";
+ fallback.textContent="▶ YouTube ilovasida yoki brauzerda ochish";
+ fallback.style.cssText="display:block;margin:10px 0;padding:13px 16px;border-radius:12px;background:#d9233f;color:#fff;text-align:center;font-weight:800;text-decoration:none";
+ const note=document.createElement("div");note.textContent="Agar YouTube ichki oynada kirishni tasdiqlashni so‘rasa, yuqoridagi tugma orqali YouTube’da oching.";
+ note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:6px 2px 12px";
+ p.append(fallback,note);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
