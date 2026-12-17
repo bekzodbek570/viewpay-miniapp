@@ -86,9 +86,12 @@ body.video-active #snow span{animation-play-state:paused!important}
 
 @media(max-height:700px){.ny-tree{height:42vh;min-height:220px}.ny-title{font-size:30px}.ny-enter{margin-top:16px}}
 
-/* Kutib olish oynasi fon va menyu tuzilishini yashirmaydi; faqat ustidan chiqadi */
-body.intro-open{overflow:hidden!important}
-#newYearIntro{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;display:flex!important;}
+body.intro-open{overflow:hidden!important;height:100vh}
+body.intro-open>header,
+body.intro-open>section,
+body.intro-open>#snow,
+body.intro-open>#winterMusic{display:none!important}
+body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
 
 
 .user-mini{display:flex;align-items:center;gap:10px;margin:3px 0 15px;padding:10px 12px;border:1px solid #3d587b;border-radius:15px;background:linear-gradient(120deg,#132c4a,#0b1b32)}
@@ -3188,8 +3191,8 @@ setNewYearGreeting();
 function closeNewYearIntro(){
  const intro=document.getElementById("newYearIntro");
  // "O‘tkazib yuborish" bosilishi bilan intro darhol yo‘qoladi.
+ if(intro)intro.remove();
  document.body.classList.remove("intro-open");
- if(intro){intro.style.display="none";intro.remove();}
  document.documentElement.style.overflow="";
  document.body.style.overflow="";
  window.scrollTo(0,0);
