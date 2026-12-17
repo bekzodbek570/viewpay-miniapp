@@ -498,6 +498,13 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <section class="page" id="serialCategoryPage">
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
  <div id="serialPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
+ <div id="nativeSerials"></div>
+ <div id="splayLink" hidden><a class="yt-link" href="https://splay.uz/uz/smotret/detail/52355" target="_blank" rel="noopener noreferrer">Ikkinchi qavat · Splay’da ochish ↗</a></div>
+ <form id="nativeForm" hidden class="panel"><details><summary>＋ Serial yuklash · Admin</summary>
+ <p>Faqat tarqatishga ruxsat berilgan MP4 fayl, 50 MB gacha.</p>
+ <input name="episode" required maxlength="90" placeholder="Serial nomi va qismi" aria-label="Serial nomi va qismi">
+ <input name="movie" type="file" accept="video/mp4,.mp4" required aria-label="MP4 fayl">
+ <button class="btn" type="submit" name="publish">Joylash</button></details><div role="status" id="uploadState"></div></form>
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
 </section>
 
@@ -4921,11 +4928,71 @@ function serialSetCategory(cat){
  go('serialCategoryPage');
  serialRender();
 }
+async function serialMedia(action,category,extra={}){
+ const initData=await getTelegramInitData();
+ const r=await fetch("/api/serial-media",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,category,initData,...extra})});
+ const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(data.error||"Video xizmati hozir ishlamayapti.");
+ return data;
+}
+function directVideo(url,title){
+ stopActiveVideo("serialPlayer");
+ const player=document.getElementById("serialPlayer"),video=document.createElement("video"),label=document.createElement("b");
+ label.textContent=title;
+ video.controls=true;video.playsInline=true;video.preload="metadata";
+ video.style.cssText="display:block;width:100%;max-height:68vh;background:black;margin-top:8px";
+ video.onerror=()=>{if(video.isConnected&&video.getAttribute("src"))label.textContent="Fayl ochilmadi. Video formatini tekshiring."};
+ player.append(label,video);player.style.display="block";player.scrollIntoView({block:"start"});
+ video.src=url;video.play().catch(()=>{});
+}
+async function serialLibrary(category,version){
+ const rows=document.getElementById("nativeSerials"),form=document.getElementById("nativeForm");
+ rows.replaceChildren();
+ document.getElementById("splayLink").hidden=category!=="uz";
+ form.hidden=!isAdmin();
+ const state=document.getElementById("uploadState");
+ if(!form.hidden&&!form.busy){form.reset();state.textContent=""}
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(form.busy)return;
+  const file=form.elements.movie.files[0],title=form.elements.episode.value.trim();
+  if(!file||!title||file.size>52428800||!file.name.toLowerCase().endsWith(".mp4")){state.textContent="Nom va 50 MB gacha MP4 tanlang.";return}
+  if(!confirm(title+" videosini shu bo‘limdagi barcha tomoshabinlarga joylaysizmi?"))return;
+  form.busy=true;form.elements.publish.disabled=true;
+  state.textContent="Yuklanmoqda…";
+  try{
+   const {url}=await serialMedia("prepare",category,{title,size:file.size});
+   const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4"},body:file});
+   if(!r.ok)throw Error("Fayl yuklanmadi. Ombor limiti va internetni tekshiring.");
+   form.reset();
+   if(serialCategory===category)await serialLibrary(category,serialRequestVersion);
+   state.textContent=title+" yuklandi.";
+  }catch(err){state.textContent=err.message}
+  finally{form.busy=false;form.elements.publish.disabled=false}
+ };
+ try{
+  const {items}=await serialMedia("list",category);
+  if(version!==serialRequestVersion)return;
+  for(const item of items){
+   const btn=document.createElement("button");btn.type="button";btn.className="yt-link";btn.textContent="▶ "+item.title+" · Vibe.uz";
+   btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+     const {url}=await serialMedia("play",category,{name:item.name});
+     if(btn.isConnected&&version===serialRequestVersion&&document.getElementById("serialCategoryPage").classList.contains("active"))directVideo(url,item.title);
+    }catch(err){toast(err.message)}finally{btn.disabled=false}
+   };
+   rows.append(btn);
+  }
+ }catch(err){if(!form.hidden&&!form.busy&&version===serialRequestVersion)state.textContent=err.message}
+}
+
 async function serialRender(){
  const category=serialCategory,info=SERIAL_CATEGORIES[category],version=++serialRequestVersion;
  const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
  if(!title||!box)return;
  title.textContent=info.label;
+ serialLibrary(category,version);
  const all=serialLoad();
  const saved=Array.isArray(all)?all.filter(x=>x?.category===category&&x.url):[];
  const toItem=([id,title])=>({title,url:"https://www.youtube.com/watch?v="+id});
@@ -5379,6 +5446,10 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #serialPlayer .video-player-wrap:fullscreen iframe{height:100%;width:100%}
 .serial-controls{display:flex;gap:8px;margin-top:8px}
 .serial-controls button{flex:1;padding:10px 2px;border-radius:12px;border:1px solid #536a85;background:#132b46;color:white;font:600 13px system-ui}
+#nativeForm[hidden],#splayLink[hidden]{display:none!important}
+#nativeForm input,#nativeSerials button{box-sizing:border-box;width:100%;margin:6px 0}
+#nativeForm summary{color:#ffdf8a;cursor:pointer}
+#uploadState{font-size:13px;color:#c3d6e8}
 </style>
 </body>
 </html>
