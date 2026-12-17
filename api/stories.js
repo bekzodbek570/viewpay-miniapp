@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { verifyTelegramInitData } from "./telegram-init.js";
+import { checkLaunch, launchMessage } from "./telegram-init.js";
 
 const ADMIN_ID = "8728511614";
 
@@ -39,9 +39,8 @@ function verifyInitData(initData) {
   }
 
   const params = new URLSearchParams(initData);
-  if (!verifyTelegramInitData(initData, BOT_TOKEN)) {
-    throw new Error("Telegram imzosi yoki sessiya muddati noto‘g‘ri. Botdan qayta oching.");
-  }
+  const code = checkLaunch(initData, BOT_TOKEN);
+  if (code !== "OK") throw new Error(launchMessage(code));
 
   const user = JSON.parse(params.get("user") || "{}");
 

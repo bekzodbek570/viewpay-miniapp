@@ -1,5 +1,5 @@
 
-import { verifyTelegramInitData } from "./telegram-init.js";
+import { checkLaunch, launchMessage } from "./telegram-init.js";
 import { createClient } from "@supabase/supabase-js";
 
 const ADMIN_ID = "8728511614";
@@ -90,23 +90,9 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!verifyTelegramInitData(initData, TELEGRAM_BOT_TOKEN)) {
-    return res.status(403).json({
-      error: "Telegram tekshiruvi xato"
-    });
-  }
-
+  const code = checkLaunch(initData, TELEGRAM_BOT_TOKEN);
+  if (code !== "OK") return res.status(403).json({code, error: launchMessage(code)});
   const params = new URLSearchParams(initData);
-  const authDate = Number(params.get("auth_date"));
-  const now = Date.now() / 1000;
-
-  if (!authDate || now - authDate > 86400 ||
-      authDate > now + 60) {
-    return res.status(403).json({
-      error: "Telegram ma'lumoti eskirgan"
-    });
-  }
-
   let user;
 
   try {

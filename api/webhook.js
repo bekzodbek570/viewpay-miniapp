@@ -836,6 +836,17 @@ export default async function handler(req, res) {
       }
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
+      if (m.chat.type === "private" && /\srefresh$/i.test(m.text.trim())) {
+        if (isAdmin || await isChannelMember(m.from.id)) {
+          await send(m.chat.id, "Yangi sessiya uchun quyidagi tugmani bosing.", {
+            inline_keyboard: [[{ text: "Vibe.uz’ni ochish", web_app: { url: APP_URL + "/?launch=" + Date.now() } }]],
+          });
+        } else {
+          await send(m.chat.id, "Kanalga obunani tasdiqlang.", subscriptionKeyboard());
+        }
+        return res.status(200).send("OK");
+      }
+
       const challenge = /\s(daily|invite)$/i.test(m.text.trim())
         ? "⚡ 30 soniyalik hisob bahsi! Ilovani ochib, «30 soniya» tugmasini bosing.\n\n"
         : "";
