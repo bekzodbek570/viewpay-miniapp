@@ -2687,11 +2687,75 @@ const kidsVideos=new Map([
   ["7RtvvSyHd_8","Hafta kunlari · Days of the week"]
  ])]
 ]);
+const kidsUploads={masha:"UUu59yAFE8fM0sVNTipR4edw",english:"UULsooMJoIpl_7ux2jvdPB-Q"};
+function showKidsChannel(key,box){
+ const playlist=kidsUploads[key];
+ const picks=kidsVideos.get(key);
+ renderYouTubeVideos(picks);
+ const panel=document.createElement("section");
+ panel.className="kids-library";
+ const open=document.createElement("button");
+ open.type="button";open.textContent="▶ Barcha videolar";
+ const hint=document.createElement("small");
+ hint.textContent="Pleyerdagi ro‘yxat belgisidan video tanlang.";
+ const heading=document.createElement("b");heading.textContent="Tanlangan videolar";
+ panel.append(open,hint,heading);
+ box.prepend(panel);
+ const ids=new Set(picks.map(v=>v.id));
+ const extra=document.createElement("div");extra.className="video-results-grid";
+ const more=document.createElement("button");more.className="kids-more";more.type="button";
+ more.textContent="Yana ko‘rsatish";more.hidden=true;
+ box.append(extra,more);
+ let offset=0, videos=[];
+ function addBatch(){
+  const batch=videos.slice(offset,offset+20);
+  batch.forEach((id,i)=>{
+   const card=document.createElement("button");card.type="button";card.className="video-result-card";
+   const img=document.createElement("img");img.loading="lazy";img.alt="";img.src="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";
+   const label=document.createElement("span");label.textContent="▶ Video "+(offset+i+1);
+   card.append(img,label);card.onclick=()=>playYouTubeVideo(id);extra.append(card);
+  });
+  offset+=batch.length;more.hidden=offset>=videos.length;
+ }
+ more.onclick=addBatch;
+ open.onclick=()=>{
+  playYouTubeVideo(playlist,"videoPlayer",true);
+  const frame=document.querySelector("#videoPlayer iframe");
+  if(!frame)return;
+  function connect(){
+   if(!frame.isConnected||!panel.isConnected||!window.YT?.Player)return;
+   function refresh(event){
+    if(!panel.isConnected||!frame.isConnected)return;
+    const list=event.target.getPlaylist?.()||[];
+    for(const id of list){
+     if(!/^[a-zA-Z0-9_-]{11}$/.test(id)||ids.has(id))continue;
+     ids.add(id);videos.push(id);
+    }
+    if(!offset&&videos.length){heading.textContent="Videolar";addBatch()}
+    more.hidden=offset>=videos.length;
+   }
+   new window.YT.Player(frame,{events:{onReady:refresh,onStateChange:refresh,onError:()=>{if(frame.isConnected)hint.textContent="Pleylist ochilmasa, pastdagi videolardan birini tanlang."}}});
+  }
+  if(window.YT?.Player)connect();
+  else{
+   let api=document.getElementById("kidsIframeAPI");
+   if(!api){
+    api=document.createElement("script");api.id="kidsIframeAPI";api.src="https://www.youtube.com/iframe_api";
+    api.onerror=()=>api.remove();document.head.append(api);
+   }
+   let tries=0;
+   const wait=setInterval(()=>{
+    if(!frame.isConnected||++tries>100){clearInterval(wait);return}
+    if(window.YT?.Player){clearInterval(wait);connect()}
+   },100);
+  }
+ };
+}
 let categoryRequest=0;
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
- if(kidsVideos.has(key))return renderYouTubeVideos(kidsVideos.get(key));
+ if(kidsVideos.has(key))return showKidsChannel(key,box);
  const shelf=key==="uzbek"?uzbekFilmShelf:[];
  if(shelf.length)renderYouTubeVideos(shelf);
  else box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
@@ -2740,23 +2804,25 @@ async function toggleVideoLandscape(wrap,button){
  }
 }
 
-function playYouTubeVideo(id,playerId="videoPlayer"){
+function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  if(!id)return toast("Video havolasi topilmadi");
  document.body.classList.add("video-active");
  const p=document.getElementById(playerId);p.style.display="block";p.innerHTML="";
  const wrap=document.createElement("div");wrap.className="video-player-wrap";
  const frame=document.createElement("iframe");
- frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&fs=1&rel=0";
+ frame.src=isPlaylist
+  ?"https://www.youtube-nocookie.com/embed/videoseries?list="+encodeURIComponent(id)+"&autoplay=1&playsinline=1&fs=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin)
+  :"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&fs=1&rel=0";
  frame.title="YouTube video";
  frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
  frame.setAttribute("allowfullscreen","");
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
  wrap.append(frame);
- const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
+ const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!isPlaylist)wrap.append(landscape);
  p.append(wrap);
  const note=document.createElement("div");
- note.textContent="Video shu oynada ijro etiladi. Agar YouTube ushbu videoni joylashtirishga ruxsat bermasa yoki bot tekshiruvini ko‘rsatsa, bu cheklovni Vibe.uz ichidan olib tashlab bo‘lmaydi.";
+ note.textContent=isPlaylist?"Boshqa videoni tanlash uchun pleyerning yuqori o‘ng burchagidagi ro‘yxatni bosing.":"Video shu oynada ijro etiladi. Agar YouTube ushbu videoni joylashtirishga ruxsat bermasa yoki bot tekshiruvini ko‘rsatsa, bu cheklovni Vibe.uz ichidan olib tashlab bo‘lmaydi.";
  note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:10px 2px 12px";
  p.append(note);
  p.scrollIntoView({behavior:"smooth",block:"start"});
@@ -5263,6 +5329,12 @@ body:has(#home.active) #snow{display:none}
 #videoResults .video-result-info{flex:1}
 #videoResults .video-result-card button{font-size:clamp(11px,3.3vw,15px);padding:10px 2px}
 body:has(#videoCategory.active) #snow{display:none}
+.kids-library{display:grid;gap:8px;text-align:left}
+.kids-library button,.kids-more{width:100%;border:1px solid #ffd36b;color:#10243a;background:linear-gradient(120deg,#ffdf94,#eeba55);font:700 15px system-ui;border-radius:14px;min-height:46px}
+.kids-library small{color:#c3d6e8;text-align:center}
+.kids-library b{margin-top:8px;color:white}
+#videoResults button.video-result-card{padding:0 0 12px;gap:10px;font-weight:700}
+.kids-more{margin-top:12px}
 </style>
 </body>
 </html>
