@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runInNewContext } from 'node:vm';
+import { Script, runInNewContext } from 'node:vm';
 import youtubeHandler from '../api/youtube.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -14,6 +14,15 @@ assert.ok(playerScript, 'YouTube pleyeri topilmadi');
 const stopPlayerScript = html.match(/function stopActiveVideo\([\s\S]*?\n\}/)?.[0];
 const navigationScript = html.match(/go=function\(id\)\{[\s\S]*?\n\};/)?.[0];
 assert.ok(stopPlayerScript && navigationScript, 'Navigatsiya kodi topilmadi');
+
+test('all inline classic scripts in the Mini App parse successfully', () => {
+  const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs, source]) => !/\bsrc\s*=/.test(attrs) && source.trim());
+  assert.ok(inlineScripts.length);
+  for (const [, , source] of inlineScripts) {
+    assert.doesNotThrow(() => new Script(source));
+  }
+});
 
 function element() {
   return {
