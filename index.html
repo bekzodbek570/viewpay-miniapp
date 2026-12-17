@@ -307,6 +307,12 @@ body.dating-wizard-locked #datingWizardNext{color:#fff!important}
 
 .vibe-actions{display:flex;gap:8px;margin:10px 0}.vibe-actions button,#vibeDaily button,#mafiaInvite{border:1px solid #876b41;border-radius:13px;background:#17283d;color:#ffe1a3;font-size:14px;padding:12px 8px;min-height:44px;cursor:pointer}.vibe-actions button{flex:1;font-weight:700}#vibeDaily{width:min(90vw,380px);padding:22px;border:1px solid #b9985d;border-radius:22px;background:#101c35;color:white;text-align:center;margin:auto}#vibeDaily::backdrop{background:#020612ce}#vibeDaily h2{margin:24px 0}#dailyChoices button{font-size:21px}#vibeDaily #dailyShare,#vibeDaily #dailyPlay,#mafiaInvite{width:100%;margin-top:8px;font-weight:700}#vibeDaily #dailyPlay{background:#f0cb83;color:#121d33}#vibeDaily button[hidden],#mafiaInvite[hidden]{display:none!important}#dailyStatus{color:#f0cb83;margin-top:18px}
 #home .main-menu>button#ustaMenu{background:linear-gradient(145deg,#dc8314,#953909 56%,#512018)!important;box-shadow:0 6px 16px #38180780!important}
+#usta.page{padding-top:14px}
+#usta>.section-title{margin:0 0 12px;font-weight:700}
+body:has(#usta.active) #snow{display:none!important}
+#headerStatus{font-family:inherit;border:none;padding:0;background:transparent}
+#headerStatus:disabled{opacity:1}
+#headerStatus:not(:disabled){color:#ffd186;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 #usta label{display:block;color:#ebd5aa;font-weight:600;margin:15px 0}
 #usta input,#usta select,#usta textarea{display:block;width:100%;margin-top:6px;border:1px solid #495d7e;background:#0a1427;color:white;border-radius:12px;padding:12px;font:16px Arial,sans-serif}
 #usta .btn{width:100%;margin-top:9px}#ustaPost{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-left:3px solid #e8bc73;padding:12px;background:#0b1528;border-radius:9px}
@@ -376,7 +382,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </div>
 
 <div id="snow" aria-hidden="true"></div>
-<header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="30" height="34" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="vbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#e5bd70"/><stop offset="1" stop-color="#9a6b1f"/></linearGradient><filter id="vbGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M7 6 Q6 4 8 3 L34 19 Q36 21 34 23 L8 40 Q6 41 6 39 Z" fill="url(#vbG)" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" filter="url(#vbGl)"/><path d="M10 9 L28 19" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><div id="headerStatus">● Ulanmoqda</div></div></header>
+<header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="30" height="34" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="vbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#e5bd70"/><stop offset="1" stop-color="#9a6b1f"/></linearGradient><filter id="vbGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M7 6 Q6 4 8 3 L34 19 Q36 21 34 23 L8 40 Q6 41 6 39 Z" fill="url(#vbG)" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" filter="url(#vbGl)"/><path d="M10 9 L28 19" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><button id="headerStatus" type="button" disabled aria-live="polite">● Ulanmoqda</button></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
 <section class="page active" id="home"><div class="hm-top"><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av hm-top-avatar" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Profil rasmini o‘zgartirish"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><span class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</span></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div>
@@ -401,8 +407,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </section>
 
 <section class="page" id="usta">
- <button class="back-btn" type="button" onclick="go('home')">← Orqaga</button>
- <div class="section-title" style="margin-top:42px">🛠 Vibe Usta</div>
+ <div class="section-title">🛠 Vibe Usta</div>
  <div class="panel" style="padding:16px">
  <h2>E’lon berish</h2>
  <p class="muted">E’lonni tayyorlang va Telegramda guruh yoki kanalni tanlang.</p>
@@ -3159,14 +3164,46 @@ async function loadAdminStories(){const box=document.getElementById('adminStorie
 async function showStoryAdminDetails(id){const box=document.getElementById('storyAdminDetails'+id);box.textContent='Yuklanmoqda...';try{const d=await storiesApi('admin_details',{story_id:id});box.innerHTML=`<div class="story-admin-details"><b>❤️ Yoqdi (${d.likes.length}):</b><br>${d.likes.length?d.likes.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''}`).join('<br>'):'Hali like yo‘q'}<br><br><b>👁 Ko‘rganlar (${d.views.length}):</b><br>${d.views.length?d.views.map(v=>`${escapeStoryHtml(v.display_name||'Foydalanuvchi')} ${v.username?'(@'+escapeStoryHtml(v.username)+')':''} · ${new Date(v.created_at).toLocaleString('uz-UZ')}`).join('<br>'):'Hali ko‘rganlar yo‘q'}<hr style="border-color:#344c70"><b>💬 Kommentariyalar (${d.comments.length}):</b><br>${d.comments.length?d.comments.map(c=>`<p><b>${escapeStoryHtml(c.display_name||'Foydalanuvchi')}</b> ${c.username?'(@'+escapeStoryHtml(c.username)+')':''}<br>${escapeStoryHtml(c.content)}<br><small>${new Date(c.created_at).toLocaleString('uz-UZ')}</small></p>`).join(''):'Kommentariya yo‘q'}</div>`}catch(e){box.textContent=e.message}}
 async function deleteStory(id){if(!confirm('Istorya va unga tegishli like/commentariyalarni o‘chirasizmi?'))return;try{await storiesApi('delete',{story_id:id});toast('Istorya o‘chirildi');await loadStories();await loadAdminStories()}catch(e){toast(e.message)}}
 
+async function fetchVibeProfile(initData){
+ for(let attempt=0;attempt<2;attempt++){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  try{
+   const r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData}),signal:controller.signal});
+   const d=await r.json().catch(()=>({error:"Server javobini o‘qib bo‘lmadi"}));
+   if(r.status<500||attempt)return {r,d};
+  }catch(err){
+   if(attempt)throw new Error("Tarmoq yoki server javob bermadi. Qayta urinib ko‘ring.");
+  }finally{clearTimeout(timer)}
+  await new Promise(resolve=>setTimeout(resolve,750));
+ }
+}
+let loadingProfile=false;
 async function loadUser(){
+ const status=document.getElementById("headerStatus");
+ if(!status||loadingProfile)return;
+ status.disabled=true;status.onclick=null;status.textContent="● Ulanmoqda";
+
  if(!tg&&!readTelegramLaunchData()){document.getElementById("country").textContent="Telegram orqali kiring";document.getElementById("headerStatus").textContent="● Telegram kerak";return}
- try{const initData=await getTelegramInitData();let r=await fetch("/api/me",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData})});let d=await r.json();if(r.status===403&&d.code==="CHANNEL_SUBSCRIPTION_REQUIRED"){document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#050817;color:#f6f8ff;font:16px Arial,sans-serif;text-align:center"><section style="max-width:420px;padding:26px;border:1px solid #927548;border-radius:18px;background:#111e39"><h2>Kanalga obuna bo‘ling</h2><p>ViewPay ilovasidan foydalanish uchun avval @Vibe_uz9 kanaliga obuna bo‘ling.</p><a href="${d.channel_url}" style="display:block;margin:20px 0;padding:14px;border-radius:12px;background:#9b7135;color:white;text-decoration:none;font-weight:bold" onclick="if(window.Telegram?.WebApp?.openTelegramLink){event.preventDefault();Telegram.WebApp.openTelegramLink(this.href)}">📢 Kanalga obuna bo‘lish</a><button onclick="location.reload()" style="padding:12px 18px;border:1px solid #48648d;border-radius:10px;background:#253c63;color:white;font-weight:bold">✅ Obuna bo‘ldim — tekshirish</button></section></main>`;return}if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
+ loadingProfile=true;
+ let reason="Kirish";
+ try{const initData=await getTelegramInitData();
+ reason="Tarmoq";
+ const {r,d}=await fetchVibeProfile(initData);
+ reason=r.status===401||r.status===403?"Kirish":r.status>=500?"Server":"Profil";
+ if(r.status===403&&d.code==="CHANNEL_SUBSCRIPTION_REQUIRED"){document.body.innerHTML=`<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#050817;color:#f6f8ff;font:16px Arial,sans-serif;text-align:center"><section style="max-width:420px;padding:26px;border:1px solid #927548;border-radius:18px;background:#111e39"><h2>Kanalga obuna bo‘ling</h2><p>ViewPay ilovasidan foydalanish uchun avval @Vibe_uz9 kanaliga obuna bo‘ling.</p><a href="${d.channel_url}" style="display:block;margin:20px 0;padding:14px;border-radius:12px;background:#9b7135;color:white;text-decoration:none;font-weight:bold" onclick="if(window.Telegram?.WebApp?.openTelegramLink){event.preventDefault();Telegram.WebApp.openTelegramLink(this.href)}">📢 Kanalga obuna bo‘lish</a><button onclick="location.reload()" style="padding:12px 18px;border:1px solid #48648d;border-radius:10px;background:#253c63;color:white;font-weight:bold">✅ Obuna bo‘ldim — tekshirish</button></section></main>`;return}if(!r.ok)throw Error(d.error||"Foydalanuvchi ma’lumoti olinmadi");currentUser=d;
  let u=tg?.initDataUnsafe?.user||{},admin=isAdmin();updateHomeUserCard(u,d);if(typeof window.vpRender==="function")window.vpRender();document.getElementById("profileMenuBtn").style.display=admin?"block":"none";document.getElementById("adminMenuBtn").style.display=(admin||d.admin)?"block":"none";
  document.getElementById("welcome").textContent="Xush kelibsiz, "+(u.first_name||d.username||"foydalanuvchi")+"!";setCountry(d);
  let b=money(d.balance_uzs??d.balance??0);["profileBalance"].forEach(id=>{let el=document.getElementById(id);if(el)el.textContent=b});
  document.getElementById("profileName").textContent=[u.first_name,u.last_name].filter(Boolean).join(" ")||"Telegram foydalanuvchisi";document.getElementById("profileUsername").textContent=d.username?"@"+d.username:"";document.getElementById("profileCountry").textContent=d.country_name||d.country_code||"—";document.getElementById("profileTier").textContent=d.tier?`${d.tier}-daraja`:"1-daraja";document.getElementById("profileId").textContent=d.telegram_id||u.id||"—";document.getElementById("headerStatus").textContent="● Tarmoqda";
- }catch(e){document.getElementById("headerStatus").textContent="● Xatolik";toast(e.message)}
+ }catch(e){
+  const detail=e.message||"Profil yuklanmadi";
+  status.textContent="↻ "+reason;
+  status.disabled=false;
+  status.title=detail;
+  status.onclick=()=>{toast(detail);loadUser()};
+  toast(detail);
+ }finally{loadingProfile=false}
 }
 async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
 async function translateTextNow(){let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
