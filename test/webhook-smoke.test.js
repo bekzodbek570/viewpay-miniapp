@@ -99,3 +99,80 @@ test("Telegram webhook /start gives non-admin subscription menu", async () => {
     globalThis.fetch = savedFetch;
   }
 });
+
+test("subscribed non-admin receives a response to a private message", async () => {
+  const savedFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, options = {}) => {
+    const method = new URL(String(input)).pathname.split("/").at(-1);
+    requests.push({ method, body: JSON.parse(options.body) });
+    return new Response(JSON.stringify({
+      ok: true,
+      result: method === "getChatMember" ? { status: "member" } : { message_id: 1 },
+    }), { status: 200 });
+  };
+
+  try {
+    const res = response();
+    await webhookHandler(update({
+      message: {
+        from: { id: 12345 },
+        chat: { id: 12345, type: "private" },
+        text: "Salom",
+      },
+    }), res);
+    assert.equal(res.code, 200);
+    assert.deepEqual(requests.map(({ method }) => method), ["getChatMember", "sendMessage"]);
+    assert.match(requests[1].body.text, /administrator/);
+  } finally {
+    globalThis.fetch = savedFetch;
+  }
+});
+
+test("admin message reaches the configured AI and sends its reply", async () => {
+  const savedFetch = globalThis.fetch;
+  const savedKey = process.env.DEEPSEEK_API_KEY;
+  process.env.DEEPSEEK_API_KEY = "local-test-key";
+  const requests = [];
+  let resolveReply;
+  const replySent = new Promise((resolve) => { resolveReply = resolve; });
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    const body = JSON.parse(options.body);
+    requests.push({ url, body });
+    if (url.hostname === "api.deepseek.com") {
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ kind: "reply", answer: "Salom!" }) } }],
+      }), { status: 200 });
+    }
+    assert.equal(url.hostname, "api.telegram.org");
+    if (body.text === "Salom!") resolveReply();
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), { status: 200 });
+  };
+
+  try {
+    const res = response();
+    await webhookHandler(update({
+      message: {
+        from: { id: 8728511614 },
+        chat: { id: 8728511614, type: "private" },
+        text: "Salom",
+      },
+    }), res);
+    await Promise.race([
+      replySent,
+      new Promise((_, reject) => {
+        const timer = setTimeout(() => reject(new Error("AI reply was not sent")), 1000);
+        timer.unref();
+      }),
+    ]);
+    assert.equal(res.code, 200);
+    const aiRequest = requests.find(({ url }) => url.hostname === "api.deepseek.com");
+    assert.equal(aiRequest.body.model, "deepseek-flash");
+    assert.ok(requests.some(({ body }) => body.text === "Salom!"));
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedKey === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = savedKey;
+  }
+});

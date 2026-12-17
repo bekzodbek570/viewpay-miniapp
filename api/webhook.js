@@ -1082,6 +1082,20 @@ export default async function handler(req, res) {
       return res.status(200).send("OK");
     }
 
+    if (
+      privateMessage &&
+      String(privateUserId || "") !== ADMIN_ID &&
+      typeof u.message.text === "string" &&
+      u.message.text.trim() &&
+      !u.message.text.trim().startsWith("/")
+    ) {
+      await send(
+        u.message.chat.id,
+        "AI yordamchi faqat administrator uchun. ViewPay Mini App'dan foydalanish uchun /start buyrug‘ini yuboring."
+      );
+      return res.status(200).send("OK");
+    }
+
     // ==================================
     // SUBSCRIPTION CHECK
     // ==================================
