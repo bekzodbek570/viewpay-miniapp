@@ -393,14 +393,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="vp-foot"><span id="vpNext">Keyingi darajagacha 1 000 VP</span><button type="button" id="vpDailyBtn" onclick="vpClaimDaily()">🎁 Kunlik bonus +20</button></div>
  <div class="vp-note" id="vpNote">Har kuni kirib bonus ol va Vibe.uz’dagi faolligingni oshir.</div>
 </div><button type="button" class="vp-open-board" onclick="vpOpenLeaderboard()">🏆 Reyting va yutuqlarni ko‘rish →</button><div class="vibe-actions"><button type="button" onclick="openDaily()">⚡ 30 soniya</button><button type="button" onclick="rpShare()">↗ Do‘stni taklif qilish</button></div>
-<dialog id="vibeDaily" onclose="clearInterval(dailyGame.timer)" aria-label="Kunlik hisob bahsi">
- <button type="button" aria-label="Yopish" style="float:right;padding:5px 12px" onclick="this.closest('dialog').close()">✕</button>
- <b>Kunlik hisob bahsi</b><p id="dailyStatus" aria-live="polite"></p>
- <h2 id="dailyPrompt"></h2><div id="dailyChoices" class="vibe-actions"></div>
- <button type="button" id="dailyShare" hidden onclick="rpShare('score')">Natijani ulashish ↗</button>
- <button type="button" id="dailyPlay" onclick="runDaily()">Boshlash</button>
- <p class="muted">Har kuni yangi misollar. Rekord shu qurilmada saqlanadi.</p>
-</dialog><div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><svg class="winter-art" aria-hidden="true" viewBox="0 0 170 160" preserveAspectRatio="xMaxYMax meet">
+<div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><svg class="winter-art" aria-hidden="true" viewBox="0 0 170 160" preserveAspectRatio="xMaxYMax meet">
 <defs><path id="winterPine" d="M0 0L-12 24h6L-19 43h9L-25 64H25L10 43h9L6 24h6Z"/></defs>
 <circle cx="128" cy="40" r="32" fill="#ffd990" opacity=".11"/><circle cx="128" cy="40" r="22" fill="#ffe2a6"/>
 <path fill="#ffffff" d="M67 17l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM94 44l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5ZM151 74l2 4 4 2-4 1-2 5-1-5-5-1 5-2Z"/>
@@ -433,8 +426,21 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="ustaReady" hidden><p id="ustaPost"></p><button class="btn gold" type="button" onclick="ustaSend()">Telegramda ulashish ↗</button><button class="btn secondary" type="button" onclick="ustaCopy()">Matnni nusxalash</button></div>
  </div>
 </section>
+<dialog id="vibeDaily" onclose="clearInterval(dailyGame.timer)" aria-label="Kunlik hisob bahsi">
+ <button type="button" aria-label="Yopish" style="float:right;padding:5px 12px" onclick="this.closest('dialog').close()">✕</button>
+ <b>Kunlik hisob bahsi</b><p id="dailyStatus" aria-live="polite"></p>
+ <h2 id="dailyPrompt"></h2><div id="dailyChoices" class="vibe-actions"></div>
+ <button type="button" id="dailyShare" hidden onclick="rpShare('score')">Natijani ulashish ↗</button>
+ <button type="button" id="dailyPlay" onclick="runDaily()">Boshlash</button>
+ <p class="muted">Har kuni yangi misollar. Rekord shu qurilmada saqlanadi.</p>
+</dialog>
 <section class="page" id="games">
  <div class="section-title" style="margin-top:42px">🎮 O‘yinlar</div>
+ <button type="button" class="panel" onclick="openDaily()" style="display:flex;align-items:center;gap:12px;width:100%;padding:16px;text-align:left;background:linear-gradient(120deg,#1d3554,#152440);border:1px solid #927343;color:#ffdf97">
+  <span style="font-size:30px" aria-hidden="true">⚡</span>
+  <span style="flex:1"><strong style="font-size:19px">30 soniya</strong><small style="display:block;color:#cad9ef;font-size:13px;margin-top:5px">30 soniyada nechta misol yechasiz?</small></span>
+  <span aria-hidden="true" style="font-size:22px">›</span>
+ </button>
  <div class="panel" style="padding:16px;margin:12px 0">
   <h2>Tosh, qog‘oz, qaychi</h2>
   <p class="muted">Tanlang va kompyuter bilan o‘ynang.</p>
