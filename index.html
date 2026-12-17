@@ -499,7 +499,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
  <div id="serialPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
  <div id="nativeSerials"></div>
- <div id="splayLink" hidden><a class="yt-link" href="https://splay.uz/uz/smotret/detail/52355" target="_blank" rel="noopener noreferrer">Ikkinchi qavat · Splay’da ochish ↗</a></div>
+ <div id="splayLink" hidden><button class="yt-link" type="button" onclick="showSerialSource()">▶ Ikkinchi qavat · Splay</button></div>
  <form id="nativeForm" hidden class="panel"><details><summary>＋ Serial yuklash · Admin</summary>
  <p>Faqat tarqatishga ruxsat berilgan MP4 fayl, 50 MB gacha.</p>
  <input name="episode" required maxlength="90" placeholder="Serial nomi va qismi" aria-label="Serial nomi va qismi">
@@ -4935,6 +4935,23 @@ async function serialMedia(action,category,extra={}){
  if(!r.ok)throw Error(data.error||"Video xizmati hozir ishlamayapti.");
  return data;
 }
+function showSerialSource(){
+ stopActiveVideo("serialPlayer");
+ const panel=document.getElementById("serialPlayer");
+ const close=document.createElement("button");
+ close.type="button";close.className="source-close";close.textContent="← Seriallarga qaytish";
+ close.onclick=()=>{stopActiveVideo("serialPlayer");document.querySelector("#splayLink button").focus()};
+ const frame=document.createElement("iframe");
+ frame.title="Ikkinchi qavat · Splay";
+ frame.className="serial-source";
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms allow-presentation");
+ frame.allow="fullscreen; encrypted-media; autoplay; picture-in-picture";
+ frame.allowFullscreen=true;
+ frame.referrerPolicy="strict-origin-when-cross-origin";
+ frame.src="https://splay.uz/uz/smotret/detail/52355";
+ panel.append(close,frame);
+ panel.style.display="block";panel.scrollIntoView({block:"start"});
+}
 function directVideo(url,title){
  stopActiveVideo("serialPlayer");
  const player=document.getElementById("serialPlayer"),video=document.createElement("video"),label=document.createElement("b");
@@ -5450,6 +5467,10 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #nativeForm input,#nativeSerials button{box-sizing:border-box;width:100%;margin:6px 0}
 #nativeForm summary{color:#ffdf8a;cursor:pointer}
 #uploadState{font-size:13px;color:#c3d6e8}
+#splayLink button{width:100%}
+#serialPlayer:has(.serial-source){padding:0!important;margin:0 -10px 12px!important;overflow:hidden}
+#serialPlayer iframe.serial-source{display:block;width:100%;height:calc(100vh - 60px);height:calc(100dvh - 60px);border:0;background:#111}
+.source-close{display:block;width:100%;border:0;padding:13px 10px;text-align:left;background:#132b46;color:#ffdf8a;font-size:15px;font-weight:700}
 </style>
 </body>
 </html>
