@@ -28,6 +28,7 @@ const aiHandler = await loadHandler("./api/ai.js");
 const aiChatHandler = await loadHandler("./api/ai-chat.js");
 const mediaPromosHandler = await loadHandler("./api/media-promos.js");
 const mediaPromoBannerHandler = await loadHandler("./api/media-promo-banner.js");
+const datingHandler = await loadHandler("./api/dating.js");
 
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
@@ -214,6 +215,8 @@ app.get("/api/tv", async (req, res) => {
 app.post("/api/me", meHandler);
 // Vibe chat va qo‘ng‘iroq (api/vibe-chat.js to‘liq boshqaradi)
 app.post("/api/vibe-chat", vibeChatHandler);
+// Vibe Tanishuv: profil saqlash va boshqa tanishuv API amallari
+app.post("/api/dating", datingHandler);
 app.post("/api/stories", storiesHandler);
 app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
