@@ -3180,7 +3180,8 @@ setTimeout(()=>{vpAutoPostUpdate().catch(()=>{})},4000);
 setTimeout(()=>vpApplyLang(),600);
 setTimeout(vpShowAgeGate,300);
 setTimeout(knLoadLatest,500);
-// Yangi yil intro avtomatik ochilmaydi; bosh sahifa va menyu darhol ko‘rinadi.
+// Bot /start dan ochilganda Yangi yil kutib olish ekrani alohida ko‘rsatiladi.
+document.body.classList.add("intro-open");
 function setNewYearGreeting(){
  const user=window.Telegram?.WebApp?.initDataUnsafe?.user||{};
  const name=(user.first_name||user.username||"mehmon").trim();
@@ -4895,6 +4896,4 @@ body:has(#vpLeaderboard.show) header .vid-hdr-back{display:inline-flex!important
 .vb-rep-list label{display:flex;align-items:center;gap:8px;font-size:14px;color:#e5e7eb}
 #vbReport textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #2f4a6e;background:#0b1424;color:#fff;padding:10px;font-size:14px;margin-top:4px}
 
-/* FIX: splash ekranini avtomatik ko‘rsatmaymiz; asosiy sahifa va menyu ochiq qoladi */
-#newYearIntro{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
