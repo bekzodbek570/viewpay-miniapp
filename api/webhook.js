@@ -1,3 +1,4 @@
+import { TELEGRAM_WEBHOOK_URL } from "./telegram-webhook-owner.js";
 import { createClient } from "@supabase/supabase-js";
 import {
   closeCodeDraft,
@@ -26,12 +27,7 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_KEY ||
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const APP_URL = (
-  process.env.APP_URL ||
-  (process.env.RAILWAY_PUBLIC_DOMAIN
-    ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : "")
-).replace(/\/+$/, "");
+const APP_URL = TELEGRAM_WEBHOOK_URL;
 
 const CHANNEL = "@Vibe_uz9";
 const CHANNEL_URL = "https://t.me/Vibe_uz9";
@@ -41,10 +37,14 @@ const assistantHistory = new Map();
 const channelJobs = new Set();
 const awaitingChannelTopic = new Set();
 
-const db =
-  SUPABASE_URL && SUPABASE_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_KEY)
-    : null;
+let db = null;
+if (SUPABASE_URL && SUPABASE_KEY) {
+  try {
+    db = createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch {
+    console.error("Supabase sozlamalarini tekshiring");
+  }
+}
 
 // ======================================
 // TELEGRAM API
@@ -57,6 +57,7 @@ async function tg(method, body) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
     }
   );
 
@@ -825,6 +826,10 @@ export default async function handler(req, res) {
       /^\/start(?:@\w+)?(?:\s|$)/i.test(u.message.text)
     ) {
       const m = u.message;
+      if (m.chat.type === "group" || m.chat.type === "supergroup") {
+        await send(m.chat.id, "Mini App uchun botga shaxsiy xabarda /start yuboring.");
+        return res.status(200).send("OK");
+      }
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
       // 1. Avval foydalanuvchiga javob
@@ -855,6 +860,9 @@ export default async function handler(req, res) {
               ...subscriptionKeyboard(),
             }
       );
+
+      // Railway runs Express continuously. Acknowledge before optional database writes.
+      res.status(200).send("OK");
 
       // 2. Endi Supabase amallari.
       // Ularning xatosi Telegram javobini bekor qilmaydi.
@@ -929,7 +937,7 @@ export default async function handler(req, res) {
         );
       }
 
-      return res.status(200).send("OK");
+      return;
     }
 
     const privateMessage = u.message?.chat?.type === "private";
@@ -1205,10 +1213,11 @@ export default async function handler(req, res) {
             show_alert: true,
           });
         } else {
+          // An expired callback must not prevent delivery of the launch button.
           await tg("answerCallbackQuery", {
             callback_query_id: q.id,
             text: "Obuna tasdiqlandi!",
-          });
+          }).catch(() => console.warn("Obuna bildirishnomasi yuborilmadi"));
 
           await send(
             q.message.chat.id,
@@ -1228,11 +1237,7 @@ export default async function handler(req, res) {
       } catch (e) {
         console.error("Subscription error:", e);
 
-        await tg("answerCallbackQuery", {
-          callback_query_id: q.id,
-          text: "Tekshirishda xatolik. Qayta urinib ko'ring.",
-          show_alert: true,
-        });
+        await send(q.message.chat.id, "Ilovani ochishda xatolik. Qayta urinib ko‘ring.", subscriptionKeyboard());
       }
     }
 
@@ -1247,6 +1252,6 @@ export default async function handler(req, res) {
     return res.status(200).send("OK");
   } catch (e) {
     console.error("Webhook error:", e);
-    return res.status(500).send("Webhook processing failed");
+    if (!res.headersSent) return res.status(500).send("Webhook processing failed");
   }
 }
