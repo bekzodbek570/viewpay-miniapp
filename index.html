@@ -2318,7 +2318,8 @@ function openVideoCategory(key){
  go("videoCategory");
  loadCategoryVideos(key);
 }
-function decodeVideoEntities(value){const el=document.createElement("textarea");el.innerHTML=String(value??"");return el.value;}\nfunction renderYouTubeVideos(items){
+function decodeVideoEntities(value){const el=document.createElement("textarea");el.innerHTML=String(value??"");return el.value;}
+function renderYouTubeVideos(items){
  const box=document.getElementById("videoResults");box.innerHTML="";
  if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
  const grid=document.createElement("div");grid.className="video-results-grid";
