@@ -4617,6 +4617,9 @@ body > header{position:sticky!important;top:0!important;z-index:950!important;}
 body:has(#serials.active) header .vid-hdr-back{display:inline-flex!important;}
 body:has(#serials.active) #serials > .back-btn{display:none!important;}
 body:has(#serials.active) #serials .section-title{margin-top:0!important;}
+/* Reyting oynasi: kontent yuqori panel ostidan boshlansin, sarlavha kesilmasin. Orqaga tugmasi umumiy headerda qoladi. */
+body:has(#vpLeaderboard.show) #vpLeaderboard{padding-top:calc(58px + 16px)!important;}
+body:has(#vpLeaderboard.show) #vpLeaderboard .vp-board-wrap{margin-top:0!important;}
 /* Reyting oynasida ham umumiy yuqori panel ustida ko‘rinsin; Orqaga tugmasi reytingni yopadi. */
 body:has(#vpLeaderboard.show) > header{position:sticky!important;top:0!important;z-index:100001!important;}
 body:has(#vpLeaderboard.show) header .vid-hdr-back{display:inline-flex!important;}
