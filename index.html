@@ -2211,7 +2211,8 @@ function renderYouTubeVideos(items){
  if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
  const grid=document.createElement("div");grid.className="video-results-grid";
  items.forEach(v=>{
-  const id=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
+  const rawId=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
+  const id=typeof rawId==="string"&&/^[A-Za-z0-9_-]{11}$/.test(rawId)?rawId:"";
   const snippet=v.snippet||{};const title=snippet.title||v.title||"Video";
   const thumb=snippet.thumbnails?.high?.url||snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
   const channel=snippet.channelTitle||v.channelTitle||"YouTube";
@@ -2385,14 +2386,10 @@ function playYouTubeVideo(id,playerId="videoPlayer"){
  wrap.append(frame);
  const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);wrap.append(landscape);
  p.append(wrap);
- const fallback=document.createElement("a");
- fallback.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);
- fallback.target="_blank";fallback.rel="noopener noreferrer";
- fallback.textContent="▶ YouTube ilovasida yoki brauzerda ochish";
- fallback.style.cssText="display:block;margin:10px 0;padding:13px 16px;border-radius:12px;background:#d9233f;color:#fff;text-align:center;font-weight:800;text-decoration:none";
- const note=document.createElement("div");note.textContent="Agar YouTube ichki oynada kirishni tasdiqlashni so‘rasa, yuqoridagi tugma orqali YouTube’da oching.";
- note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:6px 2px 12px";
- p.append(fallback,note);
+ const note=document.createElement("div");
+ note.textContent="Video shu oynada ijro etiladi. Agar YouTube ushbu videoni joylashtirishga ruxsat bermasa yoki bot tekshiruvini ko‘rsatsa, bu cheklovni Vibe.uz ichidan olib tashlab bo‘lmaydi.";
+ note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:10px 2px 12px";
+ p.append(note);
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
