@@ -136,6 +136,37 @@ const nameOk = (s) => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
 
 // ---- Yangi endpointlar ----
 
+// Resolve the public handle from Telegram, never from a visitor's URL.
+let publicBot = null;
+let refreshAt = 0;
+let lookup;
+async function readPublicBot() {
+  if (!BOT_TOKEN) return null;
+  if (lookup) return lookup;
+  if (Date.now() < refreshAt) return publicBot;
+  lookup = (async () => {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`, {
+        signal: AbortSignal.timeout(4500),
+      });
+      const { ok, result } = await response.json();
+      if (!ok || !result?.is_bot || !/^[a-zA-Z0-9_]{5,32}$/.test(result.username || "")) throw new Error();
+      publicBot = { username: result.username, groups: result.can_join_groups === true };
+      refreshAt = Date.now() + 3600000;
+    } catch {
+      refreshAt = Date.now() + 30000;
+    }
+    return publicBot;
+  })();
+  try { return await lookup; } finally { lookup = null; }
+}
+app.get("/api/public-bot", async (_req, res) => {
+  const bot = await readPublicBot();
+  if (!bot) return res.status(503).json({ error: "Bot havolasi hozircha mavjud emas" });
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json(bot);
+});
+
 // Health
 app.get("/health", (req, res) => res.json({
   ok: true,

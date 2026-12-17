@@ -827,17 +827,24 @@ export default async function handler(req, res) {
     ) {
       const m = u.message;
       if (m.chat.type === "group" || m.chat.type === "supergroup") {
+        if (/^\/start(?:@\w+)?\s+mafia$/i.test(m.text.trim())) {
+          await mafiaCommand(m);
+          return res.status(200).send("OK");
+        }
         await send(m.chat.id, "Mini App uchun botga shaxsiy xabarda /start yuboring.");
         return res.status(200).send("OK");
       }
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
+      const challenge = /\s(daily|invite)$/i.test(m.text.trim())
+        ? "⚡ 30 soniyalik hisob bahsi! Ilovani ochib, «30 soniya» tugmasini bosing.\n\n"
+        : "";
       // 1. Avval foydalanuvchiga javob
       await send(
         m.chat.id,
         isAdmin
-          ? "👋 Xush kelibsiz, administrator!\n\nAI yordamchi, kanal posti yoki ish panelini tanlang."
-          : `👋 ViewPay botiga xush kelibsiz!\n\nDavom etish uchun ${CHANNEL} kanaliga obuna bo‘ling va tekshiring.`,
+          ? challenge + "👋 Xush kelibsiz, administrator!\n\nAI yordamchi, kanal posti yoki ish panelini tanlang."
+          : challenge + `👋 Vibe.uz botiga xush kelibsiz!\n\nDavom etish uchun ${CHANNEL} kanaliga obuna bo‘ling va tekshiring.`,
         isAdmin
           ? {
               inline_keyboard: [
