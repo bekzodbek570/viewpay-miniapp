@@ -384,20 +384,41 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <header><div class="brand" onclick="go('home')" style="cursor:pointer"><span class="brand-main"><svg class="brand-ic" width="30" height="34" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="vbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#e5bd70"/><stop offset="1" stop-color="#9a6b1f"/></linearGradient><filter id="vbGl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M7 6 Q6 4 8 3 L34 19 Q36 21 34 23 L8 40 Q6 41 6 39 Z" fill="url(#vbG)" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" filter="url(#vbGl)"/><path d="M10 9 L28 19" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>Vibe<span>.uz</span></span><span class="brand-ai">AI xizmatlar</span></div><div style="display:flex;align-items:center;gap:10px"><button id="headerStatus" type="button" disabled aria-live="polite">● Ulanmoqda</button></div></header>
 <audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>
 
-<section class="page active" id="home"><div class="hm-top"><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av hm-top-avatar" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Profil rasmini o‘zgartirish"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><div class="profile-actions"><button type="button" id="rankBadge" aria-controls="vpLeaderboard" aria-expanded="false" onclick="vpOpenLeaderboard()">🏆 Reyting</button><button type="button" class="hm-prem" onclick="go('dating');datingInit()">👑 Premium</button></div></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div>
-<div class="vibe-actions"><button type="button" onclick="openDaily()">⚡ 30 soniya</button><button type="button" onclick="rpShare()">↗ Do‘stni taklif qilish</button></div>
-<div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><div class="hm-banner"><div class="hm-banner-txt"><h3>Yangi yil muborak! 🎁</h3><p>Bayram kayfiyati Vibe.uz bilan!</p><p class="ny-count" id="nyCount">Yangi yilgacha...</p><button type="button" class="hm-btn" onclick="go('reels')">Batafsil →</button></div><svg class="winter-art" aria-hidden="true" viewBox="0 0 170 160" preserveAspectRatio="xMaxYMax meet">
-<defs><path id="winterPine" d="M0 0L-12 24h6L-19 43h9L-25 64H25L10 43h9L6 24h6Z"/></defs>
-<circle cx="128" cy="40" r="32" fill="#ffd990" opacity=".11"/><circle cx="128" cy="40" r="22" fill="#ffe2a6"/>
-<path fill="#ffffff" d="M67 17l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM94 44l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5ZM151 74l2 4 4 2-4 1-2 5-1-5-5-1 5-2Z"/>
-<path fill="#637fb6" d="M0 141Q69 100 170 91V160H0Z"/>
-<use href="#winterPine" fill="#345383" transform="translate(82 75) scale(.8)"/>
-<path fill="#94b7da" d="M0 160Q74 117 170 113V160Z"/>
-<use href="#winterPine" fill="#102c4a" transform="translate(125 48) scale(1.45)"/>
-<path fill="#d2e7ff" d="M125 48l-17 35 17-9 17 9Zm-28 62 28-14 28 14-13-19-15-6-15 6Z"/>
-<use href="#winterPine" fill="#193659" transform="translate(161 89) scale(.96)"/>
-<path fill="#deedff" d="M10 160Q82 134 170 143V160Z"/></svg></div><div class="main-menu"><button onclick="go('videos')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="4"/><path d="M10 26h44M18 20l6-10M30 20l6-10M42 20l6-10"/><path d="M28 30l10 6-10 6z" fill="url(#gI)"/></g></svg></span>Kino</button><button onclick="go('music')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 46V14l24-5v32"/><circle cx="20" cy="46" r="6"/><circle cx="44" cy="41" r="6"/></g></svg></span>Musiqa</button><button onclick="go('ai')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="20" width="32" height="26" rx="7"/><circle cx="26" cy="32" r="3" fill="url(#gI)"/><circle cx="38" cy="32" r="3" fill="url(#gI)"/><path d="M32 20v-7M28 46v4M36 46v4"/><circle cx="32" cy="12" r="2.5"/></g></svg></span>AI xizmat</button><button onclick="go('translator')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-8 10-8 34 0 44M32 10c8 10 8 34 0 44"/></g></svg></span>Tarjimon</button><button onclick="go('books')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12h28a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z"/><path d="M14 46a6 6 0 0 1 6-6h26"/><path d="M26 22h14M26 30h14"/></g></svg></span>Kitoblar</button><button onclick="go('dating');datingInit()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 52S12 40 12 25a10 10 0 0 1 20-4 10 10 0 0 1 20 4c0 15-20 27-20 27z"/></g></svg></span>Tanishuv</button><button onclick="toast('O‘yinlar tez orada ishga tushadi')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 24h28a10 10 0 0 1 10 10v4a8 8 0 0 1-14 5l-3-3H25l-3 3a8 8 0 0 1-14-5v-4a10 10 0 0 1 10-10z"/><path d="M20 32v6M17 35h6"/><circle cx="42" cy="32" r="2" fill="url(#gI)"/><circle cx="46" cy="36" r="2" fill="url(#gI)"/></g></svg></span>O‘yinlar</button><button onclick="go('tv');loadTvChannels()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="30" rx="5"/><path d="M24 12l8 8 8-8M22 56h20"/><path d="M29 29l8 5-8 5z" fill="url(#gI)"/></g></svg></span>TV (Onlayn)</button><button onclick="go('namoz');loadPrayer()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 56V34a22 22 0 0 1 44 0v22M22 56V42h20v14"/><path d="M32 12v-3"/><path d="M29 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></g></svg></span>Namoz vaqti</button><button onclick="go('weather');wxSetCountry('uz')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gI)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M24 8v-2M8 24h-2M12 12l-1.4-1.4M36 12l1.4-1.4M12 36l-1.4 1.4"/><path d="M22 52h26a8 8 0 0 0 0-16 12 12 0 0 0-23 3 6 6 0 0 0-3 13z"/></g></svg></span>Ob-havo</button><button class="vibe-call-menu" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq"><span class="vibe-call-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><path d="M19 11c-3-2-7 0-8 4-2 8 3 19 13 29s21 15 29 13c4-1 6-5 4-8l-8-10c-2-2-5-2-7 0l-5 5c-7-3-12-8-15-15l5-5c2-2 2-5 0-7z" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="vibe-flake f1">❄</i><i class="vibe-flake f2">❄</i><i class="vibe-flake f3">❄</i></span>Vibe Qo‘ng‘iroq</button><button onclick="go('serials')" class="serials-tile"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gS)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="14" width="48" height="36" rx="5"/><path d="M8 22h6M8 30h6M8 38h6M50 22h6M50 30h6M50 38h6"/><path d="M28 25l11 7-11 7z" fill="url(#gS)"/></g></svg></span>Seriallar</button><button type="button" id="ustaMenu" onclick="go('usta')"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true" fill="none" stroke="#fff4cc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40v-5a22 22 0 0 1 16-21m12 0a22 22 0 0 1 16 21v5M25 29l-1-16q0-4 8-4t8 4l-1 16M8 40h48q6 0 4 7-28 13-56 0-2-7 4-7Z"/><path d="M17 33v-5m30 5v-5"/></svg></span>Vibe Usta</button><button id="profileMenuBtn" style="display:none" onclick="go('profile')"><span>👤</span>Profile</button>
-  <button id="adminMenuBtn" class="admin-menu" style="display:none" onclick="go('admin')"><span>🛡️</span>Admin</button><button type="button" onclick="nsOpen()"><span class="ic3"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><defs><linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="0.55" stop-color="#ffffff"/><stop offset="1" stop-color="#e5bd70"/></linearGradient></defs><g fill="none" stroke="url(#gN)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="8"/><path d="M32 10v7M32 47v7M10 32h7M47 32h7M17.6 17.6l5 5M41.4 41.4l5 5M17.6 46.4l5-5M41.4 22.6l5-5"/><circle cx="32" cy="32" r="20"/></g></svg></span>Nastroyka</button></div>
+<section class="page active" id="home"><div hidden id="extraSettings"><button class="vq-go ns-alt" type="button" onclick="nsClose();go('dating');datingInit()">👑 Premium</button><button id="profileMenuBtn" style="display:none" class="vq-go ns-alt" onclick="nsClose();go('profile')"><span>👤</span>Profil</button><button id="adminMenuBtn" style="display:none" class="vq-go ns-alt" onclick="nsClose();go('admin')"><span>🛡️</span>Admin</button></div><div class="hm-top"><div class="hm-logo"><svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 4 L30 19 L4 34 Z" fill="#e5bd70" stroke="#e5bd70" stroke-width="5" stroke-linejoin="round"/></svg><span>Vibe<em>.uz</em></span></div><div class="hm-right"><button type="button" class="hm-ic" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq">📞<i></i></button><button type="button" class="hm-ic" onclick="go('videos')" aria-label="Qidirish">🔍</button></div></div><div class="user-mini hm-user"><div class="hm-av hm-top-avatar" onclick="vbPickAvatar()" style="cursor:pointer" aria-label="Profil rasmini o‘zgartirish"><img id="homeUserPhoto" src="" alt="Profil rasmi" style="display:none"><div id="homeUserFallback" class="avatar-fallback">👤</div></div><div class="user-mini-info"><div class="user-mini-name" id="homeUserName">Telegram foydalanuvchisi</div><div class="home-caption">Vibe.uz</div><div hidden class="user-mini-sub" id="homeUserMeta">@username · Vibe.uz'ga ulangan sana aniqlanmagan</div></div><div class="profile-actions"><button type="button" id="rankBadge" aria-controls="vpLeaderboard" aria-expanded="false" onclick="vpOpenLeaderboard()">🏆 Reyting</button></div></div><div class="welcome" id="welcome">Xush kelibsiz!</div><div class="sub">Vibe.uz — Kino, musiqa, o‘yin, kitob va yana ko‘plab xizmatlar!</div>
+
+<div class="story-section"><div id="storyStrip" class="story-strip"><div class="empty">Istoryalar yuklanmoqda...</div></div></div><button type="button" class="hm-banner" onclick="go('reels')"><svg aria-hidden="true" class="winter-art" viewBox="0 0 360 68" preserveAspectRatio="none">
+<defs>
+<linearGradient id="twilight" x2="0.9" y2="1"><stop stop-color="#102844"/><stop offset=".6" stop-color="#092952"/><stop offset="1" stop-color="#2865a2"/></linearGradient>
+<radialGradient id="moonlight"><stop stop-color="#fffadf"/><stop offset=".42" stop-color="#fff0b8" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="fullMoon"><stop stop-color="#fee8a9"/><stop offset=".86" stop-color="#fff3c9"/><stop offset="1" stop-color="#fff"/></radialGradient>
+<linearGradient id="frost" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#aad8ff"/><stop offset="1" stop-color="#326cab"/></linearGradient>
+<linearGradient id="drift"><stop stop-color="#144885"/><stop offset=".63" stop-color="#80b7fc"/><stop offset=".88" stop-color="white"/><stop offset="1" stop-color="#7eb0ee"/></linearGradient>
+<g id="firHalf"><path fill="#072754" d="M0 0Q2 11 4 17L-1 16l3 5-9-4v3L0 17Z"/><path fill="url(#frost)" d="M0 0Q2 11 4 17l-5-3 2 3Q2 10 0 8Z"/><path fill="#072754" d="M0 8Q3.5 19 7 25L2 24l3 5-9-4v3L0 25Z"/><path fill="url(#frost)" d="M0 8Q3.5 19 7 25l-5-3 2 3Q3.5 18 0 16Z"/><path fill="#072754" d="M0 16Q5 27 10 33L5 32l3 5-9-4v3L0 33Z"/><path fill="url(#frost)" d="M0 16Q5 27 10 33l-5-3 2 3Q5 26 0 24Z"/><path fill="#072754" d="M0 24Q6.5 35 13 41L8 40l3 5-9-4v3L0 41Z"/><path fill="url(#frost)" d="M0 24Q6.5 35 13 41l-5-3 2 3Q6.5 34 0 32Z"/><path fill="#072754" d="M0 32Q8 43 16 49L11 48l3 5-9-4v3L0 49Z"/><path fill="url(#frost)" d="M0 32Q8 43 16 49l-5-3 2 3Q8 42 0 40Z"/><path fill="#072754" d="M0 40Q9.5 51 19 57L14 56l3 5-9-4v3L0 57Z"/><path fill="url(#frost)" d="M0 40Q9.5 51 19 57l-5-3 2 3Q9.5 50 0 48Z"/><path fill="#072754" d="M0 48Q11 59 22 65L17 64l3 5-9-4v3L0 65Z"/><path fill="url(#frost)" d="M0 48Q11 59 22 65l-5-3 2 3Q11 58 0 56Z"/><path fill="#072754" d="M0 56Q12.5 67 25 73L20 72l3 5-9-4v3L0 73Z"/><path fill="url(#frost)" d="M0 56Q12.5 67 25 73l-5-3 2 3Q12.5 66 0 64Z"/></g>
+<g id="fir"><use href="#firHalf"/><use href="#firHalf" transform="scale(-1 1)"/></g>
+</defs>
+<path fill="url(#twilight)" d="M0 0h360v68H0z"/>
+<circle cx="192" cy="0" r="0.73" fill="#d0edff"/><circle cx="271" cy="37" r="0.36" fill="#d0edff"/><circle cx="350" cy="17" r="0.36" fill="#d0edff"/><circle cx="261" cy="54" r="0.36" fill="#d0edff"/><circle cx="340" cy="34" r="0.73" fill="#d0edff"/><circle cx="251" cy="14" r="0.36" fill="#d0edff"/><circle cx="330" cy="51" r="0.36" fill="#d0edff"/><circle cx="241" cy="31" r="0.36" fill="#d0edff"/><circle cx="320" cy="11" r="0.73" fill="#d0edff"/><circle cx="231" cy="48" r="0.36" fill="#d0edff"/><circle cx="310" cy="28" r="0.36" fill="#d0edff"/><circle cx="221" cy="8" r="0.36" fill="#d0edff"/><circle cx="300" cy="45" r="0.73" fill="#d0edff"/><circle cx="211" cy="25" r="0.36" fill="#d0edff"/><circle cx="290" cy="5" r="0.36" fill="#d0edff"/><circle cx="201" cy="42" r="0.36" fill="#d0edff"/><circle cx="280" cy="22" r="0.73" fill="#d0edff"/><circle cx="359" cy="2" r="0.36" fill="#d0edff"/><circle cx="270" cy="39" r="0.36" fill="#d0edff"/><circle cx="349" cy="19" r="0.36" fill="#d0edff"/><circle cx="260" cy="56" r="0.73" fill="#d0edff"/><circle cx="339" cy="36" r="0.36" fill="#d0edff"/><circle cx="250" cy="16" r="0.36" fill="#d0edff"/><circle cx="329" cy="53" r="0.36" fill="#d0edff"/><circle cx="240" cy="33" r="0.73" fill="#d0edff"/><circle cx="319" cy="13" r="0.36" fill="#d0edff"/><circle cx="230" cy="50" r="0.36" fill="#d0edff"/><circle cx="309" cy="30" r="0.36" fill="#d0edff"/><circle cx="220" cy="10" r="0.73" fill="#d0edff"/><circle cx="299" cy="47" r="0.36" fill="#d0edff"/><circle cx="210" cy="27" r="0.36" fill="#d0edff"/><circle cx="289" cy="7" r="0.36" fill="#d0edff"/><circle cx="200" cy="44" r="0.73" fill="#d0edff"/><circle cx="279" cy="24" r="0.36" fill="#d0edff"/><circle cx="358" cy="4" r="0.36" fill="#d0edff"/><circle cx="269" cy="41" r="0.36" fill="#d0edff"/><circle cx="348" cy="21" r="0.73" fill="#d0edff"/><circle cx="259" cy="1" r="0.36" fill="#d0edff"/><circle cx="338" cy="38" r="0.36" fill="#d0edff"/><circle cx="249" cy="18" r="0.36" fill="#d0edff"/><circle cx="328" cy="55" r="0.73" fill="#d0edff"/>
+<circle cx="300" cy="24" r="37" fill="url(#moonlight)"/><circle cx="300" cy="24" r="15.3" fill="url(#fullMoon)"/>
+<path fill="#edce83" opacity=".34" d="M288 22q6-15 16-9l-5 4 3 3-7 1-3 5zm12 8 10-7-1 7-5 5z"/>
+<path fill="#86b9ec" d="M145 68Q198 48 235 58T302 53T360 48v20Z"/>
+<use href="#fir" transform="translate(224 34) scale(.4)"/><use href="#fir" transform="translate(251 12) scale(.72)"/><use href="#fir" transform="translate(277 31) scale(.42)"/><use href="#fir" transform="translate(338 3) scale(.84)"/>
+<path fill="url(#drift)" d="M0 68Q194 49 240 65Q266 56 289 61Q331 48 360 56V68Z"/>
+<path fill="url(#frost)" d="M193 68Q240 51 310 68Q330 54 360 60V68Z"/>
+</svg><span>Yangi yil muborak!</span></button><div class="main-menu"><button onclick="go('videos')"><span class="ic3" style="--light:#a57bff;--dark:#5123d8" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="17" width="38" height="24" rx="3"/><path d="M5 17 3 10l37-6 2 7zM11 9l6 5m6-7 6 5M5 23h38"/><path fill="white" stroke="none" d="M20 26v12l11-6z"/></svg></span>Kino</button>
+<button onclick="go('music')"><span class="ic3" style="--light:#ff81a2;--dark:#dd155a" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M16 11 39 5v27c0 8-14 10-14 3 0-5 6-7 10-6V14l-15 4v18c0 9-15 10-15 3 0-5 7-7 11-6Z"/></svg></span>Musiqa</button>
+<button onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
+<button onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
+<button onclick="go('books')"><span class="ic3" style="--light:#2ae2af;--dark:#009274" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13Q15 6 4 10v27q11-4 20 3 9-7 20-3V10q-11-4-20 3v27"/></svg></span>Kitoblar</button>
+<button onclick="go('dating');datingInit()"><span class="ic3" style="--light:#ff7fbc;--dark:#db165c" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 41C19 36 4 27 4 17 4 5 18 2 24 13 30 2 44 5 44 17c0 10-15 19-20 24Z"/></svg></span>Tanishuv</button>
+<button type="button" onclick="go('games')"><span class="ic3" style="--light:#ffb93d;--dark:#e85400" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" d="M14 12q-6 1-9 19-2 14 9 5l4-5h12l4 5q11 9 9-5-3-18-9-19z"/><path stroke="#ec7919" stroke-width="4" d="M11 22h9m-4.5-4.5v9M31 23h.1m5-4h.1"/></svg></span>O‘yinlar</button>
+<button onclick="go('tv');loadTvChannels()"><span class="ic3" style="--light:#42caff;--dark:#044bdc" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="40" height="28" rx="5"/><path d="m16 4 8 8 8-8M14 44h20"/><path fill="white" stroke="none" d="M19 18v16l13-8Z"/></svg></span>TV Online</button>
+<button onclick="go('namoz');loadPrayer()"><span class="ic3" style="--light:#51de53;--dark:#008531" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M4 36h40v5H4zm3-3c0-11 10-13 17-20 7 7 17 9 17 20zM27 3a5 5 0 1 0 5 7 6 6 0 1 1-5-7Z"/></svg></span>Namoz vaqti</button>
+<button onclick="go('weather');wxSetCountry('uz')"><span class="ic3" style="--light:#4cd4fc;--dark:#1261d8" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g stroke="#ffdc53"><circle cx="31" cy="17" r="8" fill="#ffcc34"/><path d="M31 3v2m11 1-2 2m4 9h2m-26-11 2 2"/></g><path fill="white" d="M11 39a7 7 0 1 1 1-14 11 11 0 0 1 21 3 6 6 0 1 1 2 11Z"/></svg></span>Ob-havo</button>
+<button class="vibe-call-menu" onclick="vqOpenDialog()" aria-label="Vibe Qo‘ng‘iroq"><span class="ic3" style="--light:#21e7de;--dark:#008f88" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M5 12q0-5 9-7l7 12-6 5q4 8 12 12l5-6 12 7q-2 9-8 9C20 42 6 27 5 12Z"/><path d="M27 5q14 1 16 16M27 12q8 1 9 9"/></svg></span>Vibe Qo‘ng‘iroq</button>
+<button onclick="go('serials')" class="serials-tile"><span class="ic3" style="--light:#c376ff;--dark:#6826dc" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="40" height="34" rx="3"/><path d="M11 7v34M37 7v34M4 16h7m-7 8h7m-7 8h7M37 16h7m-7 8h7m-7 8h7"/><path fill="white" stroke="none" d="M19 15v18l13-9Z"/></svg></span>Seriallar</button>
+<button type="button" id="ustaMenu" onclick="go('usta')"><span class="ic3" style="--light:#ff8c77;--dark:#d52237" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M4 39 25 19A12 12 0 0 1 40 4l-8 8 5 5 8-8q3 15-14 15L10 45ZM5 4l9 4 3 7 22 21 3-1 3 5-6 6-5-4 1-3L13 17l-6-3-4-8Z"/><circle cx="10" cy="39" r="1.8" fill="#bf3348" stroke="none"/></svg></span>Vibe Usta</button>
+<button type="button" class="rank-tile" onclick="vpOpenLeaderboard()"><span class="ic3" style="--light:#ffe269;--dark:#b86900" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10H4q0 17 12 17m19-17h9q0 17-12 17M24 30v10M13 42h22"/><path fill="#fff2b0" d="M12 6h24q0 25-12 25T12 6Z"/></svg></span>Reyting</button>
+<button type="button" onclick="nsOpen()"><span class="ic3" style="--light:#96b2d8;--dark:#35567e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g fill="white" stroke="none"><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(0 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(45 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(90 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(135 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(180 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(225 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(270 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(315 24 24)"/><path fill-rule="evenodd" d="M24 6a18 18 0 1 0 .01 0M24 16a8 8 0 1 0 .01 0"/></g></svg></span>Sozlamalar</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
@@ -642,7 +663,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="vp-progress"><i id="vpProgress"></i></div>
  <div class="vp-foot"><span id="vpNext">Keyingi darajagacha 1 000 VP</span><button type="button" id="vpDailyBtn" onclick="vpClaimDaily()">🎁 Kunlik bonus +20</button></div>
  <div class="vp-note" id="vpNote">Har kuni kirib bonus ol va Vibe.uz’dagi faolligingni oshir.</div>
-</div><div class="vp-board-section">TOP ISHTIROKCHILAR</div><div class="vp-board-podium"><div><strong>🥈</strong><b>2-o‘rin</b><small id="vpBoardSecondName">—</small></div><div class="first"><strong>👑</strong><b id="vpBoardFirstName">1-o‘rin · ADMIN</b><small id="vpBoardFirstPoints">∞ VP</small></div><div><strong>🥉</strong><b>3-o‘rin</b><small id="vpBoardThirdName">—</small></div></div><div id="vpBoardSelfRow" class="vp-board-me" style="margin-top:10px"><div class="vp-board-avatar" id="vpBoardRankAvatar">👤</div><div class="vp-board-me-info"><b id="vpBoardRankName">Sizning profilingiz</b><small id="vpBoardRankMeta">Sizning qurilmangizdagi natija</small></div><div class="vp-board-score"><span id="vpBoardRankPoints">0</span><small style="display:block;font-size:10px;color:#c3b18d">VP</small></div></div><div class="vp-board-empty">Bu sizning hozirgi natijangiz. Umumiy TOP reyting barcha foydalanuvchilarning ballari serverda saqlangandan keyin aniq hisoblanadi.</div></section><section id="vpBoardProfile" style="display:none"><div class="vp-board-section">MENING NATIJAM</div><div class="vp-board-me"><div class="vp-board-avatar" id="vpBoardAvatar">👤</div><div class="vp-board-me-info"><b id="vpBoardName">Foydalanuvchi</b><small id="vpBoardLevel">BRONZE · Faol ishtirokchi</small></div><div class="vp-board-score"><span id="vpBoardPoints">0</span><small style="display:block;font-size:10px;color:#c3b18d">VP BALL</small></div></div><div class="vp-board-section">YUTUQ NISHONLARI</div><div class="vp-board-badges"><div class="vp-board-badge"><strong>🥉</strong>Bronze</div><div class="vp-board-badge"><strong>🥈</strong>Silver</div><div class="vp-board-badge"><strong>🥇</strong>Gold</div><div class="vp-board-badge"><strong>💎</strong>Diamond</div><div class="vp-board-badge"><strong>👑</strong>VIP</div><div class="vp-board-badge"><strong>🛡️</strong>ADMIN</div></div></section></div></div>
+</div><button type="button" class="vp-open-invite" onclick="rpShare()">↗ Do‘stni taklif qilish</button><div class="vp-board-section">TOP ISHTIROKCHILAR</div><div class="vp-board-podium"><div><strong>🥈</strong><b>2-o‘rin</b><small id="vpBoardSecondName">—</small></div><div class="first"><strong>👑</strong><b id="vpBoardFirstName">1-o‘rin · ADMIN</b><small id="vpBoardFirstPoints">∞ VP</small></div><div><strong>🥉</strong><b>3-o‘rin</b><small id="vpBoardThirdName">—</small></div></div><div id="vpBoardSelfRow" class="vp-board-me" style="margin-top:10px"><div class="vp-board-avatar" id="vpBoardRankAvatar">👤</div><div class="vp-board-me-info"><b id="vpBoardRankName">Sizning profilingiz</b><small id="vpBoardRankMeta">Sizning qurilmangizdagi natija</small></div><div class="vp-board-score"><span id="vpBoardRankPoints">0</span><small style="display:block;font-size:10px;color:#c3b18d">VP</small></div></div><div class="vp-board-empty">Bu sizning hozirgi natijangiz. Umumiy TOP reyting barcha foydalanuvchilarning ballari serverda saqlangandan keyin aniq hisoblanadi.</div></section><section id="vpBoardProfile" style="display:none"><div class="vp-board-section">MENING NATIJAM</div><div class="vp-board-me"><div class="vp-board-avatar" id="vpBoardAvatar">👤</div><div class="vp-board-me-info"><b id="vpBoardName">Foydalanuvchi</b><small id="vpBoardLevel">BRONZE · Faol ishtirokchi</small></div><div class="vp-board-score"><span id="vpBoardPoints">0</span><small style="display:block;font-size:10px;color:#c3b18d">VP BALL</small></div></div><div class="vp-board-section">YUTUQ NISHONLARI</div><div class="vp-board-badges"><div class="vp-board-badge"><strong>🥉</strong>Bronze</div><div class="vp-board-badge"><strong>🥈</strong>Silver</div><div class="vp-board-badge"><strong>🥇</strong>Gold</div><div class="vp-board-badge"><strong>💎</strong>Diamond</div><div class="vp-board-badge"><strong>👑</strong>VIP</div><div class="vp-board-badge"><strong>🛡️</strong>ADMIN</div></div></section></div></div>
 <div id="storyViewer" class="story-viewer" onclick="if(event.target===this)closeStory()"><div class="story-view-card" id="storyViewCard"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -2670,6 +2691,10 @@ async function askAiAssistant(text){
  }catch(e){santaSay('Javob olishda xato bo‘ldi. Bir ozdan keyin qayta urinib ko‘ring.')}
 }
 function sendSantaChat(){const input=document.getElementById('santaChatInput'),v=input.value.trim();if(!v)return;input.value='';santaSay(v,'user');const q=v.toLowerCase();if(q.includes('kino')||q.includes('film')||q.includes('mult'))santaChoose('kino');else if(q.includes('musiqa')||q.includes('qo‘shiq')||q.includes('ashula'))santaChoose('musiqa');else if(q.includes('istorya')||q.includes('story'))santaChoose('istorya');else askAiAssistant(v)}
+function setHomeInitials(name){
+ const target=document.getElementById("homeUserFallback");
+ if(target)target.textContent=name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase()||"V";
+}
 function updateHomeUserCard(user,data){
  const photo=document.getElementById("homeUserPhoto");
  const fallback=document.getElementById("homeUserFallback");
@@ -2677,7 +2702,7 @@ function updateHomeUserCard(user,data){
  const metaEl=document.getElementById("homeUserMeta");
  if(!photo||!fallback||!nameEl||!metaEl)return;
  const fullName=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.username||"Telegram foydalanuvchisi";
- nameEl.textContent=fullName;
+ nameEl.textContent=fullName;setHomeInitials(fullName);
  if(user.photo_url){
   photo.src=user.photo_url;photo.style.display="block";fallback.style.display="none";
   photo.onerror=()=>{photo.style.display="none";fallback.style.display="flex"};
@@ -3051,7 +3076,7 @@ function vbApplyHomeName(){
  if(img&&fb){if(src){img.src=src;img.style.display='block';fb.style.display='none'}else{img.style.display='none';fb.style.display=''}}
  if(!el)return;
  if(p&&p.first&&p.last){
-  el.textContent=(p.first+' '+p.last).trim();
+  el.textContent=(p.first+' '+p.last).trim();setHomeInitials(el.textContent);
   const meta=document.getElementById('homeUserMeta');
   if(meta)meta.textContent='Vibe.uz\'ga ulangan';
  }
@@ -3085,18 +3110,20 @@ function nsOpen(){
  let d=document.getElementById('nsDialog');
  if(!d){
   d=document.createElement('div');d.id='nsDialog';d.className='vq-overlay';
-  d.innerHTML='<div class="vq-box" id="nsBox"></div>';
+  d.innerHTML='<div class="vq-box" id="nsBox"><div id="nsGeneral"></div></div>';
   document.body.appendChild(d);
   d.addEventListener('click',e=>{if(e.target===d)nsClose()});
  }
+ const extra=document.getElementById('extraSettings');
  d.style.display='flex';nsRender();
+ document.getElementById('nsBox').append(extra);extra.hidden=false;
 }
 function nsClose(){const d=document.getElementById('nsDialog');if(d)d.style.display='none'}
 function nsRender(){
- const box=document.getElementById('nsBox');if(!box)return;
+ const box=document.getElementById('nsGeneral');if(!box)return;
  const p=vbGetProfile()||{};
  const name=(p.first&&p.last)?(p.first+' '+p.last):'Kiritilmagan';
- box.innerHTML='<div class="vq-head"><b>⚙️ Nastroyka</b><button type="button" class="vq-x" onclick="nsClose()" aria-label="Yopish">✕</button></div>'
+ box.innerHTML='<div class="vq-head"><b>⚙️ Sozlamalar</b><button type="button" class="vq-x" onclick="nsClose()" aria-label="Yopish">✕</button></div>'
   +'<p class="vq-hint">Ism: <b>'+name.replace(/[<>&"]/g,'')+'</b></p>'
   +'<button type="button" class="vq-go" onclick="nsEditName()">Ism va familiyani o‘zgartirish</button>'
   +'<button type="button" class="vq-go ns-alt" onclick="nsPhoto()">Rasmni o‘zgartirish</button>'
@@ -3163,7 +3190,7 @@ async function vbSendReport(){
 }
 function vbInitRegistration(){if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>setTimeout(vbInitRegistration,600))}else{setTimeout(vbInitRegistration,600)}
-async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');const H48=48*60*60*1000;const fresh=(d.stories||[]).filter(s=>!s.created_at||(Date.now()-new Date(s.created_at).getTime())<H48);storyItems=[...(await vpUpdateStories()),...fresh];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">＋</span></span><span class="story-plus">+</span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">＋</span></span><small>Mening hikoyam</small></button><div class="empty" style="min-width:0;white-space:normal;overflow-wrap:anywhere;flex:1">Istoryalar yuklanmadi: '+escapeStoryHtml(e.message||'Xatolik')+'<br><button type="button" onclick="retryVibeSession()">Qayta urinish</button></div>'}}
+async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');const H48=48*60*60*1000;const fresh=(d.stories||[]).filter(s=>!s.created_at||(Date.now()-new Date(s.created_at).getTime())<H48);storyItems=[...(await vpUpdateStories()),...fresh];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">+</span></span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">+</span></span><small>Mening hikoyam</small></button><div class="empty" style="min-width:0;white-space:normal;overflow-wrap:anywhere;flex:1">Istoryalar yuklanmadi: '+escapeStoryHtml(e.message||'Xatolik')+'<br><button type="button" onclick="retryVibeSession()">Qayta urinish</button></div>'}}
 function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
 function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
 function adminHideSanta(){const el=document.getElementById('vpSantaRunner');if(el)el.classList.remove('show');try{window.speechSynthesis?.cancel()}catch(e){}toast('Qorbobo to‘xtatildi')}
@@ -4878,77 +4905,60 @@ body:has(#vpLeaderboard.show) header .vid-hdr-back{display:inline-flex!important
 .vq-my{font-size:12px;color:#fde68a;margin-top:6px}
 .vq-tip{font-size:11px;color:#94a3b8;margin:10px 0 0;line-height:1.4}
 
-/* Bosh menyu */
-body>header{background:#091426;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #293850}
-#home{background:linear-gradient(180deg,#101f39 0,#091327 420px,#071020 100%);padding:14px clamp(12px,4vw,20px) 28px!important}
-#home .hm-top{display:none}
-#home .hm-user{background:linear-gradient(115deg,#203655,#182745 65%,#322745);border:1px solid #3b506c;box-shadow:none;padding:12px;gap:10px;border-radius:20px;margin:0}
-#home .user-mini-info{min-width:0;flex:1}
-#home .user-mini-name{font-size:clamp(14px,4vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#home .user-mini-sub{color:#bdcce3;line-height:1.4;overflow-wrap:anywhere}
-#home .hm-prem{color:#ffe7ac;background:#44344a;border:1px solid #946d52;box-shadow:none;font-size:11px;padding:7px 9px}
-#home .welcome{font-size:clamp(20px,5.6vw,25px);letter-spacing:-.5px;margin:18px 0 6px;color:#fff;background:none;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere}
-#home .sub{color:#b4c6de;line-height:1.45;margin:0 auto 15px;max-width:36ch}
+/* Vibe.uz — compact home */
+body>header{background:#07162a;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #293d59}
+body:has(#home.active)>header{height:50px;min-height:50px}
+body:has(#home.active) #snow{display:none}
+#home{background:#061429;min-height:calc(100dvh - 50px)!important;padding:clamp(10px,3.55vw,18px) clamp(10px,3vw,18px) calc(16px + env(safe-area-inset-bottom))!important}
+#home .hm-top,#home>.welcome,#home>.sub,#homeUserMeta{display:none}
+#home .hm-user{background:linear-gradient(115deg,#112c48,#0e2137);border:1px solid #456480;box-shadow:none;padding:clamp(7px,2.2vw,12px) clamp(8px,3vw,16px);gap:clamp(7px,2.6vw,14px);border-radius:16px;margin:0}
+#home .hm-top-avatar{--size:clamp(40px,12.7vw,58px);width:var(--size);height:var(--size);flex:0 0 var(--size);border:0}
+#home .hm-top-avatar :is(img,.avatar-fallback){width:100%;height:100%;flex-basis:100%;border:0;background:linear-gradient(130deg,#08d6c6,#008ca4);font-weight:800;font-size:clamp(18px,5.4vw,25px)}
+#home .user-mini-info{min-width:0;flex:1;padding-left:clamp(7px,2.4vw,14px);border-left:1px solid #88a6bf;gap:3px}
+#home .user-mini-name{font:750 clamp(13px,4vw,19px)/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .home-caption{color:#c3d6e8;font-size:clamp(12px,3.6vw,16px)}
+#home .profile-actions{flex:none}
+#rankBadge{padding:7px clamp(6px,2vw,12px);border-radius:24px;min-height:32px;white-space:nowrap;background:#102338;border:1px solid #edc663;color:#ffe08b;font:750 clamp(10px,3vw,14px) system-ui,sans-serif;touch-action:manipulation}
+#rankBadge:active{background:#534125}
+#nsBox{max-height:85dvh;overflow-y:auto}
+#extraSettings button,.vp-open-invite{display:block;width:100%;margin-top:9px;border-radius:12px;padding:12px;background:#142b45;color:#ffe4a8;border:1px solid #6c6045;font-weight:bold}
+#home .story-section{margin:clamp(8px,2.6vw,14px) 0}
+#home .story-strip{padding:0 2px;gap:14px;align-items:center}
+#home .story-bubble{flex:0 0 56px}
+#home .story-ring{width:clamp(45px,14vw,60px);height:clamp(45px,14vw,60px);margin-bottom:3px;padding:2.5px}
+#home .story-bubble:first-child{display:flex;align-items:center;gap:clamp(9px,4vw,20px);flex:0 0 auto}
+#home .story-my-wrap{display:block;flex:0 0 auto}
+#home .story-bubble:first-child .story-ring{margin:0}
+#home .story-bubble:first-child small{font:700 clamp(13px,3.9vw,17px) system-ui,sans-serif;color:white}
+#home .story-bubble:first-child .story-initial{font:300 31px/1 system-ui,sans-serif;background:linear-gradient(120deg,#1d4060,#10263f)}
+#home .hm-banner{position:relative;display:flex;width:100%;align-items:center;isolation:isolate;overflow:hidden;background:#102c50!important;box-shadow:none!important;border:1px solid #54799f!important;border-radius:16px;padding:0 4.4%;margin:0 0 clamp(10px,3vw,16px);height:clamp(57px,17.5vw,110px);min-height:0;color:white;text-align:left;font:800 clamp(16px,5.1vw,30px)/1.1 system-ui,sans-serif;letter-spacing:-.4px}
+#home .winter-art{position:absolute;inset:0;z-index:-1;height:100%;width:100%;pointer-events:none}
+#home .main-menu{gap:clamp(6px,1.8vw,11px);margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#home .main-menu>button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.85vw,6px);
+ contain:paint;position:relative;min-width:0;min-height:clamp(68px,20.5vw,112px);
+ border:1px solid #415d79;border-radius:clamp(12px,3.6vw,19px);padding:clamp(5px,1.45vw,8px) 1px;
+ background:linear-gradient(140deg,#132b45,#0b1c31 90%);color:#fff;
+ font:700 clamp(11px,3.7vw,18px)/1.2 system-ui,sans-serif;letter-spacing:-.22px;
+ transition:transform .12s ease-out;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+#home .main-menu>button.vibe-call-menu{font-size:clamp(10px,3.18vw,17px)}
+#home .main-menu>button.rank-tile{border-color:#ffdd65;box-shadow:inset 0 0 0 .65px #ffdd65;background:linear-gradient(145deg,#172632,#101925)}
+#home .main-menu>button>.ic3{display:flex;align-items:center;justify-content:center;margin:0;width:clamp(42px,13.3vw,68px);height:clamp(36px,11.3vw,59px);border-radius:26%;background:linear-gradient(155deg,var(--light),var(--dark) 88%);box-shadow:inset 0 1px 1px #ffffff5c,0 2px 3px #0005}
+#home .main-menu>button>.ic3 svg{height:79%;width:79%;display:block;flex:none}
+#home .main-menu>button:active{transform:scale(.96);background:#223957}
+#home button:focus-visible{outline:2px solid #f6d69d;outline-offset:2px}
 #vpBoardRank .vibe-power-card{background:linear-gradient(120deg,#192f4a,#11233d 60%,#292b38);border:1px solid #405677;border-radius:20px;box-shadow:none;margin:0 0 10px;padding:15px}
 #vpBoardRank .vp-level{background:#ffdf9010;border-color:#967848}
 #vpBoardRank .vp-progress{height:6px}
 #vpBoardRank .vp-note{font-size:12px;line-height:1.4;color:#b5c3d6}
 #vpBoardRank .vp-score{margin:8px 0}
-#home>.vibe-actions button{margin:0;background:#142741;border:1px solid #304762;border-radius:14px;min-height:44px;font-size:13px;color:#e3edff}
-#home .profile-actions{display:grid;gap:4px;flex:none}
-#home .profile-actions button{margin:0;min-height:34px;padding:6px 9px;border-radius:20px;white-space:nowrap;touch-action:manipulation;font:700 11px Arial,sans-serif}
-#rankBadge{background:linear-gradient(130deg,#372d20,#1a2539);border:1px solid #dbb25e;color:#ffe29e;letter-spacing:.3px}
-#rankBadge:active{background:#534125}
-#home .profile-actions .hm-prem{background:transparent;color:#d4c7ff;border:0}
-#home .hm-user{padding-block:7px}
 #vpBoardRank .vibe-power-card{padding:13px;margin:12px 0}
 #vpBoardRank .vp-note{line-height:1.45;font-size:12px}
-@media(max-width:360px){#home .profile-actions button{font-size:10px;padding-inline:6px}#vpBoardRank .vp-head b{font-size:14px}}
-#home .story-section{margin:10px 0 0}
-#home .hm-banner{isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#163556,#24467c 64%,#65528c)!important;box-shadow:none!important;border:1px solid #496691!important;padding:16px;margin:8px 0 18px;min-height:140px}
-#home .hm-banner-txt{position:relative;max-width:72%;z-index:1}
-#home .hm-banner h3{font-size:clamp(17px,4.7vw,21px)}
-#home .hm-banner p{font-size:12px;margin:6px 0;line-height:1.35}
-#home .hm-banner #nyCount{display:block;border:none;background:none;padding:0;text-shadow:none;color:#ffe4a3}
-#home .hm-btn{border:0;background:#ffda90;color:#30220f;padding:9px 14px;font-weight:800;margin-top:4px}
-#home .winter-art{position:absolute;right:0;bottom:0;height:100%;width:43%;pointer-events:none}
-#home .main-menu{gap:11px;margin:0;perspective:none;grid-template-columns:repeat(3,minmax(0,1fr))}
-#home .main-menu>button{
- --accent:#4a65c8;--deep:#263d88;
- contain:paint;position:relative;overflow:hidden;min-width:0;min-height:110px;
- border:1px solid #2c405e;border-radius:20px;padding:12px 3px 11px;
- background:linear-gradient(155deg,#1b304d,#101e34);
- color:#f3f6ff;font:600 clamp(11px,3.3vw,14px)/1.25 Arial,sans-serif;
- box-shadow:inset 0 1px #ffffff0a;transition:transform .13s ease-out;
- touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere
-}
-#home .main-menu>button:nth-child(6n+1){--accent:#fa796b;--deep:#a23355}
-#home .main-menu>button:nth-child(6n+2){--accent:#b981ff;--deep:#6042bd}
-#home .main-menu>button:nth-child(6n+3){--accent:#30cabc;--deep:#126478}
-#home .main-menu>button:nth-child(6n+4){--accent:#62aeff;--deep:#2852b5}
-#home .main-menu>button:nth-child(6n+5){--accent:#efa94a;--deep:#af5026}
-#home .main-menu>button:nth-child(6n){--accent:#ef74aa;--deep:#9d346d}
-#home .main-menu>button.vibe-call-menu{--accent:#4bcc99;--deep:#167061}
-#home .main-menu>button#ustaMenu{--accent:#ffbb59;--deep:#bd5924;border-color:#a57747}
-#home .main-menu>button>span{
- position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;
- width:clamp(48px,14vw,62px);height:clamp(48px,14vw,62px);border-radius:29%;
- background:linear-gradient(145deg,var(--accent),var(--deep));border:1px solid #ffffff36;
- box-shadow:inset 0 1px #ffffff42,0 3px 0 #071225;font-size:26px;
- filter:none;backdrop-filter:none;-webkit-backdrop-filter:none
-}
-#home .main-menu>button>span svg{width:76%;height:76%;filter:none}
-#home .vibe-flake{display:none}
-#home .main-menu>button:active{transform:scale(.96);background:#223957}
-#home button:focus-visible{outline:2px solid #f6d69d;outline-offset:2px}
 #snow{contain:strict}
 #snow span{opacity:.52;text-shadow:none}
 #snow.resting span{animation-play-state:paused}
-@media(max-width:360px){
- #home .main-menu{gap:8px}#home .main-menu>button{min-height:98px}
- #home .hm-user{padding:9px;gap:7px}#home .hm-prem{font-size:10px;padding:6px}
- #home .hm-top-avatar{width:38px;height:38px;flex-basis:38px}
-}
+
 @media(prefers-reduced-motion:reduce){#snow{display:none}#home .main-menu>button,#vpBoardRank .vp-progress i{transition:none}}
 
 
