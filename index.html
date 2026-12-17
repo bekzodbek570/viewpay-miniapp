@@ -2122,16 +2122,22 @@ async function datingSendMessage(){
  function save(v){localStorage.setItem(KEY,JSON.stringify(v))}
  window.vpRender=function(){
   const el=document.getElementById("vibePowerCard");if(!el)return;
+  const admin=typeof isAdmin==="function"&&isAdmin();
   const d=read(),p=Math.max(0,Number(d.points)||0),lv=[...levels].reverse().find(x=>p>=x.min)||levels[0],today=new Date().toLocaleDateString("en-CA");
-  const next=lv.next,base=lv.min,progress=lv.name==="VIP"?100:Math.max(0,Math.min(100,(p-base)/(next-base)*100));
-  document.getElementById("vpPoints").textContent=p.toLocaleString("uz-UZ");
-  document.getElementById("vpLevel").textContent=lv.name;
-  document.getElementById("vpRank").textContent=lv.name==="VIP"?"Eng yuqori daraja":lv.name+" daraja";
+  const next=lv.next,base=lv.min,progress=admin||lv.name==="VIP"?100:Math.max(0,Math.min(100,(p-base)/(next-base)*100));
+  document.getElementById("vpPoints").textContent=admin?"∞":p.toLocaleString("uz-UZ");
+  document.getElementById("vpLevel").textContent=admin?"ADMIN":lv.name;
+  document.getElementById("vpRank").textContent=admin?"Eng yuqori maqom · Administrator":lv.name==="VIP"?"Eng yuqori daraja":lv.name+" daraja";
   document.getElementById("vpProgress").style.width=progress+"%";
-  document.getElementById("vpNext").textContent=lv.name==="VIP"?"Maksimal daraja": "Keyingi darajagacha "+(next-p).toLocaleString("uz-UZ")+" VP";
-  const btn=document.getElementById("vpDailyBtn");btn.disabled=d.lastDaily===today;btn.textContent=d.lastDaily===today?"✓ Bugungi bonus olindi":"🎁 Kunlik bonus +20";
+  document.getElementById("vpNext").textContent=admin?"Administrator maqomi — doimiy":lv.name==="VIP"?"Maksimal daraja":"Keyingi darajagacha "+(next-p).toLocaleString("uz-UZ")+" VP";
+  const btn=document.getElementById("vpDailyBtn");
+  btn.disabled=admin||d.lastDaily===today;
+  btn.textContent=admin?"👑 Admin uchun doimiy eng yuqori maqom":d.lastDaily===today?"✓ Bugungi bonus olindi":"🎁 Kunlik bonus +20";
+  const note=document.getElementById("vpNote");
+  if(note)note.textContent=admin?"Administrator maqomi ballga bog‘liq emas va hech qachon pasaymaydi.":"Har kuni kirib bonus ol va Vibe.uz’dagi faolligingni oshir.";
  };
  window.vpClaimDaily=function(){
+  if(typeof isAdmin==="function"&&isAdmin()){vpRender();return}
   const d=read(),today=new Date().toLocaleDateString("en-CA");
   if(d.lastDaily===today)return;
   d.points=(Number(d.points)||0)+20;d.lastDaily=today;save(d);vpRender();
