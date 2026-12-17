@@ -2836,16 +2836,22 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  const p=document.getElementById(playerId);p.style.display="block";p.innerHTML="";
  const wrap=document.createElement("div");wrap.className="video-player-wrap";
  const frame=document.createElement("iframe");
- frame.src=isPlaylist
-  ?"https://www.youtube-nocookie.com/embed/videoseries?list="+encodeURIComponent(id)+"&autoplay=1&playsinline=1&fs=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin)
-  :"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&playsinline=1&fs=1&rel=0";
+ const serial=playerId==="serialPlayer";
+ const site=serial?"https://www.youtube.com":"https://www.youtube-nocookie.com";
+ const url=new URL(site+"/embed/"+(isPlaylist?"videoseries":encodeURIComponent(id)));
+ const options=new URLSearchParams({playsinline:"1",fs:"1",rel:"0",autoplay:serial?"0":"1"});
+ if(typeof location!=="undefined"&&/^https?:$/.test(location.protocol))options.set("origin",location.origin);
+ if(isPlaylist){options.set("list",id);options.set("enablejsapi","1")}
+ url.search=options.toString();
+ frame.referrerPolicy="strict-origin-when-cross-origin";
+ frame.src=url.href;
  frame.title="YouTube video";
  frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
  frame.setAttribute("allowfullscreen","");
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
  wrap.append(frame);
- const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!isPlaylist)wrap.append(landscape);
+ const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!isPlaylist&&!serial)wrap.append(landscape);
  p.append(wrap);
  const note=document.createElement("div");
  note.textContent=isPlaylist?"Video tanlash uchun pleyerdagi ro‘yxatni bosing.":"YouTube hisobga kirishni so‘rasa, quyidagi tugmani bosing.";
@@ -2854,6 +2860,25 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  direct.target="_blank";direct.rel="noopener noreferrer";direct.className="yt-link";
  direct.textContent="YouTube’da ochish ↗";
  direct.onclick=e=>{if(window.Telegram?.WebApp?.initData&&window.Telegram.WebApp.openLink){try{window.Telegram.WebApp.openLink(direct.href);e.preventDefault()}catch{}}};
+ if(serial){
+  note.textContent="Ijro uchun video ustidagi ▶ tugmasini bosing. YouTube tasdiqlashni so‘rasa, hisobingiz bilan YouTube’da oching.";
+  const controls=document.createElement("div");controls.className="serial-controls";
+  const retry=document.createElement("button");retry.type="button";retry.textContent="↻ Qayta yuklash";
+  retry.onclick=()=>{frame.src=url.href};
+  landscape.className="";
+  landscape.onclick=async()=>{
+   if(!wrap.classList.contains("vp-landscape")){
+    try{await wrap.requestFullscreen();return}catch{}
+    wrap.append(landscape);landscape.className="video-landscape-btn";
+   }
+   await toggleVideoLandscape(wrap,landscape);
+   if(!wrap.classList.contains("vp-landscape")){
+    landscape.className="";controls.prepend(landscape);
+   }
+  };
+  controls.append(landscape,retry);
+  p.append(controls);
+ }
  note.append(direct);
  note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:10px 2px 12px";
  p.append(note);
@@ -5350,6 +5375,10 @@ body:has(#videoCategory.active) #snow{display:none}
 #serialCategoryPage #serialCategoryTitle,#videoCategory #videoCategoryTitle{display:block;text-align:center;font-size:21px;font-weight:800;margin:2px 0 12px}
 body:has(#serialCategoryPage.active) #snow{display:none}
 #youtubeSearchBar input{min-width:0}
+#serialPlayer .video-player-wrap iframe{min-height:200px}
+#serialPlayer .video-player-wrap:fullscreen iframe{height:100%;width:100%}
+.serial-controls{display:flex;gap:8px;margin-top:8px}
+.serial-controls button{flex:1;padding:10px 2px;border-radius:12px;border:1px solid #536a85;background:#132b46;color:white;font:600 13px system-ui}
 </style>
 </body>
 </html>
