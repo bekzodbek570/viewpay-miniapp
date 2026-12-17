@@ -506,7 +506,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
  <div id="videoPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
- <div id="youtubeSearchBar" style="display:none;gap:7px;align-items:center"><input id="videoQuery" placeholder="YouTube’dan video qidiring" style="flex:1"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
+ <div id="youtubeSearchBar" style="display:none;gap:7px;align-items:center"><input id="videoQuery" placeholder="Video nomi yoki havola" onkeydown="if(event.key==='Enter')searchVideos()" style="flex:1"><button class="btn" onclick="searchVideos()">Qidirish</button></div>
  <div id="videoResults" class="empty">Videolar yuklanmoqda...</div>
 </section>
 
@@ -2751,12 +2751,23 @@ function showKidsChannel(key,box){
   }
  };
 }
+const videoShelves={
+ uzbek:uzbekFilmShelf,
+ cartoon:kidsShelf("Uzbek Multfilm",[["_xI0RH8CANk","Zumrad va Qimmat"],["iCuvmjdUBLE","Susambil"],["qqLp0nIuAfg","Kenja Botir"]]),
+ translated:kidsShelf("Turkish Movies",[["BWj5USLFCiw","Abadiy sevgi"],["XUXrxdDNpr8","Shamol"]]),
+ youtube:[...kidsShelf("JHMedium",[["_nD24x07dqk","Samarqand bo‘ylab sayohat"],["yhTaFyiu19g","Toshkent, Buxoro va Samarqand"]]),...kidsShelf("Jason Billam Travel",[["is6Wj4PxDeA","Toshkentdagi ilk kun"]])]
+};
+const seriesPicks={
+ uz:[["ckjWEiyNN8Q","Ikkinchi qavat · 3-qism"],["BgOMRtwOxnk","Ikkinchi qavat · 5-qism"],["3GT4Zq3fRrY","Ikkinchi qavat · 6-qism"],["6WiQ8inC-vQ","Ikkinchi qavat · 7-qism"],["pinvrPwu0nE","Ikkinchi qavat · 26-qism"]],
+ tr:[["t7gCbneb_iM","Kiralık Aşk · 1-qism"],["QWMX89buuzQ","Kiralık Aşk · 2-qism"],["ccKYi49dc2E","Kiralık Aşk · 3-qism"]],
+ ru:[["8Cb-kMNNn1w","Кухня · 1–10"],["jixhvwkSssY","Кухня · 11–20"],["E1b5_iN1zUE","Кухня · 3-fasl"]]
+};
 let categoryRequest=0;
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
  if(kidsVideos.has(key))return showKidsChannel(key,box);
- const shelf=key==="uzbek"?uzbekFilmShelf:[];
+ const shelf=videoShelves[key]||[];
  if(shelf.length)renderYouTubeVideos(shelf);
  else box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
  try{
@@ -2780,13 +2791,28 @@ async function loadCategoryVideos(key){
 }
 function escapeVideoText(text){return String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function searchVideos(){
- categoryRequest++;
  if(activeVideoCategory!=="youtube")return;
- const q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
- if(!q)return toast("YouTube qidiruviga so‘z yozing");
- box.innerHTML='<div class="empty">YouTube’dan qidirilmoqda...</div>';
- try{const items=await requestYouTubeVideos(q,"relevance",{embeddable:true});renderYouTubeVideos(items);}
- catch(e){box.innerHTML='<div class="empty">Qidiruv xatosi: '+escapeVideoText(e.message)+'</div>';}
+ const box=document.getElementById("videoResults"),q=document.getElementById("videoQuery").value.trim();
+ if(!q)return loadCategoryVideos("youtube");
+ const request=++categoryRequest;
+ const current=()=>request===categoryRequest&&activeVideoCategory==="youtube";
+ const normalized=t=>t.toLowerCase().replace(/['‘’ʻ`]/g,"");
+ const local=[...Object.values(videoShelves).flat(),...Array.from(kidsVideos.values()).flat(),
+ ...Object.values(seriesPicks).flat().map(([id,title])=>({id,title,thumbnail:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"}))].filter(v=>normalized(v.title+" "+(v.channelTitle||"")).includes(normalized(q)));
+ const id=serialVideoId(q);
+ if(/^[\w-]{11}$/.test(id)){box.innerHTML="";return playYouTubeVideo(id)}
+ box.textContent="Qidirilmoqda…";
+ try{
+  const items=await requestYouTubeVideos(q,"relevance",{embeddable:true});
+  if(!current())return;
+  if(items.length)return renderYouTubeVideos(items);
+ }catch(e){if(!current())return}
+ if(local.length)renderYouTubeVideos(local);
+ else box.textContent="Katalogda mos video topilmadi.";
+ const link=document.createElement("a");
+ link.href="https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+ link.className="yt-link";link.target="_blank";link.rel="noopener noreferrer";link.textContent="YouTube’da qidirish ↗";
+ box.prepend(link);
 }
 async function toggleVideoLandscape(wrap,button){
  if(!wrap)return;
@@ -2822,7 +2848,13 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!isPlaylist)wrap.append(landscape);
  p.append(wrap);
  const note=document.createElement("div");
- note.textContent=isPlaylist?"Boshqa videoni tanlash uchun pleyerning yuqori o‘ng burchagidagi ro‘yxatni bosing.":"Video shu oynada ijro etiladi. Agar YouTube ushbu videoni joylashtirishga ruxsat bermasa yoki bot tekshiruvini ko‘rsatsa, bu cheklovni Vibe.uz ichidan olib tashlab bo‘lmaydi.";
+ note.textContent=isPlaylist?"Video tanlash uchun pleyerdagi ro‘yxatni bosing.":"YouTube hisobga kirishni so‘rasa, quyidagi tugmani bosing.";
+ const direct=document.createElement("a");
+ direct.href="https://www.youtube.com/"+(isPlaylist?"playlist?list=":"watch?v=")+encodeURIComponent(id);
+ direct.target="_blank";direct.rel="noopener noreferrer";direct.className="yt-link";
+ direct.textContent="YouTube’da ochish ↗";
+ direct.onclick=e=>{if(window.Telegram?.WebApp?.initData&&window.Telegram.WebApp.openLink){try{window.Telegram.WebApp.openLink(direct.href);e.preventDefault()}catch{}}};
+ note.append(direct);
  note.style.cssText="font-size:12px;line-height:1.45;color:#aab8ca;margin:10px 2px 12px";
  p.append(note);
  p.scrollIntoView({behavior:"smooth",block:"start"});
@@ -3473,27 +3505,7 @@ function closeBookReader(){const reader=document.getElementById("bookReader");re
 function toggleReaderTools(){const p=document.getElementById('readerTools');p.style.display=p.style.display==='block'?'none':'block';}
 function changeReaderFont(delta){readerFontSize=Math.max(14,Math.min(30,readerFontSize+delta));const t=document.getElementById('readerText');if(t)t.style.fontSize=readerFontSize+'px';}
 function readerSeek(value){const t=document.getElementById('readerText');if(!t)return;const max=t.scrollHeight-t.clientHeight;t.scrollTop=max*(Number(value)/100);document.getElementById('readerPercent').textContent=Math.round(value)+'%';document.getElementById('readerPageCount').textContent=Math.max(1,Math.ceil(Number(value)/10))+' / 10 bet';}
-async function searchVideos(){
- categoryRequest++;
- let q=document.getElementById("videoQuery").value.trim(),box=document.getElementById("videoResults");
- if(!q)return toast("Video nomini yozing");
- box.textContent="Qidirilmoqda...";
- if(activeVideoCategory==="youtube"){
-  try{
-   let r=await fetch("/api/youtube",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,query:q})});
-   let d=await r.json();if(!r.ok)throw Error(d.error||"YouTube qidiruv xatosi");
-   box.innerHTML="";
-   (d.items||d.videos||[]).forEach(v=>{
-    let id=v.id?.videoId||v.videoId||v.id,title=v.snippet?.title||v.title||"YouTube video";
-    let c=document.createElement("div");c.className="video-card";
-    let b=document.createElement("b");b.textContent=title;
-    let btn=document.createElement("button");btn.className="btn";btn.textContent="▶ YouTube’da ochish";btn.onclick=()=>openVideo(id);
-    c.append(b,btn);box.append(c);
-   });
-   if(!box.children.length)box.textContent="Natija topilmadi.";
-  }catch(e){box.textContent="Xatolik: "+e.message}
-  return;
- }
+async function searchArchiveVideos(q,box){
  try{
   let u="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q+" AND mediatype:movies")+"&fl[]=identifier&fl[]=title&rows=12&output=json";
   let r=await fetch(u),d=await r.json();box.innerHTML="";
@@ -4889,26 +4901,24 @@ async function serialRender(){
  const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
  if(!title||!box)return;
  title.textContent=info.label;
- const allSerials=serialLoad();
- box.innerHTML='<div class="empty">YouTube’dan seriallar yuklanmoqda...</div>';
+ const all=serialLoad();
+ const saved=Array.isArray(all)?all.filter(x=>x?.category===category&&x.url):[];
+ const toItem=([id,title])=>({title,url:"https://www.youtube.com/watch?v="+id});
+ const seen=new Set();
+ const unique=item=>{
+  const id=serialVideoId(item.url)||item.url;
+  if(seen.has(id))return false;
+  seen.add(id);return true;
+ };
+ const initial=[...saved,...seriesPicks[category].map(toItem)].filter(unique);
+ serialShowCards(box,initial);
  try{
-  let videos=serialCache.get(category);
-  if(!videos){
-   videos=await requestYouTubeVideos(info.query,'relevance',info);
-   if(version!==serialRequestVersion)return;
-   serialCache.set(category,videos);
-  }
-  if(version!==serialRequestVersion)return;
-  const saved=allSerials.filter(x=>x.category===category);
-  const found=videos.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.id?.videoId||'')).map(x=>({title:x.snippet?.title||'YouTube video',url:'https://www.youtube.com/watch?v='+x.id.videoId}));
-  const items=[...saved,...found];
-  if(!items.length){box.innerHTML='<div class="serial-empty">Bu kategoriyada serial topilmadi.</div>';return}
-  serialShowCards(box,items);
- }catch(error){
-  if(version!==serialRequestVersion)return;
-  box.innerHTML='<div class="empty">YouTube’dan seriallarni yuklab bo‘lmadi: '+serialEscape(error.message)+'. <button type="button" class="btn" onclick="serialRender()">Qayta urinish</button></div>';
-  serialShowCards(box,allSerials.filter(x=>x.category===category),true);
- }
+  const videos=serialCache.get(category)||await requestYouTubeVideos(info.query,'relevance',info);
+  if(version!==serialRequestVersion||!Array.isArray(videos))return;
+  if(videos.length)serialCache.set(category,videos);
+  const extra=videos.filter(x=>/^[\w-]{11}$/.test(x?.id?.videoId||'')).map(x=>toItem([x.id.videoId,x.snippet?.title||'YouTube video'])).filter(unique);
+  if(extra.length)serialShowCards(box,extra,true);
+ }catch(e){/* Keep the saved and selected episodes available. */}
 }
 function serialShowCards(box,items,append=false){
  if(!append)box.innerHTML='';
@@ -5335,6 +5345,11 @@ body:has(#videoCategory.active) #snow{display:none}
 .kids-library b{margin-top:8px;color:white}
 #videoResults button.video-result-card{padding:0 0 12px;gap:10px;font-weight:700}
 .kids-more{margin-top:12px}
+.yt-link{display:block;text-align:center;padding:12px;margin:10px 0;color:#ffdf8a;text-decoration:none;background:#132b46;border-radius:12px;border:1px solid #536a85;font:700 14px system-ui}
+#serialCategoryPage.page{padding-top:18px!important;min-height:calc(100dvh - 58px);background:#061428}
+#serialCategoryPage #serialCategoryTitle,#videoCategory #videoCategoryTitle{display:block;text-align:center;font-size:21px;font-weight:800;margin:2px 0 12px}
+body:has(#serialCategoryPage.active) #snow{display:none}
+#youtubeSearchBar input{min-width:0}
 </style>
 </body>
 </html>
