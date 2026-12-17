@@ -2318,14 +2318,14 @@ function openVideoCategory(key){
  go("videoCategory");
  loadCategoryVideos(key);
 }
-function renderYouTubeVideos(items){
+function decodeVideoEntities(value){const el=document.createElement("textarea");el.innerHTML=String(value??"");return el.value;}\nfunction renderYouTubeVideos(items){
  const box=document.getElementById("videoResults");box.innerHTML="";
  if(!Array.isArray(items)||!items.length){box.innerHTML='<div class="empty">Hozircha video topilmadi.</div>';return;}
  const grid=document.createElement("div");grid.className="video-results-grid";
  items.forEach(v=>{
   const rawId=v.id?.videoId||v.videoId||(typeof v.id==="string"?v.id:"");
   const id=typeof rawId==="string"&&/^[A-Za-z0-9_-]{11}$/.test(rawId)?rawId:"";
-  const snippet=v.snippet||{};const title=snippet.title||v.title||"Video";
+  const snippet=v.snippet||{};const rawTitle=snippet.title||v.title||"Video";const title=decodeVideoEntities(rawTitle);
   const thumb=snippet.thumbnails?.high?.url||snippet.thumbnails?.medium?.url||snippet.thumbnails?.default?.url||v.thumbnail||"";
   const channel=snippet.channelTitle||v.channelTitle||"YouTube";
   const duration=v.contentDetails?.duration||v.duration||"";
