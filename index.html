@@ -86,16 +86,9 @@ body.video-active #snow span{animation-play-state:paused!important}
 
 @media(max-height:700px){.ny-tree{height:42vh;min-height:220px}.ny-title{font-size:30px}.ny-enter{margin-top:16px}}
 
-body.intro-open{overflow:hidden!important;height:100vh}
-body.intro-open>header,
-body.intro-open>section,
-body.intro-open>#snow,
-body.intro-open>#winterMusic{display:none!important}
-body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
-/* Intro ekranida bosh sahifa, fon va menyu ko‘rinib qolmasin */
-body.intro-open{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;overflow:hidden!important}
-body.intro-open>:not(#newYearIntro){display:none!important}
-body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
+/* Kutib olish oynasi fon va menyu tuzilishini yashirmaydi; faqat ustidan chiqadi */
+body.intro-open{overflow:hidden!important}
+#newYearIntro{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;display:flex!important;}
 
 
 .user-mini{display:flex;align-items:center;gap:10px;margin:3px 0 15px;padding:10px 12px;border:1px solid #3d587b;border-radius:15px;background:linear-gradient(120deg,#132c4a,#0b1b32)}
@@ -3195,8 +3188,8 @@ setNewYearGreeting();
 function closeNewYearIntro(){
  const intro=document.getElementById("newYearIntro");
  // "O‘tkazib yuborish" bosilishi bilan intro darhol yo‘qoladi.
- if(intro)intro.remove();
  document.body.classList.remove("intro-open");
+ if(intro){intro.style.display="none";intro.remove();}
  document.documentElement.style.overflow="";
  document.body.style.overflow="";
  window.scrollTo(0,0);
@@ -4453,12 +4446,8 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 #home .main-menu>button:nth-child(4n+4){background:linear-gradient(145deg,#1e3a8a,#0f172a)!important}
 #home .main-menu>button:nth-child(n) .ic3{border-color:rgba(253,230,138,.8)!important}
 
-/* FIX: Yangi yil intro va bosh sahifani qat'iy ajratish */
-html:has(body.intro-open),body.intro-open{overflow:hidden!important}
-body.intro-open{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;margin:0!important;padding:0!important}
-body.intro-open> :not(#newYearIntro){display:none!important;visibility:hidden!important}
-body.intro-open>#newYearIntro,
-#newYearIntro:not(.hide){position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overflow-x:hidden!important;background:#070b14!important}
+/* Kutib olish oynasi faqat o‘zi ko‘rinadi; yopilgach asl bosh sahifa/fon qoladi */
+#newYearIntro{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overflow-x:hidden!important;background:#070b14!important}
 #newYearIntro .ny-content{width:min(92vw,480px)!important;min-height:100dvh!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;justify-content:center!important}
 
 /* Yangi yil kirish ekrani: tabiiy, yumshoq va sokin ko‘rinish */
