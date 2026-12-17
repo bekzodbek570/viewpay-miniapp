@@ -2429,8 +2429,8 @@ const videoCategoryInfo={
  translated:{title:"🌐 O‘zbek tiliga tarjima qilingan kinolar",description:"Faqat boshqa tillardan o‘zbekchaga tarjima qilingan filmlar.",query:"o‘zbek tilida tarjima qilingan to‘liq xorijiy film"},
  uzbek:{title:"🇺🇿 O‘zbek filmlari",description:"Faqat o‘zbek tilida suratga olingan milliy filmlar.",query:"o‘zbek filmi to‘liq o‘zbek kino"},
  cartoon:{title:"🎬 Multfilmlar",description:"Faqat multfilmlar. Har birining nomi va rasmi alohida ko‘rsatiladi.",query:"o‘zbek tilida multfilm multik to‘liq"},
- english:{title:"📘 Bolajonlar uchun ingliz tili",description:"Bolalar uchun ingliz tili darslari.",query:"English lessons for kids beginners Uzbek children"},
- masha:{title:"🐻 Masha va Medved",description:"Masha va Medved multfilmlarini qidiring.",query:"Masha and the Bear official episodes"},
+ english:{title:"📘 Bolajonlar uchun ingliz tili",description:"Qo‘shiqlar bilan ingliz tilini o‘rganamiz.",query:"English lessons for kids beginners Uzbek children"},
+ masha:{title:"🐻 Masha va Medved",description:"Multfilmni tanlang va tomosha qiling.",query:"Masha and the Bear official episodes"},
  youtube:{title:"▶️ YouTube videolari",description:"YouTube’dagi videolar. Kino va multfilmlardan alohida.",query:""}
 };
 function vhSearchGo(){
@@ -2665,10 +2665,33 @@ const uzbekFilmShelf=[
  ["y21BKp5o0OE","Temir xotin"],
  ["HcVdd4jdQzk","Sen yetim emassan"]
 ].map(([id,title])=>({id,title,channelTitle:"Uzbekkino",thumbnail:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"}));
+// Children’s categories use selected videos only, without open search results.
+function kidsShelf(channelTitle,entries){
+ return entries.map(([id,title])=>({id,title,channelTitle,thumbnail:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg"}));
+}
+const kidsVideos=new Map([
+ ["masha",kidsShelf("Masha and The Bear",[
+  ["qBp1rCz_yQU","Masha bo‘tqa pishiradi"],
+  ["p84nSJl2iNI","Yoqimli ishtaha!"],
+  ["_d2U4mwPOww","Kir yuvish kuni"],
+  ["oBjwpcUBtfA","Murabbo kuni va boshqa qismlar"],
+  ["vR8g8mZNYgI","Hayvon izlari · Qo‘shiq"],
+  ["hkxTll_tm3U","Qish ertagi · To‘plam"]
+ ])],
+ ["english",kidsShelf("Super Simple Songs",[
+  ["32ysrBC6B6k","Salomlashish · Hello!"],
+  ["l-sEZaHet8c","Ingliz alifbosi · ABC"],
+  ["BG8HLIvuK24","Sanash · Numbers"],
+  ["jYAWf8Y91hA","Ranglar · Colors"],
+  ["lMQcwNZVUO8","Tana a’zolari · Body parts"],
+  ["7RtvvSyHd_8","Hafta kunlari · Days of the week"]
+ ])]
+]);
 let categoryRequest=0;
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
  const info=videoCategoryInfo[key],box=document.getElementById("videoResults");
+ if(kidsVideos.has(key))return renderYouTubeVideos(kidsVideos.get(key));
  const shelf=key==="uzbek"?uzbekFilmShelf:[];
  if(shelf.length)renderYouTubeVideos(shelf);
  else box.innerHTML='<div class="empty">Videolar yuklanmoqda...</div>';
