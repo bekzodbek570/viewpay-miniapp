@@ -92,6 +92,10 @@ body.intro-open>section,
 body.intro-open>#snow,
 body.intro-open>#winterMusic{display:none!important}
 body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
+/* Intro ekranida bosh sahifa, fon va menyu ko‘rinib qolmasin */
+body.intro-open{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;overflow:hidden!important}
+body.intro-open>:not(#newYearIntro){display:none!important}
+body.intro-open>#newYearIntro{display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important}
 
 
 .user-mini{display:flex;align-items:center;gap:10px;margin:3px 0 15px;padding:10px 12px;border:1px solid #3d587b;border-radius:15px;background:linear-gradient(120deg,#132c4a,#0b1b32)}
