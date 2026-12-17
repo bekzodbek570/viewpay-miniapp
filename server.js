@@ -235,6 +235,47 @@ app.post("/api/vibe-chat", vibeChatHandler);
 // Vibe Tanishuv: profil saqlash va boshqa tanishuv API amallari
 app.post("/api/dating", datingHandler);
 app.post("/api/stories", storiesHandler);
+// Direct video library. Files never pass through the Railway JSON body.
+app.post("/api/serial-media", async (req,res)=>{
+ res.set("Cache-Control","private, no-store");
+ const {initData,action,category,title,size,name}=req.body||{};
+ const user=typeof initData==="string"&&verifyInitData(initData);
+ if(!user)return res.status(401).json({error:"Botni Telegramdan qayta oching."});
+ if(!["uz","tr","ru"].includes(category)||!["list","prepare","play"].includes(action))return res.sendStatus(400);
+ if(action==="prepare"&&String(user.id)!=="8728511614")return res.sendStatus(403);
+ try{
+  const {createClient}=await import("@supabase/supabase-js");
+  const storage=createClient((SB||"").replace(/\/rest\/v1\/?$/,""),process.env.SUPABASE_SECRET_KEY||SB_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}}).storage;
+  const bucket="vibe-serial-media";
+  const files=storage.from(bucket);
+  const pattern=/^[a-f0-9]{32}-[a-zA-Z0-9_-]+\.mp4$/;
+  if(action==="prepare"){
+   if(typeof title!=="string"||!title.trim()||title.length>90||!Number.isSafeInteger(size)||size<=0||size>52428800)return res.status(400).json({error:"Nom va 50 MB gacha MP4 fayl kerak."});
+   const info=await storage.getBucket(bucket);
+   if(!info.data){
+    const made=await storage.createBucket(bucket,{public:false,allowedMimeTypes:["video/mp4"],fileSizeLimit:52428800});
+    if(made.error)throw made.error;
+   }else if(info.data.public)throw Error("bucket");
+   const {randomBytes}=await import("node:crypto");
+   const key=category+"/"+randomBytes(16).toString("hex")+"-"+Buffer.from(title.trim()).toString("base64url")+".mp4";
+   const {data,error}=await files.createSignedUploadUrl(key);
+   if(error||!data?.signedUrl)throw Error("upload");
+   return res.json({url:data.signedUrl});
+  }
+  if(action==="play"){
+   if(typeof name!=="string"||name.length>440||!pattern.test(name))return res.sendStatus(400);
+   const {data,error}=await files.createSignedUrl(category+"/"+name,14400);
+   if(error||!data?.signedUrl)throw Error("play");
+   return res.json({url:data.signedUrl});
+  }
+  const {data,error}=await files.list(category,{limit:100,sortBy:{column:"created_at",order:"desc"}});
+  if(error)throw error;
+  return res.json({items:data.filter(f=>pattern.test(f.name)).map(f=>({name:f.name,title:Buffer.from(f.name.slice(33,-4),"base64url").toString()}))});
+ }catch{
+  return res.status(503).json({error:"Video ombori bilan bog‘lanib bo‘lmadi."});
+ }
+});
+
 app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
 app.post("/api/ai-chat", aiChatHandler);
