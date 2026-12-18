@@ -398,7 +398,32 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 #nearPanel{padding:12px;background:#0c1c32;border-radius:16px}
 #nearby #nearCity{display:block;width:100%;margin-top:8px}
 #nearby #nearConsent{width:18px;height:18px;vertical-align:middle}
-</style></head>
+</style><style>
+#home .main-menu>button#vsMenu{grid-column:1/-1;min-height:calc(126 * var(--vu));flex-direction:row;gap:12px;border-color:#8574e7;background:linear-gradient(110deg,#35266c,#14264a)}
+#home .main-menu>button#vsMenu>.ic3{width:calc(82 * var(--vu));height:calc(72 * var(--vu))}
+#suhbat{padding:14px 0 60px;color:#f5f8ff}
+#suhbat [hidden]{display:none!important}
+#suhbat h2{margin:8px 0;overflow-wrap:anywhere}
+#suhbat p{color:#bfd1eb;font:14px/1.45 system-ui;margin:8px 0}
+#suhbat #vsMsg{color:#ffdc86}
+.vsHead,.vsBox{padding:18px;border:1px solid #485685;background:#10213c;border-radius:22px;margin-bottom:12px}
+.vsHead{background:radial-gradient(circle at 95% 0,#8245bd,transparent 58%),linear-gradient(120deg,#241e52,#1b4171)}
+#suhbat small{letter-spacing:1px;color:#77f0d7}
+#suhbat button,#suhbat input:not([type=checkbox]){background:#152c4b;border:1px solid #38577d;color:white;border-radius:15px;padding:13px;font:600 16px system-ui;width:100%;margin:5px 0;box-sizing:border-box}
+#suhbat button:active{transform:scale(.98)}
+#suhbat .vsPrimary{background:linear-gradient(110deg,#5743d6,#8250dc);margin-top:16px}
+#suhbat #vsMic.on{background:#116857}
+#suhbat .vsBar,#vsRooms button,.vsPerson{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+#suhbat .vsBar button{width:auto;font-size:14px}
+#vsRooms span,.vsPerson span{flex:1;overflow-wrap:anywhere}
+#vsRooms i,.vsPerson i{font:22px/40px system-ui;text-align:center;width:40px;border-radius:14px;background:#27436c}
+.vsPerson{padding:10px 0;border-bottom:1px solid #334466}
+#suhbat .vsBox{margin-top:14px}
+#suhbat label{display:flex;align-items:center;gap:7px;margin-top:8px}
+#vsPrivate{width:20px;height:20px}
+#vsKey{display:block;user-select:all;overflow-wrap:anywhere;color:#ffdd97;margin-bottom:12px}
+</style>
+</head>
 <body>
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
@@ -451,6 +476,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </svg><span>Yangi yil muborak!</span></button><div class="main-menu"><button onclick="go('music')"><span class="ic3" style="--light:#ff81a2;--dark:#dd155a" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M16 11 39 5v27c0 8-14 10-14 3 0-5 6-7 10-6V14l-15 4v18c0 9-15 10-15 3 0-5 7-7 11-6Z"/></svg></span>Musiqa</button>
 <button onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
 <button onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
+<button id="vsMenu" type="button" onclick="go('suhbat')"><span class="ic3" style="--light:#b790ff;--dark:#592be4" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M5 21v6m9-14v22M24 6v36m10-26v16m9-12v8"/></svg></span>Vibe Suhbat</button>
 <button type="button" id="nearMenu" onclick="go('nearby')"><span class="ic3" style="--light:#34e9bd;--dark:#00739e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M24 43S8 27 8 18a16 16 0 0 1 32 0c0 9-16 25-16 25Z"/><circle cx="24" cy="18" r="6"/></svg></span>Vibe Yaqinim</button>
 <button onclick="go('books')"><span class="ic3" style="--light:#2ae2af;--dark:#009274" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13Q15 6 4 10v27q11-4 20 3 9-7 20-3V10q-11-4-20 3v27"/></svg></span>Kitoblar</button>
 <button onclick="go('dating');datingInit()"><span class="ic3" style="--light:#ff7fbc;--dark:#db165c" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 41C19 36 4 27 4 17 4 5 18 2 24 13 30 2 44 5 44 17c0 10-15 19-20 24Z"/></svg></span>Tanishuv</button>
@@ -466,6 +492,34 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
+<section id="suhbat" class="page">
+<div class="vsHead"><small>● VIBE LIVE</small><h2>Vibe Suhbat</h2><p>Ovozli xonalar · 6 kishigacha</p></div>
+<p role="status" id="vsMsg"></p>
+<div id="vsLobby">
+<div class="vsBar"><b>Ochiq xonalar</b><button onclick="vsLoad()">↻ Yangilash</button></div>
+<p>Avval tinglovchi bo‘lib kirasiz. Xonada ismingiz ko‘rinadi. Ovoz Vibe.uz serveri orqali uzatiladi va saqlanmaydi.</p>
+<div id="vsRooms"></div>
+<div class="vsBox">
+<b>O‘z xonangizni oching</b>
+<input id="vsTitle" placeholder="Xona nomi" maxlength="40">
+<label><input id="vsPrivate" type="checkbox" checked> 🔒 Faqat kod orqali kirish</label>
+<button class="vsPrimary" onclick="vsEnter('create')">＋ Xona yaratish</button>
+</div>
+<div class="vsBox"><b>Taklif orqali kirish</b><input id="vsCode" placeholder="Xona kodini kiriting" autocapitalize="off"><button onclick="vsEnter('join',vsEl('Code').value.trim())">Kirish →</button></div>
+</div>
+<div id="vsStage" hidden>
+<div class="vsBox">
+<small id="vsMode"></small><h2 id="vsName"></h2>
+<div id="vsMembers"></div>
+<div id="vsAudio"></div>
+<button id="vsPlay" hidden onclick="vsResume()">🔊 Ovozni eshitish</button>
+<button id="vsMic" class="vsPrimary" onclick="vsToggle()">🎙 Mikrofonni yoqish</button>
+<button onclick="vsInvite()">Taklifni nusxalash</button>
+<p>Xona kodi</p><code id="vsKey"></code>
+<button style="background:#822f48" onclick="vsExit()">Xonadan chiqish</button>
+</div>
+</div>
+</section>
 <section class="page" id="nearby">
 <h2>Vibe Yaqinim</h2>
 <label for="nearPlace">Shahar, tuman yoki metro</label>
@@ -2480,6 +2534,173 @@ async function datingSendMessage(){
  window.vpCloseLeaderboard=function(){document.getElementById("rankBadge").setAttribute("aria-expanded","false");document.getElementById("vpLeaderboard")?.classList.remove("show");document.body.style.overflow="";};
  window.vpBoardTab=function(tab){const rank=tab==="rank";document.getElementById("vpBoardRank").style.display=rank?"":"none";document.getElementById("vpBoardProfile").style.display=rank?"none":"";document.getElementById("vpBoardTabRank").classList.toggle("active",rank);document.getElementById("vpBoardTabProfile").classList.toggle("active",!rank);};
 
+const vsEl=k=>document.getElementById('vs'+k);
+let vsLive=null,vsBusy=false,vsGeneration=0;
+function vsMessage(text){vsEl('Msg').textContent=text}
+async function vsApi(action,extra={},s=null){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+ try{
+  const res=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:action==='leave',signal:ctl.signal,
+   body:JSON.stringify({action,initData:s?.auth,room:s?.room?.id,peer:s?.peer,...extra})});
+  if(!res.headers.get('content-type')?.includes('json'))throw Error();
+  const data=await res.json();
+  if(!res.ok)throw Object.assign(Error(data.error),{status:res.status});
+  return data;
+ }finally{clearTimeout(timer)}
+}
+function vsNode(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
+async function vsLoad(){
+ const gen=vsGeneration;
+ try{
+  const {rooms}=await vsApi('list');
+  if(gen!==vsGeneration||vsLive)return;
+  const list=vsEl('Rooms');list.replaceChildren();
+  const icons={uz:'🇺🇿',msk:'🇷🇺',dating:'❤️',karaoke:'🎤',fun:'😂',work:'💼'};
+  for(const r of rooms){
+   const el=document.createElement('button');
+   el.append(vsNode('i',icons[r.id]||'🎧'),vsNode('span',r.title),vsNode('small',r.count+'/6 ›'));
+   el.onclick=()=>vsEnter('join',r.id);list.append(el);
+  }
+ }catch{if(!vsLive)vsMessage('Xonalarni yuklab bo‘lmadi. Yangilashni bosing.')}
+}
+async function vsEnter(action,room){
+ if(vsBusy||vsLive)return;
+ if(!(window.AudioContext||window.webkitAudioContext))return vsMessage('Bu qurilmada ovozli aloqa mavjud emas.');
+ if(action==='join'&&!room)return vsMessage('Xona kodini kiriting.');
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});const gen=++vsGeneration;vsBusy=true;vsMessage('Ulanmoqda…');
+ try{
+  const auth=await getTelegramInitData();
+  if(gen!==vsGeneration)return;
+  const result=await vsApi(action,{initData:auth,room,title:vsEl('Title').value,private:vsEl('Private').checked});
+  const s={...result,auth,ctx,next:new Map(),members:[],errors:0};
+  if(gen!==vsGeneration){vsApi('leave',{},s).catch(()=>{});return}
+  vsLive=s;vsEl('Lobby').hidden=true;vsEl('Stage').hidden=false;
+  vsEl('Name').textContent=s.room.title;vsEl('Key').textContent=s.room.id;
+  vsEl('Mode').textContent=s.room.private?'🔒 Shaxsiy xona':'● Ochiq xona';
+  vsMessage('Ovoz ulanmoqda…');vsEl('Mic').disabled=true;vsDraw(s);window.scrollTo(0,0);vsConnect(s);vsSync(s);
+ }catch(e){if(gen===vsGeneration)vsMessage(e.status||e.message.includes('Telegram')?e.message:'Xonaga ulanib bo‘lmadi. Qayta urining.')}
+ finally{vsBusy=false;if(vsLive?.ctx!==ctx)ctx.close().catch(()=>{})}
+}
+function vsDraw(s){
+ if(s!==vsLive)return;
+ const list=vsEl('Members');list.replaceChildren();
+ for(const m of s.members){
+  const me=m.peer===s.peer;
+  const row=vsNode('div','');row.className='vsPerson';
+  const state=me?'Siz':m.online?'Ulandi':'Ulanmoqda';
+  row.append(vsNode('i',(me?s.stream:m.mic)?'🎙':'🎧'),vsNode('span',m.name),vsNode('small',state));list.append(row);
+ }
+ if(s.members.length===1)list.append(vsNode('p','Hozircha bir o‘zingizsiz. Do‘stlaringizni taklif qiling.'));
+ vsEl('Mic').classList.toggle('on',!!s.stream);
+ vsEl('Mic').textContent=s.stream?'🎙 Mikrofonni o‘chirish':'🎙 Mikrofonni yoqish';
+}
+function vsConnect(s){
+ const ws=s.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/voice-stream');
+ ws.binaryType='arraybuffer';
+ const timeout=setTimeout(()=>{if(!s.ready)ws.close()},10000);
+ ws.onopen=()=>ws.send(JSON.stringify({ticket:s.ticket,room:s.room.id}));
+ ws.onclose=()=>{
+  clearTimeout(timeout);
+  if(s===vsLive){vsExit();vsMessage('Ovozli aloqa uzildi. Xonaga qayta kiring.')}
+ };
+ ws.onmessage=e=>{
+  if(s!==vsLive)return;
+  if(e.data==='ready'){
+   clearTimeout(timeout);s.ready=true;vsMessage('');vsEl('Mic').disabled=false;
+   vsEl('Play').hidden=s.ctx.state==='running';return;
+  }
+  if(!(e.data instanceof ArrayBuffer)||e.data.byteLength<=12)return;
+  if(s.ctx.state!=='running'){vsEl('Play').hidden=false;return}
+  const id=Array.from(new Uint8Array(e.data,0,12),v=>v.toString(16).padStart(2,'0')).join('');
+  const samples=new Int16Array(e.data,12);
+  const buffer=s.ctx.createBuffer(1,samples.length,16000),out=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)out[i]=samples[i]/32768;
+  const node=s.ctx.createBufferSource();node.buffer=buffer;node.connect(s.ctx.destination);
+  const now=s.ctx.currentTime;
+  let t=s.next.get(id)||0;
+  if(t>now+.6)return;
+  if(t<now)t=now+.10;
+  node.start(t);s.next.set(id,t+buffer.duration);
+ };
+}
+async function vsSync(s){
+ if(vsLive!==s)return;
+ try{
+  const data=await vsApi('sync',{},s);
+  if(vsLive!==s)return;
+  if(s.errors)vsMessage('');s.errors=0;s.members=data.members;
+  for(const id of s.next.keys())if(!s.members.some(m=>m.peer===id))s.next.delete(id);
+  vsDraw(s);
+ }catch(e){
+  if(vsLive!==s)return;
+  if(e.status===410||e.status===401||++s.errors>=3){vsExit();vsMessage('Aloqa uzildi. Xonaga qayta kiring.');return}
+  vsMessage('Aloqa tiklanmoqda…');
+ }
+ if(vsLive===s)s.timer=setTimeout(()=>vsSync(s),1800);
+}
+function vsMute(s){
+ const stream=s.stream;s.stream=null;
+ s.source?.disconnect();s.input?.disconnect();s.source=s.input=null;
+ stream?.getTracks().forEach(t=>t.stop());
+ if(s.ws?.readyState===1)s.ws.send('mute');
+ vsDraw(s);
+}
+async function vsToggle(){
+ const s=vsLive;if(!s||s.asking||!s.ready)return;
+ if(s.stream)return vsMute(s);
+ s.asking=true;vsMessage('Mikrofonga ruxsat bering.');
+ try{
+  await s.ctx.resume();
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  if(s!==vsLive||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+  s.stream=stream;
+  stream.getAudioTracks()[0].onended=()=>{if(s.stream===stream)vsMute(s)};
+  s.source=s.ctx.createMediaStreamSource(stream);
+  s.input=s.ctx.createScriptProcessor(2048,1,1);
+  let phase=0,sum=0,count=0;
+  s.input.onaudioprocess=e=>{
+   if(s.stream!==stream||s.ws.readyState!==1||s.ws.bufferedAmount>16000)return;
+   const data=e.inputBuffer.getChannelData(0);
+   const out=new Int16Array(Math.ceil(data.length*16000/s.ctx.sampleRate)+1);
+   let k=0;
+   for(const x of data){
+    sum+=x;count++;phase+=16000;
+    if(phase>=s.ctx.sampleRate){
+     phase-=s.ctx.sampleRate;
+     out[k++]=Math.max(-1,Math.min(1,sum/count))*32767;sum=0;count=0;
+    }
+   }
+   s.ws.send(out.subarray(0,k));
+  };
+  s.ws.send('mic');s.source.connect(s.input);s.input.connect(s.ctx.destination);
+  vsDraw(s);vsMessage('');
+ }catch{if(s===vsLive){vsMute(s);vsMessage('Mikrofon yoqilmadi. Telegramga mikrofon ruxsatini tekshiring.')}}
+ finally{s.asking=false}
+}
+async function vsResume(){
+ const s=vsLive;if(!s)return;
+ await s.ctx.resume();vsEl('Play').hidden=s.ctx.state==='running';
+}
+async function vsInvite(){
+ if(!vsLive)return;
+ const text='Vibe Suhbat · '+vsLive.room.title+'\nhttps://t.me/ViewPayUz_Bot\nVibe Suhbat → Taklif orqali kirish\nXona kodi: '+vsLive.room.id;
+ try{await navigator.clipboard.writeText(text);toast('Taklif nusxalandi')}
+ catch{vsMessage('Pastdagi xona kodini bosib ushlab, nusxalang.')}
+}
+function vsExit(refresh=true){
+ const s=vsLive;vsLive=null;vsGeneration++;
+ if(s){
+  clearTimeout(s.timer);vsMute(s);
+  s.ws?.close();s.ctx.close().catch(()=>{});
+  vsApi('leave',{},s).catch(()=>{});
+ }
+ vsEl('Stage').hidden=true;vsEl('Lobby').hidden=false;vsEl('Play').hidden=true;
+ vsEl('Members').replaceChildren();vsEl('Key').textContent='';vsMessage('');
+ if(refresh)vsLoad();
+}
+window.addEventListener('pagehide',()=>vsExit(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vsLive?.stream)vsMute(vsLive)});
+
 const nearEl=id=>document.getElementById('near'+id);
 let nearCoords='',nearRequest=0,nearSeq=0;
 let nearActive=null,nearWait;
@@ -3889,6 +4110,8 @@ go=function(id){
  if(id!=="dating")datingSetWizardLock(false);
  document.body.classList.toggle("dating-page-open",id==="dating");
  const current=document.querySelector(".page.active")?.id;
+ if(current==="suhbat"&&id!=="suhbat")vsExit(false);
+ if(id==="suhbat"&&!vsLive)vsLoad();
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
  if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
  originalGo(id);
