@@ -228,7 +228,7 @@ function attachVoice(server){
   ws.on('error',()=>ws.terminate());
   ws.on('close',()=>{
    clearTimeout(timer);
-   if(m&&m.socket===ws){m.socket=null;m.mic=false}
+   if(m&&m.socket===ws){m.socket=null;m.mic=false;m.song=false}
   });
   ws.on('message',(buf,binary)=>{
    if(!m){
@@ -243,8 +243,16 @@ function attachVoice(server){
     ws.send('ready');return;
    }
    if(r.members.get(key)!==m||Date.now()-m.last>30000)return ws.terminate();
-   if(!binary){m.mic=buf.toString()==='mic';return}
-   if(!m.mic||!buf.length||buf.length%2)return;
+   if(!binary){
+    const cmd=buf.toString();
+    if(cmd==='song'&&r.id==='karaoke'){
+     if([...r.members.values()].some(x=>x!==m&&x.song))return ws.send('busy');
+     m.song=true;ws.send('play');
+    }else if(cmd==='endSong')m.song=false;
+    else m.mic=cmd==='mic';
+    return;
+   }
+   if((!m.mic&&!m.song)||!buf.length||buf.length%2)return;
    const now=Date.now();
    budget=Math.min(16000,budget+(now-at)*36);at=now;
    if(budget<buf.length)return;
