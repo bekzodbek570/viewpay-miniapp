@@ -165,7 +165,7 @@ import {WebSocketServer} from 'ws';
 import {randomBytes as voiceRandom} from 'node:crypto';
 // Live mono audio relay. No audio is stored.
 const voiceRooms=new Map(Object.entries({
- uz:'O‘zbekiston',msk:'Moskva',dating:'Tanishuv',karaoke:'Karaoke',fun:'Hazil va kulgi',work:'Biznes suhbatlari'
+ uz:'O‘zbekiston',msk:'Moskva',dating:'Tanishuv',fun:'Hazil va kulgi',work:'Biznes suhbatlari'
 }).map(([id,title])=>[id,{id,title,fixed:true,members:new Map()}]));
 const voiceInfo=r=>({id:r.id,title:r.title,private:!!r.private,count:r.members.size});
 function voicePrune(){
@@ -224,15 +224,11 @@ function attachVoice(server){
  });
  hub.on('connection',ws=>{
   let r,m,key,at=0,budget=16000;
-  function sendLyrics(text){
-   m.caption=text;
-   for(const dest of r.members.values())if(dest!==m&&dest.socket?.readyState===1)dest.socket.send(text);
-  }
   const timer=setTimeout(()=>ws.terminate(),8000);
   ws.on('error',()=>ws.terminate());
   ws.on('close',()=>{
    clearTimeout(timer);
-   if(m&&m.socket===ws){if(m.song)sendLyrics('lyric["",""]');m.socket=null;m.mic=false;m.song=false}
+   if(m&&m.socket===ws){m.socket=null;m.mic=false}
   });
   ws.on('message',(buf,binary)=>{
    if(!m){
@@ -243,29 +239,15 @@ function attachVoice(server){
     if(!r)return ws.terminate();
     const pair=[...r.members].find(([,x])=>x.ticket===hello.ticket);
     if(!pair||pair[1].socket)return ws.terminate();
-    [key,m]=pair;m.socket=ws;clearTimeout(timer);
-    ws.send('ready');for(const x of r.members.values())if(x.song&&x.caption)ws.send(x.caption);return;
+    [key,m]=pair;m.socket=ws;clearTimeout(timer);ws.send("ready");return;
    }
    if(r.members.get(key)!==m||Date.now()-m.last>30000)return ws.terminate();
    if(!binary){
     const cmd=buf.toString();
-    if(cmd==='song'&&r.id==='karaoke'){
-     if([...r.members.values()].some(x=>x!==m&&x.song))return ws.send('busy');
-     m.song=true;ws.send('play');
-    }else if(cmd==='endSong'){
-     if(m.song)sendLyrics('lyric["",""]');m.song=false;
-    }else if(cmd.startsWith('lyric')&&m.song){
-     if(Date.now()-(m.lastLine||0)<65)return;
-     m.lastLine=Date.now();
-     try{
-      const lines=JSON.parse(cmd.slice(5));
-      if(Array.isArray(lines)&&lines.length===2&&lines.every(l=>typeof l==='string'&&l.length<=160))sendLyrics(cmd);
-     }catch{}
-    }
-    else m.mic=cmd==='mic';
+    m.mic=cmd==='mic';
     return;
    }
-   if((!m.mic&&!m.song)||!buf.length||buf.length%2)return;
+   if(!m.mic||!buf.length||buf.length%2)return;
    const now=Date.now();
    budget=Math.min(16000,budget+(now-at)*36);at=now;
    if(budget<buf.length)return;
@@ -475,7 +457,6 @@ button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cu
  await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
 }</script></main></body></html>`));
 
-app.get('/karaoke',(_req,res)=>res.set('Cache-Control','no-store').type('html').send("<!doctype html><html lang=\"uz\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Karaoke · Vibe.uz</title>\n<style>*{box-sizing:border-box}body{margin:0;background:#071529;color:white;font:16px system-ui}main{max-width:520px;margin:auto;padding:16px}h1{font-size:26px;margin:6px 0 16px}select,button,input{width:100%;font:inherit;padding:14px;border:1px solid #536695;border-radius:16px;background:#172b49;color:white}button{background:#ffda80;color:#111830;font-weight:bold;margin:10px 0}article{background:radial-gradient(ellipse at top,#453886,#152342);border-radius:24px;padding:24px 12px;text-align:center;margin:14px 0}#current{font-size:clamp(23px,6vw,32px);font-weight:bold;color:#ffdd85;margin:18px 0 8px}#next{color:#d0daff;min-height:26px}small{color:#91ecde}progress{width:100%;accent-color:#69eacf;height:7px}p{line-height:1.55;color:#c2d0eb;white-space:pre-line}#all{user-select:text}#status{font-size:14px}</style><style>#artists{display:grid;grid-template-columns:1fr 1fr;gap:8px}#artists b{grid-column:1/-1;color:#ffdd85;margin-top:8px}#artists button{background:#173256;color:#fff;border:1px solid #41668d;margin:0;padding:13px 4px;font-size:15px}#artists button.chosen{border-color:#ffdd85;color:#ffdd85}#player iframe{width:100%;aspect-ratio:16/9;border:none;border-radius:14px}#player{scroll-margin:12px}summary{cursor:pointer;padding:18px 0;color:#91ecde}</style></head>\n<body><main><h1>🎙 Karaoke</h1>\n<small>O‘ZBEKCHA VIDEO KARAOKE</small>\n<div id=\"player\"></div>\n<div id=\"artists\">\n<b>Yulduz Usmonova</b>\n<button data-song=\"pnCVHXyDNY0\">Moskovlarga ketdi</button><button data-song=\"iMTjSb30kN8\">Tut qo‘limdan</button>\n<b>Ozodbek Nazarbekov</b>\n<button data-song=\"ty-GsFMuHDA\">Gul</button><button data-song=\"7Jjku32vdqQ\">Sarson</button>\n<b>Ummon</b>\n<button data-song=\"Y7W8wEAIaj8\">Kechirgin</button><button data-song=\"E21XibL8ttE\">Xumorim</button>\n</div><p>Qo‘shiqni tanlang va video ichida ▶ ni bosing. Matn videoda ko‘rsatiladi. YouTube hisobga kirishni so‘rashi mumkin.</p>\n<details id=\"practice\"><summary>Boshqa kuylar · YouTube’siz</summary><select id=\"pick\"  aria-label=\"Qo‘shiq\"><option value=\"3\">Tug‘ilgan kun</option><option value=\"4\">Jingle Bells · O‘zbekcha</option><option value=\"0\">Tun chiroqlari</option><option value=\"1\">Do‘stlar davrasi</option></select>\n<article><small id=\"clock\">KUYLASHGA TAYYOR</small><div id=\"current\">Bugun bayram seniki</div><div id=\"next\">Bu kuy ham seniki</div><progress id=\"progress\" value=\"0\" max=\"1\"></progress></article>\n<button id=\"play\">▶ Musiqani boshlash</button>\n<div id=\"status\" role=\"status\">Bu yerda mikrofon kerak emas. Ovoz faqat sizga eshitiladi.</div>\n<h3>Qo‘shiq matni</h3><p id=\"all\"></p></details></main>\n<script>\nfunction kClassic(ctx,n){\n const birthday=n===3,b=60/(birthday?104:124),bar=birthday?3:4;\n const melody=birthday?[\n [[55,55,57,55,60,59],[0,.65,1,2,3,4],'Bugun bayram seniki'],\n [[55,55,57,55,62,60],[0,.65,1,2,3,4],'Bu kuy ham seniki'],\n [[55,55,67,64,60,59,57],[0,.65,1,2,3,4,5],'Har kuning bo‘lsin bahor'],\n [[65,65,64,60,62,60],[0,.65,1,2,3,4],'Baxt bo‘lsin senga yor']\n ]:[\n [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],\n [[64,67,60,62,64],[0,1,2,3,4],'Shahar oppoq qor'],\n [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Derazadan boq, azizim'],\n [[64,62,62,64,62,67],[0,1,2,3,4,6],'Qishning zavqi bor!'],\n [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],\n [[64,67,60,62,64],[0,1,2,3,4],'Yulduzlar chaqnar'],\n [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Do‘stlar bilan bu oqshomda'],\n [[67,67,65,62,60],[0,1,2,3,4],'Qo‘shiqlar yangrar!']\n ];\n const chords=birthday?[60,55,55,60,60,53,55,60]:[60,60,60,60,53,60,55,55,60,60,60,60,53,60,55,60];\n const rate=24000,total=bar*(2+chords.length*2),buf=ctx.createBuffer(1,Math.ceil(rate*(total*b+1)),rate),a=buf.getChannelData(0);\n function hit(t,p,d,v,bright=0){\n  const w=Math.PI*2*440*2**((p-69)/12)/rate,start=Math.round(t*b*rate),length=Math.round(d*b*rate);\n  for(let i=0;i<length&&start+i<a.length;i++){\n   const x=i/length,y=i*w;\n   a[start+i]+=v*Math.min(i/110,1)*Math.exp(-2.6*x)*(1-x*x)*(Math.sin(y)+.28*Math.sin(2*y)+bright*Math.sin(3.01*y)*Math.exp(-7*x));\n  }\n }\n for(let i=0;i<total;i++){\n  const root=i<bar?60:chords[Math.floor((i-bar)/bar)%chords.length];\n  if(i%bar===0)hit(i,root-12,bar,.32);\n  hit(i,root+[0,4,7,12][i%bar],1.3,.16);\n  hit(i+.5,root+7,.65,.1);\n  if(i%bar===1)hit(i,90,.16,.09);\n }\n const rows=[];\n for(let j=0;j<melody.length*2;j++){\n  const [notes,times,text]=melody[j%melody.length],start=bar*(1+2*j)-(birthday?1:0);\n  rows.push([start*b,text]);\n  notes.forEach((p,i)=>hit(start+times[i],p+(j>=melody.length?12:0),Math.min(3,(times[i+1]??2*bar)-times[i]+.28),.36,.42));\n }\n buf.cues=rows;return buf;\n}\nconst kSongs=[\n [96,[57,53,60,55],['Tun chiroqlari yonar','Yo‘llar seni eslatar','Olisdagi azizim','Qo‘shig‘im senga yetar','Oy ham bizga hamrohim','Yulduzlarda nigohim','Tongda ko‘risharmiz biz','Kutgin meni, bahorim']],\n [120,[60,55,57,53],['Bugun shahar uyg‘onar','Har ko‘chada kuy yangrar','Do‘stlar keling davraga','Birga aytaylik yana','Qarsak chaling, jo‘ralar','Dilda quvonch jo‘sh urar','Kuyga to‘lsin bu kecha','O‘ynaylik tong otguncha']]\n];\nfunction kTune(ctx,n){\n if(n===3||n===4)return kClassic(ctx,n);\n const [bpm,roots]=kSongs[n],beat=60/bpm,rate=22050;\n const buf=ctx.createBuffer(1,Math.ceil(rate*beat*72),rate),a=buf.getChannelData(0);\n function note(t,m,len,v){\n  const w=2*Math.PI*440*2**((m-69)/12)/rate,start=Math.round(t*rate);\n  for(let i=0;i<len*rate&&start+i<a.length;i++){\n   const env=Math.min(i/160,1)*Math.exp(-4*i/(len*rate))*(1-i/(len*rate));\n   a[start+i]+=v*env*(Math.sin(i*w)+.24*Math.sin(i*w*2));\n  }\n }\n for(let bar=0;bar<18;bar++){\n  const root=roots[(bar+3)%4],third=root===57?3:4;\n  for(let j=0;j<8;j++){\n   const t=(bar*4+j/2)*beat;\n   note(t,root+[0,7,12,third,7,12,third+12,7][j],beat*1.6,.24);\n   if(j%4===0){note(t,root-12,beat*2,.4);note(t,35,.23,.26)}\n   if(j%2===1)note(t,101,.07,.07);\n   if(j%4===2)note(t,64,.1,.15);\n  }\n }\n return buf;\n}\n\nconst el=id=>document.getElementById(id);\nlet ctx,source,timer,rows,track;\nfunction stop(){\n clearInterval(timer);\n if(source){source.onended=null;source.stop();source.disconnect();source=null}\n el('play').textContent='▶ Musiqani boshlash';\n el('clock').textContent='KUYLASHGA TAYYOR';el('progress').value=0;\n if(rows){el('current').textContent=rows[0][1];el('next').textContent=rows[1][1]}\n}\nfunction choose(){\n stop();const n=Number(el('pick').value);\n const preview={createBuffer:(c,len,rate)=>({duration:len/rate,getChannelData:()=>new Float32Array(len)})};\n track=kTune(preview,n);\n rows=track.cues||kSongs[n][2].map((w,i)=>[(4+8*i)*60/kSongs[n][0],w]);\n el('all').textContent=rows.map(r=>r[1]).join('\\n');stop()\n}\nel('pick').onchange=choose;\nel('play').onclick=async()=>{\n if(source)return stop();\n try{\n  ctx??=new (window.AudioContext||window.webkitAudioContext)();\n  await ctx.resume();\n  if(source)return;\n  const buf=kTune(ctx,Number(el('pick').value));\n  const node=source=ctx.createBufferSource();node.buffer=buf;node.connect(ctx.destination);\n  node.onended=()=>{if(source===node)stop()};\n  const start=ctx.currentTime;node.start();\n  el('play').textContent='■ To‘xtatish';el('status').textContent='Sariq satrni kuylang. Pastda keyingi satr ko‘rinadi.';\n  function tick(){\n   const t=ctx.currentTime-start;let i=0;while(i<rows.length&&rows[i][0]<=t)i++;\n   el('progress').value=t/buf.duration;\n   el('clock').textContent=i?Math.floor(t)+' / '+Math.round(buf.duration)+' s':'Boshlashga '+Math.ceil(rows[0][0]-t)+' s';\n   el('current').textContent=rows[Math.max(0,i-1)][1];el('next').textContent=rows[Math.max(1,i)]?.[1]||'♫';\n  }\n  tick();timer=setInterval(tick,100)\n }catch{stop();el('status').textContent='Ovoz ochilmadi. Ovoz balandligini tekshirib, yana bosing.'}\n};\nconst player=el('player');\nfor(const button of document.querySelectorAll('[data-song]')){\n button.onclick=()=>{\n  stop();el('practice').open=false;\n  for(const item of document.querySelectorAll('[data-song]'))item.classList.toggle('chosen',item===button);\n  const frame=document.createElement('iframe');\n  frame.title=button.textContent+' · Karaoke';\n  frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';\n  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';\n  frame.src='https://www.youtube.com/embed/'+button.dataset.song+'?playsinline=1&rel=0&autoplay=1';\n  player.replaceChildren(frame);player.scrollIntoView({block:'start'});\n };\n}\nel('practice').ontoggle=()=>{if(el('practice').open)player.replaceChildren();else stop()};\nwindow.addEventListener('pagehide',()=>{stop();player.replaceChildren()});choose();\n</script></body></html>\n"));
 app.get("/", (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   res.setHeader("Pragma", "no-cache");
