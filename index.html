@@ -423,7 +423,12 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 #vsPrivate{width:20px;height:20px}
 #vsKey{display:block;user-select:all;overflow-wrap:anywhere;color:#ffdd97;margin-bottom:12px}
 </style>
-</head>
+<style>
+.vibeRecommend{display:flex;margin:12px 0;gap:8px}
+.vibeRecommend button{border:1px solid #346879;background:linear-gradient(115deg,#113747,#122543);border-radius:16px;color:#99efdf;min-height:48px;padding:10px;font:700 15px system-ui;cursor:pointer}
+.vibeRecommend button:first-child{flex:1}
+.vibeRecommend button:last-child{min-width:50px;font-size:22px}
+</style></head>
 <body>
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
@@ -488,6 +493,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <button type="button" id="ustaMenu" onclick="go('usta')"><span class="ic3" style="--light:#ff8c77;--dark:#d52237" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M5 36 24 17A11 11 0 0 1 38 3l-7 7 7 7 7-7A11 11 0 0 1 31 24L12 43A5 5 0 0 1 5 36ZM3 5l3-3 9 5 1 5 6 6-4 4-6-6-5-1ZM22 30l8-8 14 14q3 3-1 7t-7 1Z"/><circle cx="10" cy="39" r="1.8" fill="#bf3348" stroke="none"/></svg></span>Vibe Usta</button>
 <button type="button" class="rank-tile" onclick="vpOpenLeaderboard()"><span class="ic3" style="--light:#ffe269;--dark:#b86900" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10H4q0 17 12 17m19-17h9q0 17-12 17M24 30v10M14 43h20M17 40h14"/><path fill="#ffeb91" d="M12 6h24q0 25-12 25T12 6Z"/></svg></span>Reyting</button>
 <button type="button" class="settings-tile" onclick="nsOpen()"><span class="ic3" style="--light:#96b2d8;--dark:#35567e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g fill="white" stroke="none"><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(0 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(45 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(90 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(135 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(180 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(225 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(270 24 24)"/><rect x="20" y="2" width="8" height="12" rx="1" transform="rotate(315 24 24)"/><path fill-rule="evenodd" d="M24 6a18 18 0 1 0 .01 0M24 16a8 8 0 1 0 .01 0"/></g></svg></span>Sozlamalar</button></div>
+<div class="vibeRecommend"><button type="button" onclick="shareVibeBot()">↗ Vibe.uz’ni do‘stga ulashish</button><button type="button" onclick="copyVibeBot()" aria-label="Bot havolasini nusxalash">⧉</button></div>
 <div class="location"><div class="flag" id="flag">🌍</div><div><small>SIZ KIRGAN MAMLAKAT</small><strong id="country">Aniqlanmoqda...</strong></div><div class="tier" id="tier">TIER —</div></div>
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
@@ -1918,6 +1924,20 @@ async function ustaCopy(){
  catch{toast('Matnni bosib ushlab, nusxalang')}
 }
 let vibePublicBot=null;
+function vibeBotUrl(){return 'https://t.me/'+(vibePublicBot?.username||'ViewPayUz_Bot')}
+async function copyVibeBot(){
+ try{await navigator.clipboard.writeText(vibeBotUrl());toast('Bot havolasi nusxalandi')}
+ catch{window.prompt('Bot havolasini nusxalang',vibeBotUrl())}
+}
+async function shareVibeBot(){
+ const url=vibeBotUrl(),text='Moskvada o‘zbek oshxonasini qidiryapsizmi? 📍 Vibe Yaqinim’da metro nomini yozing va xaritadan toping. 🎙 Vibe Suhbat’da vatandoshlar bilan gaplashing.';
+ const link='https://t.me/share/url?'+new URLSearchParams({url,text});
+ try{
+  if(tg?.initData&&tg.openTelegramLink){tg.openTelegramLink(link);return}
+  if(navigator.share){await navigator.share({url,text});return}
+  await copyVibeBot();
+ }catch(e){if(e.name!=='AbortError')await copyVibeBot()}
+}
 async function loadPublicBot(){
  try{
   const response=await fetch('/api/public-bot');
