@@ -1,3 +1,8 @@
+import { link, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 // Supabase Storage has an atomic create-only upload. Never publish or deliver
 // a scheduled message unless this process acquired the corresponding claim.
 const BUCKET = "vibe-channel-private";
@@ -11,16 +16,21 @@ export function createChannelStore(storage) {
   let initializing;
   async function connect() {
     if (!storage) throw new Error("storage unavailable");
-    let result = await storage.getBucket(BUCKET);
-    if (missing(result.error)) {
+    // A missing bucket is not always returned as a typed 404 by the Storage gateway.
+    async function lookup() {
+      const { data, error } = await storage.listBuckets();
+      if (error) throw error;
+      return data.find(b => b.name === BUCKET);
+    }
+    let bucket = await lookup();
+    if (!bucket) {
       const { error } = await storage.createBucket(BUCKET, {
         public: false, allowedMimeTypes: ["application/json"], fileSizeLimit: 65536,
       });
       if (error && !duplicate(error)) throw error;
-      result = await storage.getBucket(BUCKET);
+      bucket = await lookup();
     }
-    if (result.error) throw result.error;
-    if (result.data?.public !== false) throw new Error("private bucket required");
+    if (bucket?.public !== false) throw new Error("private bucket required");
     return storage.from(BUCKET);
   }
   function files() {
@@ -28,8 +38,15 @@ export function createChannelStore(storage) {
   }
   return {
     async get(path) {
-      const { data, error } = await (await files()).download(path + ".json");
+      const bucket = await files();
+      const { data, error } = await bucket.download(path + ".json");
       if (missing(error)) return null;
+      if (error?.name === "StorageUnknownError") {
+        const parts = path.split("/");
+        const name = parts.pop() + ".json";
+        const listing = await bucket.list(parts.join("/"), { search: name });
+        if (!listing.error && !listing.data.some(item => item.name === name)) return null;
+      }
       if (error) throw error;
       return JSON.parse(await data.text());
     },
@@ -60,5 +77,82 @@ export function createChannelStore(storage) {
         }
       }
     },
+  };
+}
+
+// For the single Railway bot instance when Storage cannot be initialized.
+// Data stays outside the web root. No partially written draft can be served.
+export function privateDiskStore(root = join(tmpdir(), "vibe-channel-private")) {
+  function file(path) {
+    if (!/^(schedule|(?:sent|draft|closed)\/[0-9a-f]{10,20})$/.test(path)) throw new Error("Invalid record");
+    return join(root, path.replace("/", "-") + ".json");
+  }
+  return {
+    localOnly: true,
+    async get(path) {
+      try { return JSON.parse(await readFile(file(path), "utf8")); }
+      catch (error) { if (error.code === "ENOENT") return null; throw error; }
+    },
+    async put(path, data, upsert = false) {
+      const target = file(path);
+      await mkdir(root, { mode: 0o700, recursive: true });
+      const pending = join(root, "." + randomUUID());
+      await writeFile(pending, JSON.stringify(data), { flag: "wx", mode: 0o600 });
+      try {
+        if (upsert) await rename(pending, target);
+        else await link(pending, target);
+        return true;
+      } catch (error) {
+        if (!upsert && error.code === "EEXIST") return false;
+        throw error;
+      } finally { await unlink(pending).catch(() => {}); }
+    },
+    async remove(path) {
+      try { await unlink(file(path)); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+    },
+    async clean(now) {
+      for (const name of await readdir(root)) {
+        const match = /^(sent|draft|closed)-([a-f0-9]{10,20})\.json$/.exec(name);
+        if (!match) continue;
+        const path = match[1] + "/" + match[2];
+        const meta = await stat(file(path)).catch(() => null);
+        if (meta && now - meta.mtimeMs > (match[1] === "draft" ? 8 : 15) * 86400000) await this.remove(path);
+      }
+    },
+  };
+}
+
+// Choose a single store at startup. Never retry a failed publication against a
+// different claim ledger. A shared store takes priority on the next deployment.
+export function selectChannelStore(candidates, fallback = privateDiskStore) {
+  let chosen, selection;
+  async function check(store) {
+    if (!await store.get("schedule")) await store.put("schedule", { paused: false });
+    if (typeof (await store.get("schedule"))?.paused !== "boolean") throw new Error("Invalid schedule");
+    return store;
+  }
+  async function select() {
+    for (const candidate of candidates) {
+      try {
+        chosen = await check(candidate);
+        console.info("[Kanal] Private storage verified on Supabase");
+        return chosen;
+      } catch (error) {
+        console.warn("[Kanal] Private storage unavailable", error.name, error.status ?? "",
+          error.originalError?.name ?? "", error.originalError?.cause?.code ?? "");
+      }
+    }
+    chosen = await check(fallback());
+    console.info("[Kanal] Private storage verified on local disk");
+    return chosen;
+  }
+  const ready = () => selection ??= select().catch(error => { selection = null; throw error; });
+  return {
+    get localOnly() { return chosen?.localOnly === true; },
+    async get(...args) { return (await ready()).get(...args); },
+    async put(...args) { return (await ready()).put(...args); },
+    async remove(...args) { return (await ready()).remove(...args); },
+    async clean(...args) { return (await ready()).clean(...args); },
   };
 }

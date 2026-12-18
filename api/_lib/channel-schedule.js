@@ -23,6 +23,7 @@ export function timeSlot(now) {
 export function createSchedule({ store, deliver, suggest = makeSuggestions, clock = Date.now }) {
   let busy = false, prepared, finished, timer;
   let ready = false;
+  const started = clock();
   async function enabled() {
     const config = await store.get("schedule");
     if (typeof config?.paused !== "boolean") throw new Error("Missing delivery settings");
@@ -36,6 +37,8 @@ export function createSchedule({ store, deliver, suggest = makeSuggestions, cloc
   }
   async function tick() {
     const slot = timeSlot(clock());
+    // A fresh instance without a shared ledger cannot safely replay an earlier slot.
+    if (store.localOnly && slot.offset >= 0 && timeSlot(started).id === slot.id && timeSlot(started).offset >= 0) return;
     // Prepare four minutes ahead. Allow a short catch-up on restarts, never a backlog.
     if (busy || slot.offset < -4 || slot.offset >= 15 || finished === slot.id ||
         (slot.offset < 0 && prepared === slot.id)) return;

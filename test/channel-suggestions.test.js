@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createChannelBot } from "../api/_lib/channel-bot.js";
 import { makeSuggestions, parseSuggestions } from "../api/_lib/channel-suggestions.js";
-import { createChannelStore } from "../api/_lib/channel-store.js";
+import { createChannelStore, privateDiskStore, selectChannelStore } from "../api/_lib/channel-store.js";
 
 const admin = "123456", channel = "@test_channel";
 const morning = Date.parse("2026-12-18T07:00:00Z");
@@ -187,9 +190,49 @@ test("storage never treats a permissions error as a successful claim and refuses
       return { error: path === "closed/1.json" ? { statusCode: "409" } : { statusCode: "403" } };
     },
   };
-  const store = createChannelStore({ getBucket: async () => ({ data: { public: false } }), from: () => files });
+  const bucket = { name: "vibe-channel-private", public: false };
+  const store = createChannelStore({ listBuckets: async () => ({ data: [bucket] }), from: () => files });
   assert.equal(await store.put("closed/1", {}), false);
   await assert.rejects(store.put("closed/2", {}));
-  const open = createChannelStore({ getBucket: async () => ({ data: { public: true } }) });
+  const open = createChannelStore({ listBuckets: async () => ({ data: [{ ...bucket, public: true }] }) });
   await assert.rejects(open.get("draft/1"), /private bucket/);
+});
+
+test("single-instance fallback survives an SDK failure without replaying a previous slot", async t => {
+  const root = await mkdtemp(join(tmpdir(), "channel-test-"));
+  t.after(() => rm(root, { force: true, recursive: true }));
+  const f = harness();
+  const bad = { async get() { throw Object.assign(new Error(), { name: "StorageUnknownError" }); } };
+  f.store = selectChannelStore([bad], () => privateDiskStore(root));
+  f.now = morning + 60000;
+  const bot = f.bot();
+  await bot.schedule.init();
+  assert.equal(f.store.localOnly, true);
+  await bot.schedule.tick();
+  assert.equal(f.privateMessages().length, 0);
+  f.now = evening - 240000;
+  await bot.schedule.tick();
+  f.now = evening;
+  await bot.schedule.tick();
+  assert.equal(f.privateMessages().length, 1);
+  await bot.handle(f.callback(action(f.latest(), "pick:")));
+  const confirm = f.callback(action(f.latest(), "send:"));
+  await Promise.all([bot, f.bot()].map(b => b.handle(confirm)));
+  assert.equal(f.publicMessages().length, 1);
+  await bot.schedule.pause(true);
+  assert.equal((await privateDiskStore(root).get("schedule")).paused, true);
+  await assert.rejects(f.store.get("../private"));
+});
+
+test("a persisted pause is respected after storage initialization and across multiple workers", async () => {
+  const f = harness();
+  await f.store.put("schedule", { paused: true });
+  const diskNever = () => { throw new Error("unexpected local fallback"); };
+  f.store = selectChannelStore([f.store], diskNever);
+  const bot = f.bot();
+  await bot.schedule.init();
+  await bot.schedule.tick();
+  assert.equal(f.store.localOnly, false);
+  assert.equal(f.requests.length, 0);
+  assert.equal(await bot.schedule.enabled(), false);
 });

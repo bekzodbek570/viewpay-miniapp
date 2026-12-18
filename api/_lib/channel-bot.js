@@ -59,6 +59,7 @@ export function createChannelBot({
       : "Kundalik takliflar to‘xtatilgan.";
     await send({
       text: "📢 " + channel + "\n\n" + status +
+        (store.localOnly ? "\nServer yangilanganda eski takliflar va tanaffus sozlamasi saqlanmasligi mumkin." : "") +
         "\n\nAI matnli post, so‘rovnoma va o‘yin tayyorlaydi. Tanlagan variantingizni ko‘rib, keyin kanalga joylaysiz.",
       reply_markup: keyboard(
         [button("💡 Hozir 3 ta taklif", "ideas")],

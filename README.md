@@ -72,7 +72,11 @@ API orqali tayyorlanadi.
 
 Asosiy Railway servisi Supabase Storage’da yopiq `vibe-channel-private`
 bo‘limini yaratadi. U jadval sozlamalari, qoralamalar va takror yuborishdan
-saqlovchi qaydlarni saqlaydi. `/health` javobidagi `channelSchedulerReady`
+saqlovchi qaydlarni saqlaydi. Agar server ishga tushganda Supabase Storage
+ochilmasa, bitta asosiy bot nusxasi serverning yopiq vaqtinchalik
+papkasida ishlaydi. Bu holda qayta deploy qilinganda eski takliflar va
+tanaffus sozlamasi yo‘qolishi mumkin. Yangi nusxa o‘tgan vaqtdagi taklifni
+takror yubormaydi. `/health` javobidagi `channelSchedulerReady`
 Telegram webhook sozlanganini va jadval saqlash joyi ishga tushganini bildiradi.
 Telegram webhook so‘rovlari `TELEGRAM_WEBHOOK_SECRET` orqali tekshiriladi.
 U berilmasa, server bot tokeni asosida alohida maxfiy qiymat hisoblaydi.

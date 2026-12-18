@@ -8,7 +8,7 @@ import {
   mergeDesignDraft,
 } from "./design-agent.js";
 import { createChannelBot } from "./_lib/channel-bot.js";
-import { createChannelStore } from "./_lib/channel-store.js";
+import { createChannelStore, selectChannelStore } from "./_lib/channel-store.js";
 
 // ======================================
 // ENVIRONMENT
@@ -98,11 +98,17 @@ function subscriptionKeyboard() {
   };
 }
 
+const channelStores = db ? [createChannelStore(db.storage)] : [];
+const serviceKey = process.env.SUPABASE_SERVICE_KEY?.trim();
+if (db && serviceKey && serviceKey !== SUPABASE_KEY) {
+  const alt = createClient(SUPABASE_URL, serviceKey, { auth: { persistSession: false } });
+  channelStores.push(createChannelStore(alt.storage));
+}
 export const channelBot = createChannelBot({
   admin: ADMIN_ID,
   channel: CHANNEL,
   tg,
-  store: createChannelStore(db?.storage),
+  store: selectChannelStore(channelStores),
 });
 
 // Read-only checks. Do not send a test message to the admin or the public channel.
