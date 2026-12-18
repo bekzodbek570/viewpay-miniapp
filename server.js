@@ -317,10 +317,67 @@ app.get("/:file", (req, res, next) => {
   if (!PUBLIC_FILES.has(req.params.file)) return next();
   res.sendFile(path.join(__dirname, req.params.file));
 });
-app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 
+// One Vibe.uz story per Moscow calendar day, shared by every Mini App user.
+const storyTopics=[
+ ["usta","Usta kerakmi?","E’londa shahar, ish hajmi va muddatni yozing. Masalan, «Moskva, 60 m² devorni bo‘yash, 3 kun».","E’lon tayyorlash"],
+ ["translator","Bugungi ruscha ibora","«Когда можно приступить к работе?» — «Ishni qachon boshlash mumkin?»","Tarjimonni ochish"],
+ ["games","Bir daqiqa tanaffus","Tosh, qaychi, qog‘oz o‘yinida ketma-ket uch marta yuta olasizmi?","O‘ynash"],
+ ["books","Bugun 5 sahifa","Kuniga 5 sahifa o‘qisangiz, bir haftada 35 sahifa bo‘ladi. Hozir birinchi sahifadan boshlang.","Kitob tanlash"],
+ ["ai","AI bilan e’lon yozing","Shunday so‘rab ko‘ring — «Men bo‘yoqchiman. Xizmatlarim haqida 3 jumlalik ruscha e’lon yoz».","AI xizmatlari"],
+ ["weather","Ertaga nima kiyasiz?","Ko‘chaga chiqishdan oldin haroratni va yog‘ingarchilikni tekshiring.","Ob-havo"],
+ ["namoz","Shaharni tekshiring","Namoz jadvalini ochib, turgan shahringizni tanlang. Qibla yo‘nalishini ham shu yerda topasiz.","Jadvalni ochish"],
+ ["translator","Narxni kelishamiz","«Сколько стоит квадратный метр?» — «Bir kvadrat metri qancha turadi?»","Tarjima qilish"],
+ ["usta","Ish qidiryapsizmi?","Mutaxassisligingiz, tajribangiz va qaysi hududda ishlay olishingizni birinchi qatorda yozing.","Vibe Usta"],
+ ["games","Birinchi yurish","Bugun birinchi yurishda qog‘ozni tanlang. Raqib nima chiqaradi?","O‘yinni ochish"],
+ ["ai","Ruscha xabar kerakmi?","AI yordamchidan «Ertaga soat 9 da kelaman degan gapni rus tilida muloyim yoz» deb so‘rang.","AI yordamchi"],
+ ["books","O‘qiganingiz yodingizdami?","Bir bobni o‘qing. Kitobni yopib, asosiy fikrini uchta gap bilan aytib ko‘ring.","Kitoblar"],
+ ["translator","Uchrashuv joyi","«Пришлите, пожалуйста, адрес» — «Iltimos, manzilni yuboring».","Tarjimon"],
+ ["usta","Ish hajmini yozing","Devorning eni 4 metr, balandligi 3 metr bo‘lsa, yuzasi 12 m². E’londa eshik va derazalar maydonini ham hisobga oling.","E’lon tayyorlash"]
+];
+const storyDay=86400000;
+function storyForDate(now){
+ const day=Math.floor((now+10800000)/storyDay);
+ const [section,headline,content,button]=storyTopics[day%storyTopics.length];
+ const date=new Date(day*storyDay).toISOString().slice(0,10);
+ return {date,section,headline,content,button,title:"Vibe.uz",link_url:TELEGRAM_WEBHOOK_URL+"/#daily-"+date,expires_at:new Date((day+2)*storyDay-10800000).toISOString()};
+}
+let dailyState=null,publishing=false;
+async function publishDaily(){
+ const today=storyForDate(Date.now());
+ if(publishing||dailyState?.date===today.date||process.env.VIBE_AUTO_STORY==="off"||!isTelegramWebhookOwner(process.env.RAILWAY_PUBLIC_DOMAIN,APP_URL))return;
+ publishing=true;
+ try{
+  const {createClient}=await import("@supabase/supabase-js");
+  const db=createClient((SB||"").replace(/\/rest\/v1\/?$/,""),process.env.SUPABASE_SECRET_KEY||SB_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+  const existing=await db.from("viewpay_stories").select("id,created_at").eq("link_url",today.link_url).limit(1);
+  if(existing.error)throw existing.error;
+  let row=existing.data[0];
+  if(!row){
+   const now=Date.now();
+   const saved=await db.from("viewpay_stories").insert({title:today.title,content:today.headline+"\n"+today.content,created_by:"8728511614",media_type:"none",link_url:today.link_url,expires_at:new Date(now+2*storyDay).toISOString()}).select("id,created_at").single();
+   if(saved.error)throw saved.error;
+   row=saved.data;
+  }
+  dailyState={date:today.date,id:row.id};
+ }catch(e){console.warn("Daily story unavailable",e?.code||"configuration");}
+ finally{publishing=false}
+}
+app.get("/api/story-today",(req,res)=>{
+ res.set("Cache-Control","no-store");
+ if(process.env.VIBE_AUTO_STORY==="off")return res.json({stories:[]});
+ const now=Date.now(),today=storyForDate(now);
+ res.json({published:dailyState?.date===today.date,stories:[today,storyForDate(now-storyDay),storyForDate(now-2*storyDay)]});
+});
+function startDaily(){
+ const tick=()=>{publishDaily().catch(()=>{});const untilTomorrow=storyDay-((Date.now()+10800000)%storyDay);setTimeout(tick,Math.min(300000,untilTomorrow+100)).unref()};
+ tick();
+}
+
+app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Vibe.uz server running on port " + PORT);
   configureTelegram();
+  startDaily();
 });
