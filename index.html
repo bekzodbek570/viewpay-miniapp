@@ -637,6 +637,10 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <section class="page" id="ai">
  <div class="ai-page-title">✨ AI xizmatlar</div>
 <div class="ai-models"></div>
+<div id="aiCatalogNotice" role="status" hidden>
+ <span id="aiCatalogMessage"></span>
+ <button type="button" onclick="aiLoadModels()">Qayta tekshirish</button>
+</div>
 <div id="aiSheetWrap" class="ai-sheet-wrap" style="display:none" onclick="if(event.target===this)aiCloseSheet()"><div class="ai-pop" role="menu"><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/></svg></span><span>Kamera</span><input type="file" accept="image/*" capture="environment" onchange="aiPickFile(this,'Kamera')" hidden></label><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 2.5-2.5L20 18"/></svg></span><span>Foto</span><input type="file" accept="image/*" onchange="aiPickFile(this,'Foto')" hidden></label><label class="ai-row"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span>Fayllar</span><input type="file" onchange="aiPickFile(this,'Fayl')" hidden></label><button type="button" class="ai-row" onclick="aiSoon('Loyiha')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-1.5 11a2 2 0 0 1-2 1.8H6.5a2 2 0 0 1-2-1.8z"/><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h9"/></svg></span><span>Loyiha</span></button><div class="ai-sep"></div><button type="button" class="ai-row" onclick="aiSoon('Ulanishlar')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Ulanishlar</span></button><button type="button" class="ai-row" onclick="aiSoon('Yana')"><span class="ai-row-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span>Yana</span></button></div></div><div id="aiPanel" class="ai-panel" style="display:none"><div class="ai-panel-head"><b id="aiPanelTitle">AI</b><button type="button" class="ai-panel-x" onclick="aiClosePanel()" aria-label="Yopish">✕</button></div><div id="aiPanelOut" class="ai-panel-out">Javob shu yerda chiqadi.</div><div class="ai-composer"><textarea id="aiPanelInput" rows="2" placeholder="Savolingizni yozing..."></textarea><div class="ai-composer-row"><button type="button" class="ai-c-btn" aria-label="Qo‘shish" onclick="aiPlusMenu()">+</button><span class="ai-c-model" id="aiModelPill">Model</span><button type="button" class="ai-c-send" onclick="aiSend()" aria-label="Yuborish">↑</button></div></div></div></section>
 
 <section class="page" id="music">
@@ -3474,7 +3478,7 @@ function aiQuick(text){
  if(t)t.value=text;
  if(typeof sendAIRequest==='function')sendAIRequest();
 }
-// AI xizmatlari. Experiential modellari server sozlangandagina ko‘rinadi.
+// Model tugmalari doim o‘z joyida qoladi. Server bepul yo‘llarni tekshiradi.
 const AI_PROVIDERS={
  deepseek:{name:'DeepSeek',sub:'AI · Chat va kodlash',icon:'✦',bg:'linear-gradient(145deg,#2563eb,#172554)'},
  gpt:{name:'GPT-6 Luna',sub:'Experiential · Bepul',icon:'☾',experiential:true},
@@ -3484,6 +3488,17 @@ let aiCurrent=null;
 const aiHistory=Object.fromEntries(Object.keys(AI_PROVIDERS).map(key=>[key,[]]));
 let aiAttachment=null;
 const aiModels=document.querySelector('.ai-models');
+const aiCatalogNotice=document.getElementById('aiCatalogNotice');
+const aiCatalogMessage=document.getElementById('aiCatalogMessage');
+const aiRemoteKeys=Object.keys(AI_PROVIDERS).filter(key=>AI_PROVIDERS[key].experiential);
+let aiCatalogRetry;
+function aiModelState(key,state){
+ const button=aiModels.querySelector('.ai-'+key);
+ button.dataset.state=state;
+ button.disabled=state!=='ready';
+ const labels={checking:'Tekshirilmoqda…',unavailable:'Hozir mavjud emas',error:'Ulanib bo‘lmadi'};
+ button.querySelector('small').textContent=labels[state]||AI_PROVIDERS[key].sub;
+}
 function aiAddModel(key){
  const model=AI_PROVIDERS[key];
  const button=document.createElement('button');
@@ -3492,26 +3507,48 @@ function aiAddModel(key){
  button.innerHTML='<span class="ai-ic" aria-hidden="true">'+model.icon+'</span><b>'+model.name+'</b><small>'+model.sub+'</small>';
  button.onclick=()=>aiOpenPanel(key);
  aiModels.append(button);
+ aiModelState(key,model.experiential?'checking':'ready');
 }
-if(aiModels)aiAddModel('deepseek');
-async function aiLoadModels(){
+if(aiModels)Object.keys(AI_PROVIDERS).forEach(aiAddModel);
+function aiRetryCatalog(){
+ if(!aiCatalogNotice.hidden && document.querySelector('#ai.active') && !document.hidden)aiLoadModels(false);
+}
+window.addEventListener('online',aiRetryCatalog);
+document.addEventListener('visibilitychange',aiRetryCatalog);
+async function aiLoadModels(autoRetry=true){
  if(!aiModels||aiModels.dataset.loading)return;
+ clearTimeout(aiCatalogRetry);
  aiModels.dataset.loading='1';
+ aiCatalogNotice.hidden=true;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),17000);
+ for(const key of aiRemoteKeys){
+  if(aiModels.querySelector('.ai-'+key).disabled)aiModelState(key,'checking');
+ }
  try{
-  const response=await fetch(AI_CHAT_URL,{cache:'no-store'});
-  if(!response.ok)return;
+  const response=await fetch(AI_CHAT_URL,{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw new Error('catalog');
   const {experiential}=await response.json();
-  for(const key of ['gpt','flash']){
-   const button=aiModels.querySelector('.ai-'+key);
-   if(Array.isArray(experiential)&&experiential.includes(key)){
-    if(!button)aiAddModel(key);
-   }else button?.remove();
+  if(!Array.isArray(experiential))throw new Error('catalog');
+  for(const key of aiRemoteKeys)aiModelState(key,experiential.includes(key)?'ready':'unavailable');
+  if(aiRemoteKeys.some(key=>!experiential.includes(key))){
+   aiCatalogMessage.textContent='Ba’zi modellar hozir bepul ro‘yxatda yo‘q.';
+   aiCatalogNotice.hidden=false;
   }
- }catch{/* Oldingi modellar tarmoq uzilganda ham ochiladi. */}
- finally{delete aiModels.dataset.loading}
+ }catch{
+  for(const key of aiRemoteKeys){
+   if(aiModels.querySelector('.ai-'+key).disabled)aiModelState(key,'error');
+  }
+  aiCatalogMessage.textContent='Modellar ro‘yxatini yangilab bo‘lmadi.';
+  aiCatalogNotice.hidden=false;
+ }finally{
+  clearTimeout(timeout);
+  delete aiModels.dataset.loading;
+  if(autoRetry&&!aiCatalogNotice.hidden)aiCatalogRetry=setTimeout(aiRetryCatalog,16000);
+ }
 }
 function aiOpenPanel(key){
- if(!Object.hasOwn(AI_PROVIDERS,key))return;
+ if(!Object.hasOwn(AI_PROVIDERS,key)||aiModels.querySelector('.ai-'+key)?.disabled)return;
  aiCurrent=key;
  document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
  const __mp=document.getElementById('aiModelPill');if(__mp)__mp.textContent=AI_PROVIDERS[key].name;
@@ -5312,6 +5349,10 @@ header .brand-ic{flex:0 0 auto}
 /* AI xizmatlari */
 .ai-models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
 .ai-models>.ai-model:last-child:nth-child(odd){grid-column:1/-1}
+.ai-model:disabled{opacity:.72;cursor:default}
+#aiCatalogNotice[hidden],#ai.ai-chat-open #aiCatalogNotice{display:none!important}
+#aiCatalogNotice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:12px 0;color:#d3ddeb;text-align:center;font-size:13px}
+#aiCatalogNotice button{padding:10px 15px;border-radius:14px;background:#1a2b47;color:#ffe5a7;border:1px solid #576684;font:inherit;font-weight:700}
 .ai-model{position:relative;overflow:hidden;border:0;border-radius:18px;padding:14px 8px 12px;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 6px 0 0 rgba(0,0,0,.5),0 12px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
 .ai-model:before{content:"";position:absolute;left:6%;right:6%;top:5%;height:40%;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04));pointer-events:none}
 .ai-model span{position:relative;font-size:22px}

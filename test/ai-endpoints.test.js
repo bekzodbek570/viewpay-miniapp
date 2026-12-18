@@ -144,7 +144,62 @@ function withExperiential(t, fetcher, getCatalog = () => testModels) {
   };
 }
 
-test("Experiential buttons only appear with a server key and never disclose its value", async t => {
+test("the legacy Telegram deployment uses only the main chat route for its list and authenticated messages", async t => {
+  const savedFetch = globalThis.fetch;
+  const env = {
+    RAILWAY_PUBLIC_DOMAIN: "viewpay-miniapp-production-5c19f623.up.railway.app",
+    TELEGRAM_BOT_TOKEN: BOT_TOKEN,
+    EXPERIENTIAL_API_KEY: "",
+    EXPLABS_API_KEY: "",
+    DEEPSEEK_API_KEY: "",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const old = process.env[key];
+    t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+    process.env[key] = value;
+  }
+  t.after(() => { globalThis.fetch = savedFetch; });
+  const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    calls.push({ url, opts });
+    return opts.method === "GET"
+      ? Response.json({ experiential: ["gpt", "flash", "other"], extra: "ignore" })
+      : Response.json({ reply: "Tayyor", extra: "ignore" });
+  };
+  async function request(method, body) {
+    const res = response();
+    await aiChatHandler({ method, body, headers: { authorization: "ignore", host: "invalid" } }, res);
+    return res;
+  }
+  const menu = await request("GET");
+  assert.deepEqual(menu.body, { experiential: ["gpt", "flash"] });
+  assert.equal(menu.headers["Cache-Control"], "no-store");
+  assert.equal((await request("POST", { initData: "invalid" })).code, 401);
+  const signed = initData();
+  assert.equal((await request("POST", { initData: signed, message: "x", provider: "claude" })).code, 400);
+  assert.equal(calls.length, 1);
+  for (const provider of ["deepseek", "gpt", "flash"]) {
+    const res = await request("POST", { initData: signed, message: "Salom", provider, url: "ignore", model: "ignore" });
+    assert.deepEqual(res.body, { reply: "Tayyor" });
+    const { opts } = calls.at(-1);
+    assert.deepEqual(JSON.parse(opts.body), { provider, initData: signed, message: "Salom", history: [] });
+    assert.deepEqual(opts.headers, { "Content-Type": "application/json" });
+  }
+  for (const { url, opts } of calls) {
+    assert.equal(url, "https://viewpay-production.up.railway.app/api/ai-chat");
+    assert.equal(opts.redirect, "error");
+  }
+  globalThis.fetch = async () => Response.json({ error: "Limit tugadi" }, { status: 429 });
+  assert.equal((await request("POST", { initData: signed, message: "x", provider: "flash" })).code, 429);
+  globalThis.fetch = async () => { throw new Error("sensitive upstream message"); };
+  const failed = await request("GET");
+  assert.equal(failed.code, 502);
+  assert.doesNotMatch(failed.body.error, /sensitive/);
+  process.env.RAILWAY_PUBLIC_DOMAIN = "viewpay-production.up.railway.app";
+  assert.deepEqual((await request("GET")).body, { experiential: [] });
+});
+
+test("the provider list reports only configured free models and never discloses a key", async t => {
   let calls = 0;
   let lookups = 0;
   const chat = withExperiential(t, async () => { calls++; }, opts => {

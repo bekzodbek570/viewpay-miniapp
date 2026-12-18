@@ -19,15 +19,22 @@ servisining **Variables** bo‘limiga `EXPERIENTIAL_API_KEY` qo‘shing va
 o‘zgarishni deploy qiling. `EXPLABS_API_KEY` ham qabul qilinadi. Bittasi yetarli.
 Kalit faqat serverda saqlanadi. Uni Telegram, HTML yoki GitHub’ga kiritmang.
 
-**AI xizmat** bo‘limida kalitga ochiq GPT-6 Luna va DeepSeek Flash
-modellari ko‘rinadi. Ikkalasi matn, matnli fayl va rasm qabul qiladi.
-Server `GET /v1/models` ro‘yxatini 5 daqiqa saqlaydi va faqat `:free`
+**AI xizmatlar** bo‘limida DeepSeek, GPT-6 Luna va DeepSeek Flash tugmalari
+darhol ko‘rinadi. Luna va Flash bepul modellar ro‘yxati tekshirilgach
+faollashadi. Ulanish uzilsa, «Qayta tekshirish» tugmasi chiqadi.
+Ikkalasi matn, matnli fayl va rasm qabul qiladi.
+Server `GET /v1/models` ro‘yxatini 5 daqiqa, to‘liq bo‘lmagan ro‘yxatni
+esa 15 soniya saqlaydi va faqat `:free`
 variantlarini tanlaydi. DeepSeek Flash uchun avval `deepseek-flash-latest:free`,
 so‘ng hisobda mavjud V4.1 Flash versiyalari tekshiriladi.
 Hisobda bepul kirish ochilmagan yoki limit tugagan bo‘lsa, so‘rov to‘xtaydi.
 DeepSeek, tarjima va admin yordamchisining sozlamalari alohida.
 
-`GET /api/ai-chat` faqat sozlangan yangi tugmalar ro‘yxatini qaytaradi.
+`GET /api/ai-chat` Luna va Flash modellaridan qaysilari mavjudligini qaytaradi.
+Eski `viewpay-miniapp-production-5c19f623.up.railway.app` manzilida
+`/api/ai-chat` ro‘yxat va chat so‘rovlarini asosiy serverga uzatadi.
+Chat uchun ikkala server ham Telegram imzosini tekshiradi.
+AI kalitlarini eski xizmatga ko‘chirish shart emas.
 Kalitning haqiqiyligini tekshirish uchun Telegram ichida har bir yangi
 modelga «Salom» yuboring. O‘chirish uchun shu kalitni olib tashlab, qayta deploy qiling.
 

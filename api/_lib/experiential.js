@@ -43,7 +43,10 @@ let catalog;
 function availableRoutes(key) {
   if (!catalog || catalog.key !== key || catalog.expires <= Date.now()) {
     const entry = { key, expires: Date.now() + 300000 };
-    entry.routes = loadRoutes(key).catch(error => {
+    entry.routes = loadRoutes(key).then(routes => {
+      if (routes.size < candidates.size) entry.expires = Date.now() + 15000;
+      return routes;
+    }).catch(error => {
       entry.expires = Date.now() + 15000;
       throw error;
     });
