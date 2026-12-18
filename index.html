@@ -481,7 +481,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </svg><span>Yangi yil muborak!</span></button><div class="main-menu"><button onclick="go('music')"><span class="ic3" style="--light:#ff81a2;--dark:#dd155a" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M16 11 39 5v27c0 8-14 10-14 3 0-5 6-7 10-6V14l-15 4v18c0 9-15 10-15 3 0-5 7-7 11-6Z"/></svg></span>Musiqa</button>
 <button onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
 <button onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
-<button id="soloMenu" type="button" style="grid-column:1/-1;flex-direction:row;gap:12px;min-height:62px;background:linear-gradient(115deg,#67285b,#302757);border-color:#d994bd" onclick="go('soloK')"><span style="font-size:26px;margin:0">🎤</span>Karaoke</button>
 <button id="vsMenu" type="button" onclick="go('suhbat')"><span class="ic3" style="--light:#b790ff;--dark:#592be4" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M5 21v6m9-14v22M24 6v36m10-26v16m9-12v8"/></svg></span>Vibe Suhbat</button>
 <button type="button" id="nearMenu" onclick="go('nearby')"><span class="ic3" style="--light:#34e9bd;--dark:#00739e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M24 43S8 27 8 18a16 16 0 0 1 32 0c0 9-16 25-16 25Z"/><circle cx="24" cy="18" r="6"/></svg></span>Vibe Yaqinim</button>
 <button onclick="go('books')"><span class="ic3" style="--light:#2ae2af;--dark:#009274" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13Q15 6 4 10v27q11-4 20 3 9-7 20-3V10q-11-4-20 3v27"/></svg></span>Kitoblar</button>
@@ -499,14 +498,13 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="soloK"><iframe id="soloFrame" title="Karaoke" allow="autoplay; fullscreen; encrypted-media" allowfullscreen style="display:block;width:100%;height:78vh;border:0;border-radius:20px"></iframe></section>
 <section id="suhbat" class="page">
 <div class="vsHead"><small>● VIBE LIVE</small><h2>Vibe Suhbat</h2><p>Ovozli xonalar · 6 kishigacha</p></div>
 <p role="status" id="vsMsg"></p>
 <div id="vsLobby">
 <div class="vsBar"><b>Ochiq xonalar</b><button onclick="vsLoad()">↻ Yangilash</button></div>
 <p>Avval tinglovchi bo‘lib kirasiz. Xonada ismingiz ko‘rinadi. Ovoz Vibe.uz serveri orqali uzatiladi va saqlanmaydi.</p>
-<button type="button" onclick="go('soloK')">🎤 Karaoke · Yakka kuylash</button><div id="vsRooms"></div>
+<div id="vsRooms"></div>
 <div class="vsBox">
 <b>O‘z xonangizni oching</b>
 <input id="vsTitle" placeholder="Xona nomi" maxlength="40">
@@ -520,18 +518,6 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <small id="vsMode"></small><h2 id="vsName"></h2>
 <div id="vsMembers"></div>
 <div id="vsAudio"></div>
-<div id="vsK" hidden style="background:#241d48;padding:13px;border-radius:16px;margin:12px 0">
-<button onclick="if(confirm('Jonli xonadan chiqib, yakka karaoke ochilsinmi?'))go('soloK')">🎤 Yulduz · Ozodbek · Ummon</button><b>🎵 Karaoke · Minusovka</b>
-<select id="vsSong" aria-label="Kuy tanlash" style="width:100%;margin:12px 0;padding:12px;background:#132845;color:white;border-radius:12px" onchange="vsEl('LyricsBox').hidden=vsEl('File').hidden=this.value!=='2';kPreview();vsMessage('')">
-<option value="3">Tug‘ilgan kun · O‘zbekcha</option><option value="4">Jingle Bells · O‘zbekcha</option><option value="0">Tun chiroqlari · 45 s</option><option value="1">Do‘stlar davrasi · 36 s</option><option value="2">Telefondan tanlash</option></select>
-<input type="file" id="vsFile" accept="audio/*" hidden aria-label="Minusovka">
-<div id="vsLyricsBox" hidden><p>Qo‘shiq matni (.lrc) · Matn xonaga ko‘rsatiladi</p><input type="file" id="vsLyrics" accept=".lrc,.txt"></div>
-<label>Musiqa ovozi <input type="range" min="0" max="0.9" step="0.05" value="0.45" id="vsVol" style="width:45%" oninput="if(vsLive?.volume)vsLive.volume.gain.value=Number(this.value)"></label>
-<div id="vsLine" style="color:#ffdc86;font-size:21px;text-align:center;margin:10px 0;font-weight:bold"></div>
-<div id="vsNext" style="text-align:center;color:#c3caea;font-size:16px;margin-bottom:12px"></div>
-<button id="vsStart" onclick="kStart()">▶ Xonaga musiqa qo‘yish</button>
-<p>Musiqani hamma eshitadi. Kuylash uchun mikrofonni yoqing. Aks sado bo‘lmasligi uchun quloqchin taqing.</p>
-</div>
 <button id="vsPlay" hidden onclick="vsResume()">🔊 Ovozni eshitish</button>
 <button id="vsMic" class="vsPrimary" onclick="vsToggle()">🎙 Mikrofonni yoqish</button>
 <button onclick="vsInvite()">Taklifni nusxalash</button>
@@ -2589,7 +2575,7 @@ async function vsLoad(){
   const {rooms}=await vsApi('list');
   if(gen!==vsGeneration||vsLive)return;
   const list=vsEl('Rooms');list.replaceChildren();
-  const icons={uz:'🇺🇿',msk:'🇷🇺',dating:'❤️',karaoke:'🎤',fun:'😂',work:'💼'};
+  const icons={uz:'🇺🇿',msk:'🇷🇺',dating:'❤️',fun:'😂',work:'💼'};
   for(const r of rooms){
    const el=document.createElement('button');
    el.append(vsNode('i',icons[r.id]||'🎧'),vsNode('span',r.title),vsNode('small',r.count+'/6 ›'));
@@ -2608,7 +2594,7 @@ async function vsEnter(action,room){
   const result=await vsApi(action,{initData:auth,room,title:vsEl('Title').value,private:vsEl('Private').checked});
   const s={...result,auth,ctx,next:new Map(),members:[],errors:0};
   if(gen!==vsGeneration){vsApi('leave',{},s).catch(()=>{});return}
-  vsLive=s;vsEl("K").hidden=s.room.id!=="karaoke";if(s.room.id==='karaoke')kPreview();vsEl('Lobby').hidden=true;vsEl('Stage').hidden=false;
+  vsLive=s;vsEl('Lobby').hidden=true;vsEl('Stage').hidden=false;
   vsEl('Name').textContent=s.room.title;vsEl('Key').textContent=s.room.id;
   vsEl('Mode').textContent=s.room.private?'🔒 Shaxsiy xona':'● Ochiq xona';
   vsMessage('Ovoz ulanmoqda…');vsEl('Mic').disabled=true;vsDraw(s);window.scrollTo(0,0);vsConnect(s);vsSync(s);
@@ -2639,12 +2625,6 @@ function vsConnect(s){
  };
  ws.onmessage=e=>{
   if(s!==vsLive)return;
-  if(typeof e.data==='string'&&e.data.startsWith('lyric')){
-   const [now,next]=JSON.parse(e.data.slice(5));
-   vsEl('Line').textContent=now;vsEl('Next').textContent=next;return;
-  }
-  if(e.data==='play'){kPlay(s);return}
-  if(e.data==='busy'){kStop(s);vsMessage('Boshqa ishtirokchi musiqa qo‘ygan.');return}
   if(e.data==='ready'){
    clearTimeout(timeout);s.ready=true;vsMessage('');vsEl('Mic').disabled=false;
    vsEl('Play').hidden=s.ctx.state==='running';return;
@@ -2678,152 +2658,12 @@ async function vsSync(s){
  }
  if(vsLive===s)s.timer=setTimeout(()=>vsSync(s),1800);
 }
-function kClassic(ctx,n){
- const birthday=n===3,b=60/(birthday?104:124),bar=birthday?3:4;
- const melody=birthday?[
- [[55,55,57,55,60,59],[0,.65,1,2,3,4],'Bugun bayram seniki'],
- [[55,55,57,55,62,60],[0,.65,1,2,3,4],'Bu kuy ham seniki'],
- [[55,55,67,64,60,59,57],[0,.65,1,2,3,4,5],'Har kuning bo‘lsin bahor'],
- [[65,65,64,60,62,60],[0,.65,1,2,3,4],'Baxt bo‘lsin senga yor']
- ]:[
- [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],
- [[64,67,60,62,64],[0,1,2,3,4],'Shahar oppoq qor'],
- [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Derazadan boq, azizim'],
- [[64,62,62,64,62,67],[0,1,2,3,4,6],'Qishning zavqi bor!'],
- [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],
- [[64,67,60,62,64],[0,1,2,3,4],'Yulduzlar chaqnar'],
- [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Do‘stlar bilan bu oqshomda'],
- [[67,67,65,62,60],[0,1,2,3,4],'Qo‘shiqlar yangrar!']
- ];
- const chords=birthday?[60,55,55,60,60,53,55,60]:[60,60,60,60,53,60,55,55,60,60,60,60,53,60,55,60];
- const rate=24000,total=bar*(2+chords.length*2),buf=ctx.createBuffer(1,Math.ceil(rate*(total*b+1)),rate),a=buf.getChannelData(0);
- function hit(t,p,d,v,bright=0){
-  const w=Math.PI*2*440*2**((p-69)/12)/rate,start=Math.round(t*b*rate),length=Math.round(d*b*rate);
-  for(let i=0;i<length&&start+i<a.length;i++){
-   const x=i/length,y=i*w;
-   a[start+i]+=v*Math.min(i/110,1)*Math.exp(-2.6*x)*(1-x*x)*(Math.sin(y)+.28*Math.sin(2*y)+bright*Math.sin(3.01*y)*Math.exp(-7*x));
-  }
- }
- for(let i=0;i<total;i++){
-  const root=i<bar?60:chords[Math.floor((i-bar)/bar)%chords.length];
-  if(i%bar===0)hit(i,root-12,bar,.32);
-  hit(i,root+[0,4,7,12][i%bar],1.3,.16);
-  hit(i+.5,root+7,.65,.1);
-  if(i%bar===1)hit(i,90,.16,.09);
- }
- const rows=[];
- for(let j=0;j<melody.length*2;j++){
-  const [notes,times,text]=melody[j%melody.length],start=bar*(1+2*j)-(birthday?1:0);
-  rows.push([start*b,text]);
-  notes.forEach((p,i)=>hit(start+times[i],p+(j>=melody.length?12:0),Math.min(3,(times[i+1]??2*bar)-times[i]+.28),.36,.42));
- }
- buf.cues=rows;return buf;
-}
-function kReadLrc(raw){
- const rows=[];
- for(const line of raw.split(/\r?\n/)){
-  const text=line.replace(/\[[^\]]+\]/g,'').trim().slice(0,160);
-  if(text)for(const m of line.matchAll(/\[(\d+):(\d{2}(?:[.:]\d+)?)\]/g))rows.push([60*Number(m[1])+Number(m[2].replace(':','.')),text]);
- }
- return rows.sort((a,b)=>a[0]-b[0]);
-}
-function kCaption(s,now,next){
- const value=JSON.stringify([now,next]);
- if(s.lastText===value)return;
- s.lastText=value;vsEl('Line').textContent=now;vsEl('Next').textContent=next;
- if(s.ws.readyState===1)s.ws.send('lyric'+value);
-}
-
-const kSongs=[
- [96,[57,53,60,55],['Tun chiroqlari yonar','Yo‘llar seni eslatar','Olisdagi azizim','Qo‘shig‘im senga yetar','Oy ham bizga hamrohim','Yulduzlarda nigohim','Tongda ko‘risharmiz biz','Kutgin meni, bahorim']],
- [120,[60,55,57,53],['Bugun shahar uyg‘onar','Har ko‘chada kuy yangrar','Do‘stlar keling davraga','Birga aytaylik yana','Qarsak chaling, jo‘ralar','Dilda quvonch jo‘sh urar','Kuyga to‘lsin bu kecha','O‘ynaylik tong otguncha']]
-];
-function kTune(ctx,n){
- if(n===3||n===4)return kClassic(ctx,n);
- const [bpm,roots]=kSongs[n],beat=60/bpm,rate=22050;
- const buf=ctx.createBuffer(1,Math.ceil(rate*beat*72),rate),a=buf.getChannelData(0);
- function note(t,m,len,v){
-  const w=2*Math.PI*440*2**((m-69)/12)/rate,start=Math.round(t*rate);
-  for(let i=0;i<len*rate&&start+i<a.length;i++){
-   const env=Math.min(i/160,1)*Math.exp(-4*i/(len*rate))*(1-i/(len*rate));
-   a[start+i]+=v*env*(Math.sin(i*w)+.24*Math.sin(i*w*2));
-  }
- }
- for(let bar=0;bar<18;bar++){
-  const root=roots[(bar+3)%4],third=root===57?3:4;
-  for(let j=0;j<8;j++){
-   const t=(bar*4+j/2)*beat;
-   note(t,root+[0,7,12,third,7,12,third+12,7][j],beat*1.6,.24);
-   if(j%4===0){note(t,root-12,beat*2,.4);note(t,35,.23,.26)}
-   if(j%2===1)note(t,101,.07,.07);
-   if(j%4===2)note(t,64,.1,.15);
-  }
- }
- return buf;
-}
-function kPreview(){
- const n=Number(vsEl('Song').value);
- const lines=n===2?['Audio va unga mos .lrc faylini tanlang','']:n===3?['Bugun bayram seniki','Bu kuy ham seniki']:n===4?['Qor yog‘ar, qor yog‘ar','Shahar oppoq qor']:kSongs[n][2];
- vsEl('Line').textContent=lines[0];vsEl('Next').textContent=lines[1];
-}
-function kStop(s){
- if(!s)return;
- s.kVersion=(s.kVersion||0)+1;
- clearInterval(s.lyricTimer);
- if(s.song){s.song.onended=null;s.song.stop();s.song.disconnect();s.song=null}
- s.volume?.disconnect();s.volume=null;s.pending=null;
- if(s.ws?.readyState===1&&s.room.id==='karaoke')s.ws.send('endSong');
- s.lastText=null;vsEl('Next').textContent=vsEl('Line').textContent='';vsEl('Lyrics').disabled=false;vsEl('Start').disabled=false;
- vsEl('Start').textContent='▶ Xonaga musiqa qo‘yish';
- vsEl('Song').disabled=false;vsEl('File').disabled=false;
-}
-async function kStart(){
- const s=vsLive;if(!s?.ready)return vsMessage('Ovoz ulanishini kuting.');
- if(s.song||s.pending)return kStop(s);
- const n=Number(vsEl('Song').value),file=vsEl('File').files[0];
- if(n===2&&(!file||file.size>15000000))return vsMessage('15 MB gacha audio fayl tanlang.');
- const version=s.kVersion=(s.kVersion||0)+1;
- vsEl('Start').disabled=true;vsMessage('Kuy tayyorlanmoqda…');
- try{
-  await s.ctx.resume();
-  const buffer=n===2?await s.ctx.decodeAudioData(await file.arrayBuffer()):kTune(s.ctx,n);
-  if(s!==vsLive||version!==s.kVersion)return;
-  const lyrics=vsEl('Lyrics').files[0];
-  if(n===2&&lyrics){
-   if(lyrics.size>250000)throw Error();
-   buffer.cues=kReadLrc(await lyrics.text()).filter(row=>row[0]<buffer.duration);
-   if(!buffer.cues.length){kStop(s);vsMessage('Matnda [00:01.00] kabi vaqt belgisi kerak.');return}
-  }
-  if(s!==vsLive||version!==s.kVersion)return;
-  s.pending={buffer,n};s.ws.send('song');
- }catch{if(s===vsLive){kStop(s);vsMessage('Audio ochilmadi. Boshqa kuy tanlang.')}}
-}
-function kPlay(s){
- if(!s.pending)return;
- const {buffer,n}=s.pending;s.pending=null;
- const node=s.song=s.ctx.createBufferSource();node.buffer=buffer;
- const v=s.volume=s.ctx.createGain();v.gain.value=Number(vsEl('Vol').value);
- node.connect(v);v.connect(s.ctx.destination);v.connect(vsMixer(s));
- vsEl('Lyrics').disabled=vsEl('Song').disabled=vsEl('File').disabled=true;
- vsEl('Start').disabled=false;vsEl('Start').textContent='■ Musiqani to‘xtatish';
- const start=s.ctx.currentTime;
- node.onended=()=>{if(s.song===node)kStop(s)};
- node.start();vsMessage('');
- function line(){
-  const t=s.ctx.currentTime-start;
-  if(n===2&&!buffer.cues){kCaption(s,Math.floor(t)+' / '+Math.ceil(buffer.duration)+' s','');return}
-  const rows=buffer.cues||(buffer.cues=Array.from({length:8},(_,i)=>[(4+8*i)*60/kSongs[n][0],kSongs[n][2][i]]));
-  let i=0;while(i<rows.length&&rows[i][0]<=t)i++;
-  kCaption(s,i?rows[i-1][1]:'Tayyorlaning · '+Math.ceil(rows[0][0]-t),rows[i]?.[1]||'♫');
- }
- line();s.lyricTimer=setInterval(line,150);
-}
 function vsMixer(s){
  if(s.input)return s.input;
   s.input=s.ctx.createScriptProcessor(2048,1,1);
   let phase=0,sum=0,count=0;
   s.input.onaudioprocess=e=>{
-   if((!s.stream&&!s.song)||s.ws.readyState!==1||s.ws.bufferedAmount>16000)return;
+   if(!s.stream||s.ws.readyState!==1||s.ws.bufferedAmount>16000)return;
    const data=e.inputBuffer.getChannelData(0);
    const out=new Int16Array(Math.ceil(data.length*16000/s.ctx.sampleRate)+1);
    let k=0;
@@ -2874,7 +2714,7 @@ async function vsInvite(){
 function vsExit(refresh=true){
  const s=vsLive;vsLive=null;vsGeneration++;
  if(s){
-  clearTimeout(s.timer);kStop(s);vsMute(s);s.input?.disconnect();vsEl('Lyrics').value=vsEl('File').value='';
+  clearTimeout(s.timer);vsMute(s);s.input?.disconnect();
   s.ws?.close();s.ctx.close().catch(()=>{});
   vsApi('leave',{},s).catch(()=>{});
  }
@@ -4294,8 +4134,6 @@ go=function(id){
  if(id!=="dating")datingSetWizardLock(false);
  document.body.classList.toggle("dating-page-open",id==="dating");
  const current=document.querySelector(".page.active")?.id;
- if(id==="soloK")document.getElementById('soloFrame').src='/karaoke';
- if(current==="soloK"&&id!=="soloK")document.getElementById('soloFrame').src='about:blank';
  if(current==="suhbat"&&id!=="suhbat")vsExit(false);
  if(id==="suhbat"&&!vsLive)vsLoad();
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
