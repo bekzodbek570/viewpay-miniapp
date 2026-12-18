@@ -4,6 +4,7 @@ import {
   deepseekTranscribe,
 } from "./deepseek.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
+import { configuredProviders, experientialChat, ExperientialError, isExperiential } from "./_lib/experiential.js";
 
 const json = (res, code, body) => res.status(code).json(body);
 
@@ -29,6 +30,7 @@ function cleanHistory(history) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET") return json(res, 200, { experiential: configuredProviders() });
   if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
 
   try {
@@ -39,6 +41,11 @@ export default async function handler(req, res) {
     if (typeof body.message !== "string" || body.message.length > 12000) {
       return json(res, 400, { error: "Xabar juda uzun yoki noto‘g‘ri." });
     }
+    const provider = body.provider ?? "deepseek";
+    const viaExperiential = isExperiential(provider);
+    if (!viaExperiential && provider !== "deepseek" && provider !== "claude") {
+      return json(res, 400, { error: "Noma’lum AI modeli." });
+    }
 
     const history = cleanHistory(body.history);
     const attachment = body.attachment;
@@ -46,6 +53,7 @@ export default async function handler(req, res) {
     let image;
 
     if (attachment?.kind === "audio") {
+      if (viaExperiential) return json(res, 400, { error: "Bu modelga matn yoki rasm yuboring." });
       const { mime, buffer } = decodeDataUrl(attachment.data);
       const transcript = await deepseekTranscribe({
         buffer,
@@ -83,7 +91,9 @@ export default async function handler(req, res) {
       { role: "user", content: image ? content : prompt },
     ];
     let reply;
-    if (body.provider === "claude") {
+    if (viaExperiential) {
+      reply = await experientialChat(provider, messages);
+    } else if (provider === "claude") {
       const key = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
       if (!key) throw new Error("Claude API kaliti topilmadi. Railway Variables’da ANTHROPIC_API_KEY yoki CLAUDE_API_KEY kiriting.");
       const claudeMessages = messages.map((item) => ({
@@ -130,6 +140,7 @@ export default async function handler(req, res) {
     }
     return json(res, 200, { reply });
   } catch (error) {
+    if (error instanceof ExperientialError) return json(res, error.status, { error: error.message });
     console.error("[AI chat] So‘rov bajarilmadi:", error.message);
     return json(res, 500, { error: error.message || "AI so‘rovi bajarilmadi." });
   }

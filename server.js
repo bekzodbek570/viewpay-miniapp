@@ -402,6 +402,7 @@ app.post("/api/serial-media", async (req,res)=>{
 
 app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
+app.get("/api/ai-chat", aiChatHandler);
 app.post("/api/ai-chat", aiChatHandler);
 // Admin tasdiqlaydigan media reklamalari
 app.all("/api/media-promos", mediaPromosHandler);

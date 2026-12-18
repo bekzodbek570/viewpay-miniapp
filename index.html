@@ -3473,29 +3473,50 @@ function aiQuick(text){
  if(t)t.value=text;
  if(typeof sendAIRequest==='function')sendAIRequest();
 }
-// AI xizmatlari: DeepSeek va Claude
-const AI_PROVIDERS={deepseek:{name:'DeepSeek'},claude:{name:'Claude'}};
+// AI xizmatlari. Experiential modellari server sozlangandagina ko‘rinadi.
+const AI_PROVIDERS={
+ deepseek:{name:'DeepSeek',sub:'AI · Chat va kodlash',icon:'✦',bg:'linear-gradient(145deg,#2563eb,#172554)'},
+ claude:{name:'Claude',sub:'Anthropic AI',icon:'✳',bg:'linear-gradient(145deg,#d97706,#7c2d12)'},
+ gpt:{name:'GPT-6 Luna',sub:'Experiential · Bepul',icon:'☾',experiential:true},
+ flash:{name:'DeepSeek Flash',sub:'Experiential · Bepul',icon:'ϟ',experiential:true,bg:'linear-gradient(145deg,#7954e8,#392084)'}
+};
 let aiCurrent=null;
-const aiHistory={deepseek:[],claude:[]};
+const aiHistory=Object.fromEntries(Object.keys(AI_PROVIDERS).map(key=>[key,[]]));
 let aiAttachment=null;
 const aiModels=document.querySelector('.ai-models');
+function aiAddModel(key){
+ const model=AI_PROVIDERS[key];
+ const button=document.createElement('button');
+ button.type='button';button.className='ai-model ai-'+key;
+ if(model.bg)button.style.background=model.bg;
+ button.innerHTML='<span class="ai-ic" aria-hidden="true">'+model.icon+'</span><b>'+model.name+'</b><small>'+model.sub+'</small>';
+ button.onclick=()=>aiOpenPanel(key);
+ aiModels.append(button);
+}
 if(aiModels){
  aiModels.replaceChildren();
  aiModels.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
- const models=[
-  {key:'deepseek',name:'DeepSeek',sub:'AI · Chat va kodlash',icon:'✦',cls:'ai-deepseek',bg:'linear-gradient(145deg,#2563eb,#172554)'},
-  {key:'claude',name:'Claude',sub:'Anthropic AI',icon:'✳',cls:'ai-claude',bg:'linear-gradient(145deg,#d97706,#7c2d12)'}
- ];
- models.forEach(model=>{
-  const button=document.createElement('button');
-  button.type='button';button.className='ai-model '+model.cls;button.style.background=model.bg;
-  button.innerHTML='<span class="ai-ic">'+model.icon+'</span><b>'+model.name+'</b><small>'+model.sub+'</small>';
-  button.onclick=()=>aiOpenPanel(model.key);
-  aiModels.append(button);
- });
+ aiAddModel('deepseek');
+ aiAddModel('claude');
+}
+async function aiLoadModels(){
+ if(!aiModels||aiModels.dataset.loading)return;
+ aiModels.dataset.loading='1';
+ try{
+  const response=await fetch(AI_CHAT_URL,{cache:'no-store'});
+  if(!response.ok)return;
+  const {experiential}=await response.json();
+  for(const key of ['gpt','flash']){
+   const button=aiModels.querySelector('.ai-'+key);
+   if(Array.isArray(experiential)&&experiential.includes(key)){
+    if(!button)aiAddModel(key);
+   }else button?.remove();
+  }
+ }catch{/* Oldingi modellar tarmoq uzilganda ham ochiladi. */}
+ finally{delete aiModels.dataset.loading}
 }
 function aiOpenPanel(key){
- if(!AI_PROVIDERS[key])return;
+ if(!Object.hasOwn(AI_PROVIDERS,key))return;
  aiCurrent=key;
  document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
  const __mp=document.getElementById('aiModelPill');if(__mp)__mp.textContent=AI_PROVIDERS[key].name;
@@ -3547,16 +3568,22 @@ function aiPlusMenu(){
 function aiCloseSheet(){const w=document.getElementById('aiSheetWrap');if(w)w.style.display='none'}
 async function aiPickFile(inp,label){
  const f=inp.files&&inp.files[0];aiCloseSheet();if(!f)return;
+ const key=aiCurrent;
+ if(!key)return;
  if(f.size>8*1024*1024){toast('Fayl 8 MB dan kichik bo‘lsin');inp.value='';return}
  try{
+  let attachment;
   if(f.type.startsWith('image/')){
-   aiAttachment={kind:'image',name:f.name,data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Fayl o‘qilmadi'));reader.readAsDataURL(f)})};
+   attachment={kind:'image',name:f.name,data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Fayl o‘qilmadi'));reader.readAsDataURL(f)})};
   }else if(f.type.startsWith('audio/')){
+   if(AI_PROVIDERS[key].experiential)throw new Error('Bu modelga matn yoki rasm yuboring.');
    if(!['audio/ogg','audio/wav','audio/x-wav','audio/wave'].includes(f.type)){throw new Error('DeepSeek ovoz uchun OGG/Opus yoki WAV formatini qabul qiladi.')}
-   aiAttachment={kind:'audio',name:f.name,data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Fayl o‘qilmadi'));reader.readAsDataURL(f)})};
+   attachment={kind:'audio',name:f.name,data:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Fayl o‘qilmadi'));reader.readAsDataURL(f)})};
   }else if(f.type.startsWith('text/')||/\.(txt|md|csv|json|js|ts|py|html|css|xml|yaml|yml|log)$/i.test(f.name)){
-   aiAttachment={kind:'text',name:f.name,text:(await f.text()).slice(0,60000)};
-  }else{throw new Error('DeepSeek rasm, matn fayli yoki mos ovoz formatini qabul qiladi.')}
+   attachment={kind:'text',name:f.name,text:(await f.text()).slice(0,60000)};
+  }else{throw new Error('Bu fayl formati qo‘llanmaydi.')}
+  if(key!==aiCurrent)return;
+  aiAttachment=attachment;
   const t=document.getElementById('aiPanelInput');
   if(t){t.placeholder='Biriktirildi: '+f.name;t.focus()}
  }catch(e){toast(e.message||'Faylni biriktirib bo‘lmadi')}
@@ -3568,14 +3595,21 @@ function aiClosePanel(){
  document.getElementById('ai').classList.remove('ai-chat-open');
  document.getElementById('aiPanel').style.display='none';
  aiCurrent=null;
+ aiAttachment=null;
+ const input=document.getElementById('aiPanelInput');
+ input.value='';input.placeholder='Savolingizni yozing...';
  document.querySelectorAll('.ai-model').forEach(b=>b.classList.remove('on'));
 }
 function aiRenderHistory(){
  const out=document.getElementById('aiPanelOut');
  out.innerHTML='';
+ if(!aiCurrent)return;
  const list=aiHistory[aiCurrent]||[];
-if(!list.length){
- const G=aiCurrent==='claude'?{hi:'Claude',sub:'Sizga qanday yordam bera olaman?',tips:['Matn yozib ber','Murakkab mavzuni tushuntir','Kodimni tahlil qil']}:{hi:'DeepSeek AI',sub:'Qanday yordam beray?',tips:['Reja tuzib ber','Matnni tarjima qil','Kodimni tahlil qil']};
+ if(!list.length){
+  const model=AI_PROVIDERS[aiCurrent];
+  const G=aiCurrent==='claude'
+   ?{hi:'Claude',sub:'Sizga qanday yordam bera olaman?',tips:['Matn yozib ber','Murakkab mavzuni tushuntir','Kodimni tahlil qil']}
+   :{hi:aiCurrent==='deepseek'?'DeepSeek AI':model.name,sub:model.experiential?'Matn va rasmlar Experiential Labs orqali yuboriladi.':'Qanday yordam beray?',tips:['Reja tuzib ber','Matnni tarjima qil','Kodimni tahlil qil']};
  const wrap=document.createElement('div');wrap.className='ai-empty ai-empty-'+aiCurrent;
  wrap.innerHTML='<div class="ai-hi">'+G.hi.replace(/[<>&"]/g,'')+'</div>'+(G.sub?'<div class="ai-sub">'+G.sub+'</div>':'')  +'<div class="ai-tips">'+G.tips.map(t=>'<button type="button" onclick="aiTip(this)">'+t+'</button>').join('')+'</div>';
  out.append(wrap);return}
@@ -3587,21 +3621,30 @@ async function aiSend(){
  const text=inp.value.trim();
  if((!text&&!aiAttachment)||!aiCurrent)return;
  const key=aiCurrent;
- const visibleText=text||(aiAttachment?'['+aiAttachment.name+']':'');
- aiHistory[key].push({role:'user',text:visibleText});
+ const list=aiHistory[key];
+ if(list.at(-1)?.pending)return;
+ const attachment=aiAttachment;
+ const history=list.filter(m=>!m.failed).slice(-20).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.text}));
+ const sent={role:'user',text:text||'['+attachment.name+']'};
+ const wait={role:'bot',text:'…',pending:true};
+ list.push(sent,wait);
  inp.value='';
  aiRenderHistory();
- const wait={role:'bot',text:'...'};
- aiHistory[key].push(wait);aiRenderHistory();
  try{
-  const r=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,provider:key,initData:tg?.initData,history:aiHistory[key].slice(0,-2).map(m=>({role:m.role==='bot'?'assistant':'user',content:m.text})),attachment:aiAttachment})});
+  const initData=await getTelegramInitData();
+  const r=await fetch(AI_CHAT_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,provider:key,initData,history,attachment})});
   const j=await r.json();
   if(!r.ok||!j.reply)throw new Error(j.error||'Javob kelmadi');
   wait.text=j.reply;
-  aiAttachment=null;
-  inp.placeholder='Savolingizni yozing...';
- }catch(e){wait.text='Xatolik: '+(e.message||'javob olinmadi')}
- aiRenderHistory();
+  if(aiCurrent===key&&aiAttachment===attachment){
+   aiAttachment=null;
+   inp.placeholder='Savolingizni yozing...';
+  }
+ }catch(e){
+  sent.failed=wait.failed=true;
+  wait.text='Xatolik: '+(e.message||'javob olinmadi');
+ }finally{wait.pending=false}
+ if(aiCurrent===key)aiRenderHistory();
 }
 // Vibe Qo‘ng‘iroq: Telegram ID (raqamli, masalan 123456789) orqali. 1-qadam: o‘z ID’ni yozish, 2-qadam: qo‘ng‘iroq qilinadigan ID.
 const VQ_MY_KEY='vq_my_tg_id';
@@ -4139,6 +4182,7 @@ go=function(id){
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
  if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
  originalGo(id);
+ if(id==="ai")aiLoadModels();
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){
@@ -5277,7 +5321,7 @@ body:has(#ai.active){background:#0b1426!important}
 
 /* AI bo‘limi: ekran surilmaydi (sahifa joyida turadi), faqat javob oynasi ichida suriladi */
 body:has(#ai.active){overflow:hidden!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overscroll-behavior:none!important}
-#ai.active{height:calc(100dvh - 58px)!important;max-height:calc(100dvh - 58px)!important;overflow:hidden!important;padding-bottom:10px!important;box-sizing:border-box}
+#ai.active{height:calc(100dvh - 58px)!important;max-height:calc(100dvh - 58px)!important;overflow-y:auto!important;padding-bottom:10px!important;box-sizing:border-box}
 #ai.active #aiPanel{max-height:calc(100dvh - 58px - 260px);overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 

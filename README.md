@@ -12,6 +12,25 @@ ilova ichidagi YouTube pleyerida ochiladi.
 
 ## Telegram AI yordamchisi va kanal postlari
 
+### Mini App uchun Experiential Labs
+
+Railway’da Telegram menyusi ochadigan `viewpay-production.up.railway.app`
+servisining **Variables** bo‘limiga `EXPERIENTIAL_API_KEY` qo‘shing va
+o‘zgarishni deploy qiling. `EXPLABS_API_KEY` ham qabul qilinadi. Bittasi yetarli.
+Kalit faqat serverda saqlanadi. Uni Telegram, HTML yoki GitHub’ga kiritmang.
+
+**AI xizmat** bo‘limida GPT-6 Luna va DeepSeek Flash tugmalari paydo bo‘ladi.
+Ikkalasi matn, matnli fayl va rasm qabul qiladi. So‘rovlar faqat
+`gpt-6-luna:free` va `deepseek-v4.1-flash-1017:free` yo‘nalishlariga yuboriladi.
+Hisobda bepul kirish ochilmagan yoki limit tugagan bo‘lsa, so‘rov to‘xtaydi.
+Eski DeepSeek, Claude, tarjima va admin yordamchisining sozlamalari alohida.
+
+`GET /api/ai-chat` faqat sozlangan yangi tugmalar ro‘yxatini qaytaradi.
+Kalitning haqiqiyligini tekshirish uchun Telegram ichida har bir yangi
+modelga «Salom» yuboring. O‘chirish uchun shu kalitni olib tashlab, qayta deploy qiling.
+
+### Admin yordamchisi
+
 Administrator (`8728511614`) botda `/start` yuborib
 **AI bilan suhbat / xato tuzatish** tugmasini bosishi yoki botga bevosita
 xabar yuborishi mumkin. Oddiy savollarga bot chatda javob beradi; xato matni
