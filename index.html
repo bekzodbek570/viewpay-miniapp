@@ -520,11 +520,13 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <div id="vsAudio"></div>
 <div id="vsK" hidden style="background:#241d48;padding:13px;border-radius:16px;margin:12px 0">
 <b>🎵 Karaoke · Minusovka</b>
-<select id="vsSong" aria-label="Kuy tanlash" style="width:100%;margin:12px 0;padding:12px;background:#132845;color:white;border-radius:12px" onchange="vsEl('File').hidden=this.value!=='2';vsMessage('')">
-<option value="0">Tun chiroqlari · 45 s</option><option value="1">Do‘stlar davrasi · 36 s</option><option value="2">Telefondan tanlash</option></select>
+<select id="vsSong" aria-label="Kuy tanlash" style="width:100%;margin:12px 0;padding:12px;background:#132845;color:white;border-radius:12px" onchange="vsEl('LyricsBox').hidden=vsEl('File').hidden=this.value!=='2';vsMessage('')">
+<option value="3">Tug‘ilgan kun · O‘zbekcha</option><option value="4">Jingle Bells · O‘zbekcha</option><option value="0">Tun chiroqlari · 45 s</option><option value="1">Do‘stlar davrasi · 36 s</option><option value="2">Telefondan tanlash</option></select>
 <input type="file" id="vsFile" accept="audio/*" hidden aria-label="Minusovka">
+<div id="vsLyricsBox" hidden><p>Qo‘shiq matni (.lrc) · Matn xonaga ko‘rsatiladi</p><input type="file" id="vsLyrics" accept=".lrc,.txt"></div>
 <label>Musiqa ovozi <input type="range" min="0" max="0.9" step="0.05" value="0.45" id="vsVol" style="width:45%" oninput="if(vsLive?.volume)vsLive.volume.gain.value=Number(this.value)"></label>
 <div id="vsLine" style="color:#ffdc86;font-size:21px;text-align:center;margin:10px 0;font-weight:bold"></div>
+<div id="vsNext" style="text-align:center;color:#c3caea;font-size:16px;margin-bottom:12px"></div>
 <button id="vsStart" onclick="kStart()">▶ Xonaga musiqa qo‘yish</button>
 <p>Musiqani hamma eshitadi. Kuylash uchun mikrofonni yoqing. Aks sado bo‘lmasligi uchun quloqchin taqing.</p>
 </div>
@@ -2635,6 +2637,10 @@ function vsConnect(s){
  };
  ws.onmessage=e=>{
   if(s!==vsLive)return;
+  if(typeof e.data==='string'&&e.data.startsWith('lyric')){
+   const [now,next]=JSON.parse(e.data.slice(5));
+   vsEl('Line').textContent=now;vsEl('Next').textContent=next;return;
+  }
   if(e.data==='play'){kPlay(s);return}
   if(e.data==='busy'){kStop(s);vsMessage('Boshqa ishtirokchi musiqa qo‘ygan.');return}
   if(e.data==='ready'){
@@ -2670,11 +2676,68 @@ async function vsSync(s){
  }
  if(vsLive===s)s.timer=setTimeout(()=>vsSync(s),1800);
 }
+function kClassic(ctx,n){
+ const birthday=n===3,b=60/(birthday?104:124),bar=birthday?3:4;
+ const melody=birthday?[
+ [[55,55,57,55,60,59],[0,.65,1,2,3,4],'Bugun bayram seniki'],
+ [[55,55,57,55,62,60],[0,.65,1,2,3,4],'Bu kuy ham seniki'],
+ [[55,55,67,64,60,59,57],[0,.65,1,2,3,4,5],'Har kuning bo‘lsin bahor'],
+ [[65,65,64,60,62,60],[0,.65,1,2,3,4],'Baxt bo‘lsin senga yor']
+ ]:[
+ [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],
+ [[64,67,60,62,64],[0,1,2,3,4],'Shahar oppoq qor'],
+ [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Derazadan boq, azizim'],
+ [[64,62,62,64,62,67],[0,1,2,3,4,6],'Qishning zavqi bor!'],
+ [[64,64,64,64,64,64],[0,1,2,4,5,6],'Qor yog‘ar, qor yog‘ar'],
+ [[64,67,60,62,64],[0,1,2,3,4],'Yulduzlar chaqnar'],
+ [[65,65,65,65,65,64,64,64,64],[0,1,2,3,4,5,6,6.5,7],'Do‘stlar bilan bu oqshomda'],
+ [[67,67,65,62,60],[0,1,2,3,4],'Qo‘shiqlar yangrar!']
+ ];
+ const chords=birthday?[60,55,55,60,60,53,55,60]:[60,60,60,60,53,60,55,55,60,60,60,60,53,60,55,60];
+ const rate=24000,total=bar*(2+chords.length*2),buf=ctx.createBuffer(1,Math.ceil(rate*(total*b+1)),rate),a=buf.getChannelData(0);
+ function hit(t,p,d,v,bright=0){
+  const w=Math.PI*2*440*2**((p-69)/12)/rate,start=Math.round(t*b*rate),length=Math.round(d*b*rate);
+  for(let i=0;i<length&&start+i<a.length;i++){
+   const x=i/length,y=i*w;
+   a[start+i]+=v*Math.min(i/110,1)*Math.exp(-2.6*x)*(1-x*x)*(Math.sin(y)+.28*Math.sin(2*y)+bright*Math.sin(3.01*y)*Math.exp(-7*x));
+  }
+ }
+ for(let i=0;i<total;i++){
+  const root=i<bar?60:chords[Math.floor((i-bar)/bar)%chords.length];
+  if(i%bar===0)hit(i,root-12,bar,.32);
+  hit(i,root+[0,4,7,12][i%bar],1.3,.16);
+  hit(i+.5,root+7,.65,.1);
+  if(i%bar===1)hit(i,90,.16,.09);
+ }
+ const rows=[];
+ for(let j=0;j<melody.length*2;j++){
+  const [notes,times,text]=melody[j%melody.length],start=bar*(1+2*j)-(birthday?1:0);
+  rows.push([start*b,text]);
+  notes.forEach((p,i)=>hit(start+times[i],p+(j>=melody.length?12:0),Math.min(3,(times[i+1]??2*bar)-times[i]+.28),.36,.42));
+ }
+ buf.cues=rows;return buf;
+}
+function kReadLrc(raw){
+ const rows=[];
+ for(const line of raw.split(/\r?\n/)){
+  const text=line.replace(/\[[^\]]+\]/g,'').trim().slice(0,160);
+  if(text)for(const m of line.matchAll(/\[(\d+):(\d{2}(?:[.:]\d+)?)\]/g))rows.push([60*Number(m[1])+Number(m[2].replace(':','.')),text]);
+ }
+ return rows.sort((a,b)=>a[0]-b[0]);
+}
+function kCaption(s,now,next){
+ const value=JSON.stringify([now,next]);
+ if(s.lastText===value)return;
+ s.lastText=value;vsEl('Line').textContent=now;vsEl('Next').textContent=next;
+ if(s.ws.readyState===1)s.ws.send('lyric'+value);
+}
+
 const kSongs=[
  [96,[57,53,60,55],['Tun chiroqlari yonar','Yo‘llar seni eslatar','Olisdagi azizim','Qo‘shig‘im senga yetar','Oy ham bizga hamrohim','Yulduzlarda nigohim','Tongda ko‘risharmiz biz','Kutgin meni, bahorim']],
  [120,[60,55,57,53],['Bugun shahar uyg‘onar','Har ko‘chada kuy yangrar','Do‘stlar keling davraga','Birga aytaylik yana','Qarsak chaling, jo‘ralar','Dilda quvonch jo‘sh urar','Kuyga to‘lsin bu kecha','O‘ynaylik tong otguncha']]
 ];
 function kTune(ctx,n){
+ if(n===3||n===4)return kClassic(ctx,n);
  const [bpm,roots]=kSongs[n],beat=60/bpm,rate=22050;
  const buf=ctx.createBuffer(1,Math.ceil(rate*beat*72),rate),a=buf.getChannelData(0);
  function note(t,m,len,v){
@@ -2703,7 +2766,7 @@ function kStop(s){
  if(s.song){s.song.onended=null;s.song.stop();s.song.disconnect();s.song=null}
  s.volume?.disconnect();s.volume=null;s.pending=null;
  if(s.ws?.readyState===1&&s.room.id==='karaoke')s.ws.send('endSong');
- vsEl('Line').textContent='';vsEl('Start').disabled=false;
+ s.lastText=null;vsEl('Next').textContent=vsEl('Line').textContent='';vsEl('Lyrics').disabled=false;vsEl('Start').disabled=false;
  vsEl('Start').textContent='▶ Xonaga musiqa qo‘yish';
  vsEl('Song').disabled=false;vsEl('File').disabled=false;
 }
@@ -2718,6 +2781,13 @@ async function kStart(){
   await s.ctx.resume();
   const buffer=n===2?await s.ctx.decodeAudioData(await file.arrayBuffer()):kTune(s.ctx,n);
   if(s!==vsLive||version!==s.kVersion)return;
+  const lyrics=vsEl('Lyrics').files[0];
+  if(n===2&&lyrics){
+   if(lyrics.size>250000)throw Error();
+   buffer.cues=kReadLrc(await lyrics.text()).filter(row=>row[0]<buffer.duration);
+   if(!buffer.cues.length){kStop(s);vsMessage('Matnda [00:01.00] kabi vaqt belgisi kerak.');return}
+  }
+  if(s!==vsLive||version!==s.kVersion)return;
   s.pending={buffer,n};s.ws.send('song');
  }catch{if(s===vsLive){kStop(s);vsMessage('Audio ochilmadi. Boshqa kuy tanlang.')}}
 }
@@ -2727,16 +2797,17 @@ function kPlay(s){
  const node=s.song=s.ctx.createBufferSource();node.buffer=buffer;
  const v=s.volume=s.ctx.createGain();v.gain.value=Number(vsEl('Vol').value);
  node.connect(v);v.connect(s.ctx.destination);v.connect(vsMixer(s));
- vsEl('Song').disabled=vsEl('File').disabled=true;
+ vsEl('Lyrics').disabled=vsEl('Song').disabled=vsEl('File').disabled=true;
  vsEl('Start').disabled=false;vsEl('Start').textContent='■ Musiqani to‘xtatish';
  const start=s.ctx.currentTime;
  node.onended=()=>{if(s.song===node)kStop(s)};
  node.start();vsMessage('');
  function line(){
   const t=s.ctx.currentTime-start;
-  if(n===2){vsEl('Line').textContent=Math.floor(t)+' / '+Math.ceil(buffer.duration)+' s';return}
-  const [bpm,,words]=kSongs[n],beat=t*bpm/60;
-  vsEl('Line').textContent=beat<4?'Tayyorlaning · '+Math.ceil(4-beat):beat>=68?'♫':words[Math.floor((beat-4)/8)];
+  if(n===2&&!buffer.cues){kCaption(s,Math.floor(t)+' / '+Math.ceil(buffer.duration)+' s','');return}
+  const rows=buffer.cues||(buffer.cues=Array.from({length:8},(_,i)=>[(4+8*i)*60/kSongs[n][0],kSongs[n][2][i]]));
+  let i=0;while(i<rows.length&&rows[i][0]<=t)i++;
+  kCaption(s,i?rows[i-1][1]:'Tayyorlaning · '+Math.ceil(rows[0][0]-t),rows[i]?.[1]||'♫');
  }
  line();s.lyricTimer=setInterval(line,150);
 }
@@ -2796,7 +2867,7 @@ async function vsInvite(){
 function vsExit(refresh=true){
  const s=vsLive;vsLive=null;vsGeneration++;
  if(s){
-  clearTimeout(s.timer);kStop(s);vsMute(s);s.input?.disconnect();vsEl('File').value='';
+  clearTimeout(s.timer);kStop(s);vsMute(s);s.input?.disconnect();vsEl('Lyrics').value=vsEl('File').value='';
   s.ws?.close();s.ctx.close().catch(()=>{});
   vsApi('leave',{},s).catch(()=>{});
  }
