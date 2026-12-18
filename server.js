@@ -426,6 +426,34 @@ app.get("/design-preview/:number", async (req, res) => {
   }
 });
 
+// Public introduction for social profiles, without Telegram account data.
+app.get('/vibe',(req,res)=>res.type('html').send(`<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibe.uz — Moskvadagi o‘zbeklar uchun Telegram bot</title>
+<meta name="description" content="O‘zbek oshxonalari va masjidlarni xaritadan qidiring, ruscha tarjima qiling va vatandoshlar bilan ovozli suhbatlashing.">
+<meta property="og:title" content="Vibe.uz · Moskvada o‘zbek oshxonasini qidiryapsizmi?">
+<meta property="og:description" content="Metro nomini yozing, yaqin joylarni toping. Telegramda ovozli suhbatga ham qo‘shiling.">
+<meta property="og:type" content="website"><meta name="theme-color" content="#071429">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 2%,#123c53,transparent 55%),#071429;color:#f6f9ff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:570px;margin:auto;padding:clamp(22px,6vh,60px) 22px 40px}header{color:#ffdc89;font-weight:850;font-size:25px}h1{font-size:clamp(31px,7vw,46px);line-height:1.09;letter-spacing:-.04em;margin:28px 0 16px}
+p,small{color:#c1d5e7}a,button{display:block;width:100%;border-radius:16px;text-decoration:none;text-align:center;padding:15px 10px;font:700 17px system-ui}
+a{background:#ffdb87;color:#0a1a33;margin:24px 0}article{display:flex;align-items:center;gap:15px;padding:14px;background:#11263d;border:1px solid #2e4a66;border-radius:18px;margin:10px 0}i{font-style:normal;font-size:28px}small{display:block;font-size:14px}
+button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cursor:pointer}
+</style></head>
+<body><main><header>▶ Vibe.uz</header><h1>Yaqin atrofda o‘zbek oshxonasi bormi?</h1>
+<p>Telegramda «Vibe Yaqinim»ni oching. Metro nomini yozing va «O‘zbek oshxonalari»ni bosing. Natijalar bot ichidagi xaritada chiqadi.</p>
+<a href="https://t.me/ViewPayUz_Bot">Telegramda botni ochish →</a>
+<article><i>📍</i><div><b>Vibe Yaqinim</b><small>Masjid, halol do‘kon va sartarosh qidiring.</small></div></article>
+<article><i>🎙️</i><div><b>Vibe Suhbat</b><small>«Moskva» xonasida suhbatga qo‘shiling yoki tinglang.</small></div></article>
+<article><i>💬</i><div><b>Tarjimon</b><small>O‘zbekcha gapni rus tiliga tarjima qiling.</small></div></article>
+<button id="share">Do‘stga ulashish ↗</button>
+<script>document.getElementById('share').onclick=async function(){
+ const url='https://t.me/ViewPayUz_Bot';
+ try{if(navigator.share){await navigator.share({text:'Vibe.uz — yaqin o‘zbek oshxonalarini xaritadan toping.',url});return}
+ await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
+}</script></main></body></html>`));
+
 app.get("/", (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   res.setHeader("Pragma", "no-cache");
