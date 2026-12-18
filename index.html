@@ -380,8 +380,15 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 #nearby{padding:16px 0 60px;color:#f5f9ff}
 #nearby h2{text-align:center;margin:0 0 18px;font-size:26px}
 #nearby label,#nearby p{font-size:14px;line-height:1.45;color:#c2d4e5}
-#nearby button,#nearby select,#nearPlace,#nearList a{background:#102743;color:#fff;border:1px solid #335677;border-radius:15px;font:inherit;padding:12px;min-width:0}
-#nearby .nearRow,#nearList a{display:flex;align-items:center;text-align:left;width:100%;margin:9px 0;gap:12px;font-weight:650;background:linear-gradient(120deg,#162f4d,#0c1e37)}
+#nearby button,#nearby select,#nearPlace,#nearList button{background:#102743;color:#fff;border:1px solid #335677;border-radius:15px;font:inherit;padding:12px;min-width:0}
+#nearby .nearRow,#nearList button{display:flex;align-items:center;text-align:left;width:100%;margin:9px 0;gap:12px;font-weight:650;background:linear-gradient(120deg,#162f4d,#0c1e37)}
+#nearMap{margin:12px 0;border-radius:18px;border:1px solid #358982;background:#0e223a;overflow:hidden;scroll-margin-top:85px}
+#nearMap[hidden]{display:none}
+#nearMap .nearHead{display:flex;position:static;align-items:center;justify-content:space-between;padding:10px 12px;gap:6px;color:#ffdf92}
+#nearMap iframe{display:block;width:100%;height:clamp(280px,52vh,480px);border:0;background:#152f4c}
+#nearMapFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;font-size:13px;color:#bfd6e9}
+#nearby #nearMap button{font-size:14px;padding:10px}
+#nearby .nearRow[aria-expanded=true]{border-color:#59e8c4}
 #nearby .nearRow i{font:24px/42px sans-serif;text-align:center;flex:0 0 42px;border-radius:13px;background:#224669}
 #nearby .nearRow b{margin-left:auto;color:#75e3d4}
 #nearby button:active{background:#25527c}
@@ -463,13 +470,18 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <h2>Vibe Yaqinim</h2>
 <label for="nearPlace">Shahar, tuman yoki metro</label>
 <div class="nearControls"><input id="nearPlace" value="Moskva" maxlength="100" oninput="nearReset()" placeholder="Masalan, Moskva"><button id="nearGPS" onclick="nearLocate()">◎ Yaqinimda</button></div>
-<p id="nearNote" role="status">Xizmatni tanlasangiz, Yandex Xaritalarda qidiruv ochiladi.</p>
-<button class="nearRow" data-term="узбекская кухня" onclick="nearSearch(this)"><i>🍲</i>O‘zbek oshxonalari<b>↗</b></button>
-<button class="nearRow" data-term="узбекская парикмахерская" onclick="nearSearch(this)"><i>💈</i>O‘zbek sartaroshlari<b>↗</b></button>
-<button class="nearRow" data-term="мечеть молитвенная комната" onclick="nearSearch(this)"><i>🕌</i>Masjid va namozxonalar<b>↗</b></button>
-<button class="nearRow" data-term="магазин халяль" onclick="nearSearch(this)"><i>🛒</i>Halol do‘konlar<b>↗</b></button>
-<button class="nearRow" data-term="врач говорящий на узбекском языке" onclick="nearSearch(this)"><i>🩺</i>O‘zbek tilida gaplashadigan shifokorlar<b>↗</b></button>
-<button class="nearRow" data-term="автосервис" onclick="nearSearch(this)"><i>🔧</i>Avtoservislar<b>↗</b></button>
+<p id="nearNote" role="status">Xizmatni tanlang. Xarita shu yerda ochiladi.</p>
+<div id="nearMap" hidden>
+<div class="nearHead"><strong id="nearTitle"></strong><button type="button" aria-label="Xaritani yopish" onclick="nearCloseMap(true)">✕</button></div>
+<div id="nearFrame"></div>
+<div id="nearMapFoot"><span id="nearStatus" role="status"></span><button type="button" onclick="nearSearch(nearActive)">Yangilash</button></div>
+</div>
+<button class="nearRow" data-term="узбекская кухня" onclick="nearSearch(this)"><i>🍲</i>O‘zbek oshxonalari<b>⌄</b></button>
+<button class="nearRow" data-term="узбекская парикмахерская" onclick="nearSearch(this)"><i>💈</i>O‘zbek sartaroshlari<b>⌄</b></button>
+<button class="nearRow" data-term="мечеть молитвенная комната" onclick="nearSearch(this)"><i>🕌</i>Masjid va namozxonalar<b>⌄</b></button>
+<button class="nearRow" data-term="магазин халяль" onclick="nearSearch(this)"><i>🛒</i>Halol do‘konlar<b>⌄</b></button>
+<button class="nearRow" data-term="врач говорящий на узбекском языке" onclick="nearSearch(this)"><i>🩺</i>O‘zbek tilida gaplashadigan shifokorlar<b>⌄</b></button>
+<button class="nearRow" data-term="автосервис" onclick="nearSearch(this)"><i>🔧</i>Avtoservislar<b>⌄</b></button>
 <button class="nearRow" onclick="nearPeople()"><i>👥</i>Yaqindagi vatandoshlar<b>⌄</b></button>
 <div id="nearPanel" hidden>
 <label for="nearCity">Shahar bo‘yicha tanishing</label>
@@ -2470,11 +2482,21 @@ async function datingSendMessage(){
 
 const nearEl=id=>document.getElementById('near'+id);
 let nearCoords='',nearRequest=0,nearSeq=0;
+let nearActive=null,nearWait;
+function nearCloseMap(focus=false){
+ clearTimeout(nearWait);
+ const last=nearActive;nearActive=null;
+ if(last)last.setAttribute('aria-expanded','false');
+ nearEl('Frame').replaceChildren();nearEl('Map').hidden=true;
+ if(focus&&last)last.focus();
+}
 function nearReset(){
+ nearCloseMap();
  nearRequest++;nearCoords='';
- nearEl('Note').textContent='Xizmatni tanlasangiz, Yandex Xaritalarda qidiruv ochiladi.';
+ nearEl('Note').textContent='Xizmatni tanlang. Xarita shu yerda ochiladi.';
 }
 function nearLocate(){
+ nearCloseMap();
  const n=++nearRequest;
  const fail=()=>{if(n===nearRequest){nearCoords='';nearEl('Note').textContent='Joylashuv topilmadi. Shahar yoki metro nomini yozing.'}};
  if(!navigator.geolocation)return fail();
@@ -2483,20 +2505,39 @@ function nearLocate(){
   if(n!==nearRequest)return;
   nearCoords=coords.longitude.toFixed(3)+','+coords.latitude.toFixed(3);
   nearEl('Place').value='';
-  nearEl('Note').textContent='Xizmatni bosganda taxminiy joylashuvingiz Yandex Xaritalarga yuboriladi.';
+  nearEl('Note').textContent='Xaritani ochsangiz, Yandex taxminiy joylashuvingizni oladi.';
  },fail,{timeout:10000,maximumAge:60000});
 }
 function nearSearch(button){
+ if(!button)return;
  const area=nearEl('Place').value.trim();
  if(!area&&!nearCoords)return toast('Shaharni yozing yoki joylashuvni tanlang');
- const u=new URL('https://yandex.ru/maps/');
- if(nearCoords){u.searchParams.set('ll',nearCoords);u.searchParams.set('z','14')}
- u.searchParams.set('text',[(area.toLowerCase()==='moskva'?'Москва':area),button.dataset.term].filter(Boolean).join(' '));
- const app=window.Telegram?.WebApp;
- if(app?.openLink)try{app.openLink(u.href);return}catch{}
- window.open(u.href,'_blank','noopener');
+ nearCloseMap();
+ nearEl('Panel').hidden=true;
+ nearActive=button;
+ button.setAttribute('aria-expanded','true');
+ const url=new URL('https://yandex.ru/map-widget/v1/');
+ if(nearCoords){url.searchParams.set('ll',nearCoords);url.searchParams.set('z','14')}
+ url.searchParams.set('text',[(area.toLowerCase()==='moskva'?'Москва':area),button.dataset.term].filter(Boolean).join(' '));
+ const frame=document.createElement('iframe'),map=nearEl('Map'),status=nearEl('Status');
+ frame.title=nearEl('Title').textContent=button.textContent.replace('⌄','').trim();
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+ frame.setAttribute('allow',"geolocation 'none'");
+ frame.referrerPolicy='no-referrer';
+ status.textContent='Xarita yuklanmoqda…';
+ const finish=message=>{
+  if(nearEl('Frame').firstChild!==frame)return;
+  clearTimeout(nearWait);status.textContent=message;
+ };
+ frame.onload=()=>finish(area||'Yaqinimda');
+ frame.onerror=()=>finish('Xarita yuklanmadi.');
+ frame.src=url.href;
+ nearWait=setTimeout(()=>finish('Xarita ochilmasa, yangilang.'),15000);
+ map.hidden=false;nearEl('Frame').replaceChildren(frame);
+ map.scrollIntoView({block:'start'});
 }
 function nearPeople(){
+ nearCloseMap();
  const panel=nearEl('Panel');panel.hidden=!panel.hidden;
  if(panel.hidden)return;
  const match=Array.from(nearEl('City').options).find(o=>o.value.toLowerCase()===nearEl('Place').value.trim().toLowerCase());
@@ -2517,12 +2558,14 @@ async function nearMembers(action){
   nearEl('Mine').textContent=data.mine?'@'+data.mine.name+' · '+data.mine.city+' · '+new Date(data.mine.until).toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit'})+' gacha':'Siz ro‘yxatda ko‘rinmaysiz.';
   box.textContent=data.names.length?'':'Hozircha bu shaharda hech kim qo‘shilmagan.';
   for(const name of data.names){
-   const link=document.createElement('a');link.textContent='@'+name+' ↗';link.href='https://t.me/'+name;link.target='_blank';link.rel='noopener';box.append(link);
+   const link=document.createElement('button');link.type='button';link.textContent='@'+name+' · Nusxalash';
+   link.onclick=async()=>{try{await navigator.clipboard.writeText('@'+name);toast('Telegram nomi nusxalandi')}catch{toast('@'+name)}};
+   box.append(link);
   }
   setTimeout(()=>{if(seq===nearSeq){box.textContent='Ro‘yxatni yangilang';nearEl('Mine').textContent=''}},60000);
  }catch{if(seq===nearSeq)box.textContent='Ro‘yxat yuklanmadi. Telegram orqali qayta urinib ko‘ring.'}
 }
-function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="videos"&&typeof knLoadLatest==="function")knLoadLatest();window.scrollTo(0,0)}
+function go(id){if(id!=="nearby"&&nearActive)nearCloseMap();if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="videos"&&typeof knLoadLatest==="function")knLoadLatest();window.scrollTo(0,0)}
 const gamesMenuButton=[...document.querySelectorAll(".main-menu > button")].find(button=>button.textContent.trim()==="O‘yinlar");
 if(gamesMenuButton)gamesMenuButton.onclick=()=>go("games");
 const miniGameChoices={rock:"Tosh",paper:"Qog‘oz",scissors:"Qaychi"};
