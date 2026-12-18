@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { telegramWebhookSecret } from "../api/telegram-webhook-owner.js";
 
 process.env.TELEGRAM_BOT_TOKEN = "123456:LOCAL_TEST_ONLY";
 const { default: webhookHandler } = await import("../api/webhook.js");
@@ -14,8 +15,18 @@ function response() {
 }
 
 function update(body) {
-  return { method: "POST", headers: {}, body };
+  return { method: "POST", headers: {
+    "x-telegram-bot-api-secret-token": telegramWebhookSecret(process.env.TELEGRAM_BOT_TOKEN),
+  }, body };
 }
+
+test("the webhook rejects unsigned admin callbacks before processing them", async () => {
+  const res = response();
+  await webhookHandler({ method: "POST", headers: {}, body: {
+    callback_query: { from: { id: 8728511614 }, data: "channel_ideas" },
+  } }, res);
+  assert.equal(res.code, 403);
+});
 
 test("Telegram webhook sends admin welcome and expected inline menus", async () => {
   const savedFetch = globalThis.fetch;

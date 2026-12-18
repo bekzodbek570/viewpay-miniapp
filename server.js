@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import { getDesignPreview } from "./api/design-agent.js";
 import {
   isTelegramWebhookOwner,
+  telegramWebhookSecret,
   TELEGRAM_WEBHOOK_URL,
 } from "./api/telegram-webhook-owner.js";
 
@@ -60,13 +61,13 @@ async function configureTelegram() {
   }
 
   const api = `https://api.telegram.org/bot${BOT_TOKEN}`;
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const secret = telegramWebhookSecret(BOT_TOKEN);
 
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
     const webhookBody = {
       url: `${TELEGRAM_WEBHOOK_URL}/api/webhook`,
-      ...(secret ? { secret_token: secret } : {}),
+      secret_token: secret,
       drop_pending_updates: false,
     };
     const webhookResponse = await fetch(`${api}/setWebhook`, {
@@ -79,6 +80,7 @@ async function configureTelegram() {
       throw new Error(webhookResult.description || "setWebhook xatosi");
     }
 
+    webhookReady = true;
     const menuResponse = await fetch(`${api}/setChatMenuButton`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -153,11 +155,21 @@ app.get("/api/public-bot", async (_req, res) => {
   res.json(bot);
 });
 
+let webhookReady = false, channelSchedule;
+async function startChannelSchedule() {
+  if (!BOT_TOKEN || !isTelegramWebhookOwner(process.env.RAILWAY_PUBLIC_DOMAIN, APP_URL)) return;
+  const { channelBot, checkChannelAccess } = await import("./api/webhook.js");
+  channelSchedule = channelBot.schedule;
+  channelSchedule.start();
+  await checkChannelAccess();
+}
+
 // Health
 app.get("/health", (req, res) => res.json({
   ok: true,
   telegramConfigured: Boolean(BOT_TOKEN),
   publicUrlConfigured: Boolean(APP_URL),
+  channelSchedulerReady: Boolean(webhookReady && channelSchedule?.ready),
 }));
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
@@ -532,6 +544,7 @@ const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   console.log("Vibe.uz server running on port " + PORT);
   configureTelegram();
+  startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
   startDaily();
 });
 

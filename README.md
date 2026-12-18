@@ -50,10 +50,33 @@ ishlashi shart; workflow’lar tasdiq kutayotgan bo‘lsa, GitHub Actions sahifa
 run’ni tasdiqlang. Tekshiruv o‘tmasa yoki himoyalangan fayl kerak bo‘lsa,
 avtomatik deploy bo‘lmaydi.
 
-Admin `/kanal` buyrug‘i orqali mavzu bo‘yicha yoki GitHub’dagi so‘nggi
-yangilanishlardan o‘zbekcha matnli kanal posti tayyorlaydi va uni
-`@Vibe_uz9` kanaliga yuboradi. DeepSeek API rasm yaratmagani sababli postlar
-matn ko‘rinishida yuboriladi.
+### Kanal takliflari
+
+Bot har kuni **10:00 va 18:00 da** (Moskva vaqti) administratorga shaxsiy
+chatda uchta variant yuboradi. Ular foydali post, anonim so‘rovnoma va qisqa
+o‘yin. Avval bittasini tanlang. **Kanalga joylash** tugmasi ko‘rib turgan
+variantingizni `@Vibe_uz9` kanaliga joylaydi. Bir to‘plamdan faqat bitta
+variant chiqadi. Takliflar yetti kun amal qiladi.
+
+Botga shaxsiy chatda `/kanal` yuboring. **Hozir 3 ta taklif** yangi to‘plam
+tayyorlaydi. **Mavzu bo‘yicha post** orqali o‘z mavzuingizni yozing yoki
+**Vibe.uz yangiliklari** orqali so‘nggi GitHub o‘zgarishlaridan post tayyorlang.
+Bu matnlar ham tasdiq kutadi. Shu menyuda kundalik takliflarni to‘xtatish va
+qayta yoqish mumkin.
+
+Rejali takliflar va yangi to‘plamlar faqat Experiential Labs bepul modellarini
+ishlatadi. Ertalab avval GPT-6 Luna, kechqurun avval DeepSeek Flash sinab
+ko‘riladi. Ikkala xizmat ham ishlamasa, bot oldindan yozilgan variantlarni
+tanlaydi. O‘z mavzuingiz va GitHub yangiliklari avvalgidek alohida DeepSeek
+API orqali tayyorlanadi.
+
+Asosiy Railway servisi Supabase Storage’da yopiq `vibe-channel-private`
+bo‘limini yaratadi. U jadval sozlamalari, qoralamalar va takror yuborishdan
+saqlovchi qaydlarni saqlaydi. `/health` javobidagi `channelSchedulerReady`
+Telegram webhook sozlanganini va jadval saqlash joyi ishga tushganini bildiradi.
+Telegram webhook so‘rovlari `TELEGRAM_WEBHOOK_SECRET` orqali tekshiriladi.
+U berilmasa, server bot tokeni asosida alohida maxfiy qiymat hisoblaydi.
+
 Botni `@Vibe_uz9` kanaliga administrator qilib qo‘shing va post yozish
 huquqini bering. Bot obunani tekshirishi uchun ham kanalda administrator bo‘lishi
 kerak.

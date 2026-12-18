@@ -1,4 +1,4 @@
-import { TELEGRAM_WEBHOOK_URL } from "./telegram-webhook-owner.js";
+import { TELEGRAM_WEBHOOK_URL, telegramWebhookSecret } from "./telegram-webhook-owner.js";
 import { createClient } from "@supabase/supabase-js";
 import {
   closeCodeDraft,
@@ -7,7 +7,8 @@ import {
   mergeCodeDraft,
   mergeDesignDraft,
 } from "./design-agent.js";
-import { createChannelPost } from "./channel-agent.js";
+import { createChannelBot } from "./_lib/channel-bot.js";
+import { createChannelStore } from "./_lib/channel-store.js";
 
 // ======================================
 // ENVIRONMENT
@@ -34,8 +35,6 @@ const CHANNEL_URL = "https://t.me/Vibe_uz9";
 const ADMIN_ID = "8728511614";
 const assistantJobs = new Set();
 const assistantHistory = new Map();
-const channelJobs = new Set();
-const awaitingChannelTopic = new Set();
 
 let db = null;
 if (SUPABASE_URL && SUPABASE_KEY) {
@@ -64,7 +63,9 @@ async function tg(method, body) {
   const d = await r.json();
 
   if (!r.ok || !d.ok) {
-    throw new Error(d.description || "Telegram API xatosi");
+    const error = new Error(d.description || "Telegram API xatosi");
+    error.telegramRejected = d.ok === false;
+    throw error;
   }
 
   return d;
@@ -97,37 +98,23 @@ function subscriptionKeyboard() {
   };
 }
 
-async function publishChannelPost(chatId, { topic, includeRepositoryNews = false }) {
-  if (channelJobs.has(ADMIN_ID)) {
-    return send(chatId, "⏳ Kanal posti tayyorlanmoqda. Biroz kutib turing.");
-  }
-  channelJobs.add(ADMIN_ID);
-  try {
-    await send(chatId, "✍️ AI kanal matnini tayyorlayapti...");
-  } catch (error) {
-    channelJobs.delete(ADMIN_ID);
-    throw error;
-  }
+export const channelBot = createChannelBot({
+  admin: ADMIN_ID,
+  channel: CHANNEL,
+  tg,
+  store: createChannelStore(db?.storage),
+});
 
-  void createChannelPost({ topic, includeRepositoryNews })
-    .then(async ({ caption }) => {
-      const result = await tg("sendMessage", {
-        chat_id: CHANNEL,
-        text: caption,
-        disable_web_page_preview: true,
-      });
-      const messageId = result.result?.message_id;
-      const postUrl = messageId
-        ? `\nhttps://t.me/${CHANNEL.slice(1)}/${messageId}`
-        : "";
-      await send(chatId, `✅ AI matnli post ${CHANNEL} kanaliga joylandi.${postUrl}`);
-    })
-    .catch(async (error) => {
-      console.error("Channel post failed:", error);
-      await send(chatId, `❌ Kanal posti tayyorlanmadi: ${error.message}`)
-        .catch((sendError) => console.error("Could not notify admin about channel post failure:", sendError));
-    })
-    .finally(() => channelJobs.delete(ADMIN_ID));
+// Read-only checks. Do not send a test message to the admin or the public channel.
+export async function checkChannelAccess() {
+  const chat = await tg("getChat", { chat_id: ADMIN_ID }).catch(() => null);
+  const bot = await tg("getMe", {}).catch(() => null);
+  const member = bot?.result?.id
+    ? await tg("getChatMember", { chat_id: CHANNEL, user_id: bot.result.id }).catch(() => null)
+    : null;
+  const canPost = member?.result?.can_post_messages === true || member?.result?.status === "creator";
+  console.info("[Kanal] Private chat", chat?.result?.type === "private" ? "found" : "unconfirmed",
+    "channel posting", canPost ? "allowed" : "unconfirmed");
 }
 
 function playerName(u) {
@@ -805,18 +792,15 @@ export default async function handler(req, res) {
     return res.status(500).send("Bot token mavjud emas");
   }
 
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-
-  if (
-    secret &&
-    req.headers["x-telegram-bot-api-secret-token"] !== secret
-  ) {
+  if (req.headers?.["x-telegram-bot-api-secret-token"] !== telegramWebhookSecret(BOT_TOKEN)) {
     return res.status(403).send("Forbidden");
   }
 
   const u = req.body || {};
 
   try {
+    if (await channelBot.handle(u)) return res.status(200).send("OK");
+
     // ==================================
     // START — BIRINCHI TELEGRAM JAVOBI
     // ==================================
@@ -865,7 +849,7 @@ export default async function handler(req, res) {
                     callback_data: "design_start",
                   },
                 ],
-                [{ text: "📢 AI kanal posti", callback_data: "channel_menu" }],
+                [{ text: "📢 AI kanal takliflari", callback_data: "channel_menu" }],
                 [
                   {
                     text: "🛡 Ish paneli",
@@ -1003,33 +987,6 @@ export default async function handler(req, res) {
     // ==================================
 
     if (
-      u.message?.chat?.type === "private" &&
-      String(u.message.from?.id || "") === ADMIN_ID &&
-      /^\/kanal(?:@\w+)?(?:\s|$)/i.test(u.message.text || "")
-    ) {
-      await send(u.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
-        inline_keyboard: [
-          [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
-          [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
-        ],
-      });
-      return res.status(200).send("OK");
-    }
-
-    if (
-      u.message?.chat?.type === "private" &&
-      String(u.message.from?.id || "") === ADMIN_ID &&
-      awaitingChannelTopic.has(ADMIN_ID) &&
-      typeof u.message.text === "string" &&
-      u.message.text.trim() &&
-      !u.message.text.trim().startsWith("/")
-    ) {
-      awaitingChannelTopic.delete(ADMIN_ID);
-      await publishChannelPost(u.message.chat.id, { topic: u.message.text });
-      return res.status(200).send("OK");
-    }
-
-    if (
       u.message?.text &&
       /^\/mafia(?:@\w+)?(?:\s|$)/i.test(u.message.text)
     ) {
@@ -1139,39 +1096,6 @@ export default async function handler(req, res) {
             q.message.chat.id,
             "🤖 AI yordamchi tayyor. Shu chatga oddiy xabar yuboring: savol bering, bot xatosi yoki log matnini yuboring, yoxud o‘zgarish so‘rang.\n\nOddiy savollarga javob beraman. Dizayn previewi yoki kod PR’i tayyorlayman; ruxsat etilgan o‘zgarishlar GitHub testlari muvaffaqiyatli tugagach avtomatik production’ga chiqadi. Maxfiy kalitlar, autentifikatsiya, to‘lov va pul yechish qoidalari hamda deploy sozlamalari AI tomonidan o‘zgartirilmaydi."
           );
-        }
-      }
-    }
-
-    if (
-      ["channel_menu", "channel_topic", "channel_news"].includes(
-        u.callback_query?.data || ""
-      )
-    ) {
-      const q = u.callback_query;
-      if (String(q.from.id) !== ADMIN_ID) {
-        await tg("answerCallbackQuery", {
-          callback_query_id: q.id,
-          text: "Bu amal faqat administrator uchun.",
-          show_alert: true,
-        });
-      } else {
-        await tg("answerCallbackQuery", {
-          callback_query_id: q.id,
-          text: q.data === "channel_news" ? "Yangilik posti tayyorlanmoqda." : "Kanal paneli ochildi.",
-        });
-        if (q.data === "channel_menu") {
-          await send(q.message.chat.id, `📢 ${CHANNEL} kanaliga AI matnli post tayyorlang:`, {
-            inline_keyboard: [
-              [{ text: "✍️ Mavzu bo‘yicha post", callback_data: "channel_topic" }],
-              [{ text: "📰 GitHub yangiliklaridan post", callback_data: "channel_news" }],
-            ],
-          });
-        } else if (q.data === "channel_topic") {
-          awaitingChannelTopic.add(ADMIN_ID);
-          await send(q.message.chat.id, "Post uchun mavzuni yuboring. AI o‘zbekcha matn tayyorlab, kanalga joylaydi.");
-        } else {
-          await publishChannelPost(q.message.chat.id, { includeRepositoryNews: true });
         }
       }
     }
