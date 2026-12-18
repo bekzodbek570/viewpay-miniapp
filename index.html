@@ -499,7 +499,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
-<section class="page" id="soloK"><iframe id="soloFrame" title="Karaoke" allow="autoplay" style="display:block;width:100%;height:78vh;border:0;border-radius:20px"></iframe></section>
+<section class="page" id="soloK"><iframe id="soloFrame" title="Karaoke" allow="autoplay; fullscreen; encrypted-media" allowfullscreen style="display:block;width:100%;height:78vh;border:0;border-radius:20px"></iframe></section>
 <section id="suhbat" class="page">
 <div class="vsHead"><small>● VIBE LIVE</small><h2>Vibe Suhbat</h2><p>Ovozli xonalar · 6 kishigacha</p></div>
 <p role="status" id="vsMsg"></p>
@@ -521,7 +521,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <div id="vsMembers"></div>
 <div id="vsAudio"></div>
 <div id="vsK" hidden style="background:#241d48;padding:13px;border-radius:16px;margin:12px 0">
-<b>🎵 Karaoke · Minusovka</b>
+<button onclick="if(confirm('Jonli xonadan chiqib, yakka karaoke ochilsinmi?'))go('soloK')">🎤 Yulduz · Ozodbek · Ummon</button><b>🎵 Karaoke · Minusovka</b>
 <select id="vsSong" aria-label="Kuy tanlash" style="width:100%;margin:12px 0;padding:12px;background:#132845;color:white;border-radius:12px" onchange="vsEl('LyricsBox').hidden=vsEl('File').hidden=this.value!=='2';kPreview();vsMessage('')">
 <option value="3">Tug‘ilgan kun · O‘zbekcha</option><option value="4">Jingle Bells · O‘zbekcha</option><option value="0">Tun chiroqlari · 45 s</option><option value="1">Do‘stlar davrasi · 36 s</option><option value="2">Telefondan tanlash</option></select>
 <input type="file" id="vsFile" accept="audio/*" hidden aria-label="Minusovka">
