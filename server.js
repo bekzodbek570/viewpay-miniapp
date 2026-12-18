@@ -161,6 +161,30 @@ app.get("/health", (req, res) => res.json({
 }));
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
+// City-only, voluntary presence. No device coordinates or permanent records.
+const nearbyMembers=new Map();
+const nearbyCities=['Moskva','Sankt-Peterburg','Qozon','Yekaterinburg','Novosibirsk','Toshkent','Samarqand','Buxoro','Andijon','Namangan','Farg‘ona'];
+function pruneNearby(){
+ for(const [id,m] of nearbyMembers)if(m.until<=Date.now())nearbyMembers.delete(id);
+}
+setInterval(pruneNearby,60000).unref();
+app.post('/api/nearby-members',(req,res)=>{
+ res.set('Cache-Control','private, no-store');
+ const {initData,city,action,consent}=req.body||{};
+ const user=typeof initData==='string'&&verifyInitData(initData);
+ if(!user)return res.status(401).json({error:'Botni Telegram orqali qayta oching.'});
+ if(!nearbyCities.includes(city)||!['list','join','leave'].includes(action))return res.sendStatus(400);
+ pruneNearby();
+ if(action==='join'){
+  if(consent!==true||!/^[a-zA-Z0-9_]{5,32}$/.test(user.username||''))return res.status(400).json({error:'Telegram profilingizga username qo‘ying va rozilikni belgilang.'});
+  nearbyMembers.set(user.id,{city,name:user.username,until:Date.now()+3600000});
+ }
+ if(action==='leave')nearbyMembers.delete(user.id);
+ const names=[];
+ for(const [id,m] of nearbyMembers)if(id!==user.id&&m.city===city)names.push(m.name);
+ res.json({mine:nearbyMembers.get(user.id)||null,names:names.slice(-100)});
+});
+
 app.get("/api/profile", async (req, res) => {
   if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
   const r = await fetch(SB + "/rest/v1/profiles?select=first,last,photo_url&order=updated_at.desc&limit=200", { headers: sbHeaders() });
