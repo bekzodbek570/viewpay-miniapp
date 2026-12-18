@@ -1,19 +1,64 @@
 // Only these free routes are available in the Mini App. Never retry a paid slug.
-const routes = new Map([
-  ["gpt", "gpt-6-luna:free"],
-  ["flash", "deepseek-v4.1-flash-1017:free"],
+const candidates = new Map([
+  ["gpt", ["gpt-6-luna:free"]],
+  ["flash", [
+    "deepseek-flash-latest:free",
+    "deepseek-v4.1-flash-1214:free",
+    "deepseek-v4.1-flash:free",
+    "deepseek-v4.1-flash-1017:free",
+  ]],
 ]);
 
 function apiKey() {
   return process.env.EXPERIENTIAL_API_KEY?.trim() || process.env.EXPLABS_API_KEY?.trim();
 }
 
-export function configuredProviders() {
-  return apiKey() ? [...routes.keys()] : [];
+async function loadRoutes(key) {
+  let response, body;
+  try {
+    response = await fetch("https://api.experientiallabs.ai/v1/models", {
+      headers: { Authorization: `Bearer ${key}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(12000),
+    });
+    body = await response.json().catch(() => null);
+  } catch {
+    throw upstreamError(502);
+  }
+  if (!response.ok) throw upstreamError(response.status, body?.error?.code);
+  if (!Array.isArray(body?.data)) throw upstreamError(502);
+  const ids = new Set(body.data.map(item => item?.id));
+  const routes = new Map();
+  for (const [provider, options] of candidates) {
+    const model = options.find(id => ids.has(id));
+    if (model) routes.set(provider, model);
+  }
+  // Only names from the allowlist above may be logged.
+  console.info("[Experiential] Free models:", [...routes.values()].join(", ") || "none");
+  return routes;
+}
+
+// Share one catalog lookup between the menu and chat requests for this key.
+let catalog;
+function availableRoutes(key) {
+  if (!catalog || catalog.key !== key || catalog.expires <= Date.now()) {
+    const entry = { key, expires: Date.now() + 300000 };
+    entry.routes = loadRoutes(key).catch(error => {
+      entry.expires = Date.now() + 15000;
+      throw error;
+    });
+    catalog = entry;
+  }
+  return catalog.routes;
+}
+
+export async function configuredProviders() {
+  const key = apiKey();
+  return key ? [...(await availableRoutes(key)).keys()] : [];
 }
 
 export function isExperiential(provider) {
-  return routes.has(provider);
+  return candidates.has(provider);
 }
 
 export class ExperientialError extends Error {
@@ -24,7 +69,7 @@ export class ExperientialError extends Error {
 }
 
 function upstreamError(status, code) {
-  if (code === "free_tier_requires_payment") {
+  if (["free_tier_requires_payment", "card_required", "model_requires_payment"].includes(code)) {
     return new ExperientialError(503, "Experiential Labs’da bepul tarifni faollashtirish uchun kartani tasdiqlash kerak.");
   }
   if (code === "free_limit_reached") {
@@ -42,10 +87,11 @@ function upstreamError(status, code) {
 }
 
 export async function experientialChat(provider, messages) {
-  const model = routes.get(provider);
-  if (!model) throw new ExperientialError(400, "Noma’lum AI modeli.");
+  if (!isExperiential(provider)) throw new ExperientialError(400, "Noma’lum AI modeli.");
   const key = apiKey();
   if (!key) throw new ExperientialError(503, "Experiential Labs hali ulanmagan.");
+  const model = (await availableRoutes(key)).get(provider);
+  if (!model) throw upstreamError(403);
 
   let response, data;
   try {
@@ -61,7 +107,10 @@ export async function experientialChat(provider, messages) {
     // Transport errors and provider messages can contain request headers.
     throw upstreamError(502);
   }
-  if (!response.ok || data?.error) throw upstreamError(response.status, data?.error?.code);
+  if (!response.ok || data?.error) {
+    if ([403, 404].includes(response.status) && catalog?.key === key) catalog = undefined;
+    throw upstreamError(response.status, data?.error?.code);
+  }
   const reply = data?.choices?.[0]?.message?.content;
   if (typeof reply !== "string" || !reply.trim()) throw upstreamError(502);
   return reply.trim();

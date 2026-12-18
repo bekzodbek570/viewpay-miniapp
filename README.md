@@ -19,9 +19,11 @@ servisining **Variables** bo‘limiga `EXPERIENTIAL_API_KEY` qo‘shing va
 o‘zgarishni deploy qiling. `EXPLABS_API_KEY` ham qabul qilinadi. Bittasi yetarli.
 Kalit faqat serverda saqlanadi. Uni Telegram, HTML yoki GitHub’ga kiritmang.
 
-**AI xizmat** bo‘limida GPT-6 Luna va DeepSeek Flash tugmalari paydo bo‘ladi.
-Ikkalasi matn, matnli fayl va rasm qabul qiladi. So‘rovlar faqat
-`gpt-6-luna:free` va `deepseek-v4.1-flash-1017:free` yo‘nalishlariga yuboriladi.
+**AI xizmat** bo‘limida kalitga ochiq GPT-6 Luna va DeepSeek Flash
+modellari ko‘rinadi. Ikkalasi matn, matnli fayl va rasm qabul qiladi.
+Server `GET /v1/models` ro‘yxatini 5 daqiqa saqlaydi va faqat `:free`
+variantlarini tanlaydi. DeepSeek Flash uchun avval `deepseek-flash-latest:free`,
+so‘ng hisobda mavjud V4.1 Flash versiyalari tekshiriladi.
 Hisobda bepul kirish ochilmagan yoki limit tugagan bo‘lsa, so‘rov to‘xtaydi.
 Eski DeepSeek, Claude, tarjima va admin yordamchisining sozlamalari alohida.
 

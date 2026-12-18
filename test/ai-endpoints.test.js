@@ -114,7 +114,8 @@ test("AI chat endpoint forwards authenticated image prompts to DeepSeek vision",
   }
 });
 
-async function withExperiential(t, fetcher) {
+const testModels = ["gpt-6-luna:free", "deepseek-flash-latest:free", "deepseek-v4.1-flash-1017"];
+function withExperiential(t, fetcher, getCatalog = () => testModels) {
   const keys = ["TELEGRAM_BOT_TOKEN", "EXPERIENTIAL_API_KEY", "EXPLABS_API_KEY"];
   const saved = new Map(keys.map(key => [key, process.env[key]]));
   const oldFetch = globalThis.fetch;
@@ -126,9 +127,13 @@ async function withExperiential(t, fetcher) {
     }
   });
   process.env.TELEGRAM_BOT_TOKEN = BOT_TOKEN;
-  process.env.EXPERIENTIAL_API_KEY = "local-experiential-test";
+  process.env.EXPERIENTIAL_API_KEY = "local-experiential-test-" + crypto.randomUUID();
   delete process.env.EXPLABS_API_KEY;
-  globalThis.fetch = fetcher;
+  globalThis.fetch = async (url, opts) => {
+    if (url !== "https://api.experientiallabs.ai/v1/models") return fetcher(url, opts);
+    const ids = await getCatalog(opts);
+    return new Response(JSON.stringify({ data: ids.map(id => ({ id })) }));
+  };
   return async (params = {}, method = "POST") => {
     const res = response();
     await aiChatHandler({
@@ -141,21 +146,28 @@ async function withExperiential(t, fetcher) {
 
 test("Experiential buttons only appear with a server key and never disclose its value", async t => {
   let calls = 0;
-  const chat = await withExperiential(t, async () => { calls++; });
+  let lookups = 0;
+  const chat = withExperiential(t, async () => { calls++; }, opts => {
+    lookups++;
+    assert.equal(opts.headers.Authorization, "Bearer " + (process.env.EXPERIENTIAL_API_KEY.trim() || process.env.EXPLABS_API_KEY));
+    return testModels;
+  });
   const list = await chat({}, "GET");
   assert.deepEqual(list.body, { experiential: ["gpt", "flash"] });
   assert.equal(list.headers["Cache-Control"], "no-store");
   process.env.EXPERIENTIAL_API_KEY = "  ";
   assert.deepEqual((await chat({}, "GET")).body, { experiential: [] });
   assert.equal((await chat()).code, 503);
+  assert.equal(lookups, 1);
   process.env.EXPLABS_API_KEY = "local-alias-key";
   assert.deepEqual((await chat({}, "GET")).body, list.body);
+  assert.equal(lookups, 2);
   assert.equal(calls, 0);
 });
 
 test("Experiential uses only free routes, keeps history, and forwards no Telegram credentials", async t => {
   const requests = [];
-  const chat = await withExperiential(t, async (url, opts) => {
+  const chat = withExperiential(t, async (url, opts) => {
     requests.push({ url, opts, body: JSON.parse(opts.body) });
     return new Response(JSON.stringify({ choices: [{ message: { content: " Salom! " } }] }));
   });
@@ -166,22 +178,53 @@ test("Experiential uses only free routes, keeps history, and forwards no Telegra
   const flash = await chat({ provider: "flash", attachment: { kind: "image", data: image } });
   assert.deepEqual(flash.body, { reply: "Salom!" });
   assert.equal(requests.length, 2);
-  assert.deepEqual(requests.map(r => r.body.model), ["gpt-6-luna:free", "deepseek-v4.1-flash-1017:free"]);
+  assert.deepEqual(requests.map(r => r.body.model), ["gpt-6-luna:free", "deepseek-flash-latest:free"]);
   assert.deepEqual(requests[0].body.messages, [
     { role: "user", content: "Ismim Ali" }, { role: "user", content: "Salom" },
   ]);
   assert.equal(requests[1].body.messages[0].content[1].image_url.url, image);
   for (const { url, opts } of requests) {
     assert.equal(url, "https://api.experientiallabs.ai/v1/chat/completions");
-    assert.equal(opts.headers.Authorization, "Bearer local-experiential-test");
+    assert.equal(opts.headers.Authorization, "Bearer " + process.env.EXPERIENTIAL_API_KEY);
     assert.equal(opts.redirect, "error");
     assert.doesNotMatch(opts.body, /initData|auth_date|local-experiential-test|private/);
   }
 });
 
+test("selects only a listed free Flash snapshot and shares concurrent catalog lookups", async t => {
+  const calls = [];
+  let lookups = 0;
+  const chat = withExperiential(t, async (_url, opts) => {
+    calls.push(JSON.parse(opts.body).model);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Salom" } }] }));
+  }, () => {
+    lookups++;
+    return ["gpt-6-luna", "deepseek-flash-latest", "unknown:free", "deepseek-v4.1-flash-1214:free"];
+  });
+  const [menu, flash] = await Promise.all([chat({}, "GET"), chat({ provider: "flash" })]);
+  assert.deepEqual(menu.body.experiential, ["flash"]);
+  assert.equal(flash.code, 200);
+  assert.equal((await chat({ provider: "gpt" })).code, 503);
+  assert.equal(lookups, 1);
+  assert.deepEqual(calls, ["deepseek-v4.1-flash-1214:free"]);
+});
+
+test("a catalog error never authorizes a paid route or exposes the upstream message", async t => {
+  let calls = 0;
+  const chat = withExperiential(t, async () => { calls++; }, () => {
+    throw new Error("local-experiential-test");
+  });
+  for (const method of ["GET", "POST"]) {
+    const res = await chat({}, method);
+    assert.equal(res.code, 502);
+    assert.doesNotMatch(JSON.stringify(res.body), /local-experiential-test/);
+  }
+  assert.equal(calls, 0);
+});
+
 test("invalid Telegram data, arbitrary providers and gateway audio cannot trigger an upstream call", async t => {
   let calls = 0;
-  const chat = await withExperiential(t, async () => { calls++; });
+  const chat = withExperiential(t, async () => { calls++; }, () => { calls++; return []; });
   assert.equal((await chat({ initData: "invalid" })).code, 401);
   assert.equal((await chat({ provider: "constructor" })).code, 400);
   assert.equal((await chat({ provider: "gpt-6-luna" })).code, 400);
@@ -199,7 +242,7 @@ test("Experiential quota, verification, key and transport errors stop without pa
     [200, "empty", 502, /javob bermadi/],
   ];
   let calls = 0;
-  const chat = await withExperiential(t, async () => {
+  const chat = withExperiential(t, async () => {
     const [status, code] = failures[calls++];
     if (!status) throw new Error("local-experiential-test");
     if (status === 200) return new Response("{}");

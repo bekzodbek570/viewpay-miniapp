@@ -30,10 +30,9 @@ function cleanHistory(history) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method === "GET") return json(res, 200, { experiential: configuredProviders() });
-  if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
-
   try {
+    if (req.method === "GET") return json(res, 200, { experiential: await configuredProviders() });
+    if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
     const body = req.body || {};
     if (!verifyTelegramInitData(body.initData)) {
       return json(res, 401, { error: "Telegram orqali tasdiqlanmagan." });
