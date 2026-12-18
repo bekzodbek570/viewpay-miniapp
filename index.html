@@ -365,7 +365,16 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 .vp-board-podium{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;margin:18px 0}.vp-board-podium>div{background:#101b29;border:1px solid #56452c;border-radius:13px;padding:12px 5px;text-align:center;min-height:110px}.vp-board-podium .first{min-height:132px;border-color:#d6a64e;background:linear-gradient(#493719,#172333)}.vp-board-podium strong{display:block;font-size:25px}.vp-board-podium b{display:block;font-size:11px;overflow-wrap:anywhere}.vp-board-podium small{color:#d8b96f;font-size:10px}
 .vp-board-section{font-size:12px;letter-spacing:1.5px;color:#d9b66d;font-weight:900;margin:18px 0 8px}.vp-board-empty{padding:18px;text-align:center;border:1px dashed #665332;border-radius:14px;color:#b8c0ca;font-size:13px;line-height:1.6}.vp-board-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.vp-board-badge{background:#111e2c;border:1px solid #4d402b;border-radius:12px;padding:12px 5px;text-align:center;font-size:11px}.vp-board-badge strong{display:block;font-size:23px;margin-bottom:5px}
 </style>
-</head>
+<style>
+.daily-card{margin:12px 0;padding:24px 18px;text-align:center;border-radius:22px;border:1px solid #536e93;background:radial-gradient(ellipse at 50% 30%,#245484,#102545 62%,#091727);color:white}
+.daily-card b{color:#ffde92;letter-spacing:2px;font-size:12px}
+.daily-card div{font-size:52px;margin:20px auto;animation:dailyPop .4s ease-out}
+.daily-card h2{font-size:clamp(22px,6vw,32px);line-height:1.15;margin:0}
+.daily-card p{color:#e0eafb;font-size:17px;line-height:1.45;margin:14px 0 22px}
+.daily-card button{background:linear-gradient(115deg,#ffe8a5,#f7bc53);color:#11223b;font-weight:800;border:0;border-radius:14px;padding:14px 18px;font-size:16px}
+@keyframes dailyPop{from{transform:scale(.7);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.daily-card div{animation:none}}
+</style></head>
 <body>
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
@@ -3044,77 +3053,39 @@ async function getTelegramInitData(){
 }
 async function storiesApi(action,extra={}){const initData=await getTelegramInitData();const r=await fetch('/api/stories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,action,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Istorya xatosi');return d}
 function storyInitial(s){return (s.title||s.content||'✨').trim().slice(0,1).toUpperCase()}
-// Ilovaga yangi yangilik qo‘shilganda, u istoriyalar qatorida avtomatik chiqadi.
-// Yangi yangilik qo‘shish uchun ro‘yxatning boshiga yangi element yozing (eng yangisi birinchi).
-const VP_APP_UPDATES=[
- {id:'2026-12-10-ai',title:'🆕 Yangilik',text:'AI yordamchi, profil tavsiyalari, "Kim profilimni ko‘rdi" va katalog ko‘rinish rejimlari qo‘shildi.'}
-];
-const APP_UPDATES_URL='https://YOUR-PROJECT.supabase.co/functions/v1/app-updates';
-let vpUpdateCache;
-async function vpFetchLatestUpdate(){
- if(vpUpdateCache!==undefined)return vpUpdateCache;
- if(APP_UPDATES_URL.includes('YOUR-PROJECT')){vpUpdateCache=VP_APP_UPDATES[0]||null;return vpUpdateCache}
- try{
-  const r=await fetch(APP_UPDATES_URL);
-  const j=await r.json();
-  vpUpdateCache=j.update||VP_APP_UPDATES[0]||null;
- }catch(e){vpUpdateCache=VP_APP_UPDATES[0]||null}
- return vpUpdateCache;
+const dailyIcons={usta:'🛠️',translator:'💬',games:'🎮',books:'📚',ai:'✨',weather:'🌤️',namoz:'🕌'};
+function dailyMarkup(d){
+ return `<section class="daily-card"><b>VIBE.UZ · ${escapeStoryHtml(d.date.split('-').reverse().join('.'))}</b><div>${dailyIcons[d.section]}</div><h2>${escapeStoryHtml(d.headline)}</h2><p>${escapeStoryHtml(d.content)}</p><button onclick="openDailySection()">${escapeStoryHtml(d.button)} →</button></section>`;
 }
-async function vpUpdateStories(){ return []; // matnli istoriya o‘rniga video istoriya (vpAutoPostUpdate)
-
- const u=await vpFetchLatestUpdate();
- if(!u||!u.id)return [];
- const H48=48*60*60*1000;
- let rec=null;
- try{rec=JSON.parse(localStorage.getItem('vpUpdateSeen')||'null')}catch(e){}
- if(!rec||rec.id!==u.id){rec={id:u.id,at:Date.now()};try{localStorage.setItem('vpUpdateSeen',JSON.stringify(rec))}catch(e){}}
- if(Date.now()-rec.at>=H48)return [];
- return [{id:'upd-'+u.id,_update:true,title:u.title||'🆕 Yangilik',content:u.text||'',media_type:'',media_url:'',display_name:'Vibe.uz',avatar_url:'',created_at:new Date(rec.at).toISOString(),likes:0,liked:false,viewed:false}];
+function openDailySection(){
+ const k=activeStory?._daily?.section;
+ if(!Object.prototype.hasOwnProperty.call(dailyIcons,k))return;
+ closeStory();go(k);
+ if(k==='weather')wxSetCountry('uz');
+ if(k==='namoz')loadPrayer();
 }
-// Yangilik qo‘shilganda avtomatik VIDEO istoriya (faqat admin qurilmasi joylaydi)
-function vpWrapText(ctx,text,maxW){
- const words=String(text||'').split(/\s+/);const lines=[];let cur='';
- words.forEach(w=>{const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
- if(cur)lines.push(cur);return lines;
+let dailySeq=0,dailyTimer,dailyStamp;
+function dailyRefresh(){
+ clearTimeout(dailyTimer);
+ dailyStamp=Math.floor((Date.now()+10800000)/86400000);
+ dailyTimer=setTimeout(loadStories,86400000-(Date.now()+10800000)%86400000+3000);
 }
-async function vpMakeUpdateVideo(u){
- const W=720,H=1280,c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
- const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1e3a6e');g.addColorStop(1,'#0b1020');
- const draw=(t)=>{
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#e5bd70';ctx.font='bold 48px sans-serif';ctx.textAlign='center';
-  ctx.fillText('Vibe.uz',W/2,260);
-  ctx.fillStyle='#ffffff';ctx.font='bold 64px sans-serif';
-  const tl=vpWrapText(ctx,u.title||'Yangilik',W-120);tl.forEach((l,i)=>ctx.fillText(l,W/2,460+i*80));
-  ctx.font='40px sans-serif';ctx.fillStyle='#cfd8e6';
-  const bl=vpWrapText(ctx,u.text||'',W-160);bl.forEach((l,i)=>ctx.fillText(l,W/2,640+i*56));
-  ctx.fillStyle='#e5bd70';ctx.font='bold 36px sans-serif';ctx.fillText('🆕 Yangi',W/2,H-180);
- };
- draw();
- const stream=c.captureStream(20);
- const type=['video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'video/webm';
- const rec=new MediaRecorder(stream,{mimeType:type});const chunks=[];
- rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
- const done=new Promise(res=>rec.onstop=res);
- rec.start();
- const t0=Date.now();
- await new Promise(res=>{const tick=setInterval(()=>{draw();if(Date.now()-t0>=4000){clearInterval(tick);res()}},100)});
- rec.stop();await done;
- return new Blob(chunks,{type});
-}
-async function vpAutoPostUpdate(){
- if(!isAdmin())return;
- const u=await vpFetchLatestUpdate();
- if(!u||!u.id)return;
- try{if(localStorage.getItem('vpAutoPosted')===u.id)return}catch(e){}
- const blob=await vpMakeUpdateVideo(u);
- const file=new File([blob],'update-'+u.id+'.webm',{type:blob.type||'video/webm'});
- const url=await uploadStoryFile(file);
- await storiesApi('create',{title:u.title||'Yangilik',content:u.text||'',media_type:'video',media_url:url});
- try{localStorage.setItem('vpAutoPosted',u.id)}catch(e){}
- toast('Yangilik istoriyasi avtomatik joylandi ✓');
- await loadStories();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&dailyStamp!==Math.floor((Date.now()+10800000)/86400000))loadStories();
+});
+function mergeDaily(rows,feed,failed){
+ const tips=feed?.stories||[],today=tips[0],seen=new Set(),out=[];
+ for(const row of rows){
+  const tip=tips.find(t=>t.link_url===row.link_url);
+  if(!tip){out.push(row);continue}
+  if(seen.has(tip.date))continue;
+  seen.add(tip.date);
+  out.push({...row,_daily:tip});
+ }
+ if(today&&!seen.has(today.date)&&(failed||!feed.published)){
+  out.unshift({...today,_daily:today,_virtual:true,id:'daily-'+today.date});
+ }
+ return out;
 }
 function aiQuick(text){
  const t=document.getElementById('aiPrompt');
@@ -3480,13 +3451,29 @@ async function vbSendReport(){
 }
 function vbInitRegistration(){if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>setTimeout(vbInitRegistration,600))}else{setTimeout(vbInitRegistration,600)}
-async function loadStories(){const strip=document.getElementById('storyStrip');if(!strip)return;try{const d=await storiesApi('list');const H48=48*60*60*1000;const fresh=(d.stories||[]).filter(s=>!s.created_at||(Date.now()-new Date(s.created_at).getTime())<H48);storyItems=[...(await vpUpdateStories()),...fresh];const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">+</span></span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s.media_type==='image'&&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');}catch(e){strip.innerHTML='<button class="story-bubble" onclick="openStoryCreator()"><span class="story-ring"><span class="story-initial">+</span></span><small>Mening hikoyam</small></button><div class="empty" style="min-width:0;white-space:normal;overflow-wrap:anywhere;flex:1">Istoryalar yuklanmadi: '+escapeStoryHtml(e.message||'Xatolik')+'<br><button type="button" onclick="retryVibeSession()">Qayta urinish</button></div>'}}
+async function loadStories(){
+ const strip=document.getElementById('storyStrip');if(!strip)return;
+ const seq=++dailySeq;
+ dailyRefresh();
+ const [d,feed]=await Promise.all([storiesApi('list').catch(()=>null),fetch('/api/story-today',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ if(seq!==dailySeq)return;
+ const fresh=(d?.stories||[]).filter(s=>!s.created_at||Date.now()-Date.parse(s.created_at)<172800000);
+ storyItems=mergeDaily(fresh,feed,!d);
+ const mine=`<button class="story-bubble" onclick="openStoryCreator()"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">+</span></span></span><small>Mening hikoyam</small></button>`;strip.innerHTML=mine+storyItems.map((s,i)=>`<button class="story-bubble" onclick="openStory(${i})"><span class="story-ring ${s.viewed?'seen':''}">${s._daily?'<span class="story-initial" style="color:#ffdc81;background:#102952">▶</span>':s.media_type==='image' &&s.media_url?`<img src="${escapeStoryAttr(s.media_url)}" alt="">`:s.media_type==='video'&&s.media_url?`<span class="story-initial">▶</span>`:`<span class="story-initial">${escapeStoryHtml(storyInitial(s))}</span>`}</span><small>${escapeStoryHtml(s.title||'Vibe yangilik')}</small></button>`).join('');
+ if(!d)strip.insertAdjacentHTML('beforeend','<button class="story-bubble" onclick="retryVibeSession()">Qayta urinish</button>');
+}
 function showViewPaySanta(){const el=document.getElementById('vpSantaRunner');if(!el)return;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Ho-ho-ho! Istoryani ko‘rmaysizmi? Tepaga qarang! Yangi yangiliklar bor!');u.lang='uz-UZ';u.rate=.92;window.speechSynthesis.speak(u)}}catch(e){}setTimeout(()=>el.classList.remove('show'),7600)}
 function adminShowSanta(){if(!isAdmin())return toast('Faqat administrator ishga tushira oladi');showViewPaySanta();toast('Qorbobo ishga tushdi')}
 function adminHideSanta(){const el=document.getElementById('vpSantaRunner');if(el)el.classList.remove('show');try{window.speechSynthesis?.cancel()}catch(e){}toast('Qorbobo to‘xtatildi')}
 function escapeStoryHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function escapeStoryAttr(v){return escapeStoryHtml(v)}
-async function openStory(i){activeStory=storyItems[i];if(!activeStory)return;try{await storiesApi('view',{story_id:activeStory.id});activeStory.viewed=true}catch(e){}renderStoryViewer();document.getElementById('storyViewer').classList.add('open');loadStories()}
-function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'Vibe yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${media}<div class="story-text">${escapeStoryHtml(s.content||'')}</div>${s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}
+async function openStory(i){
+ const item=storyItems[i];if(!item)return;
+ activeStory=item;
+ renderStoryViewer();document.getElementById('storyViewer').classList.add('open');
+ if(item._virtual)return;
+ try{await storiesApi('view',{story_id:item.id});item.viewed=true;loadStories()}catch(e){}
+}
+function renderStoryViewer(){const s=activeStory;if(!s)return;let media=s.media_type==='image'&&s.media_url?`<img class="story-media" src="${escapeStoryAttr(s.media_url)}" alt="Istorya rasmi">`:s.media_type==='video'&&s.media_url?`<video class="story-media" src="${escapeStoryAttr(s.media_url)}" controls playsinline></video>`:'';document.getElementById('storyViewCard').innerHTML=`<div class="story-progress"><span></span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${escapeStoryHtml(s.title||'Vibe yangilik')}</b><button onclick="closeStory()" style="border:0;background:transparent;color:white;font-size:24px">✕</button></div>${s._daily?dailyMarkup(s._daily):media}${s._virtual?'':`<div class="story-text">${s._daily?'':escapeStoryHtml(s.content||'')}</div>${!s._daily&&s.link_url?`<p><a href="${escapeStoryAttr(s.link_url)}" target="_blank" rel="noopener" style="color:#9cecff">🔗 Batafsil</a></p>`:''}<div class="story-actions"><button id="storyLikeBtn" onclick="toggleStoryLike()">${s.liked?'❤️':'🤍'} ${s.likes||0}</button><span class="muted">Yoqdi</span></div><div class="story-comment-input"><input id="storyCommentInput" maxlength="1000" placeholder="Kommentariya yozing..."><button class="btn" onclick="sendStoryComment()">Yuborish</button></div><div class="muted">🔒 Kommentariyani faqat admin o‘qiy oladi.</div>`}`}
 function closeStory(){const v=document.getElementById('storyViewer');v.classList.remove('open');const video=v.querySelector('video');if(video)video.pause();activeStory=null}
 async function toggleStoryLike(){if(!activeStory)return;try{const d=await storiesApi('like',{story_id:activeStory.id});activeStory.liked=d.liked;activeStory.likes=d.likes;renderStoryViewer();const i=storyItems.findIndex(x=>x.id===activeStory.id);if(i>=0){storyItems[i].liked=d.liked;storyItems[i].likes=d.likes}}catch(e){toast(e.message)}}
 async function sendStoryComment(){const input=document.getElementById('storyCommentInput');const content=input?.value.trim();if(!content)return toast('Kommentariya yozing');try{await storiesApi('comment',{story_id:activeStory.id,content});input.value='';toast('Kommentariya adminga yuborildi')}catch(e){toast(e.message)}}
@@ -3694,7 +3681,7 @@ document.querySelectorAll(".page:not(#home):not(#videos):not(.page-no-back)").fo
  b.addEventListener("click",()=>go("home"));
  document.body.append(b);
 })();
-setTimeout(()=>{vpAutoPostUpdate().catch(()=>{})},4000);
+
 setTimeout(()=>vpApplyLang(),600);
 setTimeout(vpShowAgeGate,300);
 setTimeout(knLoadLatest,500);
