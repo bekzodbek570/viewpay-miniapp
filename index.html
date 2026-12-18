@@ -518,6 +518,16 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <small id="vsMode"></small><h2 id="vsName"></h2>
 <div id="vsMembers"></div>
 <div id="vsAudio"></div>
+<div id="vsK" hidden style="background:#241d48;padding:13px;border-radius:16px;margin:12px 0">
+<b>🎵 Karaoke · Minusovka</b>
+<select id="vsSong" aria-label="Kuy tanlash" style="width:100%;margin:12px 0;padding:12px;background:#132845;color:white;border-radius:12px" onchange="vsEl('File').hidden=this.value!=='2';vsMessage('')">
+<option value="0">Tun chiroqlari · 45 s</option><option value="1">Do‘stlar davrasi · 36 s</option><option value="2">Telefondan tanlash</option></select>
+<input type="file" id="vsFile" accept="audio/*" hidden aria-label="Minusovka">
+<label>Musiqa ovozi <input type="range" min="0" max="0.9" step="0.05" value="0.45" id="vsVol" style="width:45%" oninput="if(vsLive?.volume)vsLive.volume.gain.value=Number(this.value)"></label>
+<div id="vsLine" style="color:#ffdc86;font-size:21px;text-align:center;margin:10px 0;font-weight:bold"></div>
+<button id="vsStart" onclick="kStart()">▶ Xonaga musiqa qo‘yish</button>
+<p>Musiqani hamma eshitadi. Kuylash uchun mikrofonni yoqing. Aks sado bo‘lmasligi uchun quloqchin taqing.</p>
+</div>
 <button id="vsPlay" hidden onclick="vsResume()">🔊 Ovozni eshitish</button>
 <button id="vsMic" class="vsPrimary" onclick="vsToggle()">🎙 Mikrofonni yoqish</button>
 <button onclick="vsInvite()">Taklifni nusxalash</button>
@@ -2594,7 +2604,7 @@ async function vsEnter(action,room){
   const result=await vsApi(action,{initData:auth,room,title:vsEl('Title').value,private:vsEl('Private').checked});
   const s={...result,auth,ctx,next:new Map(),members:[],errors:0};
   if(gen!==vsGeneration){vsApi('leave',{},s).catch(()=>{});return}
-  vsLive=s;vsEl('Lobby').hidden=true;vsEl('Stage').hidden=false;
+  vsLive=s;vsEl("K").hidden=s.room.id!=="karaoke";vsEl('Lobby').hidden=true;vsEl('Stage').hidden=false;
   vsEl('Name').textContent=s.room.title;vsEl('Key').textContent=s.room.id;
   vsEl('Mode').textContent=s.room.private?'🔒 Shaxsiy xona':'● Ochiq xona';
   vsMessage('Ovoz ulanmoqda…');vsEl('Mic').disabled=true;vsDraw(s);window.scrollTo(0,0);vsConnect(s);vsSync(s);
@@ -2625,6 +2635,8 @@ function vsConnect(s){
  };
  ws.onmessage=e=>{
   if(s!==vsLive)return;
+  if(e.data==='play'){kPlay(s);return}
+  if(e.data==='busy'){kStop(s);vsMessage('Boshqa ishtirokchi musiqa qo‘ygan.');return}
   if(e.data==='ready'){
    clearTimeout(timeout);s.ready=true;vsMessage('');vsEl('Mic').disabled=false;
    vsEl('Play').hidden=s.ctx.state==='running';return;
@@ -2658,9 +2670,99 @@ async function vsSync(s){
  }
  if(vsLive===s)s.timer=setTimeout(()=>vsSync(s),1800);
 }
+const kSongs=[
+ [96,[57,53,60,55],['Tun chiroqlari yonar','Yo‘llar seni eslatar','Olisdagi azizim','Qo‘shig‘im senga yetar','Oy ham bizga hamrohim','Yulduzlarda nigohim','Tongda ko‘risharmiz biz','Kutgin meni, bahorim']],
+ [120,[60,55,57,53],['Bugun shahar uyg‘onar','Har ko‘chada kuy yangrar','Do‘stlar keling davraga','Birga aytaylik yana','Qarsak chaling, jo‘ralar','Dilda quvonch jo‘sh urar','Kuyga to‘lsin bu kecha','O‘ynaylik tong otguncha']]
+];
+function kTune(ctx,n){
+ const [bpm,roots]=kSongs[n],beat=60/bpm,rate=22050;
+ const buf=ctx.createBuffer(1,Math.ceil(rate*beat*72),rate),a=buf.getChannelData(0);
+ function note(t,m,len,v){
+  const w=2*Math.PI*440*2**((m-69)/12)/rate,start=Math.round(t*rate);
+  for(let i=0;i<len*rate&&start+i<a.length;i++){
+   const env=Math.min(i/160,1)*Math.exp(-4*i/(len*rate))*(1-i/(len*rate));
+   a[start+i]+=v*env*(Math.sin(i*w)+.24*Math.sin(i*w*2));
+  }
+ }
+ for(let bar=0;bar<18;bar++){
+  const root=roots[(bar+3)%4],third=root===57?3:4;
+  for(let j=0;j<8;j++){
+   const t=(bar*4+j/2)*beat;
+   note(t,root+[0,7,12,third,7,12,third+12,7][j],beat*1.6,.24);
+   if(j%4===0){note(t,root-12,beat*2,.4);note(t,35,.23,.26)}
+   if(j%2===1)note(t,101,.07,.07);
+   if(j%4===2)note(t,64,.1,.15);
+  }
+ }
+ return buf;
+}
+function kStop(s){
+ if(!s)return;
+ s.kVersion=(s.kVersion||0)+1;
+ clearInterval(s.lyricTimer);
+ if(s.song){s.song.onended=null;s.song.stop();s.song.disconnect();s.song=null}
+ s.volume?.disconnect();s.volume=null;s.pending=null;
+ if(s.ws?.readyState===1&&s.room.id==='karaoke')s.ws.send('endSong');
+ vsEl('Line').textContent='';vsEl('Start').disabled=false;
+ vsEl('Start').textContent='▶ Xonaga musiqa qo‘yish';
+ vsEl('Song').disabled=false;vsEl('File').disabled=false;
+}
+async function kStart(){
+ const s=vsLive;if(!s?.ready)return vsMessage('Ovoz ulanishini kuting.');
+ if(s.song||s.pending)return kStop(s);
+ const n=Number(vsEl('Song').value),file=vsEl('File').files[0];
+ if(n===2&&(!file||file.size>15000000))return vsMessage('15 MB gacha audio fayl tanlang.');
+ const version=s.kVersion=(s.kVersion||0)+1;
+ vsEl('Start').disabled=true;vsMessage('Kuy tayyorlanmoqda…');
+ try{
+  await s.ctx.resume();
+  const buffer=n===2?await s.ctx.decodeAudioData(await file.arrayBuffer()):kTune(s.ctx,n);
+  if(s!==vsLive||version!==s.kVersion)return;
+  s.pending={buffer,n};s.ws.send('song');
+ }catch{if(s===vsLive){kStop(s);vsMessage('Audio ochilmadi. Boshqa kuy tanlang.')}}
+}
+function kPlay(s){
+ if(!s.pending)return;
+ const {buffer,n}=s.pending;s.pending=null;
+ const node=s.song=s.ctx.createBufferSource();node.buffer=buffer;
+ const v=s.volume=s.ctx.createGain();v.gain.value=Number(vsEl('Vol').value);
+ node.connect(v);v.connect(s.ctx.destination);v.connect(vsMixer(s));
+ vsEl('Song').disabled=vsEl('File').disabled=true;
+ vsEl('Start').disabled=false;vsEl('Start').textContent='■ Musiqani to‘xtatish';
+ const start=s.ctx.currentTime;
+ node.onended=()=>{if(s.song===node)kStop(s)};
+ node.start();vsMessage('');
+ function line(){
+  const t=s.ctx.currentTime-start;
+  if(n===2){vsEl('Line').textContent=Math.floor(t)+' / '+Math.ceil(buffer.duration)+' s';return}
+  const [bpm,,words]=kSongs[n],beat=t*bpm/60;
+  vsEl('Line').textContent=beat<4?'Tayyorlaning · '+Math.ceil(4-beat):beat>=68?'♫':words[Math.floor((beat-4)/8)];
+ }
+ line();s.lyricTimer=setInterval(line,150);
+}
+function vsMixer(s){
+ if(s.input)return s.input;
+  s.input=s.ctx.createScriptProcessor(2048,1,1);
+  let phase=0,sum=0,count=0;
+  s.input.onaudioprocess=e=>{
+   if((!s.stream&&!s.song)||s.ws.readyState!==1||s.ws.bufferedAmount>16000)return;
+   const data=e.inputBuffer.getChannelData(0);
+   const out=new Int16Array(Math.ceil(data.length*16000/s.ctx.sampleRate)+1);
+   let k=0;
+   for(const x of data){
+    sum+=x;count++;phase+=16000;
+    if(phase>=s.ctx.sampleRate){
+     phase-=s.ctx.sampleRate;
+     out[k++]=Math.max(-1,Math.min(1,sum/count))*32767;sum=0;count=0;
+    }
+   }
+   s.ws.send(out.subarray(0,k));
+  };
+ s.input.connect(s.ctx.destination);return s.input;
+}
 function vsMute(s){
  const stream=s.stream;s.stream=null;
- s.source?.disconnect();s.input?.disconnect();s.source=s.input=null;
+ s.source?.disconnect();s.source=null;
  stream?.getTracks().forEach(t=>t.stop());
  if(s.ws?.readyState===1)s.ws.send('mute');
  vsDraw(s);
@@ -2676,23 +2778,7 @@ async function vsToggle(){
   s.stream=stream;
   stream.getAudioTracks()[0].onended=()=>{if(s.stream===stream)vsMute(s)};
   s.source=s.ctx.createMediaStreamSource(stream);
-  s.input=s.ctx.createScriptProcessor(2048,1,1);
-  let phase=0,sum=0,count=0;
-  s.input.onaudioprocess=e=>{
-   if(s.stream!==stream||s.ws.readyState!==1||s.ws.bufferedAmount>16000)return;
-   const data=e.inputBuffer.getChannelData(0);
-   const out=new Int16Array(Math.ceil(data.length*16000/s.ctx.sampleRate)+1);
-   let k=0;
-   for(const x of data){
-    sum+=x;count++;phase+=16000;
-    if(phase>=s.ctx.sampleRate){
-     phase-=s.ctx.sampleRate;
-     out[k++]=Math.max(-1,Math.min(1,sum/count))*32767;sum=0;count=0;
-    }
-   }
-   s.ws.send(out.subarray(0,k));
-  };
-  s.ws.send('mic');s.source.connect(s.input);s.input.connect(s.ctx.destination);
+  s.ws.send('mic');s.source.connect(vsMixer(s));
   vsDraw(s);vsMessage('');
  }catch{if(s===vsLive){vsMute(s);vsMessage('Mikrofon yoqilmadi. Telegramga mikrofon ruxsatini tekshiring.')}}
  finally{s.asking=false}
@@ -2710,7 +2796,7 @@ async function vsInvite(){
 function vsExit(refresh=true){
  const s=vsLive;vsLive=null;vsGeneration++;
  if(s){
-  clearTimeout(s.timer);vsMute(s);
+  clearTimeout(s.timer);kStop(s);vsMute(s);s.input?.disconnect();vsEl('File').value='';
   s.ws?.close();s.ctx.close().catch(()=>{});
   vsApi('leave',{},s).catch(()=>{});
  }
