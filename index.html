@@ -374,6 +374,23 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 .daily-card button{background:linear-gradient(115deg,#ffe8a5,#f7bc53);color:#11223b;font-weight:800;border:0;border-radius:14px;padding:14px 18px;font-size:16px}
 @keyframes dailyPop{from{transform:scale(.7);opacity:.2}}
 @media(prefers-reduced-motion:reduce){.daily-card div{animation:none}}
+</style><style>
+#home .main-menu>button#nearMenu{grid-column:1/-1;flex-direction:row;gap:12px;min-height:calc(126 * var(--vu));background:linear-gradient(115deg,#113e4a,#102440);border-color:#358982}
+#home .main-menu>button#nearMenu>.ic3{width:calc(82 * var(--vu));height:calc(72 * var(--vu))}
+#nearby{padding:16px 0 60px;color:#f5f9ff}
+#nearby h2{text-align:center;margin:0 0 18px;font-size:26px}
+#nearby label,#nearby p{font-size:14px;line-height:1.45;color:#c2d4e5}
+#nearby button,#nearby select,#nearPlace,#nearList a{background:#102743;color:#fff;border:1px solid #335677;border-radius:15px;font:inherit;padding:12px;min-width:0}
+#nearby .nearRow,#nearList a{display:flex;align-items:center;text-align:left;width:100%;margin:9px 0;gap:12px;font-weight:650;background:linear-gradient(120deg,#162f4d,#0c1e37)}
+#nearby .nearRow i{font:24px/42px sans-serif;text-align:center;flex:0 0 42px;border-radius:13px;background:#224669}
+#nearby .nearRow b{margin-left:auto;color:#75e3d4}
+#nearby button:active{background:#25527c}
+.nearControls{display:flex;gap:6px;margin:9px 0;flex-wrap:wrap}
+#nearPlace{flex:1 1 110px}
+#nearby .nearControls button{background:#126860;font-size:14px;font-weight:bold}
+#nearPanel{padding:12px;background:#0c1c32;border-radius:16px}
+#nearby #nearCity{display:block;width:100%;margin-top:8px}
+#nearby #nearConsent{width:18px;height:18px;vertical-align:middle}
 </style></head>
 <body>
 
@@ -427,6 +444,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </svg><span>Yangi yil muborak!</span></button><div class="main-menu"><button onclick="go('music')"><span class="ic3" style="--light:#ff81a2;--dark:#dd155a" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M16 11 39 5v27c0 8-14 10-14 3 0-5 6-7 10-6V14l-15 4v18c0 9-15 10-15 3 0-5 7-7 11-6Z"/></svg></span>Musiqa</button>
 <button onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
 <button onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
+<button type="button" id="nearMenu" onclick="go('nearby')"><span class="ic3" style="--light:#34e9bd;--dark:#00739e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M24 43S8 27 8 18a16 16 0 0 1 32 0c0 9-16 25-16 25Z"/><circle cx="24" cy="18" r="6"/></svg></span>Vibe Yaqinim</button>
 <button onclick="go('books')"><span class="ic3" style="--light:#2ae2af;--dark:#009274" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13Q15 6 4 10v27q11-4 20 3 9-7 20-3V10q-11-4-20 3v27"/></svg></span>Kitoblar</button>
 <button onclick="go('dating');datingInit()"><span class="ic3" style="--light:#ff7fbc;--dark:#db165c" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 41C19 36 4 27 4 17 4 5 18 2 24 13 30 2 44 5 44 17c0 10-15 19-20 24Z"/></svg></span>Tanishuv</button>
 <button type="button" onclick="go('games')"><span class="ic3" style="--light:#ffb93d;--dark:#e85400" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" d="M14 12q-6 1-9 19-2 14 9 5l4-5h12l4 5q11 9 9-5-3-18-9-19z"/><path stroke="#ec7919" stroke-width="4" d="M11 22h9m-4.5-4.5v9M31 23h.1m5-4h.1"/></svg></span>O‘yinlar</button>
@@ -441,6 +459,27 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div class="stat" style="margin-top:11px"><small>Hudud</small><b id="region">—</b></div>
 </section>
 
+<section class="page" id="nearby">
+<h2>Vibe Yaqinim</h2>
+<label for="nearPlace">Shahar, tuman yoki metro</label>
+<div class="nearControls"><input id="nearPlace" value="Moskva" maxlength="100" oninput="nearReset()" placeholder="Masalan, Moskva"><button id="nearGPS" onclick="nearLocate()">◎ Yaqinimda</button></div>
+<p id="nearNote" role="status">Xizmatni tanlasangiz, Yandex Xaritalarda qidiruv ochiladi.</p>
+<button class="nearRow" data-term="узбекская кухня" onclick="nearSearch(this)"><i>🍲</i>O‘zbek oshxonalari<b>↗</b></button>
+<button class="nearRow" data-term="узбекская парикмахерская" onclick="nearSearch(this)"><i>💈</i>O‘zbek sartaroshlari<b>↗</b></button>
+<button class="nearRow" data-term="мечеть молитвенная комната" onclick="nearSearch(this)"><i>🕌</i>Masjid va namozxonalar<b>↗</b></button>
+<button class="nearRow" data-term="магазин халяль" onclick="nearSearch(this)"><i>🛒</i>Halol do‘konlar<b>↗</b></button>
+<button class="nearRow" data-term="врач говорящий на узбекском языке" onclick="nearSearch(this)"><i>🩺</i>O‘zbek tilida gaplashadigan shifokorlar<b>↗</b></button>
+<button class="nearRow" data-term="автосервис" onclick="nearSearch(this)"><i>🔧</i>Avtoservislar<b>↗</b></button>
+<button class="nearRow" onclick="nearPeople()"><i>👥</i>Yaqindagi vatandoshlar<b>⌄</b></button>
+<div id="nearPanel" hidden>
+<label for="nearCity">Shahar bo‘yicha tanishing</label>
+<select id="nearCity" onchange="nearMembers('list')"><option>Moskva</option><option>Sankt-Peterburg</option><option>Qozon</option><option>Yekaterinburg</option><option>Novosibirsk</option><option>Toshkent</option><option>Samarqand</option><option>Buxoro</option><option>Andijon</option><option>Namangan</option><option>Farg‘ona</option></select>
+<p id="nearMine"></p>
+<label><input type="checkbox" id="nearConsent"> Telegram username’im va tanlangan shahrim bot foydalanuvchilariga 1 soatgacha ko‘rinishiga roziman.</label>
+<div class="nearControls"><button onclick="nearMembers('join')">Qo‘shilish</button><button onclick="nearMembers('leave')">Chiqish</button><button onclick="nearMembers('list')">Yangilash</button></div>
+<div id="nearList" role="status"></div>
+</div>
+</section>
 <section class="page" id="usta">
  <div class="section-title">🛠 Vibe Usta</div>
  <div class="panel" style="padding:16px">
@@ -2429,6 +2468,60 @@ async function datingSendMessage(){
  window.vpCloseLeaderboard=function(){document.getElementById("rankBadge").setAttribute("aria-expanded","false");document.getElementById("vpLeaderboard")?.classList.remove("show");document.body.style.overflow="";};
  window.vpBoardTab=function(tab){const rank=tab==="rank";document.getElementById("vpBoardRank").style.display=rank?"":"none";document.getElementById("vpBoardProfile").style.display=rank?"none":"";document.getElementById("vpBoardTabRank").classList.toggle("active",rank);document.getElementById("vpBoardTabProfile").classList.toggle("active",!rank);};
 
+const nearEl=id=>document.getElementById('near'+id);
+let nearCoords='',nearRequest=0,nearSeq=0;
+function nearReset(){
+ nearRequest++;nearCoords='';
+ nearEl('Note').textContent='Xizmatni tanlasangiz, Yandex Xaritalarda qidiruv ochiladi.';
+}
+function nearLocate(){
+ const n=++nearRequest;
+ const fail=()=>{if(n===nearRequest){nearCoords='';nearEl('Note').textContent='Joylashuv topilmadi. Shahar yoki metro nomini yozing.'}};
+ if(!navigator.geolocation)return fail();
+ nearEl('Note').textContent='Joylashuv aniqlanmoqda…';
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  if(n!==nearRequest)return;
+  nearCoords=coords.longitude.toFixed(3)+','+coords.latitude.toFixed(3);
+  nearEl('Place').value='';
+  nearEl('Note').textContent='Xizmatni bosganda taxminiy joylashuvingiz Yandex Xaritalarga yuboriladi.';
+ },fail,{timeout:10000,maximumAge:60000});
+}
+function nearSearch(button){
+ const area=nearEl('Place').value.trim();
+ if(!area&&!nearCoords)return toast('Shaharni yozing yoki joylashuvni tanlang');
+ const u=new URL('https://yandex.ru/maps/');
+ if(nearCoords){u.searchParams.set('ll',nearCoords);u.searchParams.set('z','14')}
+ u.searchParams.set('text',[(area.toLowerCase()==='moskva'?'Москва':area),button.dataset.term].filter(Boolean).join(' '));
+ const app=window.Telegram?.WebApp;
+ if(app?.openLink)try{app.openLink(u.href);return}catch{}
+ window.open(u.href,'_blank','noopener');
+}
+function nearPeople(){
+ const panel=nearEl('Panel');panel.hidden=!panel.hidden;
+ if(panel.hidden)return;
+ const match=Array.from(nearEl('City').options).find(o=>o.value.toLowerCase()===nearEl('Place').value.trim().toLowerCase());
+ if(match)nearEl('City').value=match.value;
+ nearMembers('list');panel.scrollIntoView({block:'nearest'});
+}
+async function nearMembers(action){
+ const consent=nearEl('Consent').checked,city=nearEl('City').value;
+ if(action==='join'&&!consent)return toast('Avval rozilikni belgilang');
+ nearEl('Consent').checked=false;
+ const seq=++nearSeq,box=nearEl('List');
+ box.textContent='Yuklanmoqda…';nearEl('Mine').textContent='';
+ try{
+  const initData=await getTelegramInitData();
+  const response=await fetch('/api/nearby-members',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,city,consent,initData})});
+  const data=await response.json();if(seq!==nearSeq)return;
+  if(!response.ok){box.textContent=data.error||'Qayta urinib ko‘ring';return}
+  nearEl('Mine').textContent=data.mine?'@'+data.mine.name+' · '+data.mine.city+' · '+new Date(data.mine.until).toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit'})+' gacha':'Siz ro‘yxatda ko‘rinmaysiz.';
+  box.textContent=data.names.length?'':'Hozircha bu shaharda hech kim qo‘shilmagan.';
+  for(const name of data.names){
+   const link=document.createElement('a');link.textContent='@'+name+' ↗';link.href='https://t.me/'+name;link.target='_blank';link.rel='noopener';box.append(link);
+  }
+  setTimeout(()=>{if(seq===nearSeq){box.textContent='Ro‘yxatni yangilang';nearEl('Mine').textContent=''}},60000);
+ }catch{if(seq===nearSeq)box.textContent='Ro‘yxat yuklanmadi. Telegram orqali qayta urinib ko‘ring.'}
+}
 function go(id){if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="videos"&&typeof knLoadLatest==="function")knLoadLatest();window.scrollTo(0,0)}
 const gamesMenuButton=[...document.querySelectorAll(".main-menu > button")].find(button=>button.textContent.trim()==="O‘yinlar");
 if(gamesMenuButton)gamesMenuButton.onclick=()=>go("games");
