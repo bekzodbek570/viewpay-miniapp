@@ -25,7 +25,7 @@ Server `GET /v1/models` ro‘yxatini 5 daqiqa saqlaydi va faqat `:free`
 variantlarini tanlaydi. DeepSeek Flash uchun avval `deepseek-flash-latest:free`,
 so‘ng hisobda mavjud V4.1 Flash versiyalari tekshiriladi.
 Hisobda bepul kirish ochilmagan yoki limit tugagan bo‘lsa, so‘rov to‘xtaydi.
-Eski DeepSeek, Claude, tarjima va admin yordamchisining sozlamalari alohida.
+DeepSeek, tarjima va admin yordamchisining sozlamalari alohida.
 
 `GET /api/ai-chat` faqat sozlangan yangi tugmalar ro‘yxatini qaytaradi.
 Kalitning haqiqiyligini tekshirish uchun Telegram ichida har bir yangi

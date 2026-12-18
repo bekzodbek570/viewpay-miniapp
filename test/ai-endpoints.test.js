@@ -227,6 +227,7 @@ test("invalid Telegram data, arbitrary providers and gateway audio cannot trigge
   const chat = withExperiential(t, async () => { calls++; }, () => { calls++; return []; });
   assert.equal((await chat({ initData: "invalid" })).code, 401);
   assert.equal((await chat({ provider: "constructor" })).code, 400);
+  assert.equal((await chat({ provider: "claude" })).code, 400);
   assert.equal((await chat({ provider: "gpt-6-luna" })).code, 400);
   assert.equal((await chat({ attachment: { kind: "audio", data: "data:audio/ogg;base64,YQ==" } })).code, 400);
   assert.equal(calls, 0);
