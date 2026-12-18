@@ -3524,7 +3524,7 @@ function aiOpenPanel(key){
  const __pn=document.getElementById('aiPanel');__pn.className='ai-panel ai-theme-'+key;__pn.style.display='block';
  document.getElementById('ai').classList.add('ai-chat-open');
  document.querySelectorAll('.ai-model').forEach(b=>b.classList.toggle('on',b.classList.contains('ai-'+key)));
- setTimeout(()=>document.getElementById('aiPanelInput').focus(),50);
+ setTimeout(()=>{if(aiCurrent===key)document.getElementById('aiPanelInput').focus()},50);
 }
 // "+" menyusi (Gemini’dagidek): fayl/foto tanlash va boshqa vositalar
 function aiPlusMenu(){
@@ -3592,6 +3592,7 @@ async function aiPickFile(inp,label){
 function aiSoon(name){aiCloseSheet();try{toast(name+' — tez orada')}catch(e){}}
 function aiTip(btn){const t=document.getElementById('aiPanelInput');if(t){t.value=btn.textContent;aiSend()}}
 function aiClosePanel(){
+ aiCloseSheet();
  document.getElementById('ai').classList.remove('ai-chat-open');
  document.getElementById('aiPanel').style.display='none';
  aiCurrent=null;
@@ -4087,14 +4088,36 @@ document.querySelectorAll(".page:not(#home):not(#videos):not(.page-no-back)").fo
 });
 
 
-// Kinolarda Orqaga tugmasi yuqori panelda (sahifa tepasida)
-// Kinolar bo‘limida Orqaga tugmasi yuqori panelda (sahifa tepasida)
+// AI suhbati model tanlash sahifasining ichida ochiladi.
+function handlePageBack(){
+ if(document.getElementById("vpLeaderboard")?.classList.contains("show")){
+  vpCloseLeaderboard();
+  return;
+ }
+ const page=document.querySelector(".page.active")?.id;
+ if(page==="ai"&&aiCurrent){
+  aiClosePanel();
+  return;
+ }
+ go(page==="serialCategoryPage"?"serials":page==="videoCategory"?"videos":"home");
+}
+function setAiTelegramBack(enabled){
+ const back=tg?.BackButton;
+ if(!back||tg.isVersionAtLeast?.("6.1")===false)return;
+ if(enabled){
+  back.onClick(handlePageBack);
+  back.show();
+ }else{
+  back.offClick(handlePageBack);
+  back.hide();
+ }
+}
 (function(){
  const hd=document.querySelector("header");if(!hd)return;
  const b=document.createElement("button");
  b.type="button";b.className="vid-hdr-back";b.textContent="← Orqaga";
  b.setAttribute("aria-label","Orqaga");
- b.addEventListener("click",()=>{if(document.getElementById("vpLeaderboard")?.classList.contains("show")){vpCloseLeaderboard();return;}go(document.getElementById("serialCategoryPage")?.classList.contains("active")?"serials":document.getElementById("videoCategory")?.classList.contains("active")?"videos":"home");});
+ b.addEventListener("click",handlePageBack);
  hd.prepend(b);
 })();
 // Til ekranida Vibe.uz yonida Orqaga tugmasi
@@ -4182,7 +4205,13 @@ go=function(id){
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
  if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
  originalGo(id);
- if(id==="ai")aiLoadModels();
+ if(id==="ai"){
+  aiLoadModels();
+  if(current!=="ai")setAiTelegramBack(true);
+ }else if(current==="ai"&&!document.getElementById("ai").classList.contains("active")){
+  if(aiCurrent)aiClosePanel();
+  setAiTelegramBack(false);
+ }
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){
