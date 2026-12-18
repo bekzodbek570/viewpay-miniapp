@@ -224,11 +224,15 @@ function attachVoice(server){
  });
  hub.on('connection',ws=>{
   let r,m,key,at=0,budget=16000;
+  function sendLyrics(text){
+   m.caption=text;
+   for(const dest of r.members.values())if(dest!==m&&dest.socket?.readyState===1)dest.socket.send(text);
+  }
   const timer=setTimeout(()=>ws.terminate(),8000);
   ws.on('error',()=>ws.terminate());
   ws.on('close',()=>{
    clearTimeout(timer);
-   if(m&&m.socket===ws){m.socket=null;m.mic=false;m.song=false}
+   if(m&&m.socket===ws){if(m.song)sendLyrics('lyric["",""]');m.socket=null;m.mic=false;m.song=false}
   });
   ws.on('message',(buf,binary)=>{
    if(!m){
@@ -240,7 +244,7 @@ function attachVoice(server){
     const pair=[...r.members].find(([,x])=>x.ticket===hello.ticket);
     if(!pair||pair[1].socket)return ws.terminate();
     [key,m]=pair;m.socket=ws;clearTimeout(timer);
-    ws.send('ready');return;
+    ws.send('ready');for(const x of r.members.values())if(x.song&&x.caption)ws.send(x.caption);return;
    }
    if(r.members.get(key)!==m||Date.now()-m.last>30000)return ws.terminate();
    if(!binary){
@@ -248,7 +252,16 @@ function attachVoice(server){
     if(cmd==='song'&&r.id==='karaoke'){
      if([...r.members.values()].some(x=>x!==m&&x.song))return ws.send('busy');
      m.song=true;ws.send('play');
-    }else if(cmd==='endSong')m.song=false;
+    }else if(cmd==='endSong'){
+     if(m.song)sendLyrics('lyric["",""]');m.song=false;
+    }else if(cmd.startsWith('lyric')&&m.song){
+     if(Date.now()-(m.lastLine||0)<65)return;
+     m.lastLine=Date.now();
+     try{
+      const lines=JSON.parse(cmd.slice(5));
+      if(Array.isArray(lines)&&lines.length===2&&lines.every(l=>typeof l==='string'&&l.length<=160))sendLyrics(cmd);
+     }catch{}
+    }
     else m.mic=cmd==='mic';
     return;
    }
