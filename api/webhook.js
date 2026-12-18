@@ -111,6 +111,17 @@ export const channelBot = createChannelBot({
   store: selectChannelStore(channelStores),
 });
 
+// The channel's publish check needs the original private preview and keyboard.
+// Request only the callback format, leaving the bot's other settings untouched.
+export async function configureTelegramCallbacks() {
+  try {
+    const response = await tg("setMySettings", { callback_query_mode: "default" });
+    if (response.result === true) return true;
+  } catch { /* Older Bot API servers may not implement setMySettings. */ }
+  console.warn("[Kanal] Telegram callback format unconfirmed");
+  return false;
+}
+
 // Read-only checks. Do not send a test message to the admin or the public channel.
 export async function checkChannelAccess() {
   const chat = await tg("getChat", { chat_id: ADMIN_ID }).catch(() => null);

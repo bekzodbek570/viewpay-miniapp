@@ -8,6 +8,8 @@ const keyboard = (...rows) => ({ inline_keyboard: rows });
 const names = { post: "📝 Post", poll: "📊 So‘rovnoma", challenge: "🎯 O‘yin" };
 const topicPrompt = "Post mavzusini yozing. Avval tayyor matnni sizga ko‘rsataman. Bekor qilish uchun /bekor yuboring.";
 const ageLimit = 7 * 86400000;
+const privateRequests = new Set(["menu", "ideas", "topic", "news"]);
+const draftAction = /^(pick|send|back|skip):([0-9a-f]{10,20})(?::([0-2]))?$/;
 
 function describe(item) {
   if (item.type !== "poll") return item.text;
@@ -40,6 +42,8 @@ function preview(channel, id, items, index) {
 export function createChannelBot({
   admin, channel, tg, store, suggest = makeSuggestions, custom = createChannelPost, clock = Date.now,
 }) {
+  const isAdmin = user => String(user?.id ?? "") === admin;
+  const isAdminChat = chat => chat?.type === "private" && String(chat.id) === admin;
   const send = payload => tg("sendMessage", {
     chat_id: admin, disable_web_page_preview: true,
     ...(typeof payload === "string" ? { text: payload } : payload),
@@ -105,8 +109,11 @@ export function createChannelBot({
       return send("Bu taklif yopilgan yoki muddati tugagan. Yangi takliflar uchun /kanal yuboring.");
     }
     const { items } = packet;
-    if (action === "back") return edit(q, overview(channel, id, items));
-    if (action === "pick" && items[index]) return edit(q, preview(channel, id, items, index));
+    // Never edit an inline message whose chat we cannot establish. Deliver a
+    // fresh preview only to the configured admin's private chat instead.
+    const show = payload => q.message ? edit(q, payload) : send(payload);
+    if (action === "back") return show(overview(channel, id, items));
+    if (action === "pick" && items[index]) return show(preview(channel, id, items, index));
     const item = items[index];
     if (action === "send") {
       const displayed = q.message.reply_markup?.inline_keyboard?.flat().some(b => b.callback_data === q.data);
@@ -140,14 +147,28 @@ export function createChannelBot({
   async function handle(update) {
     const q = update.callback_query, m = update.message;
     if (q?.data?.startsWith("channel_")) {
-      const allowed = String(q.from?.id) === admin && q.message?.chat?.type === "private" &&
-        String(q.message.chat.id) === admin;
-      await tg("answerCallbackQuery", {
-        callback_query_id: q.id, ...(!allowed ? { text: "Faqat administrator uchun.", show_alert: true } : {}),
-      }).catch(() => {});
-      if (!allowed) return true;
-      awaitingTopic = 0;
       const cmd = q.data.slice(8);
+      const match = draftAction.exec(cmd);
+      const senderOK = isAdmin(q.from);
+      const privateChat = isAdminChat(q.message?.chat);
+      // Telegram can send inline_message_id without message. Only private
+      // draft requests may use this path. Publishing, cancelling and schedule
+      // changes always need the actual admin chat from the signed update.
+      const inlineOnly = !q.message && typeof q.inline_message_id === "string" && q.inline_message_id.length > 0;
+      const previewOnly = privateRequests.has(cmd) || match?.[1] === "pick" || match?.[1] === "back";
+      const allowed = senderOK && (privateChat || (inlineOnly && previewOnly));
+      const denied = senderOK
+        ? "Asl xabarni tasdiqlab bo‘lmadi. Bot bilan shaxsiy chatda /kanal yuboring."
+        : "Faqat administrator uchun.";
+      await tg("answerCallbackQuery", {
+        callback_query_id: q.id, ...(!allowed ? { text: denied, show_alert: true } : {}),
+      }).catch(() => {});
+      if (!allowed) {
+        console.warn("[Kanal] Button rejected", senderOK ? "private context required" : "not admin");
+        return true;
+      }
+      if (inlineOnly) console.info("[Kanal] Private draft request via inline callback");
+      awaitingTopic = 0;
       if (cmd === "menu") await menu();
       else if (cmd === "topic") {
         await send({ text: topicPrompt, reply_markup: { force_reply: true } });
@@ -157,18 +178,16 @@ export function createChannelBot({
       else if (cmd === "pause" || cmd === "resume") {
         await schedule.pause(cmd === "pause");
         await menu();
-      } else {
-        const match = /^(pick|send|back|skip):([0-9a-f]{10,20})(?::([0-2]))?$/.exec(cmd);
-        if (match) await act(q, match[1], match[2], Number(match[3]));
-      }
+      } else if (match) await act(q, match[1], match[2], Number(match[3]));
       return true;
     }
-    if (q?.data === "design_start" && String(q.from?.id) === admin) awaitingTopic = 0;
-    if (m?.chat?.type !== "private" || String(m.from?.id) !== admin || String(m.chat.id) !== admin) return false;
+    if (q?.data === "design_start" && isAdmin(q.from)) awaitingTopic = 0;
+    if (!isAdminChat(m?.chat) || !isAdmin(m.from)) return false;
     const text = m.text?.trim();
     if (!text) return false;
     if (text.startsWith("/")) awaitingTopic = 0;
     if (/^\/kanal(?:@\w+)?(?:\s|$)/i.test(text)) await menu();
+    else if (/^\/taklif(?:@\w+)?$/i.test(text)) await prepare();
     else if (text === "/bekor") await send("Mavzu kiritish bekor qilindi.");
     else if (!text.startsWith("/") && (awaitingTopic > clock() ||
       (m.reply_to_message?.from?.is_bot && m.reply_to_message.text === topicPrompt))) {

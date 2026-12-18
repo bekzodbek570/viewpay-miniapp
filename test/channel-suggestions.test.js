@@ -58,6 +58,70 @@ function harness() {
   return env;
 }
 
+test("the verified admin can request ideas and read a preview when Telegram omits the original message", async () => {
+  const f = harness(), bot = f.bot();
+  await bot.schedule.init();
+  await bot.handle(f.message("/kanal"));
+  const inline = data => ({ callback_query: {
+    id: "inline", data, from: { id: Number(admin) }, inline_message_id: "opaque", chat_instance: "test",
+  } });
+  await bot.handle(inline(action(f.latest(), "ideas")));
+  await bot.idle();
+  const suggestions = f.latest();
+  assert.match(suggestions.text, /Bugun qaysi kitobni/);
+  assert.match(suggestions.text, /Nimani tanlaysiz/);
+  assert.match(suggestions.text, /Uchta shahar/);
+  await bot.handle(inline(action(suggestions, "pick:")));
+  const preview = f.latest();
+  assert.equal(preview.method, "sendMessage");
+  assert.equal(preview.chat_id, admin);
+  assert.ok(f.requests.every(r => !r.show_alert));
+  const confirm = action(preview, "send:");
+  for (const data of [confirm, action(preview, "skip:"), "channel_pause"]) {
+    await bot.handle(inline(data));
+    assert.equal(f.requests.at(-1).show_alert, true);
+    assert.doesNotMatch(f.requests.at(-1).text, /Faqat administrator/);
+  }
+  assert.equal(await bot.schedule.enabled(), true);
+  assert.equal(f.publicMessages().length, 0);
+  await bot.handle(f.callback(confirm, preview));
+  assert.equal(f.publicMessages().length, 1);
+});
+
+test("a missing or conflicting chat never grants another account access to the channel menu", async () => {
+  const f = harness(), bot = f.bot();
+  const privateQuery = f.callback("channel_ideas").callback_query;
+  const { message, ...withoutMessage } = privateQuery;
+  for (const q of [
+    { ...withoutMessage, from: { id: 987 }, inline_message_id: "opaque" },
+    { ...withoutMessage, from: undefined, inline_message_id: "opaque" },
+    withoutMessage,
+    { ...privateQuery, from: { id: 987 } },
+    { ...privateQuery, message: { chat: { id: 987, type: "private" } }, inline_message_id: "opaque" },
+    { ...privateQuery, message: { chat: { id: admin, type: "group" } }, inline_message_id: "opaque" },
+  ]) {
+    await bot.handle({ callback_query: q });
+    await bot.idle();
+    assert.equal(f.requests.at(-1).show_alert, true);
+  }
+  assert.equal(f.slots.length, 0);
+  assert.equal(f.privateMessages().length, 0);
+  assert.equal(f.publicMessages().length, 0);
+});
+
+test("/taklif is a private admin shortcut and never publishes to the channel", async () => {
+  const f = harness(), bot = f.bot();
+  const { message } = f.message("/taklif");
+  assert.equal(await bot.handle({ message: { ...message, from: { id: 987 } } }), false);
+  assert.equal(await bot.handle({ message: { ...message, chat: { id: admin, type: "group" } } }), false);
+  assert.equal(f.requests.length, 0);
+  assert.equal(await bot.handle({ message }), true);
+  await bot.idle();
+  assert.equal(f.slots.length, 1);
+  assert.equal(f.latest().reply_markup.inline_keyboard[0].length, 3);
+  assert.equal(f.publicMessages().length, 0);
+});
+
 test("Moscow 10:00 and 18:00 send only private drafts, even with concurrent instances and restarts", async () => {
   const f = harness(), a = f.bot(), b = f.bot();
   await Promise.all([a.schedule.init(), b.schedule.init()]);

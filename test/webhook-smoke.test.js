@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { telegramWebhookSecret } from "../api/telegram-webhook-owner.js";
 
 process.env.TELEGRAM_BOT_TOKEN = "123456:LOCAL_TEST_ONLY";
-const { default: webhookHandler } = await import("../api/webhook.js");
+const { default: webhookHandler, configureTelegramCallbacks } = await import("../api/webhook.js");
 
 function response() {
   return {
@@ -19,6 +19,41 @@ function update(body) {
     "x-telegram-bot-api-secret-token": telegramWebhookSecret(process.env.TELEGRAM_BOT_TOKEN),
   }, body };
 }
+
+test("Telegram receives only a request for the original callback message format", async t => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const requests = [];
+  globalThis.fetch = async (input, options) => {
+    requests.push([new URL(input).pathname.split("/").at(-1), JSON.parse(options.body)]);
+    return Response.json({ ok: true, result: true });
+  };
+  assert.equal(await configureTelegramCallbacks(), true);
+  assert.deepEqual(requests, [["setMySettings", { callback_query_mode: "default" }]]);
+  globalThis.fetch = async () => Response.json({ ok: false }, { status: 404 });
+  assert.equal(await configureTelegramCallbacks(), false);
+});
+
+test("a signed inline channel request replies only to the configured admin, never to the inline chat", async t => {
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const requests = [];
+  globalThis.fetch = async (input, options) => {
+    requests.push([new URL(input).pathname.split("/").at(-1), JSON.parse(options.body)]);
+    return Response.json({ ok: true, result: true });
+  };
+  const query = { id: "local", data: "channel_topic", inline_message_id: "opaque", chat_instance: "local" };
+  for (const id of [1234, 8728511614]) {
+    const res = response();
+    await webhookHandler(update({ callback_query: { ...query, from: { id } } }), res);
+    assert.equal(res.code, 200);
+  }
+  assert.deepEqual(requests.map(([method]) => method), ["answerCallbackQuery", "answerCallbackQuery", "sendMessage"]);
+  assert.equal(requests[0][1].show_alert, true);
+  assert.equal(requests[1][1].show_alert, undefined);
+  assert.equal(requests[2][1].chat_id, "8728511614");
+  assert.match(requests[2][1].text, /Post mavzusini yozing/);
+});
 
 test("the webhook rejects unsigned admin callbacks before processing them", async () => {
   const res = response();

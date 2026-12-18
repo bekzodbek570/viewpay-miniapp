@@ -155,12 +155,13 @@ app.get("/api/public-bot", async (_req, res) => {
   res.json(bot);
 });
 
-let webhookReady = false, channelSchedule;
+let webhookReady = false, callbackModeReady = false, channelSchedule;
 async function startChannelSchedule() {
   if (!BOT_TOKEN || !isTelegramWebhookOwner(process.env.RAILWAY_PUBLIC_DOMAIN, APP_URL)) return;
-  const { channelBot, checkChannelAccess } = await import("./api/webhook.js");
+  const { channelBot, checkChannelAccess, configureTelegramCallbacks } = await import("./api/webhook.js");
   channelSchedule = channelBot.schedule;
   channelSchedule.start();
+  callbackModeReady = await configureTelegramCallbacks();
   await checkChannelAccess();
 }
 
@@ -170,6 +171,7 @@ app.get("/health", (req, res) => res.json({
   telegramConfigured: Boolean(BOT_TOKEN),
   publicUrlConfigured: Boolean(APP_URL),
   channelSchedulerReady: Boolean(webhookReady && channelSchedule?.ready),
+  telegramCallbackModeReady: webhookReady && callbackModeReady,
 }));
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)

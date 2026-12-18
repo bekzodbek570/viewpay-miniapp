@@ -65,8 +65,8 @@ o‘yin. Avval bittasini tanlang. **Kanalga joylash** tugmasi ko‘rib turgan
 variantingizni `@Vibe_uz9` kanaliga joylaydi. Bir to‘plamdan faqat bitta
 variant chiqadi. Takliflar yetti kun amal qiladi.
 
-Botga shaxsiy chatda `/kanal` yuboring. **Hozir 3 ta taklif** yangi to‘plam
-tayyorlaydi. **Mavzu bo‘yicha post** orqali o‘z mavzuingizni yozing yoki
+Botga shaxsiy chatda `/kanal` yuboring. **Hozir 3 ta taklif** tugmasi yoki
+`/taklif` buyrug‘i yangi to‘plam tayyorlaydi. **Mavzu bo‘yicha post** orqali o‘z mavzuingizni yozing yoki
 **Vibe.uz yangiliklari** orqali so‘nggi GitHub o‘zgarishlaridan post tayyorlang.
 Bu matnlar ham tasdiq kutadi. Shu menyuda kundalik takliflarni to‘xtatish va
 qayta yoqish mumkin.
@@ -85,6 +85,10 @@ papkasida ishlaydi. Bu holda qayta deploy qilinganda eski takliflar va
 tanaffus sozlamasi yo‘qolishi mumkin. Yangi nusxa o‘tgan vaqtdagi taklifni
 takror yubormaydi. `/health` javobidagi `channelSchedulerReady`
 Telegram webhook sozlanganini va jadval saqlash joyi ishga tushganini bildiradi.
+`telegramCallbackModeReady` Telegram tugma bosilganda asl xabarni qaytarish
+sozlamasini qabul qilganini bildiradi. Asl xabar kelmasa, bot admin so‘ragan
+qoralamani faqat uning shaxsiy chatiga yuboradi. Kanalga joylash uchun bot
+shaxsiy chatni, tanlangan matnni va tasdiq tugmasini tekshiradi.
 Telegram webhook so‘rovlari `TELEGRAM_WEBHOOK_SECRET` orqali tekshiriladi.
 U berilmasa, server bot tokeni asosida alohida maxfiy qiymat hisoblaydi.
 
