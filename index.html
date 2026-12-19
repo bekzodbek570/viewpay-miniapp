@@ -637,7 +637,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
 </section>
 
-<section class="page" id="videos"><div id="cinemaShelf"><div class="cinema-heading"><b>O‘zbekcha tarjima</b><button type="button" onclick="openCinema(null,true)">Hammasi →</button></div><div id="cinemaRow"></div><button type="button" class="otherFilms" onclick="openCinema()">Boshqa filmlar →</button></div><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div id="cinemaShelf"><div class="cinema-heading"><b>O‘zbekcha tarjima</b><button type="button" onclick="openCinema(null,true)">Hammasi →</button></div><button type="button" class="otherFilms" onclick="openCinema()">Boshqa filmlar →</button></div><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -3251,7 +3251,13 @@ function openCinema(index,translated=false){
  panel.append(v,status,retry,credits);
  start();
 }
-filmButtons(document.getElementById("cinemaRow"),true);
+// Film previews belong to the website. Telegram opens the list via Hammasi.
+if(window.VIBE_WEB?.id==="videos"){
+ const row=document.createElement("div");
+ row.id="cinemaRow";
+ document.querySelector("#cinemaShelf .cinema-heading").after(row);
+ filmButtons(row,true);
+}
 
 async function loadCategoryVideos(key){
  const request=++categoryRequest;
@@ -6041,6 +6047,7 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #cinemaShelf .cinema-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between!important;padding:0;min-height:0;height:auto;border:0;background:none;margin:0 0 7px}
 #cinemaShelf .cinema-heading b{font-size:17px}
 #cinemaShelf .cinema-heading button{border:0;background:transparent;color:#ffe099;font-size:13px;font-weight:700;padding:10px 0}
+#cinemaShelf .cinema-heading + .otherFilms{margin-top:0}
 #cinemaRow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px}
 #cinemaRow button{flex:0 0 46%;scroll-snap-align:start}
 .cinema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
