@@ -151,10 +151,14 @@ Brauzerda asosiy manzil /sayt sahifasiga o‘tadi. Telegram ishga tushirish
 ma’lumotlari bor bo‘lsa, Mini App o‘z menyusida qoladi. /bot shu menyuni
 to‘g‘ridan to‘g‘ri ochadi. Tekshirish uchun Telegram haqiqiy imzosi zarur.
 
-Veb-sayt alohida menyu, qidiruv, mahalliy xatcho‘plar va xizmat sahifalariga
-ega. Xizmatlar /sayt/<id> sahifalarida botdagi xizmatlar bilan bir xil
-server so‘rovlaridan foydalanadi. Yangi bo‘lim uchun web/catalog.js,
-web/symbols.svg va web/services.js fayllarini tekshiring.
+Bot va sayt bir xil menyu, qidiruv va xizmat kartalaridan foydalanadi.
+Menyu web/directory.html, web/directory.js va web/theme.css orqali ishlaydi.
+Xatcho‘plar qurilmada saqlanadi. Mini App ichida web/bot.js mavjud
+tugmalarni kartalarga ko‘chiradi va Telegram bergan manzilni saqlaydi.
+Brauzerda web/portal.js xizmatlarni /sayt/<id> sahifalarida ochadi.
+Yangi xizmat uchun web/catalog.js, web/symbols.svg va web/services.js
+fayllarini tekshiring. Maxsus amal kerak bo‘lsa, index.html dagi tugmaga
+xizmat kalitini data-bot-service atributi orqali bering.
 
 Saytdagi kirish havolasi botda /start website buyrug‘ini chaqiradi.
 Botning shaxsiy chatidagi tugma /sayt-kod oynasini ochadi. A’zolik va

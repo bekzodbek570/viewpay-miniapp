@@ -1,5 +1,5 @@
-/* Vibe.uz web. The Telegram entry does not include this sheet. */
-body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#131e30;--shell:1180px;--face:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--site-bg:#0a101d;--bar:76px;color-scheme:dark;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;margin:0;color:#f5f8ff;background:var(--site-bg)!important;font:16px/1.5 var(--face);min-height:100vh}
+/* Shared Vibe.uz directory. Telegram has its own toolbar and navigation. */
+body.w-home,body.w-service,body.w-bot{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#131e30;--shell:1180px;--face:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--site-bg:#0a101d;--bar:76px;color-scheme:dark;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;margin:0;color:#f5f8ff;background:var(--site-bg)!important;font:16px/1.5 var(--face);min-height:100vh}
 .w-home *,.w-service #webTop *,.w-dialog *{box-sizing:border-box}
 .w-home :is(a,button),#webTop :is(a,button),.w-dialog :is(a,button),#wSub button,#webAction button{font:inherit;border:0;background:none;text-decoration:none;cursor:pointer;color:inherit;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .w-home :focus-visible,#webTop :focus-visible,.w-dialog :focus-visible,#wSub :focus-visible{outline:2px solid #ffcf80;outline-offset:3px}
@@ -60,7 +60,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
 .w-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .w-card{position:relative;min-width:0;background:linear-gradient(125deg,#152137,#101a2d 85%);border:1px solid #22314a;border-radius:20px;transition:background .17s,transform .17s,border-color .17s}
 .w-card:hover,.w-card:focus-within{border-color:var(--tone);transform:translateY(-2px);background:#17243a}
-.w-card a{display:flex;flex-direction:column;align-items:flex-start;height:100%;padding:20px 19px 19px;border-radius:inherit}
+.w-card .w-open{display:flex;width:100%;text-align:left;flex-direction:column;align-items:flex-start;height:100%;padding:20px 19px 19px;border-radius:inherit}
 .w-card b{line-height:1.28;letter-spacing:-.35px;font-size:18px;font-weight:650;margin-bottom:5px}
 .w-card small{font-size:13px;line-height:1.36;letter-spacing:.02px;color:#aab8cf}
 .w-pic{display:grid;place-items:center;position:relative;color:var(--tone);width:48px;height:48px;margin-bottom:18px;border-radius:15px;background:color-mix(in srgb,var(--tone) 14%,#10192c);box-shadow:inset 0 1px 1px #ffffff10}
@@ -89,7 +89,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
 .w-balance{padding:12px 0;justify-content:space-between}
 #wAdmin{background:#21406b;color:#fff}
 #wLogout{width:100%;color:#ffb6af;padding:12px}
-@media(min-width:1500px){body.w-home,body.w-service{--shell:1280px}}
+@media(min-width:1500px){body.w-home,body.w-service,body.w-bot{--shell:1280px}}
 @media(max-width:1110px){
  .w-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.w-links{gap:24px}
  .w-hero::before{background-position:right -70px center}
@@ -107,7 +107,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
  .w-hero::after{background:linear-gradient(90deg,#121f3a 0%,#142749da 37%,#10244500 100%)}
 }
 @media(max-width:740px){
- body.w-home,body.w-service{--bar:63px}
+ body.w-home,body.w-service,body.w-bot{--bar:63px}
  .w-wrap{width:calc(100% - 32px)}
  .w-line{gap:0}
  .w-actions{gap:18px}
@@ -130,7 +130,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
  #wTabs{gap:5px;margin-right:-16px;max-width:calc(100% + 16px);padding-right:16px}
  #wTabs button{font-size:13px;padding:7px 12px;background:#131e30}
  .w-grid{gap:12px}
- .w-card{border-radius:17px}.w-card a{padding:16px 14px}
+ .w-card{border-radius:17px}.w-card .w-open{padding:16px 14px}
  .w-card b{font-size:16px;margin-bottom:4px}.w-card small{font-size:12px}
  .w-pic{width:42px;height:42px;margin-bottom:13px;border-radius:13px}.w-pic svg{width:31px;height:31px}
  .w-card .w-pin{right:4px;top:5px}
@@ -147,7 +147,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
  .w-search{width:100%;max-width:none;margin:0}
  .w-actions{gap:14px}
 }
-@media(max-width:365px){.w-card a{padding:14px 11px}.w-card b{font-size:15px}.w-card small{font-size:11.5px}#webTop .w-tg{display:none}.w-home h1{font-size:27px;max-width:190px}.w-hero::before{background-position:right -78px top}}
+@media(max-width:365px){.w-card .w-open{padding:14px 11px}.w-card b{font-size:15px}.w-card small{font-size:11.5px}#webTop .w-tg{display:none}.w-home h1{font-size:27px;max-width:190px}.w-hero::before{background-position:right -78px top}}
 
 /* Service layouts share their data, controls and models with the original app. */
 html:has(body.w-service){background:#0a101d!important}
@@ -157,60 +157,60 @@ body.w-service:not(.w-ready) .page.active{pointer-events:none}
 body.w-service #webTop{position:sticky;top:0;display:block!important;z-index:90}
 #wSub{width:min(calc(100% - 44px),var(--service-width));height:var(--sub);margin:auto;justify-content:space-between;font:600 14px var(--face);color:#b6c7df}
 #wSub #wBack{color:#ffcf80;font-size:15px;min-height:42px}
-body.w-service>.page.active{max-width:var(--service-width)!important;box-sizing:border-box;margin-inline:auto;padding-inline:22px}
-body.w-service :is(#weather,#music,#games,#translator,#namoz,#suhbat,#usta,#ai,#nearby,#talaba).active{max-width:830px!important;padding-top:12px!important;background:transparent!important;min-height:auto!important}
+body:is(.w-service,.w-bot)>.page.active{max-width:var(--service-width)!important;box-sizing:border-box;margin-inline:auto;padding-inline:22px}
+body:is(.w-service,.w-bot) :is(#weather,#music,#games,#translator,#namoz,#suhbat,#usta,#ai,#nearby,#talaba).active{max-width:830px!important;padding-top:12px!important;background:transparent!important;min-height:auto!important}
 body.w-service #webAction.active{width:min(92%,490px);background:#121f34;padding:28px;border-radius:22px;margin-top:30px;border:1px solid #293a5a}
 body.w-service #webAction h1{font-size:27px;margin:0}
 body.w-service #webAction .story-strip{margin-top:22px}
-body.w-service :is(#games,#music,#translator,#serials,#videos,#profile) .section-title{margin:4px 0 22px!important;text-align:left!important;font:700 26px/1.3 var(--face)}
-body.w-service #ai .ai-page-title{margin:12px auto 28px!important;padding:0!important;font-size:27px!important;text-align:left}
-body.w-service #ai .ai-models{margin:0!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important}
-body.w-service #ai .ai-model{min-width:0!important;padding:22px 10px!important;min-height:160px!important;line-height:1.35;border-radius:20px!important}
-body.w-service #ai .ai-model b{font-size:17px}
-body.w-service #ai .ai-model small{font-size:13px}
+body:is(.w-service,.w-bot) :is(#games,#music,#translator,#serials,#videos,#profile) .section-title{margin:4px 0 22px!important;text-align:left!important;font:700 26px/1.3 var(--face)}
+body:is(.w-service,.w-bot) #ai .ai-page-title{margin:12px auto 28px!important;padding:0!important;font-size:27px!important;text-align:left}
+body:is(.w-service,.w-bot) #ai .ai-models{margin:0!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important}
+body:is(.w-service,.w-bot) #ai .ai-model{min-width:0!important;padding:22px 10px!important;min-height:160px!important;line-height:1.35;border-radius:20px!important}
+body:is(.w-service,.w-bot) #ai .ai-model b{font-size:17px}
+body:is(.w-service,.w-bot) #ai .ai-model small{font-size:13px}
 body.w-service #ai.ai-chat-open #aiPanel{top:calc(var(--bar) + var(--sub) + 1px)!important;width:min(100%,920px)!important;max-height:none!important;margin:auto!important;border-radius:20px 20px 0 0!important;z-index:30}
-body.w-service #talaba .st-box{scroll-margin-top:calc(var(--bar) + 8px)}
-body.w-service #talaba .st-uni{padding-block:15px}
-body.w-service :is(#tv,#namoz,#videoCategory,#serialCategoryPage,#weather).page.active{background-color:transparent!important}
+body:is(.w-service,.w-bot) #talaba .st-box{scroll-margin-top:calc(var(--bar) + 8px)}
+body:is(.w-service,.w-bot) #talaba .st-uni{padding-block:15px}
+body:is(.w-service,.w-bot) :is(#tv,#namoz,#videoCategory,#serialCategoryPage,#weather).page.active{background-color:transparent!important}
 .w-service .w-cancel{width:100%;margin-top:12px;padding:12px;font:600 14px var(--face);background:none;border:none;color:#315587;cursor:pointer}
 @media(min-width:850px){
- body.w-service #talaba .st-types{grid-template-columns:repeat(3,minmax(0,1fr))}
- body.w-service #talaba .st-choices:not(.st-types):has(.st-subject){grid-template-columns:repeat(3,minmax(0,1fr))}
- body.w-service #talaba .st-uni b{font-size:16px}
- body.w-service .cinema-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- body.w-service #cinemaRow button.cinema-film{flex:0 0 28%}
- body.w-service #music .music-artist-chip{font-size:15px}
+ body:is(.w-service,.w-bot) #talaba .st-types{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body:is(.w-service,.w-bot) #talaba .st-choices:not(.st-types):has(.st-subject){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body:is(.w-service,.w-bot) #talaba .st-uni b{font-size:16px}
+ body:is(.w-service,.w-bot) .cinema-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body:is(.w-service,.w-bot) #cinemaRow button.cinema-film{flex:0 0 28%}
+ body:is(.w-service,.w-bot) #music .music-artist-chip{font-size:15px}
 }
 @media(max-width:740px){
- body.w-service{--sub:48px}
+ body:is(.w-service,.w-bot){--sub:48px}
  #wSub{width:calc(100% - 34px);font-size:13px}
- body.w-service>.page.active{padding-inline:15px}
- body.w-service #ai .ai-models{grid-template-columns:1fr!important;gap:12px!important}
- body.w-service #ai .ai-model{display:grid!important;grid-template-columns:62px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:start;gap:3px 12px!important;text-align:left!important;min-height:102px!important;padding:17px!important}
- body.w-service #ai .ai-model .ai-ic{grid-row:1/3;align-self:center}
- body.w-service #ai .ai-model b{align-self:end}
- body.w-service #ai .ai-model small{align-self:start}
+ body:is(.w-service,.w-bot)>.page.active{padding-inline:15px}
+ body:is(.w-service,.w-bot) #ai .ai-models{grid-template-columns:1fr!important;gap:12px!important}
+ body:is(.w-service,.w-bot) #ai .ai-model{display:grid!important;grid-template-columns:62px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:start;gap:3px 12px!important;text-align:left!important;min-height:102px!important;padding:17px!important}
+ body:is(.w-service,.w-bot) #ai .ai-model .ai-ic{grid-row:1/3;align-self:center}
+ body:is(.w-service,.w-bot) #ai .ai-model b{align-self:end}
+ body:is(.w-service,.w-bot) #ai .ai-model small{align-self:start}
 }
 
 /* Website controls use the same palette as the directory. */
-body.w-service #ai .ai-models>.ai-model{grid-column:auto!important;box-shadow:none!important;border:1px solid #2c4260!important;background:linear-gradient(130deg,#17263e,#111c2f)!important;justify-content:center;cursor:pointer}
-body.w-service #ai .ai-models>.ai-model:hover{border-color:var(--gold)!important}
-body.w-service #ai .ai-model::before,body.w-service #music button:not(.vid-hdr-back)::before{display:none!important}
-body.w-service #ai .ai-model .ai-ic{color:#90caff!important;background:#294165!important;box-shadow:none!important;border:0!important;border-radius:16px!important;margin-bottom:12px}
-body.w-service #ai .ai-model.ai-gpt .ai-ic{color:#71e6ce!important;background:#183f43!important}
-body.w-service #ai .ai-model.ai-flash .ai-ic{color:#c6a9ff!important;background:#3e335f!important}
-body.w-service #ai .ai-model small{color:#c5d5ed}
-body.w-service #music button:not(.vid-hdr-back){border:1px solid #314465!important;background:#192942!important;border-radius:12px!important;font:550 14px/1.35 var(--face)!important;box-shadow:none!important;min-height:44px!important;padding:10px 14px!important;cursor:pointer}
-body.w-service #music button:not(.vid-hdr-back):is(:hover,.active),body.w-service #music button.btn{background:#ffcf80!important;border-color:#ffcf80!important;color:#141824!important}
-body.w-service #music .muted,body.w-service #translator .muted{font-size:14px!important}
-body.w-service #music .music-artist-list{gap:9px!important;margin:13px 0 2px}
-body.w-service #music .panel,body.w-service #translator .panel,body.w-service #games .panel{border:1px solid #273952!important;box-shadow:none!important;border-radius:18px!important;background:#131f34!important;padding:20px!important}
-body.w-service #translator .panel .panel{background:#101a2b!important}
-body.w-service #translator button.btn{background:#ffcf80!important;color:#141824!important;border-radius:12px!important;padding:13px!important;font:600 15px var(--face)!important;box-shadow:none!important}
-body.w-service #translator button.secondary{background:#1b3050!important;color:#d0def5!important}
+body:is(.w-service,.w-bot) #ai .ai-models>.ai-model{grid-column:auto!important;box-shadow:none!important;border:1px solid #2c4260!important;background:linear-gradient(130deg,#17263e,#111c2f)!important;justify-content:center;cursor:pointer}
+body:is(.w-service,.w-bot) #ai .ai-models>.ai-model:hover{border-color:var(--gold)!important}
+body:is(.w-service,.w-bot) #ai .ai-model::before,body:is(.w-service,.w-bot) #music button:not(.vid-hdr-back)::before{display:none!important}
+body:is(.w-service,.w-bot) #ai .ai-model .ai-ic{color:#90caff!important;background:#294165!important;box-shadow:none!important;border:0!important;border-radius:16px!important;margin-bottom:12px}
+body:is(.w-service,.w-bot) #ai .ai-model.ai-gpt .ai-ic{color:#71e6ce!important;background:#183f43!important}
+body:is(.w-service,.w-bot) #ai .ai-model.ai-flash .ai-ic{color:#c6a9ff!important;background:#3e335f!important}
+body:is(.w-service,.w-bot) #ai .ai-model small{color:#c5d5ed}
+body:is(.w-service,.w-bot) #music button:not(.vid-hdr-back){border:1px solid #314465!important;background:#192942!important;border-radius:12px!important;font:550 14px/1.35 var(--face)!important;box-shadow:none!important;min-height:44px!important;padding:10px 14px!important;cursor:pointer}
+body:is(.w-service,.w-bot) #music button:not(.vid-hdr-back):is(:hover,.active),body:is(.w-service,.w-bot) #music button.btn{background:#ffcf80!important;border-color:#ffcf80!important;color:#141824!important}
+body:is(.w-service,.w-bot) #music .muted,body:is(.w-service,.w-bot) #translator .muted{font-size:14px!important}
+body:is(.w-service,.w-bot) #music .music-artist-list{gap:9px!important;margin:13px 0 2px}
+body:is(.w-service,.w-bot) #music .panel,body:is(.w-service,.w-bot) #translator .panel,body:is(.w-service,.w-bot) #games .panel{border:1px solid #273952!important;box-shadow:none!important;border-radius:18px!important;background:#131f34!important;padding:20px!important}
+body:is(.w-service,.w-bot) #translator .panel .panel{background:#101a2b!important}
+body:is(.w-service,.w-bot) #translator button.btn{background:#ffcf80!important;color:#141824!important;border-radius:12px!important;padding:13px!important;font:600 15px var(--face)!important;box-shadow:none!important}
+body:is(.w-service,.w-bot) #translator button.secondary{background:#1b3050!important;color:#d0def5!important}
 @media(max-width:740px){
- body.w-service #ai .ai-model .ai-ic{margin:0 auto}
- body.w-service #music button:not(.vid-hdr-back){font-size:13px!important;padding:10px!important}
- body.w-service #music .panel,body.w-service #translator .panel,body.w-service #games .panel{padding:14px!important}
- body.w-service #music .music-language-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+ body:is(.w-service,.w-bot) #ai .ai-model .ai-ic{margin:0 auto}
+ body:is(.w-service,.w-bot) #music button:not(.vid-hdr-back){font-size:13px!important;padding:10px!important}
+ body:is(.w-service,.w-bot) #music .panel,body:is(.w-service,.w-bot) #translator .panel,body:is(.w-service,.w-bot) #games .panel{padding:14px!important}
+ body:is(.w-service,.w-bot) #music .music-language-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
 }

@@ -1,0 +1,117 @@
+/* The directory uses the website's responsive grid, typography and night skyline. */
+html:has(body.w-bot){background:#0a101d!important}
+body.w-bot{--service-width:980px;--bar:63px;max-width:none!important;width:100%!important;padding:0 0 env(safe-area-inset-bottom,0px)!important}
+body.w-bot #home{padding:0 0 12px!important;max-width:none!important;background:var(--site-bg);min-height:calc(100dvh - var(--bar))!important}
+body.w-bot #home .hm-user,body.w-bot #snow{display:none!important}
+body.w-bot #home .vibeRecommend{width:min(calc(100% - 32px),var(--shell));margin:0 auto 16px}
+body.w-bot #home .vibeRecommend button{border:1px solid #2d405e;background:#14223a;color:#c9d7ed;border-radius:14px}
+#botDirectory .bot-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#botDirectory #wTitle{color:#f5f8ff;text-align:left}
+#botDirectory #wHero h1{text-align:left}
+#botDirectory #wQuery{box-shadow:none;border-radius:0;margin:0}
+#botDirectory #botSaved{display:flex;align-items:center;gap:5px;color:#b5c5dc;font-size:13px;font-weight:600;white-space:nowrap;min-height:36px;margin-block:-4px}
+#botSaved svg,#botBurger svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+#botSaved[aria-pressed=true] svg{color:var(--gold);fill:currentColor}
+#botDirectory .w-open:active{background:#ffffff07}
+#botDirectory .w-card small{text-align:left}
+#botDirectory .w-card .w-open{overflow-wrap:anywhere}
+#botDirectory .w-pin{z-index:1}
+#botDirectory .w-search input:focus{outline:none!important}
+@media(max-width:940px){
+ #botDirectory .bot-heading{width:100%}
+ #botDirectory .w-title{gap:12px}
+ #botDirectory main{padding-bottom:22px}
+}
+@media(max-width:365px){
+ #botDirectory #wTitle{font-size:20px}
+ #botDirectory #botSaved{font-size:12px}
+ #botDirectory .bot-heading{gap:5px}
+}
+
+/* Telegram supplies the identity. No website sign-in form or external navigation. */
+body.w-bot:not(.intro-open)>#botTop{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;
+ position:sticky!important;top:0!important;min-height:var(--bar);height:var(--bar)!important;
+ background:#0a101df5!important;color:#edeff7;border:0!important;border-bottom:1px solid #ffffff0f!important;
+ box-shadow:none!important;padding:0 max(16px,calc((100vw - var(--shell)) / 2))!important;
+ font:500 15px/1.4 var(--face);backdrop-filter:blur(16px)
+}
+#botTop button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#botTop button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#botTop #botBrand,#botTop .vid-hdr-back,#botTop .bot-actions{
+ position:static!important;transform:none!important;inset:auto!important;margin:0!important
+}
+#botTop #botBrand{color:#edeff7;background:none;border:0;padding:0;gap:5px;font:780 24px/1 var(--face)!important;letter-spacing:-1.35px;white-space:nowrap}
+#botTop #botBrand span{color:#edeff7!important}
+#botTop #botBrand svg{width:27px;height:34px;flex-shrink:0}
+#botTop #botBrand em{color:var(--gold)}
+#botTop .bot-actions{flex:0 1 auto;min-width:0;gap:14px!important}
+#botTop #headerStatus{white-space:nowrap;font-size:11px;max-width:none;flex:none}
+#botTop #headerStatus:disabled{cursor:default}
+#botTop #botProfile{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 12px 7px 8px;background:var(--gold);color:#18170f;border:0;border-radius:12px;font:680 13px/1.3 var(--face);height:36px}
+#botDrawer #homeUserName{padding:9px 12px 12px;color:#fff;font:650 16px/1.3 var(--face);white-space:normal;overflow-wrap:anywhere}
+#botProfile :is(#homeUserPhoto,#homeUserFallback){border-radius:50%;width:22px;height:22px;flex:0 0 22px;object-fit:cover;border:0}
+#botProfile #homeUserFallback{display:flex;align-items:center;justify-content:center;font:700 10px var(--face);background:#67421022;color:#312008}
+#botTop #botBurger{display:grid;place-items:center;width:34px;height:44px;background:transparent;color:#dae2f1;border:0;padding:0;flex-shrink:0;margin-right:-5px}
+#botBurger svg{width:22px;height:22px}
+#botTop #botBurger[aria-expanded=true]{color:var(--gold)}
+#botTop #botDrawer{position:absolute;inset:calc(100% + 6px) max(14px,calc((100vw - var(--shell)) / 2)) auto auto;width:min(264px,calc(100vw - 28px));max-height:calc(100dvh - var(--bar) - 24px);overflow-y:auto;background:#18263c;padding:8px;border:1px solid #344463;box-shadow:0 12px 50px #01061388;border-radius:18px}
+#botTop #botDrawer[hidden]{display:none!important}
+#botDrawer button,#botTop #rankBadge{display:block;width:100%;padding:12px;border:0;border-radius:11px;font:550 15px/1.35 var(--face);text-align:left;color:#e3eaf5;background:none}
+#botTop #rankBadge{color:var(--gold);background:#ffcf8010;margin:0 0 5px}
+#botTop #rankBadge:after{display:none}
+#botDrawer button:is(:hover,[aria-current]){background:#243653;color:var(--gold)}
+#botTop .vid-hdr-back{align-items:center;justify-content:center;height:38px;min-width:78px;border:1px solid #f7ca802f!important;border-radius:12px!important;color:var(--gold)!important;background:#f8bf5a20!important;box-shadow:none!important;font:650 14px/1.1 var(--face)!important;white-space:nowrap;padding:0 12px!important}
+body.w-bot:is(:not(:has(#home.active)),:has(#vpLeaderboard.show)) #botTop :is(#botProfile,#botBurger,#botDrawer){display:none!important}
+body.w-bot:is(:not(:has(#home.active)),:has(#vpLeaderboard.show)) #botTop .bot-actions{min-width:85px;justify-content:flex-end}
+@media(max-width:410px){
+ #botTop .bot-actions{gap:10px!important}
+ #botTop #botProfile{padding:7px 10px 7px 7px}
+}
+@media(max-width:365px){
+ body.w-bot:not(.intro-open)>#botTop{gap:6px;padding-inline:12px!important}
+ #botTop #botBrand{font-size:21px!important;gap:3px}
+ #botTop #botBrand svg{width:24px}
+ #botTop .bot-actions{gap:7px!important}
+ #botTop #botProfile{padding:6px 9px}
+ #botTop #botProfile :is(#homeUserPhoto,#homeUserFallback){display:none!important}
+ #botTop #headerStatus{font-size:10px}
+ #botTop .vid-hdr-back{font-size:12px!important;padding:0 8px!important}
+ body.w-bot:is(:not(:has(#home.active)),:has(#vpLeaderboard.show)) #botTop .bot-actions{min-width:68px}
+}
+
+/* Match the web service cards without covering the Mini App's native header. */
+body.w-bot #ai.ai-chat-open #aiPanel{top:var(--bar)!important}
+body.w-bot #stories h1{font-size:26px;margin:12px 0 24px}
+body.w-bot #stories .story-section{border:1px solid var(--edge);background:#121f34;padding:12px;border-radius:18px}
+body.w-bot #stories .story-strip{padding:4px;gap:18px}
+body.w-bot .vp-age-gate{z-index:99992}
+body.w-bot :is(.vb-reg-box,.vq-box,#vpAge .vp-modal-box){background:#121e32!important;border:1px solid #2e4161!important;color:#f4f6fb;border-radius:22px!important;box-shadow:0 20px 70px #0007;max-height:90dvh;overflow:auto}
+body.w-bot :is(.vb-reg-head,.vq-head b,#vpAge .vp-age-title){color:#f5f8ff!important;font-weight:700}
+body.w-bot :is(.vb-reg-hint,.vq-hint,#vpAge .vp-modal-hint){color:#b4c3da!important}
+body.w-bot :is(.vb-reg-go,.vq-go:not(.ns-alt,.ns-danger),#vpAge button,#newYearIntro .ny-enter){background:var(--gold)!important;color:#151c27!important;border-radius:12px!important;box-shadow:none!important}
+body.w-bot #vpAge label{color:#e1e9fa;display:block;margin-top:18px;padding-left:32px;text-align:left;line-height:1.55}
+body.w-bot #vpAgeChk{float:left;width:20px;height:20px;margin:1px 0 0 -32px;accent-color:var(--gold)}
+body.w-bot:has(#policy.active) #vpAge.open{display:none!important}
+body.w-bot #vpAge .vp-modal-box{padding:24px}
+body.w-bot #vpAge .vp-modal-hint{font-size:14px;line-height:1.5;margin:12px 0}
+body.w-bot #nsDialog .vq-go{font:600 14px/1.35 var(--face);box-shadow:none!important;border-radius:12px!important;margin-top:10px;padding:13px;border:0}
+body.w-bot #nsDialog .ns-alt{background:#203652!important;color:#d9ebff!important}
+body.w-bot #nsDialog .ns-danger{background:#432636!important;color:#ffb6af!important}
+body.w-bot #nsDialog .vq-head{margin-bottom:16px}
+body.w-bot #nsDialog .vq-hint{margin-bottom:10px;font-size:14px}
+body.w-bot #toast{top:auto!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;max-width:470px;left:50%!important;transform:translateX(-50%);pointer-events:none;background:#17263e!important;color:#eff4fd!important;border:1px solid #405776!important;border-radius:16px!important;box-shadow:0 12px 32px #0004}
+body.w-bot #headerStatus:disabled{font-size:11px}
+body.w-bot #vpAge button{min-height:44px}
+body.w-bot #music #musicQuery{min-width:0;flex:1;margin:0;height:46px;font-size:15px}
+body.w-bot #music #musicQuery+button.btn{width:auto;flex:none;margin:0}
+body.w-bot #music button{text-shadow:none!important}
+body.w-bot #stories.active{padding-top:16px!important}
+body.w-bot #nearby.active{padding-inline:16px}
+body.w-bot.dating-wizard-locked #dating{top:var(--bar)!important;height:calc(100dvh - var(--bar))!important}
+body.w-bot.dating-wizard-locked #datingOnboarding{height:calc(100dvh - var(--bar) - 20px)!important;max-height:calc(100dvh - var(--bar) - 20px)!important}
+body.w-bot #vpAge a{color:var(--gold)}
+body.w-bot #newYearIntro{background:radial-gradient(ellipse at 50% 30%,#1a3055 0%,#101e36 48%,#0a101d 94%)!important}
+body.w-bot #newYearIntro .ny-title{color:var(--gold)!important}
+body.w-bot #home .vibeRecommend button:first-child{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px}
+body.w-bot #home .vibeRecommend button:first-child svg{flex:none}

@@ -124,7 +124,7 @@ test('Only an explicit private bot link offers the website login button',async t
   assert.equal(sent.at(-1).reply_markup,undefined);
 });
 
-test('The site preloads its UI and serves compact public pages without changing the Telegram document',async t=>{
+test('Telegram and the website share one directory while preserving native launch, authentication and service navigation',async t=>{
   const {default:express}=await import('express');
   const {installPortal}=await import('../api/_lib/web-portal.js');
   const app=express();
@@ -134,9 +134,36 @@ test('The site preloads its UI and serves compact public pages without changing 
   await new Promise(resolve=>srv.once('listening',resolve));
   const port=srv.address().port;
   const get=(path,encoding='gzip')=>fetch('http://127.0.0.1:'+port+path,{headers:{'accept-encoding':encoding}});
-  const telegram=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.equal(await (await get('/bot')).text(),telegram);
-  assert.equal(await (await get('/','identity')).text(),telegram);
+  const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
+  const bot=await (await get('/bot')).text();
+  const website=await (await get('/sayt')).text();
+  assert.equal(await (await get('/','identity')).text(),bot);
+  for(const entry of [bot,website]){
+    assert.ok(entry.includes(directory));
+    assert.equal(entry.match(/id="wGrid"/g).length,1);
+    assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
+    assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
+    assert.ok(!entry.includes('<!--web:brand-->'));
+  }
+  assert.ok(bot.includes('src="https://telegram.org/js/telegram-web-app.js"'));
+  assert.ok(bot.includes('src="/web/bot.js"'));
+  assert.ok(bot.includes('id="botProfile"'));
+  assert.ok(!bot.includes('id="wLoginForm"'));
+  assert.ok(!bot.includes('src="/web/portal.js"'));
+  assert.ok(website.includes('id="wLoginForm"'));
+  assert.ok(!website.includes('src="/web/bot.js"'));
+  assert.ok(!website.includes('telegram-web-app.js'));
+  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg']){
+    assert.equal((await get('/web/'+asset)).status,200);
+  }
+  assert.equal((await get('/web/bot.html')).status,404);
+  const native=[...bot.matchAll(/data-bot-service="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(native.length,new Set(native).size);
+  assert.deepEqual(services.map(([key])=>key).filter(key=>!native.includes(key)),['videos','serials','stories','reels']);
+  const pages=Array.from(bot.matchAll(/<section [^>]+>/g),m=>m[0]).filter(tag=>tag.includes('class="page"'));
+  for(const id of ['videos','serials','stories','reels']){
+    assert.ok(pages.some(tag=>tag.includes('id="'+id+'"')),id);
+  }
   for(const id of ['ai','games','music']){
     const response=await get('/sayt/'+id);
     assert.equal(response.headers.get('content-encoding'),'gzip');
@@ -145,6 +172,8 @@ test('The site preloads its UI and serves compact public pages without changing 
     assert.ok(html.includes('class="page active" id="'+id+'"'));
     assert.ok(html.includes('rel="modulepreload" href="/web/services.js"'));
     assert.ok(!html.includes('src="https://telegram.org/js/telegram-web-app.js"'));
+    assert.ok(!html.includes('src="/web/bot.js"'));
+    assert.ok(!html.includes('id="botDirectory"'));
     assert.equal(await (await get('/sayt/'+id,'identity')).text(),html);
   }
   assert.equal((await get('/sayt/missing')).status,404);

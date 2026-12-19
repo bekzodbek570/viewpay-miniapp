@@ -1,0 +1,28 @@
+<div id="botDirectory" class="w-home" hidden>
+  <!--web:directory-->
+  <button type="button" id="botSaved" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 17l-6.5 4Z"/></svg>
+    <span>Saqlangan</span>
+  </button>
+</div>
+<template id="botTools">
+  <button type="button" id="botBrand" class="brand w-brand" aria-label="Vibe.uz bosh sahifa">
+    <!--web:brand--><span>Vibe<em>.uz</em></span>
+  </button>
+  <button type="button" id="botProfile" aria-label="Profil va sozlamalar"></button>
+  <button type="button" id="botBurger" aria-label="Menyuni ochish" aria-expanded="false" aria-controls="botDrawer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+  </button>
+  <nav id="botDrawer" hidden aria-label="Bot menyusi">
+    <button type="button" data-view="">Bosh sahifa</button>
+    <button type="button" data-view="#xizmatlar">Xizmatlar</button>
+    <button type="button" data-view="#saqlangan">Saqlangan</button>
+    <button type="button" data-action="stories">Hikoyalar</button>
+    <button type="button" data-action="settings">Sozlamalar</button>
+    <button type="button" data-action="language">Til</button>
+    <button type="button" data-action="policy">Foydalanish shartlari</button>
+  </nav>
+  <section id="stories" class="page" aria-label="Hikoyalar">
+    <h1>Hikoyalar</h1>
+  </section>
+</template>

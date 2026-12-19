@@ -9,7 +9,7 @@ import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
-const assets=new Set(['catalog.js','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg']);
+const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg']);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 function privatePage(res){
   res.set('Cache-Control','private, no-store');
@@ -22,7 +22,7 @@ export function installPortal(app){
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
   const compressed=new Map();
-  const preloads=['portal','catalog','services'].map(file=>
+  const preloads=['portal','catalog','services','directory'].map(file=>
     '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
     '<link rel="preload" href="/web/theme.css" as="style">';
   const original=read('index.html');
@@ -32,8 +32,20 @@ export function installPortal(app){
     if(!compressed.has(publicKey))compressed.set(publicKey,gzipSync(html,{level:5}));
     res.set('Content-Encoding','gzip').send(compressed.get(publicKey));
   }
-  const header=read('web/header.html');
-  const home=read('web/home.html').replace('<!--web:header-->',()=>header);
+  const brand=read('web/brand.html').trim();
+  const directory=read('web/directory.html');
+  const header=read('web/header.html').replace('<!--web:brand-->',()=>brand);
+  const home=read('web/home.html').replace('<!--web:header-->',()=>header)
+    .replace('<!--web:directory-->',()=>directory);
+  // Only the Telegram entry includes the native toolbar and button adapter.
+  const botDirectory=read('web/bot.html').replace('<!--web:brand-->',()=>brand)
+    .replace('<!--web:directory-->',()=>directory);
+  const telegram=original
+    .replace('<!--telegram:assets-->', ['bot','directory','catalog'].map(file=>
+      '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
+      '<link rel="preload" href="/web/theme.css" as="style"><link rel="preload" href="/web/bot.css" as="style">')
+    .replace('<!--telegram:directory-->',()=>botDirectory)
+    .replace('<!--telegram:theme-->','<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/bot.css"><script type="module" src="/web/bot.js"></script>');
   const mini=original
     .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
     .replace('<link rel="manifest" href="manifest.json">','')
@@ -48,7 +60,7 @@ export function installPortal(app){
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
     res.set('Expires','0');
-    sendPage(req,res,original,'bot');
+    sendPage(req,res,telegram,'bot');
   });
   app.use(login.middleware);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
