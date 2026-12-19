@@ -177,8 +177,6 @@ body:is(.w-service,.w-bot) :is(#tv,#namoz,#videoCategory,#serialCategoryPage,#we
  body:is(.w-service,.w-bot) #talaba .st-types{grid-template-columns:repeat(3,minmax(0,1fr))}
  body:is(.w-service,.w-bot) #talaba .st-choices:not(.st-types):has(.st-subject){grid-template-columns:repeat(3,minmax(0,1fr))}
  body:is(.w-service,.w-bot) #talaba .st-uni b{font-size:16px}
- body:is(.w-service,.w-bot) .cinema-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- body:is(.w-service,.w-bot) #cinemaRow button.cinema-film{flex:0 0 28%}
  body:is(.w-service,.w-bot) #music .music-artist-chip{font-size:15px}
 }
 @media(max-width:740px){

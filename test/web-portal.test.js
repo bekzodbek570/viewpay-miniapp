@@ -63,6 +63,30 @@ test('Every service has a unique route and an icon',()=>{
     assert.ok(title);
   }
 });
+test('Kino opens the same feeds directly on the website and in Telegram',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const script=[
+    html.match(/let activeVideoCategory=[\s\S]*?\n\};/)[0],
+    html.match(/function openVideoCategory\([\s\S]*?\n\}/)[0],
+    html.match(/const uzbekFilmShelf=[\s\S]*?let categoryRequest=0;/)[0],
+    html.match(/async function loadCategoryVideos\([\s\S]*?\n\}/)[0],
+  ].join('\n');
+  const categories=['translated','uzbek','cartoon','english','masha'];
+  for(const window of [{},{VIBE_WEB:{id:'videos'}}]){
+    const feeds=[],pages=[];
+    const node=()=>({style:{},append(){},prepend(){}});
+    const context={
+      window,document:{getElementById:node,createElement:node},
+      go:id=>pages.push(id),stopActiveVideo(){},stopKinoFeed(){},renderYouTubeVideos(){},
+      startKinoFeed:(key,box,initial)=>feeds.push([key,initial.length]),
+    };
+    runInNewContext(script,context);
+    for(const key of categories)context.openVideoCategory(key);
+    assert.deepEqual(pages,categories.map(()=>'videoCategory'));
+    assert.deepEqual(feeds.map(([key])=>key),categories);
+    assert.ok(feeds.every(([,count])=>count>0));
+  }
+});
 test('Browser sign-in requires a fresh, verified account and channel membership',async t=>{
   const {send}=fixture(t,async uid=>uid===12345);
   assert.equal((await send('code',{initData:'user=12345'})).code,401);
@@ -137,6 +161,19 @@ test('Telegram and the website share one directory while preserving native launc
   const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
   const bot=await (await get('/bot')).text();
   const website=await (await get('/sayt')).text();
+  await t.test('Kino opens with the same banner and six categories on both surfaces',async()=>{
+    const webKino=await (await get('/sayt/videos')).text();
+    const menu=page=>page.match(/<section [^>]*id="videos"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(webKino.includes('id="wLogin"')&&webKino.includes('id="wBack"'));
+    assert.equal(menu(webKino),menu(bot));
+    assert.match(menu(webKino),/^\s*<div [^>]*id="knAds"/);
+    assert.deepEqual([...menu(webKino).matchAll(/openVideoCategory\('(\w+)'\)/g)].map(m=>m[1]),
+      ['translated','uzbek','cartoon','youtube','english','masha']);
+    for(const page of [webKino,bot]){
+      // Check the scripts too. The old shelf was inserted after page load.
+      assert.ok(!/cinemaShelf|Boshqa filmlar|Barcha videolar|Insoniy tashvishlar|Tabaluga/.test(page));
+    }
+  });
   assert.equal(await (await get('/','identity')).text(),bot);
   for(const entry of [bot,website]){
     assert.ok(entry.includes(directory));

@@ -634,7 +634,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <button type="button" class="kino-more" id="serialMore" hidden>Yana ko‘rsatish</button>
 </section>
 
-<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
+<section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Multfilm qismlari</small></div><span class="kn-arr">→</span></button></section>
 <section class="page" id="videoCategory">
  <div class="section-title" id="videoCategoryTitle">🎬 Video</div>
  <p class="muted" id="videoCategoryDescription">Videolar yuklanmoqda.</p>
@@ -2922,9 +2922,7 @@ function knStart(){
  },5000);
 }
 function openVideoCategory(key){
- if(key==="translated"&&window.VIBE_WEB)return openCinema(null,true);
  stopActiveVideo();
- if(key==="youtubeTranslated")key="translated";
  const info=videoCategoryInfo[key];if(!info)return;
  activeVideoCategory=key;
  document.getElementById("videoCategoryTitle").textContent=info.title;
@@ -3100,73 +3098,6 @@ const kidsVideos=new Map([
   ["7RtvvSyHd_8","Hafta kunlari · Days of the week"]
  ])]
 ]);
-const kidsUploads={masha:"UUu59yAFE8fM0sVNTipR4edw",english:"UULsooMJoIpl_7ux2jvdPB-Q"};
-function showKidsChannel(key,box){
- const picks=kidsVideos.get(key);
- renderYouTubeVideos(picks);
- const panel=document.createElement("section");
- panel.className="kids-library";
- const heading=document.createElement("b");heading.textContent="Tanlangan videolar";
- panel.append(heading);
- box.prepend(panel);
- // Telegram offers the selected videos individually. Only the website loads playlists.
- if(!window.VIBE_WEB)return;
- const playlist=kidsUploads[key];
- const open=document.createElement("button");
- open.type="button";open.textContent="▶ Barcha videolar";
- const hint=document.createElement("small");
- hint.textContent="Pleyerdagi ro‘yxat belgisidan video tanlang.";
- panel.prepend(open,hint);
- const ids=new Set(picks.map(v=>v.id));
- const extra=document.createElement("div");extra.className="video-results-grid";
- const more=document.createElement("button");more.className="kids-more";more.type="button";
- more.textContent="Yana ko‘rsatish";more.hidden=true;
- box.append(extra,more);
- let offset=0, videos=[];
- function addBatch(){
-  const batch=videos.slice(offset,offset+20);
-  batch.forEach((id,i)=>{
-   const card=document.createElement("button");card.type="button";card.className="video-result-card";
-   const img=document.createElement("img");img.loading="lazy";img.alt="";img.src="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";
-   const label=document.createElement("span");label.textContent="▶ Video "+(offset+i+1);
-   card.append(img,label);card.onclick=()=>playYouTubeVideo(id);extra.append(card);
-  });
-  offset+=batch.length;more.hidden=offset>=videos.length;
- }
- more.onclick=addBatch;
- open.onclick=()=>{
-  playYouTubeVideo(playlist,"videoPlayer",true);
-  const frame=document.querySelector("#videoPlayer iframe");
-  if(!frame)return;
-  function connect(){
-   if(!frame.isConnected||!panel.isConnected||!window.YT?.Player)return;
-   function refresh(event){
-    if(!panel.isConnected||!frame.isConnected)return;
-    const list=event.target.getPlaylist?.()||[];
-    for(const id of list){
-     if(!/^[a-zA-Z0-9_-]{11}$/.test(id)||ids.has(id))continue;
-     ids.add(id);videos.push(id);
-    }
-    if(!offset&&videos.length){heading.textContent="Videolar";addBatch()}
-    more.hidden=offset>=videos.length;
-   }
-   new window.YT.Player(frame,{events:{onReady:refresh,onStateChange:refresh,onError:()=>{if(frame.isConnected)hint.textContent="Pleylist ochilmasa, pastdagi videolardan birini tanlang."}}});
-  }
-  if(window.YT?.Player)connect();
-  else{
-   let api=document.getElementById("kidsIframeAPI");
-   if(!api){
-    api=document.createElement("script");api.id="kidsIframeAPI";api.src="https://www.youtube.com/iframe_api";
-    api.onerror=()=>api.remove();document.head.append(api);
-   }
-   let tries=0;
-   const wait=setInterval(()=>{
-    if(!frame.isConnected||++tries>100){clearInterval(wait);return}
-    if(window.YT?.Player){clearInterval(wait);connect()}
-   },100);
-  }
- };
-}
 const videoShelves={
  uzbek:uzbekFilmShelf,
  cartoon:kidsShelf("Uzbek Multfilm",[["_xI0RH8CANk","Zumrad va Qimmat"],["iCuvmjdUBLE","Susambil"],["qqLp0nIuAfg","Kenja Botir"]]),
@@ -3179,91 +3110,6 @@ const seriesPicks={
  ru:[["8Cb-kMNNn1w","Кухня · 1–10"],["jixhvwkSssY","Кухня · 11–20"],["E1b5_iN1zUE","Кухня · 3-fasl"]]
 };
 let categoryRequest=0;
-const directFilms=[
- ["The General","Buster Keaton · 1926","1:07:19","Ovozsiz komediya","TheGeneral","The_General_512kb.mp4","The_General_000300","Public domain"],
- ["Sita Sings the Blues","Nina Paley · 2008","1:21:31","Inglizcha · Musiqiy film","Sita_Sings_the_Blues","SITA_SINGS_MOVIE_ONLY.mp4","SITA_SINGS_MOVIE_ONLY_000733","CC0 1.0"],
- ["Big Buck Bunny","Blender Foundation · 2008","9:56","Dialogsiz · Multfilm","BigBuckBunny_328","BigBuckBunny_512kb.mp4","BigBuckBunny_000150","CC BY 3.0 US"],
- ["Sintel","Blender Foundation · 2010","14:48","Inglizcha · Fantastika","Sintel","sintel-2048-stereo_512kb.mp4","sintel-2048-stereo_000120","CC BY 3.0"],
- ["Elephants Dream","Blender Foundation / Netherlands Media Art Institute · 2006","10:54","Inglizcha · Fantastika","ElephantsDream","ed_1024_512kb.mp4","ed_1024_000150","CC BY 3.0 US"]
-].map(([title,author,duration,genre,key,file,still,license])=>{
- const base="https://archive.org/download/"+key+"/";
- return {title,author,duration,genre,key,license,url:base+file,poster:base+key+".thumbs/"+still+".jpg"};
-});
-const uzMovies=[
- ["Insoniy tashvishlar","2:21:08","Hind filmi · O‘zbekcha","insoniy-tashvishlar-hind-film-ozbek-tilida","Insoniy tashvishlar - Hind Film O`zbek tilida","000414"],
- ["Tabaluga","1:20:10","Multfilm · O‘zbekcha","tabaluga-multfilm-2018-ozbek-tilida-tarjima-kino","uzmovi.com tabaluga","000414"]
-].map(([title,duration,genre,key,file,stamp])=>{
- const root="https://archive.org/download/"+key+"/",base=encodeURIComponent(file);
- return {title,duration,genre,key,url:root+base+".ia.mp4",alternate:root+base+".mp4",poster:root+key+".thumbs/"+base+"_"+stamp+".jpg"};
-});
-function filmButtons(box,translated=false){
- box.replaceChildren();
- (translated?uzMovies:directFilms).forEach((film,i)=>{
-  const button=document.createElement("button");
-  button.type="button";button.className="cinema-film";
-  button.innerHTML='<span class="cinema-cover"><img alt="" loading="lazy"><i>▶</i><small></small></span><b></b><span></span>';
-  const image=button.querySelector("img");
-  image.onerror=()=>image.remove();image.src=film.poster;
-  button.querySelector("small").textContent=film.duration;
-  button.querySelector("b").textContent=film.title;
-  button.lastChild.textContent=film.genre;
-  button.onclick=()=>openCinema(i,translated);
-  box.append(button);
- });
-}
-function openCinema(index,translated=false){
- stopKinoFeed();
- ++categoryRequest;
- activeVideoCategory="cinema";
- stopActiveVideo();
- go("videoCategory");
- const film=(translated?uzMovies:directFilms)[index];
- document.getElementById("youtubeSearchBar").style.display="none";
- document.getElementById("videoCategoryTitle").textContent=film?.title||(translated?"O‘zbekcha tarjima":"Boshqa filmlar");
- document.getElementById("videoCategoryDescription").textContent=film?film.genre+" · "+film.duration:"Filmni tanlang";
- const grid=document.createElement("div");grid.className="cinema-grid";
- document.getElementById("videoResults").replaceChildren(grid);
- filmButtons(grid,translated);
- if(translated){
-  const next=document.createElement("button");
-  next.type="button";next.className="otherFilms";next.textContent="YouTube’dagi tarjima kinolar →";
-  next.onclick=()=>openVideoCategory("youtubeTranslated");
-  grid.after(next);
- }
- if(!film)return;
- document.body.classList.add("video-active");
- const panel=document.getElementById("videoPlayer"),v=document.createElement("video");
- panel.style.display="block";
- const status=document.createElement("div"),retry=document.createElement("button"),credits=document.createElement("div");
- status.className="cinema-status";status.setAttribute("role","status");
- credits.className="cinema-credit";
- credits.textContent=translated?"Manba · Internet Archive":film.author+" · Internet Archive · "+film.license+(film.license.startsWith("CC BY")?" · creativecommons.org/licenses/by/3.0/"+(film.license.endsWith("US")?"us/":""):"");
- retry.type="button";retry.className="yt-link";retry.textContent="Qayta urinish";retry.hidden=true;
- v.controls=true;v.playsInline=true;v.className="cinema-screen";v.poster=film.poster;v.title=film.title;
- let alternate=false;
- const start=()=>{
-  retry.hidden=true;status.textContent="Film yuklanmoqda…";
-  v.src=alternate?film.alternate:film.url;
-  v.play().catch(e=>{if(v.isConnected&&!v.error&&e.name==="NotAllowedError")status.textContent="Boshlash uchun ▶ ni bosing."});
- };
- v.onplaying=()=>{status.textContent="";retry.hidden=true};
- v.onwaiting=()=>{status.textContent="Yuklanmoqda…"};
- v.onerror=()=>{if(v.getAttribute("src")){status.textContent="Film manbasiga ulanib bo‘lmadi.";retry.hidden=false}};
- retry.onclick=()=>{if(film.alternate)alternate=!alternate;start()};
- panel.append(v,status,retry,credits);
- start();
-}
-// The website keeps its featured films. Telegram goes straight to the category.
-if(window.VIBE_WEB?.id==="videos"){
- document.getElementById("videos").insertAdjacentHTML("afterbegin",'<div id="cinemaShelf"><div class="cinema-heading"><b>O‘zbekcha tarjima</b><button type="button" onclick="openCinema(null,true)">Hammasi →</button></div><button type="button" class="otherFilms" onclick="openCinema()">Boshqa filmlar →</button></div>');
- const row=document.createElement("div");
- row.id="cinemaRow";
- document.querySelector("#cinemaShelf .cinema-heading").after(row);
- filmButtons(row,true);
-}else if(!window.VIBE_WEB){
- document.querySelector("#videos .kn-wide small").textContent="Multfilm qismlari";
-}
-
 let stopKinoFeed=()=>{};
 function startKinoFeed(key,box,initial,request){
  const grid=box.querySelector(".video-results-grid");
@@ -3346,13 +3192,16 @@ async function loadCategoryVideos(key){
  stopKinoFeed();
  const request=++categoryRequest;
  const box=document.getElementById("videoResults");
- if(kidsVideos.has(key)){
-  showKidsChannel(key,box);
-  if(!window.VIBE_WEB)startKinoFeed(key,box,kidsVideos.get(key),request);
-  return;
- }
- const shelf=videoShelves[key]||[];
+ const picks=kidsVideos.get(key);
+ const shelf=picks||videoShelves[key]||[];
  renderYouTubeVideos(shelf);
+ if(picks){
+  const panel=document.createElement("section");
+  panel.className="kids-library";
+  const heading=document.createElement("b");heading.textContent="Tanlangan videolar";
+  panel.append(heading);
+  box.prepend(panel);
+ }
  if(key!=="youtube")return startKinoFeed(key,box,shelf,request);
  try{
   const items=await requestYouTubeVideos("uzbekistan latest videos","date",{embeddable:true});
@@ -3407,7 +3256,7 @@ async function toggleVideoLandscape(wrap,button){
  }
 }
 
-function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
+function playYouTubeVideo(id,playerId="videoPlayer"){
  if(!id)return toast("Video havolasi topilmadi");
  document.body.classList.add("video-active");
  const p=document.getElementById(playerId);p.style.display="block";p.innerHTML="";
@@ -3415,10 +3264,9 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  const frame=document.createElement("iframe");
  const serial=playerId==="serialPlayer";
  const site=serial?"https://www.youtube.com":"https://www.youtube-nocookie.com";
- const url=new URL(site+"/embed/"+(isPlaylist?"videoseries":encodeURIComponent(id)));
+ const url=new URL(site+"/embed/"+encodeURIComponent(id));
  const options=new URLSearchParams({playsinline:"1",fs:"1",rel:"0",autoplay:serial?"0":"1"});
  if(typeof location!=="undefined"&&/^https?:$/.test(location.protocol))options.set("origin",location.origin);
- if(isPlaylist){options.set("list",id);options.set("enablejsapi","1")}
  url.search=options.toString();
  frame.referrerPolicy="strict-origin-when-cross-origin";
  frame.src=url.href;
@@ -3428,12 +3276,12 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  frame.setAttribute("webkitallowfullscreen","");
  frame.setAttribute("mozallowfullscreen","");
  wrap.append(frame);
- const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!isPlaylist&&!serial)wrap.append(landscape);
+ const landscape=document.createElement("button");landscape.className="video-landscape-btn";landscape.type="button";landscape.textContent="⛶ Gorizontal";landscape.onclick=()=>toggleVideoLandscape(wrap,landscape);if(!serial)wrap.append(landscape);
  p.append(wrap);
  const note=document.createElement("div");
- note.textContent=isPlaylist?"Video tanlash uchun pleyerdagi ro‘yxatni bosing.":"YouTube hisobga kirishni so‘rasa, quyidagi tugmani bosing.";
+ note.textContent="YouTube hisobga kirishni so‘rasa, quyidagi tugmani bosing.";
  const direct=document.createElement("a");
- direct.href="https://www.youtube.com/"+(isPlaylist?"playlist?list=":"watch?v=")+encodeURIComponent(id);
+ direct.href="https://www.youtube.com/watch?v="+encodeURIComponent(id);
  direct.target="_blank";direct.rel="noopener noreferrer";direct.className="yt-link";
  direct.textContent="YouTube’da ochish ↗";
  direct.onclick=e=>{if(window.Telegram?.WebApp?.initData&&window.Telegram.WebApp.openLink){try{window.Telegram.WebApp.openLink(direct.href);e.preventDefault()}catch{}}};
@@ -6089,11 +5937,7 @@ body:has(#home.active) #snow{display:none}
 #videoResults .video-result-card button{font-size:clamp(11px,3.3vw,15px);padding:10px 2px}
 body:has(#videoCategory.active) #snow{display:none}
 .kids-library{display:grid;gap:8px;text-align:left}
-.kids-library button,.kids-more{width:100%;border:1px solid #ffd36b;color:#10243a;background:linear-gradient(120deg,#ffdf94,#eeba55);font:700 15px system-ui;border-radius:14px;min-height:46px}
-.kids-library small{color:#c3d6e8;text-align:center}
 .kids-library b{margin-top:8px;color:white}
-#videoResults button.video-result-card{padding:0 0 12px;gap:10px;font-weight:700}
-.kids-more{margin-top:12px}
 .yt-link{display:block;text-align:center;padding:12px;margin:10px 0;color:#ffdf8a;text-decoration:none;background:#132b46;border-radius:12px;border:1px solid #536a85;font:700 14px system-ui}
 #serialCategoryPage.page{padding-top:18px!important;min-height:calc(100dvh - 58px);background:#061428}
 #serialCategoryPage #serialCategoryTitle,#videoCategory #videoCategoryTitle{display:block;text-align:center;font-size:21px;font-weight:800;margin:2px 0 12px}
@@ -6112,26 +5956,6 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #serialCategoryPage .serial-card-info small{color:#c2cfe3;font-size:12px}
 @media(min-width:740px){#serialCategoryPage #serialResults{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:950px){#serialCategoryPage #serialResults{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#cinemaShelf{margin:0 0 16px}
-#cinemaShelf .cinema-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between!important;padding:0;min-height:0;height:auto;border:0;background:none;margin:0 0 7px}
-#cinemaShelf .cinema-heading b{font-size:17px}
-#cinemaShelf .cinema-heading button{border:0;background:transparent;color:#ffe099;font-size:13px;font-weight:700;padding:10px 0}
-#cinemaRow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px}
-#cinemaRow button{flex:0 0 46%;scroll-snap-align:start}
-.cinema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-button.cinema-film{min-width:0;background:#11263d;border:1px solid #39536f;border-radius:14px;overflow:hidden;padding:0 0 10px;color:white;text-align:left;display:flex;flex-direction:column;gap:5px}
-.cinema-film b,.cinema-film>span:last-child{padding:0 8px;font-size:14px}
-.cinema-film>span:last-child{color:#c3d6e8;font-size:11px}
-.cinema-cover{position:relative;display:grid;place-items:center;aspect-ratio:16/10;width:100%;background:linear-gradient(130deg,#204773,#0a1427)}
-.cinema-cover img{position:absolute;width:100%;height:100%;object-fit:cover}
-.cinema-cover i,.cinema-cover small{position:absolute;color:#fff;background:#071428d9;border-radius:6px;padding:3px 6px;font:600 10px system-ui;bottom:5px;right:5px}
-.cinema-cover i{inset:auto;font-size:16px;border:1px solid #ffdc87;border-radius:50%;padding:5px 8px;color:#ffdc87}
-#videoPlayer video.cinema-screen{display:block;width:100%;max-height:68vh;aspect-ratio:16/9;background:#000;object-fit:contain}
-.cinema-credit,.cinema-status{margin-top:8px;font-size:12px;line-height:1.45;color:#bfd0de;overflow-wrap:anywhere}
-.cinema-status{color:#ffe09a}
-#videoPlayer .yt-link[hidden],.cinema-status:empty{display:none}
-#cinemaRow button.cinema-film{flex:1 1 0}
-.otherFilms{background:transparent;color:#ffe098;font-size:14px;font-weight:700;width:100%;border:1px solid #3c5974;padding:11px;margin:10px 0 0;border-radius:12px}
 </style>
 <!--telegram:theme-->
 </body>
