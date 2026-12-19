@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { canEnterSite } from '../me.js';
 import { createWebSessions } from './web-session.js';
@@ -18,15 +19,37 @@ function privatePage(res){
 }
 export function installPortal(app){
   const login=createWebSessions({member:canEnterSite});
+  // Start loading the website during HTML transfer, not after parsing the
+  // service UI. Static representations are bounded by the route allowlist.
+  const compressed=new Map();
+  const preloads=['portal','catalog','services'].map(file=>
+    '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
+    '<link rel="preload" href="/web/theme.css" as="style">';
+  const original=read('index.html');
+  function sendPage(req,res,html,publicKey){
+    res.type('html').vary('Accept-Encoding');
+    if(!publicKey||req.acceptsEncodings('gzip','identity')!=='gzip')return res.send(html);
+    if(!compressed.has(publicKey))compressed.set(publicKey,gzipSync(html,{level:5}));
+    res.set('Content-Encoding','gzip').send(compressed.get(publicKey));
+  }
   const header=read('web/header.html');
   const home=read('web/home.html').replace('<!--web:header-->',()=>header);
-  const mini=read('index.html')
+  const mini=original
+    .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
+    .replace('<link rel="manifest" href="manifest.json">','')
+    .replaceAll('href="icon-192.png"','href="/web/mark.svg"')
     .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>','<!--web:context-->')
     .replace('<body>',()=>'<body class="w-service">'+header+
       '<div id="wSub"><button type="button" id="wBack">← Orqaga</button><span id="wSection"></span></div>')
     .replace('<audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>','')
     .replace('initial-scale=1,maximum-scale=1','initial-scale=1')
     .replace('</body>', '<link rel="stylesheet" href="/web/theme.css"><script type="module" src="/web/portal.js"></script></body>');
+  app.get(['/','/bot'],(req,res)=>{
+    res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
+    res.set('Pragma','no-cache');
+    res.set('Expires','0');
+    sendPage(req,res,original,'bot');
+  });
   app.use(login.middleware);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
   app.get('/web/:asset',(req,res,next)=>{
@@ -50,7 +73,13 @@ export function installPortal(app){
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');
     const account=login.account(req);
     const code='<script>window.VIBE_WEB='+json({account,id})+';</script>';
-    const html=(id?mini:home).replace('<!--web:context-->',()=>code);
-    res.type('html').send(html);
+    // Never share or cache HTML which includes an account or request key.
+    const cacheKey=account?null:'site/'+id;
+    let html=(id?mini:home).replace('<!--web:context-->',()=>code);
+    if(['ai','games','music'].includes(id)&&!account){
+      html=html.replace('class="page active" id="home"','class="page" id="home"')
+        .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
+    }
+    sendPage(req,res,html,cacheKey);
   });
 }

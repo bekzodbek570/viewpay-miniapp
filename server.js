@@ -491,12 +491,6 @@ button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cu
  await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
 }</script></main></body></html>`));
 
-app.get(["/","/bot"], (req, res) => {
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-  res.setHeader("Pragma", "no-cache");
-  res.setHeader("Expires", "0");
-  res.sendFile(path.join(__dirname, "index.html"));
-});
 // Faqat ruxsat etilgan ochiq fayllar (server.js, .env, api/ kodlari ochilmaydi)
 const PUBLIC_FILES = new Set(["books.json", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"]);
 app.get("/:file", (req, res, next) => {

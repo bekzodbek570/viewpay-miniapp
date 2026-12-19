@@ -1,4 +1,5 @@
 import {services,categories} from './catalog.js';
+import {openService} from './services.js';
 const $=id=>document.getElementById(id);
 const {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
@@ -165,6 +166,5 @@ function home(){
   navigate();
 }
 if(id){
-  const {openService}=await import('./services.js');
   openService(id,signed,signIn);
 }else home();

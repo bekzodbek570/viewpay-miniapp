@@ -153,7 +153,7 @@ body.w-home,body.w-service{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#
 html:has(body.w-service){background:#0a101d!important}
 body.w-service{margin:0!important;padding:0 0 42px!important;max-width:none!important;width:auto!important;min-height:100dvh!important;line-height:1.42;--sub:56px;--service-width:980px}
 body.w-service>header,body.w-service #home,body.w-service #homeNav,body.w-service #newYearIntro,body.w-service #snow,body.w-service #vpSantaRunner,body.w-service .hm-nav,body.w-service #langBackBtn,body.w-service .back-btn{display:none!important}
-body.w-service:not(.w-ready)>.page{visibility:hidden}
+body.w-service:not(.w-ready) .page.active{pointer-events:none}
 body.w-service #webTop{position:sticky;top:0;display:block!important;z-index:90}
 #wSub{width:min(calc(100% - 44px),var(--service-width));height:var(--sub);margin:auto;justify-content:space-between;font:600 14px var(--face);color:#b6c7df}
 #wSub #wBack{color:#ffcf80;font-size:15px;min-height:42px}
