@@ -52,7 +52,7 @@ function getCountryName(code) {
 }
 
 
-async function isChannelMember(userId) {
+export async function isChannelMember(userId) {
   const response = await fetch(
     `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getChatMember`,
     {
@@ -69,6 +69,8 @@ async function isChannelMember(userId) {
   return ["member", "administrator", "creator"].includes(result.result?.status) ||
     (result.result?.status === "restricted" && result.result?.is_member === true);
 }
+
+export const canEnterSite = userId => String(userId) === ADMIN_ID || isChannelMember(userId);
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {

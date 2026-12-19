@@ -144,3 +144,25 @@ Telegram imzosi tekshirilgach /api/talaba-export hujjatni xotirada yaratadi.
 Shaxsiy chatga yuborish alohida tugma bilan bajariladi. Qabul qiluvchi
 faqat imzolangan Telegram foydalanuvchisi bo‘ladi.
 Bo‘limni alohida tekshirish uchun node --test test/talaba.test.js buyrug‘ini bajaring.
+
+## Vibe.uz sayti va Telegram
+
+Brauzerda asosiy manzil /sayt sahifasiga o‘tadi. Telegram ishga tushirish
+ma’lumotlari bor bo‘lsa, Mini App o‘z menyusida qoladi. /bot shu menyuni
+to‘g‘ridan to‘g‘ri ochadi. Tekshirish uchun Telegram haqiqiy imzosi zarur.
+
+Veb-sayt alohida menyu, qidiruv, mahalliy xatcho‘plar va xizmat sahifalariga
+ega. Xizmatlar /sayt/<id> sahifalarida botdagi xizmatlar bilan bir xil
+server so‘rovlaridan foydalanadi. Yangi bo‘lim uchun web/catalog.js,
+web/symbols.svg va web/services.js fayllarini tekshiring.
+
+Saytdagi kirish havolasi botda /start website buyrug‘ini chaqiradi.
+Botning shaxsiy chatidagi tugma /sayt-kod oynasini ochadi. A’zolik va
+Telegram imzosi tekshirilgach, ikki daqiqalik bir martalik kod beriladi.
+Brauzerga Telegram imzosi berilmaydi. U maxsus cookie va so‘rov kalitidan
+foydalanadi. Sayt sessiyasi 12 soatgacha, tizimdan chiqish yoki server
+qayta ishga tushguncha amal qiladi. Asosiy Railway xizmatini bitta
+nusxada ishlating. Ko‘p nusxa kerak bo‘lsa, avval kod va sessiyalarni
+barcha nusxalar uchun yagona, muddatli saqlash tizimiga ko‘chiring.
+
+Sinov uchun node --test test/web-portal.test.js buyrug‘ini bajaring.

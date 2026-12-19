@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090e1b">
+<title>Vibe.uz — Xizmatlar</title>
+<meta name="description" content="Vibe.uz’da AI xizmatlari, musiqa, kino, kitoblar, tarjimon, suhbat va kundalik xizmatlardan foydalaning.">
+<link rel="icon" href="/web/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/web/theme.css">
+<!--web:context--></head><body class="w-home">
+<!--web:header-->
+<main class="w-wrap">
+  <div class="w-hero" id="wHero">
+    <div class="w-copy">
+      <div class="w-kicker"><span></span><time id="wToday"></time></div>
+      <h1>Bugun nima <em>qilamiz?</em></h1>
+      <p>O‘qing, tinglang, tomosha qiling va suhbatlashing.</p>
+      <form class="w-search" role="search" id="wSearch" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        <input id="wQuery" type="search" placeholder="Xizmatni qidiring" aria-label="Xizmatni qidiring" maxlength="85">
+        <button type="button" id="wClear" hidden aria-label="Qidiruvni tozalash">×</button>
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+    </div>
+  </div>
+  <section id="xizmatlar" aria-label="Xizmatlar ro‘yxati">
+    <div class="w-title"><h2 id="wTitle">Xizmatlar</h2><div id="wTabs" role="group" aria-label="Xizmat toifasi"></div></div>
+    <div class="w-grid" id="wGrid" aria-live="polite"></div>
+    <div class="w-empty" hidden id="wEmpty"><h3></h3><p></p><button id="wReset" type="button">Barcha xizmatlar</button></div>
+  </section>
+  <noscript>Saytni ochish uchun brauzeringizda JavaScript’ni yoqing.</noscript>
+</main>
+<footer class="w-wrap"><span>© Vibe.uz</span><a href="/sayt/policy">Foydalanish shartlari</a><a href="https://t.me/Vibe_uz9" target="_blank" rel="noopener noreferrer">Yangiliklar ↗</a></footer>
+<script type="module" src="/web/portal.js"></script>
+</body></html>

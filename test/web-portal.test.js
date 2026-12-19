@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createWebSessions } from '../api/_lib/web-session.js';
+import { services } from '../web/catalog.js';
+import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
+
+const token='123:demo-only';
+process.env.TELEGRAM_BOT_TOKEN=token;
+const host='viewpay-production.up.railway.app';
+function signed(userId=12345,age=0){
+  const values=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)-age),user:JSON.stringify({id:userId,first_name:'Sinov',username:'testing'})});
+  const secret=createHmac('sha256','WebAppData').update(token).digest();
+  values.set('hash',createHmac('sha256',secret).update([...values].map(([k,v])=>k+'='+v).join('\n')).digest('hex'));
+  return values.toString();
+}
+function fixture(t,member=async()=>true){
+  let time=Date.now();
+  const auth=createWebSessions({member,now:()=>time});
+  t.after(()=>auth.close());
+  function request(action,body,headers={}){
+    const hs={host,origin:'https://'+host,...headers};
+    return {method:'POST',path:'/api/'+action,body,params:{action},ip:'127.0.0.1',get:k=>hs[k],is:k=>k==='application/json'};
+  }
+  function response(){
+    return {set(){},code:200,status(n){this.code=n;return this},setHeader(k,v){if(k==='Set-Cookie')this.cookie=v},json(v){this.value=v;return this}};
+  }
+  async function send(action,body,headers){
+    return auth.handle(request(action,body,headers),response());
+  }
+  function access(path,marker,cookie,origin='https://'+host){
+    const req=request(path,{initData:marker},{cookie,origin}),res=response();
+    auth.middleware(req,res,()=>res.forwarded=req.body.initData);
+    return res;
+  }
+  return {send,access,advance:n=>time+=n};
+}
+
+test('Browser users open the site while Telegram launches and refresh links keep the original bot',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const code=html.match(/<script>\s*(const initialTgData[\s\S]+?)<\/script>/)[1];
+  function route(path,params=null,bridge=false){
+    let target='bot';
+    const window={TelegramWebviewProxy:bridge};window.top=window;
+    const url=new URL(path,'https://'+host);
+    url.replace=x=>{target=x};
+    runInNewContext(code,{URLSearchParams,window,location:url,sessionStorage:{getItem:()=>JSON.stringify(params)}});
+    return target;
+  }
+  assert.equal(route('/'),'/sayt');
+  for(const path of ['/bot','/?launch=123','/#tgWebAppVersion=9.0','/#tgWebAppData=signed','/sayt/music'])assert.equal(route(path),'bot');
+  assert.equal(route('/',{tgWebAppData:'launch'}),'bot');
+  assert.equal(route('/',null,true),'bot');
+});
+test('Every service has a unique route and an icon',()=>{
+  const symbols=readFileSync(new URL('../web/symbols.svg',import.meta.url),'utf8');
+  assert.ok(services.length>=20);
+  assert.equal(new Set(services.map(s=>s[0])).size,services.length);
+  for(const [id,title] of services){
+    assert.ok(symbols.includes('id="'+id+'"'));
+    assert.ok(title);
+  }
+});
+test('Browser sign-in requires a fresh, verified account and channel membership',async t=>{
+  const {send}=fixture(t,async uid=>uid===12345);
+  assert.equal((await send('code',{initData:'user=12345'})).code,401);
+  assert.equal((await send('code',{initData:signed(12345,210)})).code,401);
+  assert.equal((await send('code',{initData:signed(12346)})).code,403);
+  assert.equal((await send('code',{initData:signed()},{origin:'https://example.org'})).code,403);
+  const initData=signed();
+  const answer=await send('code',{initData});
+  assert.equal(answer.value.seconds,120);
+  assert.equal((await send('code',{initData})).code,409);
+});
+test('The web cookie and request key are bound together. Login is one-use and logout revokes both',async t=>{
+  const {send,access}=fixture(t);
+  const initData=signed();
+  const {code}=(await send('code',{initData})).value;
+  const res=await send('login',{code:code.toLowerCase().match(/.{4}/g).join(' ')});
+  assert.equal(res.code,200);
+  assert.doesNotMatch(JSON.stringify(res.value),/auth_date|hash=/);
+  assert.match(res.cookie,/; Secure; HttpOnly; SameSite=Strict/);
+  const cookie=res.cookie.split(';')[0];
+  const key=res.value.account.initData;
+  assert.equal(res.value.account.initDataUnsafe.user.id,12345);
+  assert.equal((await send('login',{code})).code,401);
+  assert.equal(access('ai-chat',key,'').code,401);
+  assert.equal(access('me','site:wrong',cookie).code,401);
+  assert.equal(access('me',key,cookie,'https://example.org').code,403);
+  assert.equal(access('webhook',key,cookie).code,403);
+  assert.equal(access('me',key,cookie).forwarded,initData);
+  assert.equal(access('ai-chat',key,cookie).forwarded,initData);
+  assert.equal(access('me',initData,'').forwarded,initData);
+  assert.equal((await send('logout',{key},{cookie})).code,200);
+  assert.equal(access('me',key,cookie).code,401);
+});
+test('Codes expire in two minutes and web sessions expire independently',async t=>{
+  const {send,advance,access}=fixture(t);
+  const a=await send('code',{initData:signed()});
+  const b=await send('code',{initData:signed(12346)});
+  const res=await send('login',{code:b.value.code});
+  advance(120001);
+  assert.equal((await send('login',{code:a.value.code})).code,401);
+  advance(43200000);
+  assert.equal(access('me',res.value.account.initData,res.cookie).code,401);
+});
+test('Only an explicit private bot link offers the website login button',async t=>{
+  const {default:webhook}=await import('../api/webhook.js');
+  const sent=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    sent.push(JSON.parse(options.body));
+    return Response.json({ok:true,result:{message_id:1}});
+  });
+  const call=async(type)=>{
+    await webhook({method:'POST',headers:{'x-telegram-bot-api-secret-token':telegramWebhookSecret(token)},
+      body:{message:{text:'/start website',from:{id:12345},chat:{id:12345,type}}}},
+      {status(code){assert.equal(code,200);return this},send(){}});
+  };
+  await call('private');
+  assert.equal(sent[0].reply_markup.inline_keyboard[0][0].web_app.url,'https://'+host+'/sayt-kod');
+  await call('group');
+  assert.equal(sent.at(-1).reply_markup,undefined);
+});

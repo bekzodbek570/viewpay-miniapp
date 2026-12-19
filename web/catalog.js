@@ -1,0 +1,24 @@
+// Public route key, service name, search hint, category, accent, requires sign-in.
+export const services=[
+ ['ai','AI xizmatlari','Chat va kod yozish','Ta’lim va AI','violet'],
+ ['talaba','Vibe Talaba','Referat va taqdimot','Ta’lim va AI','teal'],
+ ['music','Musiqa','Qo‘shiq va ijrochilar','Media','pink'],
+ ['videos','Kino','Filmlar va multfilmlar','Media','orange'],
+ ['translator','Tarjimon','Matn tarjimasi','Ta’lim va AI','blue'],
+ ['suhbat','Vibe Suhbat','Ovozli xonalar','Muloqot','purple'],
+ ['tv','Onlayn TV','Jonli telekanallar','Media','aqua'],
+ ['books','Kitoblar','Elektron kutubxona','Ta’lim va AI','amber'],
+ ['games','O‘yinlar','Mantiq va tezkor hisob','Hordiq','green'],
+ ['nearby','Vibe Yaqinim','Yaqin joylar xaritasi','Kundalik','blue'],
+ ['weather','Ob-havo','Shaharlar bo‘yicha prognoz','Kundalik','aqua'],
+ ['namoz','Namoz vaqtlari','Namoz jadvali va qibla','Kundalik','teal'],
+ ['dating','Tanishuv','Yangi tanishuvlar · 18+','Muloqot','pink',true],
+ ['call','Vibe Qo‘ng‘iroq','Ovozli va videoaloqa','Muloqot','green',true],
+ ['usta','Vibe Usta','Ustalar va ish e’lonlari','Kundalik','orange'],
+ ['rank','Reyting','Ballar va ishtirokchilar','Hordiq','amber'],
+ ['serials','Seriallar','Mamlakatlar bo‘yicha','Media','purple'],
+ ['stories','Hikoyalar','Kundalik yangiliklar','Media','blue',true],
+ ['reels','Reels','Qisqa videolar · 18+','Media','violet',true],
+ ['settings','Sozlamalar','Profil va shaxsiy ma’lumotlar','Kundalik','muted',true],
+];
+export const categories=['Barchasi','Ta’lim va AI','Media','Muloqot','Kundalik','Hordiq'];

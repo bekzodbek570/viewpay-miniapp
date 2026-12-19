@@ -8,7 +8,16 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Vibe.uz</title>
-<script>const initialTgData=new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");</script>
+<script>
+const initialTgData=new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+// Telegram attaches launch data in the fragment, never in the request to Railway.
+(function chooseVibeEntry(){
+ if(location.pathname!=="/"||window.top!==window||initialTgData||/tgWebApp|[?&]launch=/.test(location.hash+location.search))return;
+ if(window.Telegram?.WebApp?.initData||window.TelegramWebviewProxy||typeof window.external?.notify==="function")return;
+ try{if(JSON.parse(sessionStorage.getItem("__telegram__initParams")||"null")?.tgWebAppData)return}catch{}
+ location.replace("/sayt");
+})();
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#050817;--panel:#111e39;--line:#344c70;--muted:#b8c7dc;--gold:#e5bd70;--cyan:#9cecff}
@@ -811,7 +820,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <div class="toast" id="toast"></div>
 
 <script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();setTimeout(()=>{if(typeof setNewYearGreeting==='function')setNewYearGreeting()},0);
+let tg=window.VIBE_WEB?.account||window.Telegram?.WebApp;tg?.ready?.();tg?.expand?.();setTimeout(()=>{if(typeof setNewYearGreeting==='function')setNewYearGreeting()},0);
 const ADMIN_ID="8728511614";let currentUser=null;
 const countryFlags={UZ:"🇺🇿",RU:"🇷🇺",KZ:"🇰🇿",TR:"🇹🇷",DE:"🇩🇪",GB:"🇬🇧",US:"🇺🇸",FR:"🇫🇷",IT:"🇮🇹",ES:"🇪🇸",NO:"🇳🇴",SE:"🇸🇪",CA:"🇨🇦",AE:"🇦🇪",UA:"🇺🇦",PL:"🇵🇱",NL:"🇳🇱",JP:"🇯🇵",CN:"🇨🇳",IN:"🇮🇳"};
 function isAdmin(){return String(tg?.initDataUnsafe?.user?.id||currentUser?.telegram_id||"")===ADMIN_ID}
@@ -1193,7 +1202,7 @@ async function datingFinishOnboarding(){
 let datingCurrentMatch=null;
 let datingChatTimer=null;
 let datingPresenceTimer=null;
-async function datingHeartbeat(){try{await datingApi('/api/dating-heartbeat')}catch(e){}}
+async function datingHeartbeat(){if(window.VIBE_WEB&&window.VIBE_WEB.id!=='dating')return;try{await datingApi('/api/dating-heartbeat')}catch(e){}}
 function datingStartPresence(){
  if(datingPresenceTimer)clearInterval(datingPresenceTimer);
  datingHeartbeat();
@@ -2523,7 +2532,7 @@ async function datingSendMessage(){
 
 // Vibe Power: MVP faollik ballari (ushbu qurilmada saqlanadi)
 (function(){
- const KEY="vibe_power_v1";
+ const KEY="vibe_power_v1"+(window.VIBE_WEB?":web:"+(tg?.initDataUnsafe?.user?.id||"guest"):"");
  const levels=[{name:"BRONZE",min:0,next:1000},{name:"SILVER",min:1000,next:5000},{name:"GOLD",min:5000,next:10000},{name:"DIAMOND",min:10000,next:50000},{name:"VIP",min:50000,next:50000}];
  function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{"points":0,"lastDaily":""}')}catch(e){return {points:0,lastDaily:""}}}
  function save(v){localStorage.setItem(KEY,JSON.stringify(v))}
@@ -2818,7 +2827,7 @@ async function nearMembers(action){
   setTimeout(()=>{if(seq===nearSeq){box.textContent='Ro‘yxatni yangilang';nearEl('Mine').textContent=''}},60000);
  }catch{if(seq===nearSeq)box.textContent='Ro‘yxat yuklanmadi. Telegram orqali qayta urinib ko‘ring.'}
 }
-function go(id){if(id!=="nearby"&&nearActive)nearCloseMap();if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="videos"&&typeof knLoadLatest==="function")knLoadLatest();window.scrollTo(0,0)}
+function go(id){if(window.VIBE_WEB&&id==="home"){location.assign("/sayt");return}if(id!=="nearby"&&nearActive)nearCloseMap();if((id==="profile"||id==="admin")&&!isAdmin()){toast("Bu bo‘lim faqat administrator uchun");return}let p=document.getElementById(id);if(!p)return;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x===p));if(id==="dating")datingEnsureOnboarding();if(id==="videos"&&typeof knLoadLatest==="function")knLoadLatest();window.scrollTo(0,0)}
 const gamesMenuButton=[...document.querySelectorAll(".main-menu > button")].find(button=>button.textContent.trim()==="O‘yinlar");
 if(gamesMenuButton)gamesMenuButton.onclick=()=>go("games");
 const miniGameChoices={rock:"Tosh",paper:"Qog‘oz",scissors:"Qaychi"};
@@ -3340,7 +3349,7 @@ function playYouTubeVideo(id,playerId="videoPlayer",isPlaylist=false){
  direct.textContent="YouTube’da ochish ↗";
  direct.onclick=e=>{if(window.Telegram?.WebApp?.initData&&window.Telegram.WebApp.openLink){try{window.Telegram.WebApp.openLink(direct.href);e.preventDefault()}catch{}}};
  if(serial){
-  note.textContent="Ijro uchun ▶ ni bosing. YouTube hisobga kirishni talab qilsa, ushbu video bot ichida ijro etilmasligi mumkin.";
+  note.textContent=window.VIBE_WEB?"Ijro uchun ▶ ni bosing. Ayrim videolarni ko‘rish uchun YouTube hisobiga kirish talab qilinadi.":"Ijro uchun ▶ ni bosing. YouTube hisobga kirishni talab qilsa, ushbu video bot ichida ijro etilmasligi mumkin.";
   const controls=document.createElement("div");controls.className="serial-controls";
   const retry=document.createElement("button");retry.type="button";retry.textContent="↻ Qayta yuklash";
   retry.onclick=()=>{frame.src=url.href};
@@ -3414,6 +3423,7 @@ function updateHomeUserCard(user,data){
 function setCountry(d){let c=(d.country_code||"").toUpperCase();document.getElementById("country").textContent=d.country_name||c||"Aniqlanmadi";document.getElementById("flag").textContent=countryFlags[c]||"🌍";document.getElementById("region").textContent=d.country_name||c||"—";document.getElementById("tier").textContent=d.tier?"TIER "+d.tier:"TIER —"}
 let storyItems=[];let activeStory=null;
 function readTelegramLaunchData(skip=""){
+ if(window.VIBE_WEB)return tg?.initData===skip?"":tg?.initData||"";
  const sdk=window.Telegram?.WebApp?.initData;
  const raw=new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
  const launch=typeof initialTgData==="string"?initialTgData:raw;
@@ -3431,7 +3441,17 @@ function readTelegramLaunchData(skip=""){
  return "";
 }
 let confirmedLaunch="";
+if(window.VIBE_WEB)window.enterWebProfile=account=>{
+ tg=account;
+ confirmedLaunch="";
+ window.VIBE_WEB.account=account;
+ return loadUser();
+};
 async function getTelegramInitData(){
+ if(window.VIBE_WEB&&!tg?.initData){
+  window.vibeSignIn?.();
+  throw new Error("Avval saytga kiring.");
+ }
  if(confirmedLaunch)return confirmedLaunch;
  for(let i=0;i<20;i++){
   const data=readTelegramLaunchData();
@@ -3460,6 +3480,7 @@ function dailyRefresh(){
  dailyTimer=setTimeout(loadStories,86400000-(Date.now()+10800000)%86400000+3000);
 }
 document.addEventListener('visibilitychange',()=>{
+ if(window.VIBE_WEB&&window.VIBE_WEB.id!=="stories")return;
  if(!document.hidden&&dailyStamp!==Math.floor((Date.now()+10800000)/86400000))loadStories();
 });
 function mergeDaily(rows,feed,failed){
@@ -3551,6 +3572,7 @@ async function aiLoadModels(autoRetry=true){
  }
 }
 function aiOpenPanel(key){
+ if(window.VIBE_WEB&&!tg?.initData){window.vibeSignIn?.();return}
  if(!Object.hasOwn(AI_PROVIDERS,key)||aiModels.querySelector('.ai-'+key)?.disabled)return;
  aiCurrent=key;
  document.getElementById('aiPanelTitle').textContent=AI_PROVIDERS[key].name;
@@ -3650,6 +3672,7 @@ function aiRenderHistory(){
  out.scrollTop=out.scrollHeight;
 }
 async function aiSend(){
+ if(window.VIBE_WEB&&!tg?.initData){window.vibeSignIn?.();return}
  const inp=document.getElementById('aiPanelInput');
  const text=inp.value.trim();
  if((!text&&!aiAttachment)||!aiCurrent)return;
@@ -3680,9 +3703,9 @@ async function aiSend(){
  if(aiCurrent===key)aiRenderHistory();
 }
 // Vibe Qo‘ng‘iroq: Telegram ID (raqamli, masalan 123456789) orqali. 1-qadam: o‘z ID’ni yozish, 2-qadam: qo‘ng‘iroq qilinadigan ID.
-const VQ_MY_KEY='vq_my_tg_id';
+const VQ_MY_KEY='vq_my_tg_id'+(window.VIBE_WEB?':web:'+(tg?.initDataUnsafe?.user?.id||'guest'):'');
 function vqGetMyId(){
- try{const u=window.Telegram?.WebApp?.initDataUnsafe?.user;if(u?.id)return String(u.id)}catch(e){}
+ try{const u=tg?.initDataUnsafe?.user;if(u?.id)return String(u.id)}catch(e){}
  try{return localStorage.getItem(VQ_MY_KEY)||''}catch(e){return ''}
 }
 function vqSetMyId(v){try{localStorage.setItem(VQ_MY_KEY,v)}catch(e){}}
@@ -3742,13 +3765,13 @@ async function vqOpenChatById(){
  }catch(e){if(err)err.textContent=e.message||'Chat ochilmadi';}
 }
 // Birinchi kirishda ro‘yxatdan o‘tish: ism va familiya (bir marta, qurilmada saqlanadi)
-const VB_REG_KEY='vibe_profile_v1';
+const VB_REG_KEY='vibe_profile_v1'+(window.VIBE_WEB?':web:'+(tg?.initDataUnsafe?.user?.id||'guest'):'');
 function vbGetProfile(){try{return JSON.parse(localStorage.getItem(VB_REG_KEY)||'null')}catch(e){return null}}
 const PROFILE_API='/api/profile'; // Vercel: api/profile.js (serverga joylanganda ishlaydi)
 function vbSaveProfile(p){
  try{localStorage.setItem(VB_REG_KEY,JSON.stringify(p))}catch(e){}
  try{
-  const initData=window.Telegram?.WebApp?.initData||'';
+  const initData=tg?.initData||'';
   if(!initData)return; // Telegram ichida bo‘lmasa serverga yuborilmaydi (imzo kerak)
   fetch(PROFILE_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,first:p.first,last:p.last,photo_url:p.photo||null})}).catch(()=>{});
  }catch(e){}
@@ -3759,7 +3782,7 @@ function vbShowRegistration(){
  const old=document.getElementById('vbReg');if(old)old.remove();
  const saved=vbGetProfile()||{};
  const editing=!!(saved.first&&saved.last);
- const u=(()=>{try{return window.Telegram?.WebApp?.initDataUnsafe?.user||{}}catch(e){return {}}})();
+ const u=(()=>{try{return tg?.initDataUnsafe?.user||{}}catch(e){return {}}})();
  const pf=(saved.first||(u.first_name?String(u.first_name):'')).replace(/[<>&"]/g,'');
  const pl=(saved.last||(u.last_name?String(u.last_name):'')).replace(/[<>&"]/g,'');
  const d=document.createElement('div');d.id='vbReg';d.className='vb-reg';
@@ -3853,6 +3876,7 @@ function nsEditName(){
 }
 function nsPhoto(){nsClose();vbPickAvatar()}
 function nsLogout(){
+ if(window.VIBE_WEB){window.vibeSignOut?.();return}
  if(!confirm('Profil ma’lumotlari bu qurilmadan o‘chiriladi. Davom etasizmi?'))return;
  try{localStorage.removeItem(VB_REG_KEY)}catch(e){}
  nsClose();
@@ -3897,7 +3921,7 @@ async function vbSendReport(){
  const d=document.getElementById('vbReport');
  const reason=(d.querySelector('input[name="vbRepR"]:checked')||{}).value||'boshqa';
  const note=(document.getElementById('vbRepNote').value||'').trim();
- const initData=window.Telegram?.WebApp?.initData||'';
+ const initData=tg?.initData||'';
  const err=document.getElementById('vbRepErr');
  try{
   if(!initData)throw new Error('Telegram ichida yuboring');
@@ -3906,7 +3930,7 @@ async function vbSendReport(){
   vbCloseReport();try{toast('Shikoyat yuborildi. Rahmat!')}catch(e){}
  }catch(e){err.textContent=e.message||'Xatolik'}
 }
-function vbInitRegistration(){if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
+function vbInitRegistration(){if(window.VIBE_WEB)return;if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>setTimeout(vbInitRegistration,600))}else{setTimeout(vbInitRegistration,600)}
 async function loadStories(){
  const strip=document.getElementById('storyStrip');if(!strip)return;
@@ -4012,7 +4036,7 @@ async function loadUser(){
  }finally{loadingProfile=false}
 }
 async function sendAIRequest(){let q=document.getElementById("aiPrompt").value.trim(),o=document.getElementById("aiResult");if(!q)return toast("So‘rov yozing");o.textContent="AI javobi olinmoqda...";try{let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:q}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"AI xatosi");o.textContent=d.answer||"Javob olinmadi"}catch(e){o.textContent="Xatolik: "+e.message}}
-async function translateTextNow(){let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
+async function translateTextNow(){if(window.VIBE_WEB&&!tg?.initData){window.vibeSignIn?.();return}let q=document.getElementById("translateText").value.trim(),from=document.getElementById("fromLang").value,to=document.getElementById("toLang").value,o=document.getElementById("translateResult"),b=document.getElementById("translateBtn");if(!q)return toast("Tarjima matnini yozing");if(from===to)return toast("Tillar bir xil");b.disabled=true;b.textContent="Tarjima...";o.textContent="Tarjima qilinmoqda...";try{let prompt=`Quyidagi matnni ${from} tilidan ${to} tiliga tarjima qil. Faqat tarjimani qaytar:\n\n${q}`;let r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData,messages:[{role:"user",content:prompt}]})});let d=await r.json();if(!r.ok)throw Error(d.error||"Tarjima xatosi");o.textContent=d.answer||"Natija yo‘q"}catch(e){o.textContent="Xatolik: "+e.message}finally{b.disabled=false;b.textContent="Tarjima qilish"}}
 function copyTranslation(){let t=document.getElementById("translateResult").textContent;navigator.clipboard?.writeText(t).then(()=>toast("Nusxalandi")).catch(()=>toast("Nusxalash imkoni yo‘q"))}
 let bookCatalog=[];
 let bookCategory="";
@@ -4163,10 +4187,12 @@ function setAiTelegramBack(enabled){
 })();
 
 setTimeout(()=>vpApplyLang(),600);
-setTimeout(vpShowAgeGate,300);
-setTimeout(knLoadLatest,500);
+if(!window.VIBE_WEB){
+ setTimeout(vpShowAgeGate,300);
+ setTimeout(knLoadLatest,500);
+}
 // Bot /start dan ochilganda Yangi yil kutib olish ekrani alohida ko‘rsatiladi.
-document.body.classList.add("intro-open");
+if(!window.VIBE_WEB)document.body.classList.add("intro-open");
 function setNewYearGreeting(){
  const user=window.Telegram?.WebApp?.initDataUnsafe?.user||{};
  const name=(user.first_name||user.username||"mehmon").trim();
@@ -4189,6 +4215,7 @@ function closeNewYearIntro(){
  document.body.scrollTop=0;
 }
 (function setupNewYearIntro(){
+ if(window.VIBE_WEB){closeNewYearIntro();return}
  const stars=document.getElementById("nyStars"),snow=document.getElementById("nySnow");
  if(!stars||!snow)return;
  for(let i=0;i<65;i++){
@@ -4214,8 +4241,10 @@ function closeNewYearIntro(){
 // Tanishuv anketa bosqichlarida sahifa barmoq bilan yuqoriga-pastga surilmaydi.
 
 document.addEventListener('keydown',function(e){if(!document.body.classList.contains('dating-wizard-locked'))return;if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))e.preventDefault();},{passive:false});
-loadUser().then(()=>{if(document.getElementById("storyStrip"))loadStories()});
-loadBooks();
+if(!window.VIBE_WEB){
+ loadUser().then(()=>{if(document.getElementById("storyStrip"))loadStories()});
+ loadBooks();
+}
 const originalGo=go;
 let studentApp,studentLoading=false;
 async function openStudent(){
@@ -5465,7 +5494,7 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 <div id="vpCam" style="display:none;position:fixed;inset:0;z-index:310;background:#000;flex-direction:column"><div class="vc-top"><button type="button" class="vc-ic" onclick="vpCamClose()" aria-label="Yopish">✕</button><span id="vpCamTimer" class="vc-timer">00:00</span><button type="button" class="vc-ic" onclick="vpCamFlip()" aria-label="Kamerani almashtirish">⟲</button></div><div class="vc-stage"><video id="vpCamVideo" autoplay muted playsinline></video><div id="vpCamMsg" class="vc-msg"></div></div><div class="vc-modes"><button type="button" class="on" data-s="15" onclick="vpCamMode(15,this)">15 s</button><button type="button" data-s="60" onclick="vpCamMode(60,this)">60 s</button><button type="button" onclick="vpCamLiveTab()">Jonli</button></div><div class="vc-bottom"><button type="button" class="vc-gal" onclick="document.getElementById('reelsPick').click()" aria-label="Galereya">🖼</button><button type="button" id="vpRecBtn" class="vc-rec" onclick="vpRecToggle()" aria-label="Yozish"></button><span class="vc-spacer"></span></div></div>
 <div id="vpCmt" class="vp-sheet" style="display:none"><div class="vp-sheet-box"><div class="vp-sheet-head"><b id="vpCmtTitle">Izohlar</b><button type="button" class="vp-modal-x" onclick="vpCloseComments()" aria-label="Yopish">✕</button></div><div id="vpCmtList" class="vp-cmt-list"></div><div class="vp-cmt-form"><input id="vpCmtInput" maxlength="300" placeholder="Izoh yozing..." class="vp-cmt-input"><button type="button" class="btn" onclick="vpAddComment()">Yuborish</button></div></div></div>
 <section class="page" id="weather"><div class="wx-tabs wx-tabs-main"><button type="button" class="wx-tab on" data-c="uz" onclick="wxSetCountry('uz',this)">🇺🇿 O‘zbekiston</button><button type="button" class="wx-tab" data-c="ru" onclick="wxSetCountry('ru',this)">🇷🇺 Moskva</button></div><div id="wxGrid" class="wx-grid"><div class="wx-empty">Yuklanmoqda...</div></div></section>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});}</script>
+<script>if(!window.VIBE_WEB&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});}</script>
 <div id="vpAge" class="vp-modal vp-age-gate"><div class="vp-modal-box"><h2 class="vp-age-title">Xush kelibsiz!</h2><p class="vp-modal-hint">Vibe.uz tanishuv va kattalar uchun mo‘ljallangan kontentni o‘z ichiga oladi. Davom etish uchun 18 yosh yoki undan katta ekaningizni tasdiqlang.</p><label class="vp-age-row"><input type="checkbox" id="vpAgeChk"> Men 18 yoshdan kattaman va <a href="#" onclick="event.preventDefault();go('policy');vpAgeClose(true)">shartlar</a> bilan tanishdim</label><button type="button" class="btn" style="width:100%;margin-top:12px" onclick="vpAgeConfirm()">Davom etish</button></div></div>
 <section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats">

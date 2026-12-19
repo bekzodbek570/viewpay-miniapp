@@ -1,0 +1,83 @@
+import {services} from './catalog.js';
+
+// These are the same service handlers that the bot menu uses. A web page
+// owns the address bar, header and account controls instead of the Mini App.
+export function openService(id,user,signIn){
+  const $=key=>document.getElementById(key);
+  const selected=services.find(s=>s[0]===id);
+  const title=selected?.[1]||({policy:'Foydalanish shartlari',admin:'Admin paneli',profile:'Profil'})[id];
+  document.title=title+' — Vibe.uz';
+  $('wSection').textContent=title;
+  $('wBack').onclick=()=>window.handlePageBack();
+  $('home').classList.remove('active');
+  const servicePage=document.createElement('section');
+  servicePage.className='page';
+  servicePage.id='webAction';
+  $('home').after(servicePage);
+  const home=()=>location.assign('/sayt');
+  const sharedGo=window.go;
+  const adult=new Set(['dating','reels','reelsProfile','suhbat','call','stories']);
+  function panel(label,description,button,action){
+    sharedGo('webAction');
+    servicePage.innerHTML='<h1></h1><p></p><button class="w-primary" type="button"></button>';
+    servicePage.children[0].textContent=label;
+    servicePage.children[1].textContent=description;
+    servicePage.children[2].textContent=button;
+    servicePage.children[2].onclick=action;
+  }
+  function show(){
+    const local={call:window.vqOpenDialog,settings:window.nsOpen,rank:window.vpOpenLeaderboard};
+    if(Object.hasOwn(local,id)){
+      panel(title,selected[2],id==='call'?'Suhbatni boshlash':'Ochish',local[id]);
+      local[id]();
+    }else if(id==='stories'){
+      sharedGo('webAction');
+      const h=document.createElement('h1');h.textContent=title;
+      servicePage.append(h,$('storyStrip'));
+      window.loadStories();
+    }else{
+      if(id==='music')document.querySelector('#music > .muted').textContent='Tilni tanlang va ijrochi yoki qo‘shiq nomini qidiring.';
+      sharedGo(id);
+      const init={
+        weather:()=>window.wxSetCountry('uz'),namoz:window.loadPrayer,tv:window.loadTvChannels,
+        books:window.loadBooks,music:window.renderMusicArtists,dating:window.datingInit,reels:window.loadReels,
+      };
+      init[id]?.();
+    }
+  }
+  function enter(){
+    if((selected?.[5]||id==='admin'||id==='profile')&&!user){
+      panel(title,'Botdagi profilingiz orqali saytga kiring.','Kirish',()=>signIn());
+      signIn();return;
+    }
+    if(['admin','profile'].includes(id)&&!window.isAdmin()){
+      panel(title,'Bu sahifa faqat administrator uchun.','Bosh sahifa',home);
+      return;
+    }
+    if(adult.has(id)&&!window.vpAgeOk()){
+      panel(title,'Bu bo‘lim 18 yoshdan kattalar uchun.','Yoshni tasdiqlash',window.vpShowAgeGate);
+      const gate=$('vpAge');
+      const policy=gate.querySelector('a');
+      policy.removeAttribute('onclick');policy.href='/sayt/policy';policy.target='_blank';policy.rel='noopener';
+      gate.querySelector('button').onclick=()=>{
+        window.vpAgeConfirm();
+        if(window.vpAgeOk())show();
+      };
+      const cancel=document.createElement('button');
+      cancel.type='button';cancel.textContent='Bosh sahifaga qaytish';cancel.onclick=home;
+      cancel.className='w-cancel';gate.querySelector('.vp-modal-box').append(cancel);
+      window.vpShowAgeGate();
+    }else show();
+  }
+  window.go=key=>{
+    if(key==='home'){home();return}
+    if(key!==id&&services.some(s=>s[0]===key)&&!['serials','videos'].includes(key)){
+      location.assign('/sayt/'+key);return;
+    }
+    sharedGo(key);
+  };
+  if(user){
+    window.loadUser().finally(()=>{if($('webTop'))enter()});
+  }else enter();
+  document.body.classList.add('w-ready');
+}

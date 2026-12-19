@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="uz"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vibe.uz — Saytga kirish</title>
+<meta name="theme-color" content="#090e1b">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:40px 22px;background:#090e1b;color:#f6f7fc;font:16px/1.5 system-ui,sans-serif}
+main{max-width:390px;margin:5vh auto}img{width:53px;height:53px}h1{font-size:26px;margin:16px 0 0}
+p{color:#bdcbe0}strong{color:#ffdc95;overflow-wrap:anywhere}button,a{font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
+button{color:#152036;border-radius:14px;padding:14px;background:#ffd17e;width:100%;border:0}button:disabled{opacity:.6}
+output{display:block;letter-spacing:1px;font:bold clamp(18px,6vw,26px) monospace;text-align:center;padding:20px 0;margin:20px 0;background:#17283f;border:1px solid #384862;border-radius:14px}output:empty,[hidden]{display:none}
+a{color:#85d4ff}small{display:block;margin-top:24px;color:#99aac2}#status{font-size:14px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body><main><img src="/web/mark.svg" alt="Vibe.uz">
+<h1>Saytga kirish kodi</h1>
+<p>Bu kod botdagi profilingizni brauzerda ochadi. Uni faqat <strong>viewpay-production.up.railway.app/sayt</strong> sahifasiga o‘zingiz kiriting.</p>
+<output id="result"></output>
+<button id="issue" type="button">Kodni ko‘rsatish</button>
+<button id="copy" type="button" hidden>Kodni nusxalash</button>
+<p id="status" role="status"></p>
+<a id="subscribe" href="https://t.me/Vibe_uz9" hidden>Kanalga o‘tish ↗</a>
+<small>Kodni hech kimga, jumladan administratorga ham yubormang. Kod ikki daqiqa davomida bir marta ishlaydi.</small>
+</main><script>
+const app=window.Telegram?.WebApp;
+app?.ready();app?.expand();
+const issue=document.getElementById('issue'),copy=document.getElementById('copy'),out=document.getElementById('result'),hint=document.getElementById('status');
+if(!app?.initData){issue.disabled=true;hint.textContent='Bu sahifani ViewPayUzBot ichidan oching.'}
+issue.onclick=async()=>{
+  issue.disabled=true;hint.textContent='Tekshirilmoqda…';
+  try{
+    const r=await fetch('/api/site/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:app.initData})});
+    const d=await r.json();
+    if(!r.ok){
+      if(r.status===403)document.getElementById('subscribe').hidden=false;
+      throw new Error(d.error||'Qayta urinib ko‘ring.');
+    }
+    out.value=d.code.match(/.{4}/g).join(' ');
+    document.getElementById('subscribe').hidden=true;
+    copy.hidden=false;issue.hidden=true;
+    hint.textContent='Brauzerga qayting va kodni kiriting.';
+    const until=Date.now()+d.seconds*1000;
+    const timer=setInterval(()=>{
+      if(Date.now()>=until){
+        clearInterval(timer);out.value='';copy.hidden=true;
+        hint.textContent='Kod muddati tugadi. Botdagi tugmani qayta bosing.';
+      }
+    },500);
+  }catch(e){issue.disabled=false;hint.textContent=e.message}
+};
+copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(out.value.replaceAll(' ',''));copy.textContent='Nusxalandi ✓'}
+  catch{hint.textContent='Kodni belgilang va qo‘lda nusxalang.'}
+};
+</script></body></html>

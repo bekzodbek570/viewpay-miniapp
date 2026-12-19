@@ -837,6 +837,12 @@ export default async function handler(req, res) {
       }
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
+      if (m.chat.type === "private" && /^\/start(?:@\w+)?\s+website$/i.test(m.text.trim())) {
+        await send(m.chat.id, "Vibe.uz saytiga kirish uchun tugmani bosing. Kodni faqat o‘zingiz ochgan Vibe.uz saytiga kiriting. Uni boshqa odamga bermang.", {
+          inline_keyboard: [[{ text: "Sayt uchun kod olish", web_app: { url: APP_URL + "/sayt-kod" } }]],
+        });
+        return res.status(200).send("OK");
+      }
       if (m.chat.type === "private" && /\srefresh$/i.test(m.text.trim())) {
         if (isAdmin || await isChannelMember(m.from.id)) {
           await send(m.chat.id, "Yangi sessiya uchun quyidagi tugmani bosing.", {

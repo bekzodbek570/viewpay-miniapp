@@ -43,7 +43,7 @@ function ask(message) {
 function moveTo(node) {
   node.scrollIntoView({block:'start',behavior:'instant'});
 }
-const idOf = () => window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'guest';
+const idOf = () => window.VIBE_WEB?.account?.initDataUnsafe?.user?.id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'guest';
 const listKey = ()=>'vibe.talaba.schedule.'+idOf();
 const range = (n,m,step=1)=>Array.from({ length: 1+Math.floor((m-n)/step) },(_,i)=>[n+i*step,n+i*step]);
 const weekdays=['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];

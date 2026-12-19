@@ -1,4 +1,5 @@
 import express from "express";
+import { installPortal } from "./api/_lib/web-portal.js";
 import path from "path";
 import { verifyTelegramInitData } from "./api/telegram-auth.js";
 import { fileURLToPath } from "url";
@@ -47,9 +48,11 @@ const APP_URL =
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
     : "")).replace(/\/+$/, "");
 
+app.use("/api/site",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+installPortal(app);
 
 async function configureTelegram() {
   if (!BOT_TOKEN) {
@@ -488,7 +491,7 @@ button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cu
  await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
 }</script></main></body></html>`));
 
-app.get("/", (req, res) => {
+app.get(["/","/bot"], (req, res) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
