@@ -428,7 +428,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 .vibeRecommend button{border:1px solid #346879;background:linear-gradient(115deg,#113747,#122543);border-radius:16px;color:#99efdf;min-height:48px;padding:10px;font:700 15px system-ui;cursor:pointer}
 .vibeRecommend button:first-child{flex:1}
 .vibeRecommend button:last-child{min-width:50px;font-size:22px}
-</style></head>
+</style><link rel="stylesheet" href="/talaba/style.css">
+</head>
 <body>
 
 <div id="newYearIntro" role="dialog" aria-label="Yangi yil tabrigi">
@@ -481,6 +482,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </svg><span>Yangi yil muborak!</span></button><div class="main-menu"><button onclick="go('music')"><span class="ic3" style="--light:#ff81a2;--dark:#dd155a" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path fill="white" stroke="none" d="M16 11 39 5v27c0 8-14 10-14 3 0-5 6-7 10-6V14l-15 4v18c0 9-15 10-15 3 0-5 7-7 11-6Z"/></svg></span>Musiqa</button>
 <button onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
 <button onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
+<button type="button" id="talabaMenu" onclick="go('talaba')"><span class="ic3" style="--light:#3dd5bf;--dark:#046869" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 24 7l21 10-21 10Z" fill="#fff"/><path d="M11 25v8q13 10 26 0v-8M43 19v13"/><circle cx="43" cy="35" r="2" fill="#ffe1a0" stroke="#ffe1a0"/></svg></span><b>Vibe Talaba<small>Mustaqil ish, referat va taqdimot</small></b><i aria-hidden="true">›</i></button>
 <button id="vsMenu" type="button" onclick="go('suhbat')"><span class="ic3" style="--light:#b790ff;--dark:#592be4" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M5 21v6m9-14v22M24 6v36m10-26v16m9-12v8"/></svg></span>Vibe Suhbat</button>
 <button type="button" id="nearMenu" onclick="go('nearby')"><span class="ic3" style="--light:#34e9bd;--dark:#00739e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M24 43S8 27 8 18a16 16 0 0 1 32 0c0 9-16 25-16 25Z"/><circle cx="24" cy="18" r="6"/></svg></span>Vibe Yaqinim</button>
 <button onclick="go('books')"><span class="ic3" style="--light:#2ae2af;--dark:#009274" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 13Q15 6 4 10v27q11-4 20 3 9-7 20-3V10q-11-4-20 3v27"/></svg></span>Kitoblar</button>
@@ -634,6 +636,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="videoResults" class="empty">Videolar yuklanmoqda...</div>
 </section>
 
+<section class="page" id="talaba" aria-label="Vibe Talaba"><p>Vibe Talaba yuklanmoqda…</p></section>
 <section class="page" id="ai">
  <div class="ai-page-title">✨ AI xizmatlar</div>
 <div class="ai-models"></div>
@@ -4124,6 +4127,7 @@ function handlePageBack(){
   return;
  }
  const page=document.querySelector(".page.active")?.id;
+ if(page==="talaba"&&studentApp?.back())return;
  if(page==="ai"&&aiCurrent){
   aiClosePanel();
   return;
@@ -4213,6 +4217,20 @@ document.addEventListener('keydown',function(e){if(!document.body.classList.cont
 loadUser().then(()=>{if(document.getElementById("storyStrip"))loadStories()});
 loadBooks();
 const originalGo=go;
+let studentApp,studentLoading=false;
+async function openStudent(){
+ const page=document.getElementById("talaba");
+ if(studentApp)return studentApp.open();
+ if(studentLoading)return;
+ studentLoading=true;
+ try{
+  const {createStudent}=await import("/talaba/app.js");
+  studentApp=createStudent(page,getTelegramInitData);
+  if(page.classList.contains("active"))studentApp.open();
+ }catch{
+  page.innerHTML='<p>Vibe Talaba yuklanmadi. Internetni tekshiring.</p><button class="btn" onclick="openStudent()">Qayta urinish</button>';
+ }finally{studentLoading=false}
+}
 function stopActiveVideo(playerId="videoPlayer"){
  const player=document.getElementById(playerId);
  if(player){
@@ -4234,6 +4252,10 @@ go=function(id){
  if(current==="videoCategory"&&id!=="videoCategory")stopActiveVideo();
  if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
  originalGo(id);
+ if(current==="talaba"&&id!=="talaba"){
+  studentApp?.leave();
+  setAiTelegramBack(false);
+ }
  if(id==="ai"){
   aiLoadModels();
   if(current!=="ai")setAiTelegramBack(true);
@@ -4241,6 +4263,7 @@ go=function(id){
   if(aiCurrent)aiClosePanel();
   setAiTelegramBack(false);
  }
+ if(id==="talaba"&&current!=="talaba"){setAiTelegramBack(true);openStudent()}
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){
@@ -5762,6 +5785,11 @@ body:has(#home.active) #snow{display:none}
  transition:transform .12s ease-out;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 #home .main-menu>button.vibe-call-menu{font-size:calc(26 * var(--vx))}
+#home .main-menu>button#talabaMenu{grid-column:1/-1;min-height:calc(139 * var(--vu));flex-direction:row;gap:12px;padding:7px 5%;border-color:#30877f;background:linear-gradient(112deg,#123f45,#10253d);text-align:left}
+#home .main-menu>button#talabaMenu .ic3{width:calc(89 * var(--vu));height:calc(80 * var(--vu))}
+#talabaMenu b{flex:1;font-size:1.13em}
+#talabaMenu small{display:block;color:#a6dcd7;font-size:.73em;font-weight:500;line-height:1.5}
+#talabaMenu i{color:#8debd9;font:normal 23px/1 system-ui}
 #home .main-menu>button.settings-tile{grid-column:1/-1;flex-direction:row;gap:12px;min-height:calc(126 * var(--vu))}
 #home .main-menu>button.settings-tile>.ic3{width:calc(82 * var(--vu));height:calc(72 * var(--vu))}
 #home .main-menu>button.rank-tile{border-color:#ffdd65;box-shadow:inset 0 0 0 .65px #ffdd65;background:linear-gradient(145deg,#172632,#101925)}

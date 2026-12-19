@@ -27,6 +27,7 @@ const telegramBotWebhook = await loadHandler("./api/webhook.js");
 const youtubeHandler = await loadHandler("./api/youtube.js");
 const aiHandler = await loadHandler("./api/ai.js");
 const aiChatHandler = await loadHandler("./api/ai-chat.js");
+const studentExport = await loadHandler("./api/talaba-export.js");
 const mediaPromosHandler = await loadHandler("./api/media-promos.js");
 const mediaPromoBannerHandler = await loadHandler("./api/media-promo-banner.js");
 const datingHandler = await loadHandler("./api/dating.js");
@@ -46,6 +47,7 @@ const APP_URL =
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
     : "")).replace(/\/+$/, "");
 
+app.use("/api/talaba-export",express.json({limit:"700kb"}));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
@@ -418,6 +420,20 @@ app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
 app.get("/api/ai-chat", aiChatHandler);
 app.post("/api/ai-chat", aiChatHandler);
+app.post("/api/talaba-export", studentExport);
+const studentFiles = new Set(["app.js","catalog.js","universities.js","style.css","work.js"]);
+app.get("/talaba/:file", (req,res,next)=>{
+  const {file}=req.params;
+  if(studentFiles.has(file)){
+    res.setHeader("Cache-Control","no-cache");
+    return res.sendFile(path.join(__dirname,"talaba",file));
+  }
+  if(file==="pdf.min.mjs"||file==="pdf.worker.min.mjs"){
+    res.type("application/javascript");
+    return res.sendFile(path.join(__dirname,"node_modules/pdfjs-dist/legacy/build",file));
+  }
+  next();
+});
 // Admin tasdiqlaydigan media reklamalari
 app.all("/api/media-promos", mediaPromosHandler);
 app.get("/api/media-promo-banner", mediaPromoBannerHandler);

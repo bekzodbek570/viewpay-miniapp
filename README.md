@@ -125,3 +125,22 @@ AI endpointlari uchun `DEEPSEEK_API_KEY` server tomonda, faqat Railway
 Variables’da saqlanadi. Yordamchi kodni ishga
 tushirmaydi. Yangi dizayn previewi imzolangan, 24 soatlik havola bilan
 himoyalanadi.
+
+## Vibe Talaba
+
+Bosh menyudan universitet, fan, ish turi va mavzuni tanlash mumkin.
+OTMlar ro‘yxati talaba/universities.js faylida. Asosiy manbalar vazirlikning
+2025/2026 yilgi ochiq jadvali va qabul portalidir. Filiallar va qo‘shimcha
+nomlar uchun havolalar ham shu faylda. Bu qo‘lda yangilanadigan ro‘yxat.
+Fanlar tavsiya sifatida ko‘rsatiladi. Talaba o‘z OTM va fanini yozishi mumkin.
+
+Titul va reja namunasi, chizma va dars jadvali AI so‘rovisiz ishlaydi.
+Jadval qurilmada saqlanadi. Eslatmani yoqish uchun telefon taqvimiga
+Darslar.ics faylini import qiling. AI so‘rovlari /api/ai-chat orqali o‘tadi.
+Titul uchun ajratilgan maydonlar AI so‘roviga kiritilmaydi.
+Adabiyotlarni va AI bergan matnni talaba tekshiradi.
+
+Telegram imzosi tekshirilgach /api/talaba-export hujjatni xotirada yaratadi.
+Shaxsiy chatga yuborish alohida tugma bilan bajariladi. Qabul qiluvchi
+faqat imzolangan Telegram foydalanuvchisi bo‘ladi.
+Bo‘limni alohida tekshirish uchun node --test test/talaba.test.js buyrug‘ini bajaring.

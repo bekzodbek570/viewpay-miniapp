@@ -11,7 +11,13 @@
   "dependencies": {
     "ws": "^8.18.3",
     "express": "^4.21.2",
-    "@supabase/supabase-js": "^2.45.0"
+    "@supabase/supabase-js": "^2.45.0",
+    "dejavu-fonts-ttf": "2.37.3",
+    "docx": "9.5.1",
+    "pdfjs-dist": "4.10.38",
+    "pdfkit": "0.17.2",
+    "pptxgenjs": "4.0.1",
+    "write-excel-file": "2.3.8"
   },
   "engines": {
     "node": ">=18"
