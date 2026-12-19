@@ -4196,7 +4196,8 @@ function setAiTelegramBack(enabled){
 
 setTimeout(()=>vpApplyLang(),600);
 if(!window.VIBE_WEB){
- setTimeout(vpShowAgeGate,300);
+ // The age dialog is parsed below this script, sometimes after a slow HTML transfer.
+ document.addEventListener('DOMContentLoaded',vpShowAgeGate,{once:true});
  setTimeout(knLoadLatest,500);
 }
 // Bot /start dan ochilganda Yangi yil kutib olish ekrani alohida ko‘rsatiladi.
