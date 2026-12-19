@@ -450,7 +450,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
   <div class="ny-greeting" id="nyGreeting">Assalomu alaykum!</div>
   <div class="ny-title">Yangi yil muborak!</div>
   <div class="ny-count" id="nyCountdown">Yangi yilga tayyorgarlik 🎄</div>
-  <button class="ny-enter" type="button" onclick="closeNewYearIntro()">O‘tkazib yuborish ›</button>
+  <button class="ny-enter" type="button" disabled onclick="closeNewYearIntro()">O‘tkazib yuborish ›</button>
  </div>
 </div>
 
@@ -3880,7 +3880,7 @@ function vbShowRegistration(){
   +(editing?'<button type="button" class="vb-reg-back" onclick="vbCloseRegistration()">← Orqaga</button>':'')
   +'<div id="vbRegErr" class="vb-reg-err"></div></div>';
  document.body.appendChild(d);
- setTimeout(()=>document.getElementById('vbFirst')?.focus(),60);
+ if(!d.contains(document.activeElement))d.querySelector('#vbFirst')?.focus({preventScroll:true});
 }
 function vbCloseRegistration(){const d=document.getElementById('vbReg');if(d)d.remove()}
 function vbSubmitRegistration(){
@@ -4017,7 +4017,6 @@ async function vbSendReport(){
  }catch(e){err.textContent=e.message||'Xatolik'}
 }
 function vbInitRegistration(){if(window.VIBE_WEB)return;if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
-if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>setTimeout(vbInitRegistration,600))}else{setTimeout(vbInitRegistration,600)}
 async function loadStories(){
  const strip=document.getElementById('storyStrip');if(!strip)return;
  const seq=++dailySeq;
@@ -4275,7 +4274,12 @@ function setAiTelegramBack(enabled){
 setTimeout(()=>vpApplyLang(),600);
 if(!window.VIBE_WEB){
  // The age dialog is parsed below this script, sometimes after a slow HTML transfer.
- document.addEventListener('DOMContentLoaded',vpShowAgeGate,{once:true});
+ document.addEventListener('DOMContentLoaded',()=>{
+  vpShowAgeGate();
+  const enter=document.querySelector('#newYearIntro .ny-enter');
+  if(enter)enter.disabled=false;
+  else if(document.getElementById('home'))vbInitRegistration();
+ },{once:true});
  setTimeout(knLoadLatest,500);
 }
 // Bot /start dan ochilganda Yangi yil kutib olish ekrani alohida ko‘rsatiladi.
@@ -4300,6 +4304,9 @@ function closeNewYearIntro(){
  window.scrollTo(0,0);
  document.documentElement.scrollTop=0;
  document.body.scrollTop=0;
+ // Open the form on entry. A timer could focus the keyboard behind the intro
+ // or put the registration dialog over an age check that was already in use.
+ if(intro&&!window.VIBE_WEB)vbInitRegistration();
 }
 (function setupNewYearIntro(){
  if(window.VIBE_WEB){closeNewYearIntro();return}
