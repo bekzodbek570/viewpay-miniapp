@@ -2925,7 +2925,7 @@ function knStart(){
  },5000);
 }
 function openVideoCategory(key){
- if(key==="translated")return openCinema(null,true);
+ if(key==="translated"&&window.VIBE_WEB)return openCinema(null,true);
  stopActiveVideo();
  if(key==="youtubeTranslated")key="translated";
  const info=videoCategoryInfo[key];if(!info)return;
@@ -3104,18 +3104,21 @@ const kidsVideos=new Map([
 ]);
 const kidsUploads={masha:"UUu59yAFE8fM0sVNTipR4edw",english:"UULsooMJoIpl_7ux2jvdPB-Q"};
 function showKidsChannel(key,box){
- const playlist=kidsUploads[key];
  const picks=kidsVideos.get(key);
  renderYouTubeVideos(picks);
  const panel=document.createElement("section");
  panel.className="kids-library";
+ const heading=document.createElement("b");heading.textContent="Tanlangan videolar";
+ panel.append(heading);
+ box.prepend(panel);
+ // Telegram offers the selected videos individually. Only the website loads playlists.
+ if(!window.VIBE_WEB)return;
+ const playlist=kidsUploads[key];
  const open=document.createElement("button");
  open.type="button";open.textContent="▶ Barcha videolar";
  const hint=document.createElement("small");
  hint.textContent="Pleyerdagi ro‘yxat belgisidan video tanlang.";
- const heading=document.createElement("b");heading.textContent="Tanlangan videolar";
- panel.append(open,hint,heading);
- box.prepend(panel);
+ panel.prepend(open,hint);
  const ids=new Set(picks.map(v=>v.id));
  const extra=document.createElement("div");extra.className="video-results-grid";
  const more=document.createElement("button");more.className="kids-more";more.type="button";
@@ -3251,12 +3254,15 @@ function openCinema(index,translated=false){
  panel.append(v,status,retry,credits);
  start();
 }
-// Film previews belong to the website. Telegram opens the list via Hammasi.
+// The website keeps its featured films. Telegram goes straight to the category.
 if(window.VIBE_WEB?.id==="videos"){
  const row=document.createElement("div");
  row.id="cinemaRow";
  document.querySelector("#cinemaShelf .cinema-heading").after(row);
  filmButtons(row,true);
+}else if(!window.VIBE_WEB){
+ document.querySelector("#cinemaShelf .cinema-heading").remove();
+ document.querySelector("#videos .kn-wide small").textContent="Tanlangan multfilm qismlari";
 }
 
 async function loadCategoryVideos(key){
@@ -3272,6 +3278,10 @@ async function loadCategoryVideos(key){
   if(!shelf.length)return renderYouTubeVideos(items);
   const seen=new Set(shelf.map(v=>v.id));
   const extra=items.filter(v=>{
+   if(!window.VIBE_WEB&&key==="translated"){
+    const title=decodeVideoEntities(v.snippet?.title||v.title||"").toLowerCase().replace(/[^a-z0-9]+/g," ");
+    if(/\b(insoniy tashvishlar|tabaluga)\b/.test(title))return false;
+   }
    const id=v.id?.videoId||v.videoId||v.id;
    if(typeof id!=="string"||!/^[A-Za-z0-9_-]{11}$/.test(id)||seen.has(id))return false;
    seen.add(id);return true;
@@ -5057,11 +5067,10 @@ body.dating-wizard-locked .vp-tv-fab{display:none}
 .vp-cmt-input{flex:1;min-width:0;border:1px solid #ddd;border-radius:14px;padding:10px 12px;font-size:15px}
 .rl-save.on{background:#e5bd70}
 
-/* Kinolar: Orqaga yuqorida, sahifa surilmaydi */
+/* Kinolar menyusi kichik ekranlarda ham oxirigacha suriladi. */
 header .vid-hdr-back{display:none;align-items:center;gap:6px;padding:8px 14px;border:1px solid #49688d;border-radius:11px;background:#14213d;color:#f6f8ff;font-size:14px;font-weight:700;white-space:nowrap}
 body:has(#videos.active) header .vid-hdr-back,body:has(#videoCategory.active) header .vid-hdr-back,body:has(#music.active) header .vid-hdr-back,body:has(#books.active) header .vid-hdr-back,body:has(#dating.active) header .vid-hdr-back,body:has(#namoz.active) header .vid-hdr-back{display:inline-flex}
-body:has(#videos.active){overflow:hidden!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overscroll-behavior:none!important}
-#videos.active{height:calc(100dvh - 58px)!important;overflow:hidden!important;padding-top:10px!important;box-sizing:border-box}
+#videos.active{box-sizing:border-box}
 
 /* Kinolar bo‘limi: sarlavha yuqorida, ortiqcha Orqaga tugmasi yo‘q */
 #videos .back-btn{display:none!important}
@@ -6048,7 +6057,7 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #cinemaShelf .cinema-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between!important;padding:0;min-height:0;height:auto;border:0;background:none;margin:0 0 7px}
 #cinemaShelf .cinema-heading b{font-size:17px}
 #cinemaShelf .cinema-heading button{border:0;background:transparent;color:#ffe099;font-size:13px;font-weight:700;padding:10px 0}
-#cinemaShelf .cinema-heading + .otherFilms{margin-top:0}
+#cinemaShelf > .otherFilms:only-child{margin-top:0}
 #cinemaRow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:4px}
 #cinemaRow button{flex:0 0 46%;scroll-snap-align:start}
 .cinema-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
