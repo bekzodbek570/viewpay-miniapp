@@ -130,3 +130,42 @@ test('The legacy entry shares the public catalog without forwarding credentials,
   const res=await call({query:'uzbek kino',pageToken:'CAoQAA',maxResults:90});
   assert.equal(res.data.nextPageToken,'next');
 });
+
+test('Series use localized search and full episode playlists, including Turkish and Cyrillic titles',async()=>{
+  const videos=['Dubaylik kuyov 27-qism','Tuğyon 5-қисм','Сериал 15 кисм','Dizi 1. Bölüm','Yeni 15. BÖLÜM','Кухня Сезон 2 Серия 31',
+    'Русское. Все серии подряд','Karakuyu 2. Bölüm Fragmanı','Serial 7-qism anons','Анонс 1 серия','Qism 8',
+    'Dizi 11. Bölüm','Uzbek kino','Dizi 1. Bölüm Özeti','Кухня Серия 4','Концерт'].map((t,i)=>row(i,t));
+  videos[10].contentDetails.duration='PT2M';
+  videos[11].status.embeddable=false;
+  videos[14].contentDetails.contentRating={ytRating:'ytAgeRestricted'};
+  const {page,calls}=fixture(videos,()=>({entries:videos.map(v=>v.id)}));
+  for (const [lang,expected] of [['uz',[2,1,0]],['tr',[4,3]],['ru',[6,5]]]) {
+    const data=await page('serial-'+lang);
+    assert.deepEqual(data.items.map(v=>v.id),expected.map(id));
+    const q=calls.filter(c=>c.method==='search'&&c.relevanceLanguage===lang);
+    assert.deepEqual(q.map(c=>c.order).sort(),['date','relevance']);
+    assert.ok(q.every(c=>c.regionCode===lang.toUpperCase()&&c.videoEmbeddable==='true'&&c.videoDuration==='long'));
+  }
+  assert.equal(new Set(calls.filter(c=>c.playlistId).map(c=>c.playlistId)).size,13);
+});
+
+test('A premiere appears automatically after release, and old pages stay available if search runs out',async()=>{
+  const videos=Array.from({length:122},(_,i)=>row(121-i,'Hovli sirlari 7-qism'));
+  videos[0].snippet.liveBroadcastContent='upcoming';
+  const {page,calls,advance}=fixture(videos,(method,{pageToken})=>{
+    if(method==='search')return {status:403};
+    const offset=Number(pageToken||0);
+    return {entries:videos.slice(offset,offset+50).map(v=>v.id),next:offset+50<videos.length?String(offset+50):''};
+  });
+  const a=await page('serial-uz');
+  assert.equal(a.items.length,36);
+  assert.equal(a.items[0].id,id(120));
+  const b=await page('serial-uz',a.cursor);
+  assert.equal(b.items.length,36);
+  videos[0].snippet.liveBroadcastContent='none';
+  advance(15*60*1000);
+  const updated=await page('serial-uz');
+  assert.equal(updated.items[0].id,id(121));
+  assert.deepEqual((await page('serial-uz',a.cursor)).items,b.items);
+  assert.equal(calls.filter(c=>c.method==='search').length,2);
+});

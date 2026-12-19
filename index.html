@@ -629,12 +629,9 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
  <div id="serialCategoryTitle" class="section-title">🇺🇿 O‘zbek seriallari</div>
  <div id="serialPlayer" class="panel" style="display:none;padding:10px;margin:10px 0"></div>
  <div id="nativeSerials"></div>
- <form id="nativeForm" hidden class="panel"><details><summary>＋ Serial yuklash · Admin</summary>
- <p>Faqat tarqatishga ruxsat berilgan MP4 fayl, 50 MB gacha.</p>
- <input name="episode" required maxlength="90" placeholder="Serial nomi va qismi" aria-label="Serial nomi va qismi">
- <input name="movie" type="file" accept="video/mp4,.mp4" required aria-label="MP4 fayl">
- <button class="btn" type="submit" name="publish">Joylash</button></details><div role="status" id="uploadState"></div></form>
+ <div id="serialStatus" class="kino-status" role="status"></div>
  <div id="serialResults" class="serial-grid"><div class="empty">Seriallar yuklanmoqda...</div></div>
+ <button type="button" class="kino-more" id="serialMore" hidden>Yana ko‘rsatish</button>
 </section>
 
 <section class="page" id="videos"><div class="kn-ads" id="knAds"></div><div class="kn-grid"><button type="button" class="kn-card kn-blue" onclick="openVideoCategory('translated')"><span class="kn-ic">🌐</span><b>Tarjima kino</b><small>Boshqa tillardan tarjima</small></button><button type="button" class="kn-card kn-green" onclick="openVideoCategory('uzbek')"><span class="kn-ic">🇺🇿</span><b>O‘zbek kino</b><small>Milliy filmlar</small></button><button type="button" class="kn-card kn-purple" onclick="openVideoCategory('cartoon')"><span class="kn-ic">🧸</span><b>Multfilmlar</b><small>Bolalar uchun</small></button><button type="button" class="kn-card kn-red" onclick="openVideoCategory('youtube')"><span class="kn-ic kn-yt">▶</span><b>YouTube</b><small>Qidiruv bilan</small></button><button type="button" class="kn-card kn-kids" onclick="openVideoCategory('english')"><span class="kn-ic">📘</span><b>Bolajonlar ingliz tili</b><small>Bolalar uchun qiziqarli darslar va videolar</small><span class="kn-arr">→</span></button></div><button type="button" class="kn-wide" onclick="openVideoCategory('masha')"><span class="kn-wide-ic">🐻👧</span><div><b>Masha va Medved</b><small>Sevimli multfilm seriyasi, barcha qismlari</small></div><span class="kn-arr">→</span></button></section>
@@ -3270,13 +3267,19 @@ if(window.VIBE_WEB?.id==="videos"){
 let stopKinoFeed=()=>{};
 function startKinoFeed(key,box,initial,request){
  const grid=box.querySelector(".video-results-grid");
- const seen=new Set(initial.map(v=>v.id));
  const status=document.createElement("div"),more=document.createElement("button");
  status.className="kino-status";status.setAttribute("role","status");
  more.type="button";more.className="kino-more";more.hidden=true;
  box.prepend(status);box.append(more);
+ stopKinoFeed=startVideoFeed({key,grid,initial,status,more,makeCard:youTubeCard,
+  pinned:kidsVideos.has(key)?initial.length:0,
+  valid:()=>request===categoryRequest&&activeVideoCategory===key});
+}
+function startVideoFeed({key,grid,initial,status,more,makeCard,pinned=0,valid}){
+ const seen=new Set(initial.map(v=>v.id));
  const controller=new AbortController();
- const current=()=>!controller.signal.aborted&&request===categoryRequest&&activeVideoCategory===key&&grid.isConnected;
+ const current=()=>!controller.signal.aborted&&valid()&&grid.isConnected;
+ more.hidden=true;
  let cursor="",busy=false,failed=false,checked=0,loaded=false,timer;
  const observer=window.IntersectionObserver?new IntersectionObserver(entries=>{
   if(entries[0].isIntersecting&&cursor&&!failed&&!busy&&!more.hidden)load(true);
@@ -3299,11 +3302,11 @@ function startKinoFeed(key,box,initial,request){
    const cards=document.createDocumentFragment();
    for(const video of data.items){
     if(!/^[a-zA-Z0-9_-]{11}$/.test(video?.id)||seen.has(video.id))continue;
-    seen.add(video.id);cards.append(youTubeCard(video));
+    seen.add(video.id);cards.append(makeCard(video));
    }
    // Add cards without rebuilding the player, losing focus, or resetting a deep cursor.
    if(older)grid.append(cards);
-   else if(kidsVideos.has(key))grid.children[initial.length-1].after(cards);
+   else if(pinned)grid.children[pinned-1].after(cards);
    else grid.prepend(cards);
    if(!loaded||older||!cursor)cursor=data.cursor&&data.cursor!==from?data.cursor:"";
    if(!older)checked=Date.now();
@@ -3331,12 +3334,12 @@ function startKinoFeed(key,box,initial,request){
   else{clearTimeout(timer);timer=setTimeout(refresh,10000)}
  };
  document.addEventListener("visibilitychange",refresh);
- stopKinoFeed=()=>{
-  controller.abort();observer?.disconnect();clearTimeout(timer);
-  document.removeEventListener("visibilitychange",refresh);
-  stopKinoFeed=()=>{};
- };
  load();
+ return ()=>{
+  controller.abort();observer?.disconnect();clearTimeout(timer);
+  more.onclick=null;
+  document.removeEventListener("visibilitychange",refresh);
+ };
 }
 
 async function loadCategoryVideos(key){
@@ -4373,7 +4376,9 @@ go=function(id){
  if(current==="suhbat"&&id!=="suhbat")vsExit(false);
  if(id==="suhbat"&&!vsLive)vsLoad();
  if(current==="videoCategory"&&id!=="videoCategory"){stopKinoFeed();stopActiveVideo();}
- if(current==="serialCategoryPage"&&id!=="serialCategoryPage")stopActiveVideo("serialPlayer");
+ if(current==="serialCategoryPage"&&id!=="serialCategoryPage"){
+  ++serialRequestVersion;stopSerialFeed();stopActiveVideo("serialPlayer");
+ }
  originalGo(id);
  if(current==="talaba"&&id!=="talaba"){
   studentApp?.leave();
@@ -5607,12 +5612,8 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 
 <script>
 const SERIAL_STORE_KEY='vibe_youtube_serials_v1';
-const SERIAL_CATEGORIES={
- uz:{label:'🇺🇿 O‘zbek seriallari',query:"o'zbek seriali barcha qismlar",regionCode:'UZ',relevanceLanguage:'uz',embeddable:true},
- tr:{label:'🇹🇷 Turk seriallari',query:'türk dizileri tüm bölümler',regionCode:'TR',relevanceLanguage:'tr',embeddable:true},
- ru:{label:'🇷🇺 Rus seriallari',query:'русские сериалы все серии',regionCode:'RU',relevanceLanguage:'ru',embeddable:true}
-};
-const serialCache=new Map();
+const SERIAL_CATEGORIES={uz:'🇺🇿 O‘zbek seriallari',tr:'🇹🇷 Turk seriallari',ru:'🇷🇺 Rus seriallari'};
+let stopSerialFeed=()=>{};
 let serialCategory='uz';
 let serialRequestVersion=0;
 function serialLoad(){try{return JSON.parse(localStorage.getItem(SERIAL_STORE_KEY)||'[]')}catch(e){return []}}
@@ -5641,29 +5642,8 @@ function directVideo(url,title){
  video.src=url;video.play().catch(()=>{});
 }
 async function serialLibrary(category,version){
- const rows=document.getElementById("nativeSerials"),form=document.getElementById("nativeForm");
+ const rows=document.getElementById("nativeSerials");
  rows.replaceChildren();
- form.hidden=!isAdmin();
- const state=document.getElementById("uploadState");
- if(!form.hidden&&!form.busy){form.reset();state.textContent=""}
- form.onsubmit=async e=>{
-  e.preventDefault();
-  if(form.busy)return;
-  const file=form.elements.movie.files[0],title=form.elements.episode.value.trim();
-  if(!file||!title||file.size>52428800||!file.name.toLowerCase().endsWith(".mp4")){state.textContent="Nom va 50 MB gacha MP4 tanlang.";return}
-  if(!confirm(title+" videosini shu bo‘limdagi barcha tomoshabinlarga joylaysizmi?"))return;
-  form.busy=true;form.elements.publish.disabled=true;
-  state.textContent="Yuklanmoqda…";
-  try{
-   const {url}=await serialMedia("prepare",category,{title,size:file.size});
-   const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4"},body:file});
-   if(!r.ok)throw Error("Fayl yuklanmadi. Ombor limiti va internetni tekshiring.");
-   form.reset();
-   if(serialCategory===category)await serialLibrary(category,serialRequestVersion);
-   state.textContent=title+" yuklandi.";
-  }catch(err){state.textContent=err.message}
-  finally{form.busy=false;form.elements.publish.disabled=false}
- };
  try{
   const {items}=await serialMedia("list",category);
   if(version!==serialRequestVersion)return;
@@ -5678,62 +5658,57 @@ async function serialLibrary(category,version){
    };
    rows.append(btn);
   }
- }catch(err){if(!form.hidden&&!form.busy&&version===serialRequestVersion)state.textContent=err.message}
+ }catch{ /* The public YouTube catalog is independent of the private archive. */ }
 }
 
-async function serialRender(){
- const category=serialCategory,info=SERIAL_CATEGORIES[category],version=++serialRequestVersion;
- const title=document.getElementById('serialCategoryTitle'),box=document.getElementById('serialResults');
- if(!title||!box)return;
- title.textContent=info.label;
- serialLibrary(category,version);
- const all=serialLoad();
- const saved=Array.isArray(all)?all.filter(x=>x?.category===category&&x.url):[];
- const toItem=([id,title])=>({title,url:"https://www.youtube.com/watch?v="+id});
- const seen=new Set();
- const unique=item=>{
+function serialRender(){
+ stopSerialFeed();
+ const category=serialCategory,version=++serialRequestVersion;
+ const title=document.getElementById('serialCategoryTitle'),grid=document.getElementById('serialResults');
+ title.textContent=SERIAL_CATEGORIES[category];
+ const saved=serialLoad(),byId=new Map();
+ if(Array.isArray(saved))for(const item of saved){
+  if(item?.category!==category||!item.url)continue;
   const id=serialVideoId(item.url)||item.url;
-  if(seen.has(id))return false;
-  seen.add(id);return true;
- };
- const initial=[...saved,...seriesPicks[category].map(toItem)].filter(unique);
- serialShowCards(box,initial);
- try{
-  const videos=serialCache.get(category)||await requestYouTubeVideos(info.query,'relevance',info);
-  if(version!==serialRequestVersion||!Array.isArray(videos))return;
-  if(videos.length)serialCache.set(category,videos);
-  const extra=videos.filter(x=>/^[\w-]{11}$/.test(x?.id?.videoId||'')).map(x=>toItem([x.id.videoId,x.snippet?.title||'YouTube video'])).filter(unique);
-  if(extra.length)serialShowCards(box,extra,true);
- }catch(e){/* Keep the saved and selected episodes available. */}
-}
-function serialShowCards(box,items,append=false){
- if(!append)box.innerHTML='';
- items.forEach(item=>{
-  const card=document.createElement('article');
-  card.className='serial-card';
-  card.tabIndex=0;
-  card.setAttribute('role','button');
-  card.onclick=()=>serialOpen(item.url);
-  card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();serialOpen(item.url)}};
-  const poster=document.createElement('div');
-  poster.className='serial-poster';
-  const id=serialVideoId(item.url),thumb=item.image||(id?'https://img.youtube.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg':'');
-  if(thumb){const image=document.createElement('img');image.src=thumb;image.alt=item.title||'';image.loading='lazy';poster.append(image)}
-  else{const icon=document.createElement('span');icon.textContent='🎬';poster.append(icon)}
-  const play=document.createElement('span');play.className='serial-play';play.textContent='▶';
-  const badge=document.createElement('span');badge.className='serial-youtube';badge.textContent='YouTube';
-  poster.append(play,badge);
-  const info=document.createElement('div');info.className='serial-card-info';
-  const title=document.createElement('b');title.textContent=item.title||'';
-  const subtitle=document.createElement('small');subtitle.textContent='Serialni tomosha qilish';
-  info.append(title,subtitle);card.append(poster,info);box.append(card);
+  if(/^[\w-]{11}$/.test(id))byId.set(id,{id,title:item.title,thumbnail:item.image});
+ }
+ for(const [id,title] of seriesPicks[category]){
+  if(!byId.has(id))byId.set(id,{id,title});
+ }
+ const initial=[...byId.values()];
+ grid.replaceChildren(...initial.map(serialCard));
+ if(!window.VIBE_WEB)serialLibrary(category,version);
+ stopSerialFeed=startVideoFeed({
+  key:'serial-'+category,grid,initial,makeCard:serialCard,
+  status:document.getElementById('serialStatus'),more:document.getElementById('serialMore'),
+  valid:()=>version===serialRequestVersion&&category===serialCategory
  });
 }
-function serialEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function serialOpen(url){
- const id=serialVideoId(url);
- if(!/^[A-Za-z0-9_-]{11}$/.test(id)){toast('YouTube havolasi noto‘g‘ri');return}
- playYouTubeVideo(id,'serialPlayer');
+function serialCard(item){
+ const card=document.createElement('button');
+ card.type='button';card.className='serial-card';
+ card.onclick=()=>playYouTubeVideo(item.id,'serialPlayer');
+ const poster=document.createElement('span');
+ poster.className='serial-poster';
+ const image=document.createElement('img');
+ image.alt='';image.loading='lazy';image.onerror=()=>image.remove();
+ image.src=item.thumbnail||'https://i.ytimg.com/vi/'+item.id+'/hqdefault.jpg';
+ const play=document.createElement('span');play.className='serial-play';play.textContent='▶';
+ const badge=document.createElement('span');badge.className='serial-youtube';badge.textContent='YouTube';
+ poster.append(image,play,badge);
+ const published=Date.parse(item.publishedAt);
+ const age=Date.now()-published;
+ if(age>=0&&age<7*86400000){
+  const tag=document.createElement('span');tag.className='serial-new';tag.textContent='Yangi';
+  poster.append(tag);
+ }
+ const info=document.createElement('span');info.className='serial-card-info';
+ const title=document.createElement('b');title.textContent=item.title||'Serial';
+ const meta=document.createElement('small');
+ const date=Number.isFinite(published)?new Date(published).toLocaleDateString('ru-RU'):'';
+ meta.textContent=[date,item.duration?formatVideoDuration(item.duration):''].filter(Boolean).join(' · ')||'Serialni tomosha qilish';
+ info.append(title,meta);card.append(poster,info);
+ return card;
 }
 </script>
 
@@ -5771,7 +5746,6 @@ function serialOpen(url){
 #serialCategoryPage .serial-card{overflow:hidden;border:1px solid rgba(177,115,255,.35);border-radius:17px;background:linear-gradient(145deg,#19172f,#0c1021);box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer;min-width:0}
 #serialCategoryPage .serial-poster{height:auto;aspect-ratio:16/10;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#38235e,#11182d);overflow:hidden}
 #serialCategoryPage .serial-poster img{width:100%;height:100%;object-fit:cover;display:block}
-#serialCategoryPage .serial-poster>span:not(.serial-play):not(.serial-youtube){font-size:40px}
 #serialCategoryPage .serial-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(117,57,190,.86);border:1px solid rgba(255,255,255,.65);box-shadow:0 0 20px rgba(175,99,255,.55)}
 #serialCategoryPage .serial-youtube{position:absolute;left:8px;bottom:8px;border-radius:6px;padding:4px 7px;background:#d71920;color:#fff;font-size:10px;font-weight:700}
 #serialCategoryPage .serial-card-info{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px}
@@ -6129,10 +6103,15 @@ body:has(#serialCategoryPage.active) #snow{display:none}
 #serialPlayer .video-player-wrap:fullscreen iframe{height:100%;width:100%}
 .serial-controls{display:flex;gap:8px;margin-top:8px}
 .serial-controls button{flex:1;padding:10px 2px;border-radius:12px;border:1px solid #536a85;background:#132b46;color:white;font:600 13px system-ui}
-#nativeForm[hidden]{display:none!important}
-#nativeForm input,#nativeSerials button{box-sizing:border-box;width:100%;margin:6px 0}
-#nativeForm summary{color:#ffdf8a;cursor:pointer}
-#uploadState{font-size:13px;color:#c3d6e8}
+#nativeSerials button{box-sizing:border-box;width:100%;margin:6px 0}
+#serialCategoryPage #serialResults{margin-bottom:6px}
+#serialCategoryPage .serial-card{display:block;text-align:left;width:100%;min-width:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+#serialCategoryPage .serial-poster{aspect-ratio:16/9}
+#serialCategoryPage .serial-poster>span.serial-new{position:absolute;top:7px;right:7px;background:#ffdb86;color:#14233b;padding:4px 8px;border-radius:8px;font:700 11px system-ui}
+#serialCategoryPage .serial-card-info b{overflow-wrap:anywhere;-webkit-line-clamp:3}
+#serialCategoryPage .serial-card-info small{color:#c2cfe3;font-size:12px}
+@media(min-width:740px){#serialCategoryPage #serialResults{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:950px){#serialCategoryPage #serialResults{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #cinemaShelf{margin:0 0 16px}
 #cinemaShelf .cinema-heading{position:static!important;display:flex!important;align-items:center;justify-content:space-between!important;padding:0;min-height:0;height:auto;border:0;background:none;margin:0 0 7px}
 #cinemaShelf .cinema-heading b{font-size:17px}

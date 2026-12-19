@@ -15,15 +15,41 @@ const catalog = {
     popular: "multfilm o'zbek tilida", recent: 'uzbek multfilm',
     channels: ['UC-wrA-QvS7dwDO-bZZzDmPw', 'UCQaFTylY4x5TR8ItU3lR3PA'], // Bek va Lola, Dono & Momomo
   },
+  'serial-uz': {
+    region: 'UZ', language: 'uz', popular: "o'zbek seriali qism", recent: 'milliy serial qism',
+    // Uzbek serial, Milliy TV, MY5, Sevimli TV
+    channels: ['UCg895grM3xMVuRdLY1tdeVQ','UC3HJv6JriejmABDHWi9OCjA','UCnALvkOlLDYqNoeNguy2AcQ','UC647stBCZxmi6ua_4mZxr7g'],
+  },
+  'serial-tr': {
+    region: 'TR', language: 'tr', popular: 'türk dizileri 1. bölüm', recent: 'dizi yeni bölüm full',
+    // TRT 1, Kanal D, atv, Türk Tv Dizileri, Kiralık Aşk
+    channels: ['UCvFudBDDILdDljN4VIZ4Msw','UCFoe1tg8MuHjRzmqXtV816A','UCUVZ7T_kwkxDOGFcDlFI-hg','UCJzad3LyzEYkgt0344l65iQ','UCNIr3_nBs6ba2BS5076rSaQ'],
+  },
+  'serial-ru': {
+    region: 'RU', language: 'ru', popular: 'русские сериалы все серии', recent: 'русский сериал серия',
+    // Epic Media, СТС, Русское, Сериалы для души
+    channels: ['UC608azSGWiQYi5ImYgOZgdg','UCdmauIL-k-djcct-yMrf82A','UCl0lW3ojU3ERRNwu3fSIiUQ','UC_M8lS1G5fSmRo9s1bLM1Lw'],
+  },
   // These two sections never use open-ended search.
   english: { channels: ['UCLsooMJoIpl_7ux2jvdPB-Q'] },
   masha: { channels: ['UCu59yAFE8fM0sVNTipR4edw'] },
 };
 export const isCategory = key => typeof key === 'string' && Object.hasOwn(catalog, key);
+export const seriesKeys = Object.keys(catalog).filter(key => key.startsWith('serial-'));
 
 function seconds(value) {
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value);
   return match ? 3600 * Number(match[1] || 0) + 60 * Number(match[2] || 0) + Number(match[3] || 0) : 0;
+}
+
+function episode(language, rawTitle, duration) {
+  // Match numbered episodes and full-season collections, not programme promos.
+  const text = rawTitle.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+    .replace(/ı/g,'i').replace(/[^a-z0-9а-яқғҳ]+/gu,' ').trim();
+  if (duration < 900 || /fragman|ozet|on izleme|sahne|ilk \d+ dakika|treyler|anons|qisqacha|lavha|konsert|shou|yangiliklar|анонс|пересказ|нарезк|новости|фрагмент|превью|ток шоу/.test(text)) return false;
+  if (language === 'uz') return /(?:\d+\s*(?:qism|кисм|қисм)|(?:qism|кисм|қисм)\s*\d+|barcha qismlar|hamma qismlar|барча [кқ]исм)/.test(text);
+  if (language === 'tr') return /(?:\d+\s*bolum|bolum\s*\d+|tum bolumler|tek parca|yeni bolum)/.test(text);
+  return /(?:\d+\s*(?:я )?сери[яи]|сери[яи]\s*\d+|все серии|все сезоны|\d+ сезон|сезон \d+|сериал.+подряд)/.test(text);
 }
 
 function relevant(key, video) {
@@ -37,6 +63,7 @@ function relevant(key, video) {
   if (/trailer|treyler|treller|трейлер|тизер|teaser|#?shorts|shar[hx]|шар[ҳх]|обзор|recap|anons|анонс|insoniy tashvishlar|инсоний ташвишлар|tabaluga|табалуга/.test(title)) return false;
   const trusted = catalog[key].channels.includes(info.channelId);
   const duration = seconds(details.duration);
+  if (catalog[key].language) return episode(catalog[key].language, info.title, duration);
   if (key === 'masha' || key === 'english') return trusted && duration >= 60;
   const cartoon = /multfil[mn]|multik|мульт|multserial|cartoon|animatsiya|мултфил/.test(title);
   if (key === 'cartoon') return duration >= 90 && (trusted || cartoon) &&
@@ -63,7 +90,7 @@ function sources(key) {
   }));
   if (cfg.popular) feeds.push(
     { q: cfg.popular, order: 'relevance', interval: day },
-    { q: cfg.recent, order: 'date', interval: 120 * minute },
+    { q: cfg.recent, order: 'date', interval: (cfg.language ? 240 : 120) * minute },
   );
   return feeds;
 }
@@ -85,8 +112,8 @@ export function createKinoCatalog({ now = Date.now, request = (...args) => fetch
     if (older) params.pageToken = source.next;
     const data = source.playlistId
       ? await youtube('playlistItems', { ...params, playlistId: source.playlistId, part: 'contentDetails' })
-      : await youtube('search', { ...params, part: 'snippet', type: 'video', regionCode: 'UZ',
-        relevanceLanguage: 'uz', videoEmbeddable: 'true', videoSyndicated: 'true',
+      : await youtube('search', { ...params, part: 'snippet', type: 'video', regionCode: catalog[key].region || 'UZ',
+        relevanceLanguage: catalog[key].language || 'uz', videoEmbeddable: 'true', videoSyndicated: 'true',
         q: source.q, order: source.order, safeSearch: key === 'cartoon' ? 'strict' : 'moderate',
         ...(key === 'cartoon' ? {} : { videoDuration: 'long' }) });
     const ids = data.items.map(item => item.contentDetails?.videoId || item.id?.videoId)
@@ -121,7 +148,11 @@ export function createKinoCatalog({ now = Date.now, request = (...args) => fetch
       .sort((a,b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
     if (older) state.items.push(...fresh);
     else state.items.unshift(...fresh);
-    ids.forEach(id => state.seen.add(id));
+    // A scheduled premiere may already be in the upload playlist. Check it
+    // again after release instead of losing the episode for the whole day.
+    for (const v of details) {
+      if (v.snippet?.liveBroadcastContent === 'none' && v.status?.uploadStatus === 'processed') state.seen.add(v.id);
+    }
     for (const { source, next } of pages) {
       if (!older) source.due = now() + source.interval;
       // Refreshing the top must never reset a user's position in older uploads.

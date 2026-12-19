@@ -26,10 +26,12 @@ test('all inline classic scripts in the Mini App parse successfully', () => {
 
 function element() {
   return {
-    children: [], style: {}, dataset: {}, attributes: {},
+    children: [], style: {}, dataset: {}, attributes: {}, isConnected:true,
     set innerHTML(value) { this.html = value; this.children = []; },
     get innerHTML() { return this.html || ''; },
-    append(...children) { this.children.push(...children); },
+    append(...children) { this.children.push(...children.flatMap(n=>n.fragment?n.children:[n])); },
+    prepend(...children) { this.children.unshift(...children.flatMap(n=>n.fragment?n.children:[n])); },
+    replaceChildren(...children) { this.children=children; },
     setAttribute(name, value) { this.attributes[name] = value; },
     querySelector(selector) { return selector === '.vp-landscape' ? this.landscape : null; },
     querySelectorAll(selector) {
@@ -39,35 +41,36 @@ function element() {
     scrollIntoView() {},
   };
 }
-
+const feed = html.slice(html.indexOf('function startVideoFeed('),html.indexOf('async function loadCategoryVideos('));
+const picks = html.slice(html.indexOf('const seriesPicks='),html.indexOf('let categoryRequest='));
+const flush = () => new Promise(resolve=>setImmediate(resolve));
 function setup(request, saved = []) {
-  const nodes = {
-    serialCategoryTitle: element(),
-    serialResults: element(),
-    serialPlayer: element(),
-  };
+  const nodes=Object.fromEntries(['serialCategoryTitle','serialResults','serialPlayer','serialStatus','serialMore','nativeSerials'].map(id=>[id,element()]));
   const pages = [];
   const classes = new Set();
   const context = {
-    URL,
+    URL, URLSearchParams, AbortController, window:{}, setTimeout(){}, clearTimeout(){},
     document: {
-      getElementById: id => nodes[id],
+      getElementById: id => nodes[id], addEventListener(){}, removeEventListener(){},
+      createDocumentFragment:()=>({...element(),fragment:true}),
       createElement: element,
       body: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) }, style: {} },
     },
     localStorage: { getItem: () => JSON.stringify(saved) },
-    requestYouTubeVideos: request,
+    fetch:async (url,options)=>{
+      assert.equal(url,'/api/youtube');
+      const data=await request(JSON.parse(options.body),options.signal);
+      return {ok:true,json:async()=>data};
+    },
+    getTelegramInitData:async()=>{throw Error('Archive unavailable');},
     go: page => pages.push(page),
     toast() {},
   };
-  runInNewContext(playerScript, context);
-  runInNewContext(script, context);
+  runInNewContext(playerScript+'\n'+feed+'\n'+picks+'\n'+script, context);
   return { context, nodes, pages, classes };
 }
 
-function video(title, id = 'abcdefghijk') {
-  return { id: { videoId: id }, snippet: { title } };
-}
+function video(title,id='abcdefghijk') {return {id,title};}
 
 test('YouTube requests use the chosen language and preserve existing defaults', async () => {
   const bodies = [];
@@ -92,27 +95,26 @@ test('YouTube requests use the chosen language and preserve existing defaults', 
 
 test('categories open their own page and play the selected video inside it', async () => {
   const requests = [];
-  const { context, nodes, pages, classes } = setup(async (query, order, options) => {
-    requests.push({ query, order, region: options.regionCode, language: options.relevanceLanguage, embeddable: options.embeddable });
-    return [video('<Turk serial>')];
+  const { context, nodes, pages, classes } = setup(async body => {
+    requests.push(body);
+    return {items:[video('<Turk serial>')],cursor:'abcdefghijk'};
   });
   context.serialSetCategory('tr');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(requests[0].region, 'TR');
-  assert.equal(requests[0].language, 'tr');
-  assert.equal(requests[0].embeddable, true);
-  assert.match(requests[0].query, /dizileri/);
+  await flush();
+  assert.deepEqual(requests,[{category:'serial-tr',cursor:''}]);
   assert.equal(nodes.serialCategoryTitle.textContent, '🇹🇷 Turk seriallari');
   assert.deepEqual(pages, ['serialCategoryPage']);
   const card = nodes.serialResults.children[0];
   assert.equal(card.children[1].children[0].textContent, '<Turk serial>');
   card.onclick();
   const frame = nodes.serialPlayer.children[0].children[0];
-  assert.match(frame.src, /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?/);
+  assert.match(frame.src, /^https:\/\/www\.youtube\.com\/embed\/abcdefghijk\?/);
   assert.equal(nodes.serialPlayer.style.display, 'block');
   assert.equal(classes.has('video-active'), true);
-  await context.serialRender();
-  assert.equal(requests.length, 1);
+  await nodes.serialMore.onclick();
+  assert.equal(requests[1].cursor,'abcdefghijk');
+  assert.equal(nodes.serialResults.children.filter(c=>c.children[1].children[0].textContent==='<Turk serial>').length,1);
+  assert.equal(nodes.serialPlayer.children[0].children[0],frame);
 });
 
 test('YouTube API filters for embeddable videos only when requested', async () => {
@@ -142,7 +144,7 @@ test('YouTube API filters for embeddable videos only when requested', async () =
 });
 
 test('leaving a serial category stops the embedded player', async () => {
-  const { context, nodes, pages, classes } = setup(async () => [video('Serial')]);
+  const { context, nodes, pages, classes } = setup(async () => ({items:[video('Serial')]}));
   context.serialSetCategory('uz');
   await new Promise(resolve => setImmediate(resolve));
   nodes.serialResults.children[0].onclick();
@@ -166,14 +168,15 @@ test('leaving a serial category stops the embedded player', async () => {
 
 test('older responses do not replace a more recently selected category', async () => {
   const pending = [];
-  const { context, nodes } = setup((query, order, options) => new Promise(resolve => {
-    pending.push({ region: options.regionCode, resolve });
+  const { context, nodes } = setup((body,signal) => new Promise(resolve => {
+    pending.push({ category: body.category, resolve,signal });
   }));
   context.serialSetCategory('uz');
   context.serialSetCategory('ru');
-  pending[1].resolve([video('Rus serial')]);
+  assert.equal(pending[0].signal.aborted,true);
+  pending[1].resolve({items:[video('Rus serial')]});
   await new Promise(resolve => setImmediate(resolve));
-  pending[0].resolve([video('Eski natija')]);
+  pending[0].resolve({items:[video('Eski natija')]});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes.serialCategoryTitle.textContent, '🇷🇺 Rus seriallari');
   assert.equal(nodes.serialResults.children[0].children[1].children[0].textContent, 'Rus serial');
@@ -181,9 +184,29 @@ test('older responses do not replace a more recently selected category', async (
 
 test('reports YouTube errors and keeps previously saved serials visible', async () => {
   const saved = [{ title: 'Saqlangan serial', category: 'uz', url: 'https://youtu.be/abcdefghijk' }];
-  const { context, nodes } = setup(async () => { throw Error('API kaliti sozlanmagan'); }, saved);
-  await context.serialRender();
-  assert.match(nodes.serialResults.innerHTML, /API kaliti sozlanmagan/);
-  assert.match(nodes.serialResults.innerHTML, /Qayta urinish/);
+  let tries=0;
+  const { context, nodes } = setup(async () => {
+    if(!tries++)throw Error('API kaliti sozlanmagan');
+    return {items:[video('Yangi serial','another0001')]};
+  }, saved);
+  context.serialRender();
+  await flush();
+  assert.match(nodes.serialStatus.textContent,/Yangilab bo‘lmadi/);
+  assert.equal(nodes.serialMore.hidden,false);
+  assert.equal(nodes.serialMore.textContent,'Qayta urinish');
   assert.equal(nodes.serialResults.children[0].children[1].children[0].textContent, 'Saqlangan serial');
+  await nodes.serialMore.onclick();
+  assert.equal(nodes.serialResults.children[0].children[1].children[0].textContent, 'Yangi serial');
+  assert.equal(nodes.serialMore.hidden,true);
+});
+
+test('serial upload control and signing route are removed but archived episodes remain readable',()=>{
+  const section=html.split('id="serialCategoryPage"')[1].split('</section>')[0];
+  const server=readFileSync(new URL('../server.js',import.meta.url),'utf8');
+  const route=server.slice(server.indexOf('app.post("/api/serial-media"'),server.indexOf('app.post("/api/youtube"'));
+  assert.doesNotMatch(section,/type="file"|Serial yuklash|nativeForm/);
+  assert.doesNotMatch(script,/prepare|nativeForm|uploadState/);
+  assert.doesNotMatch(route,/prepare|createSignedUploadUrl|createBucket/);
+  assert.match(route,/files.list/);
+  assert.match(route,/files.createSignedUrl/);
 });

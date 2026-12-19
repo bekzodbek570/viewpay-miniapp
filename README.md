@@ -5,10 +5,17 @@ ViewPay Telegram Mini App
 
 Kino, multfilm, seriallar va YouTube qidiruvi uchun Railway service variables ichida
 `YOUTUBE_API_KEY` qiymatini o‘rnating. Kalit YouTube Data API v3 uchun
-Google Cloud Console’dan olinadi. Ilova `/api/youtube` endpointi orqali
-so‘rov yuboradi; kalit brauzerga uzatilmaydi. Serial kategoriyalari YouTube
-qidiruv natijalarini ko‘rsatadi; joylashtirishga ruxsat berilgan videolar
-ilova ichidagi YouTube pleyerida ochiladi.
+Google Cloud Console’dan olinadi. Ilova `/api/youtube` orqali so‘rov yuboradi.
+Kalit serverda qoladi.
+
+`serial-uz`, `serial-tr` va `serial-ru` kataloglari bot va sayt uchun umumiy.
+Asosiy Railway servisi YouTube kanallarini har 15 daqiqada, yangi qismlar
+qidiruvini har 4 soatda yangilaydi. Kanallar ro‘yxati va qism nomlari uchun
+filtrlar `api/_lib/kino-catalog.js` faylida. Har sahifada 36 tagacha video
+qaytadi. Keyingi so‘rovda `category` bilan birga oldingi javobning `cursor`
+qiymatini yuboring. Katalog server xotirasida saqlanadi va xizmat qayta
+ishga tushganda yangidan yig‘iladi. `/api/serial-media` faqat oldin yuklangan
+videolarni ko‘rish uchun `list` va `play` amallarini qabul qiladi.
 
 ## Telegram AI yordamchisi va kanal postlari
 

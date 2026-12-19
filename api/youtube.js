@@ -1,7 +1,21 @@
-import { createKinoCatalog, isCategory } from './_lib/kino-catalog.js';
+import { createKinoCatalog, isCategory, seriesKeys } from './_lib/kino-catalog.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from './telegram-webhook-owner.js';
 
 const catalogPage = createKinoCatalog();
+
+// Warm the same pages used by both Mini App addresses, even between visits.
+// Only the primary service polls; never send Telegram messages for releases.
+export function startSerialUpdates() {
+  if (!process.env.YOUTUBE_API_KEY || process.env.RAILWAY_PUBLIC_DOMAIN !== TELEGRAM_WEBHOOK_DOMAIN) return;
+  const tick = async () => {
+    for (const key of seriesKeys) {
+      try { await catalogPage(key); }
+      catch { console.warn('[Seriallar] Katalogni yangilab bo‘lmadi', key); }
+    }
+    setTimeout(tick, 15 * 60_000).unref();
+  };
+  void tick();
+}
 
 async function categoryPage(body, res) {
   const { category, cursor = '' } = body;
