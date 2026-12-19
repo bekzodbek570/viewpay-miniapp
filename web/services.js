@@ -6,7 +6,7 @@ export function openService(id,user,signIn){
   const $=key=>document.getElementById(key);
   const selected=services.find(s=>s[0]===id);
   const title=selected?.[1]||({policy:'Foydalanish shartlari',admin:'Admin paneli',profile:'Profil'})[id];
-  document.title=title+' — Vibe.uz';
+  document.title=title+' — VibeGo.uz';
   $('wSection').textContent=title;
   $('wBack').onclick=()=>window.handlePageBack();
   $('home').classList.remove('active');

@@ -37,7 +37,7 @@ export default async function handler(req,res){
   }
   if(action==="start"){
    const target=String(body.target_id||"");if(!target||target===me)return res.status(400).json({error:"Foydalanuvchi noto'g'ri"});
-   const found=await db(`vibe_users?telegram_id=eq.${enc(target)}&select=telegram_id`);if(!found.length)return res.status(404).json({error:"Foydalanuvchi topilmadi. U Vibe.uz'ni kamida bir marta ochgan bo'lishi kerak."});
+   const found=await db(`vibe_users?telegram_id=eq.${enc(target)}&select=telegram_id`);if(!found.length)return res.status(404).json({error:"Foydalanuvchi topilmadi. U VibeGo'ni kamida bir marta ochgan bo'lishi kerak."});
    const mine=await db(`vibe_members?user_id=eq.${enc(me)}&select=conversation_id`),theirs=await db(`vibe_members?user_id=eq.${enc(target)}&select=conversation_id`),theirIds=new Set(theirs.map(x=>x.conversation_id));let conversationId=mine.find(x=>theirIds.has(x.conversation_id))?.conversation_id;
    if(!conversationId){const created=await db("vibe_conversations","POST",[{kind:"direct",created_by:me}]);conversationId=created[0]?.id;if(!conversationId)throw new Error("Suhbat yaratilmadi");await db("vibe_members","POST",[{conversation_id:conversationId,user_id:me},{conversation_id:conversationId,user_id:target}]);}
    return res.status(200).json({success:true,conversation_id:conversationId});

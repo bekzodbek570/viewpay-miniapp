@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uz"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vibe.uz — Saytga kirish</title>
+<title>VibeGo.uz — Saytga kirish</title>
 <meta name="theme-color" content="#090e1b">
 <style>
 *{box-sizing:border-box}body{margin:0;padding:40px 22px;background:#090e1b;color:#f6f7fc;font:16px/1.5 system-ui,sans-serif}
@@ -13,7 +13,7 @@ a{color:#85d4ff}small{display:block;margin-top:24px;color:#99aac2}#status{font-s
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body><main><img src="/web/mark.svg" alt="Vibe.uz">
+<body><main><img src="/web/mark.svg" alt="VibeGo.uz">
 <h1>Saytga kirish kodi</h1>
 <p>Bu kod botdagi profilingizni brauzerda ochadi. Uni faqat <strong>viewpay-production.up.railway.app/sayt</strong> sahifasiga o‘zingiz kiriting.</p>
 <output id="result"></output>
@@ -26,7 +26,7 @@ a{color:#85d4ff}small{display:block;margin-top:24px;color:#99aac2}#status{font-s
 const app=window.Telegram?.WebApp;
 app?.ready();app?.expand();
 const issue=document.getElementById('issue'),copy=document.getElementById('copy'),out=document.getElementById('result'),hint=document.getElementById('status');
-if(!app?.initData){issue.disabled=true;hint.textContent='Bu sahifani ViewPayUzBot ichidan oching.'}
+if(!app?.initData){issue.disabled=true;hint.textContent='Bu sahifani Telegram botidagi «Sayt uchun kod olish» tugmasi orqali oching.'}
 issue.onclick=async()=>{
   issue.disabled=true;hint.textContent='Tekshirilmoqda…';
   try{

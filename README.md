@@ -74,7 +74,7 @@ variant chiqadi. Takliflar yetti kun amal qiladi.
 
 Botga shaxsiy chatda `/kanal` yuboring. **Hozir 3 ta taklif** tugmasi yoki
 `/taklif` buyrug‘i yangi to‘plam tayyorlaydi. **Mavzu bo‘yicha post** orqali o‘z mavzuingizni yozing yoki
-**Vibe.uz yangiliklari** orqali so‘nggi GitHub o‘zgarishlaridan post tayyorlang.
+**VibeGo yangiliklari** orqali so‘nggi GitHub o‘zgarishlaridan post tayyorlang.
 Bu matnlar ham tasdiq kutadi. Shu menyuda kundalik takliflarni to‘xtatish va
 qayta yoqish mumkin.
 
@@ -152,7 +152,7 @@ Shaxsiy chatga yuborish alohida tugma bilan bajariladi. Qabul qiluvchi
 faqat imzolangan Telegram foydalanuvchisi bo‘ladi.
 Bo‘limni alohida tekshirish uchun node --test test/talaba.test.js buyrug‘ini bajaring.
 
-## Vibe.uz sayti va Telegram
+## VibeGo.uz sayti va Telegram
 
 Brauzerda asosiy manzil /sayt sahifasiga o‘tadi. Telegram ishga tushirish
 ma’lumotlari bor bo‘lsa, Mini App o‘z menyusida qoladi. /bot shu menyuni

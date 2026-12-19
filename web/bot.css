@@ -68,10 +68,10 @@ body.w-bot:is(:not(:has(#home.active)),:has(#vpLeaderboard.show)) #botTop .bot-a
  #botTop .bot-actions{gap:10px!important}
  #botTop #botProfile{padding:7px 10px 7px 7px}
 }
-@media(max-width:365px){
+@media(max-width:390px){
  body.w-bot:not(.intro-open)>#botTop{gap:6px;padding-inline:12px!important}
- #botTop #botBrand{font-size:21px!important;gap:3px}
- #botTop #botBrand svg{width:24px}
+ #botTop #botBrand{font-size:clamp(18px,5.75vw,22px)!important;gap:3px}
+ #botTop #botBrand svg{width:clamp(21px,6vw,24px)}
  #botTop .bot-actions{gap:7px!important}
  #botTop #botProfile{padding:6px 9px}
  #botTop #botProfile :is(#homeUserPhoto,#homeUserFallback){display:none!important}

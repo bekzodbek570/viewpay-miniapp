@@ -452,9 +452,9 @@ app.get("/design-preview/:number", async (req, res) => {
 // Public introduction for social profiles, without Telegram account data.
 app.get('/vibe',(req,res)=>res.type('html').send(`<!doctype html>
 <html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vibe.uz — Moskvadagi o‘zbeklar uchun Telegram bot</title>
+<title>VibeGo.uz — Moskvadagi o‘zbeklar uchun Telegram bot</title>
 <meta name="description" content="O‘zbek oshxonalari va masjidlarni xaritadan qidiring, ruscha tarjima qiling va vatandoshlar bilan ovozli suhbatlashing.">
-<meta property="og:title" content="Vibe.uz · Moskvada o‘zbek oshxonasini qidiryapsizmi?">
+<meta property="og:title" content="VibeGo.uz · Moskvada o‘zbek oshxonasini qidiryapsizmi?">
 <meta property="og:description" content="Metro nomini yozing, yaqin joylarni toping. Telegramda ovozli suhbatga ham qo‘shiling.">
 <meta property="og:type" content="website"><meta name="theme-color" content="#071429">
 <style>
@@ -464,7 +464,7 @@ p,small{color:#c1d5e7}a,button{display:block;width:100%;border-radius:16px;text-
 a{background:#ffdb87;color:#0a1a33;margin:24px 0}article{display:flex;align-items:center;gap:15px;padding:14px;background:#11263d;border:1px solid #2e4a66;border-radius:18px;margin:10px 0}i{font-style:normal;font-size:28px}small{display:block;font-size:14px}
 button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cursor:pointer}
 </style></head>
-<body><main><header>▶ Vibe.uz</header><h1>Yaqin atrofda o‘zbek oshxonasi bormi?</h1>
+<body><main><header>▶ VibeGo.uz</header><h1>Yaqin atrofda o‘zbek oshxonasi bormi?</h1>
 <p>Telegramda «Vibe Yaqinim»ni oching. Metro nomini yozing va «O‘zbek oshxonalari»ni bosing. Natijalar bot ichidagi xaritada chiqadi.</p>
 <a href="https://t.me/ViewPayUz_Bot">Telegramda botni ochish →</a>
 <article><i>📍</i><div><b>Vibe Yaqinim</b><small>Masjid, halol do‘kon va sartarosh qidiring.</small></div></article>
@@ -473,7 +473,7 @@ button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cu
 <button id="share">Do‘stga ulashish ↗</button>
 <script>document.getElementById('share').onclick=async function(){
  const url='https://t.me/ViewPayUz_Bot';
- try{if(navigator.share){await navigator.share({text:'Vibe.uz — yaqin o‘zbek oshxonalarini xaritadan toping.',url});return}
+ try{if(navigator.share){await navigator.share({text:'VibeGo — yaqin o‘zbek oshxonalarini xaritadan toping.',url});return}
  await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
 }</script></main></body></html>`));
 
@@ -484,7 +484,7 @@ app.get("/:file", (req, res, next) => {
   res.sendFile(path.join(__dirname, req.params.file));
 });
 
-// One Vibe.uz story per Moscow calendar day, shared by every Mini App user.
+// One VibeGo.uz story per Moscow calendar day, shared by every Mini App user.
 const storyTopics=[
  ["usta","Usta kerakmi?","E’londa shahar, ish hajmi va muddatni yozing. Masalan, «Moskva, 60 m² devorni bo‘yash, 3 kun».","E’lon tayyorlash"],
  ["translator","Bugungi ruscha ibora","«Когда можно приступить к работе?» — «Ishni qachon boshlash mumkin?»","Tarjimonni ochish"],
@@ -506,7 +506,7 @@ function storyForDate(now){
  const day=Math.floor((now+10800000)/storyDay);
  const [section,headline,content,button]=storyTopics[day%storyTopics.length];
  const date=new Date(day*storyDay).toISOString().slice(0,10);
- return {date,section,headline,content,button,title:"Vibe.uz",link_url:TELEGRAM_WEBHOOK_URL+"/#daily-"+date,expires_at:new Date((day+2)*storyDay-10800000).toISOString()};
+ return {date,section,headline,content,button,title:"VibeGo.uz",link_url:TELEGRAM_WEBHOOK_URL+"/#daily-"+date,expires_at:new Date((day+2)*storyDay-10800000).toISOString()};
 }
 let dailyState=null,publishing=false;
 async function publishDaily(){
@@ -543,7 +543,7 @@ function startDaily(){
 app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
-  console.log("Vibe.uz server running on port " + PORT);
+  console.log("VibeGo.uz server running on port " + PORT);
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
   startDaily();

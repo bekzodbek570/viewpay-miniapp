@@ -68,7 +68,7 @@ export function createChannelBot({
       reply_markup: keyboard(
         [button("💡 Hozir 3 ta taklif", "ideas")],
         [button("✍️ Mavzu bo‘yicha post", "topic")],
-        [button("📰 Vibe.uz yangiliklari", "news")],
+        [button("📰 VibeGo yangiliklari", "news")],
         [active ? button("⏸ Kundalik takliflarni to‘xtatish", "pause") : button("▶️ Takliflarni yoqish", "resume")],
       ),
     });

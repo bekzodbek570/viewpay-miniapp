@@ -838,7 +838,7 @@ export default async function handler(req, res) {
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
 
       if (m.chat.type === "private" && /^\/start(?:@\w+)?\s+website$/i.test(m.text.trim())) {
-        await send(m.chat.id, "Vibe.uz saytiga kirish uchun tugmani bosing. Kodni faqat o‘zingiz ochgan Vibe.uz saytiga kiriting. Uni boshqa odamga bermang.", {
+        await send(m.chat.id, `VibeGo saytiga kirish uchun tugmani bosing. Kodni faqat ${APP_URL}/sayt sahifasida kiriting. Uni hech kimga bermang.`, {
           inline_keyboard: [[{ text: "Sayt uchun kod olish", web_app: { url: APP_URL + "/sayt-kod" } }]],
         });
         return res.status(200).send("OK");
@@ -846,7 +846,7 @@ export default async function handler(req, res) {
       if (m.chat.type === "private" && /\srefresh$/i.test(m.text.trim())) {
         if (isAdmin || await isChannelMember(m.from.id)) {
           await send(m.chat.id, "Yangi sessiya uchun quyidagi tugmani bosing.", {
-            inline_keyboard: [[{ text: "Vibe.uz’ni ochish", web_app: { url: APP_URL + "/?launch=" + Date.now() } }]],
+            inline_keyboard: [[{ text: "VibeGo’ni ochish", web_app: { url: APP_URL + "/?launch=" + Date.now() } }]],
           });
         } else {
           await send(m.chat.id, "Kanalga obunani tasdiqlang.", subscriptionKeyboard());
@@ -862,7 +862,7 @@ export default async function handler(req, res) {
         m.chat.id,
         isAdmin
           ? challenge + "👋 Xush kelibsiz, administrator!\n\nAI yordamchi, kanal posti yoki ish panelini tanlang."
-          : challenge + `👋 Vibe.uz botiga xush kelibsiz!\n\nDavom etish uchun ${CHANNEL} kanaliga obuna bo‘ling va tekshiring.`,
+          : challenge + `👋 VibeGo’ga xush kelibsiz!\n\nDavom etish uchun ${CHANNEL} kanaliga obuna bo‘ling va tekshiring.`,
         isAdmin
           ? {
               inline_keyboard: [

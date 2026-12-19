@@ -8,6 +8,7 @@ import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 
 const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
+const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg']);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
@@ -60,6 +61,9 @@ export function installPortal(app){
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
     res.set('Expires','0');
+    // A request already on the website domain goes straight to the site.
+    // Keep /bot and the original Telegram launch address independent of DNS.
+    if(req.path==='/'&&websiteHost(req.hostname))return res.redirect(302,'/sayt');
     sendPage(req,res,telegram,'bot');
   });
   app.use(login.middleware);
@@ -79,7 +83,7 @@ export function installPortal(app){
     privatePage(res);
     // Browser authentication and Telegram confirmations share the main server.
     const host=process.env.RAILWAY_PUBLIC_DOMAIN;
-    if(host&&host!==TELEGRAM_WEBHOOK_DOMAIN&&req.hostname===host)
+    if(host&&host!==TELEGRAM_WEBHOOK_DOMAIN&&!websiteHost(host)&&req.hostname===host)
       return res.redirect(302,'https://'+TELEGRAM_WEBHOOK_DOMAIN+req.path);
     const id=req.params.id||'';
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');

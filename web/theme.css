@@ -1,4 +1,4 @@
-/* Shared Vibe.uz directory. Telegram has its own toolbar and navigation. */
+/* Shared VibeGo.uz directory. Telegram has its own toolbar and navigation. */
 body.w-home,body.w-service,body.w-bot{--gold:#ffcf80;--fine:#a7b5ca;--edge:#253249;--wash:#131e30;--shell:1180px;--face:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--site-bg:#0a101d;--bar:76px;color-scheme:dark;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;margin:0;color:#f5f8ff;background:var(--site-bg)!important;font:16px/1.5 var(--face);min-height:100vh}
 .w-home *,.w-service #webTop *,.w-dialog *{box-sizing:border-box}
 .w-home :is(a,button),#webTop :is(a,button),.w-dialog :is(a,button),#wSub button,#webAction button{font:inherit;border:0;background:none;text-decoration:none;cursor:pointer;color:inherit;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -9,7 +9,7 @@ body.w-home,body.w-service,body.w-bot{--gold:#ffcf80;--fine:#a7b5ca;--edge:#2532
 #webTop{position:sticky;top:0;z-index:90;background:#0a101df5;border-bottom:1px solid #ffffff0f;backdrop-filter:blur(16px);font:500 15px/1.4 var(--face);color:#edeff7}
 .w-line,.w-brand,.w-links,.w-links a,.w-actions,.w-tg,#webTop #wLogin,#webTop #wBurger,.w-search,.w-title,.w-kicker,.w-home footer,.w-balance,#wSub{display:flex;align-items:center}
 .w-line{height:var(--bar);gap:clamp(20px,4.7vw,74px)}
-#webTop .w-brand{font-weight:780;font-size:28px;letter-spacing:-1.35px;gap:7px;line-height:1}
+#webTop .w-brand{font-weight:780;font-size:28px;letter-spacing:-1.35px;gap:7px;line-height:1;white-space:nowrap}
 .w-brand em{color:var(--gold);font-style:normal}
 .w-brand svg{width:32px;height:34px}
 .w-links{gap:34px;height:100%}
@@ -146,6 +146,13 @@ body.w-home,body.w-service,body.w-bot{--gold:#ffcf80;--fine:#a7b5ca;--edge:#2532
  .w-home h1{font-size:clamp(29px,7vw,35px);max-width:210px;margin:14px 0 28px}
  .w-search{width:100%;max-width:none;margin:0}
  .w-actions{gap:14px}
+}
+@media(max-width:390px){
+ #webTop .w-brand{font-size:clamp(20px,6.1vw,23px);gap:3px}
+ #webTop .w-brand svg{width:24px}
+ #webTop .w-actions{gap:10px}
+ #webTop #wLogin{padding-inline:10px}
+ #webTop #wLogin span{max-width:65px}
 }
 @media(max-width:365px){.w-card .w-open{padding:14px 11px}.w-card b{font-size:15px}.w-card small{font-size:11.5px}#webTop .w-tg{display:none}.w-home h1{font-size:27px;max-width:190px}.w-hero::before{background-position:right -78px top}}
 

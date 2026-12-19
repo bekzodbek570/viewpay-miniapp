@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     }
     const items = (data || []).map(x => ({
       id: x.id, mediaId: x.id, title: x.title || "Yangi kino",
-      description: x.description || "ViewPay’da yangi qo‘shildi. Tomosha qilish uchun bosing.",
+      description: x.description || "VibeGo’da yangi qo‘shildi. Tomosha qilish uchun bosing.",
       posterUrl: x.poster_url || "", category: x.category || x.content_type || "Kino",
       contentUrl: x.content_url || ""
     }));

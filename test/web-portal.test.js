@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { get as httpGet } from 'node:http';
 import { createWebSessions } from '../api/_lib/web-session.js';
 import { services } from '../web/catalog.js';
 import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
@@ -144,6 +145,8 @@ test('Only an explicit private bot link offers the website login button',async t
   };
   await call('private');
   assert.equal(sent[0].reply_markup.inline_keyboard[0][0].web_app.url,'https://'+host+'/sayt-kod');
+  assert.ok(sent[0].text.includes('VibeGo')&&sent[0].text.includes('https://'+host+'/sayt'));
+  assert.doesNotMatch(sent[0].text,/vibe(?:go)?\.uz/i);
   await call('group');
   assert.equal(sent.at(-1).reply_markup,undefined);
 });
@@ -161,6 +164,38 @@ test('Telegram and the website share one directory while preserving native launc
   const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
   const bot=await (await get('/bot')).text();
   const website=await (await get('/sayt')).text();
+  await t.test('The new website host opens /sayt without moving the Railway bot or forwarding visitors off-site',async()=>{
+    const request=(domain,path)=>new Promise((resolve,reject)=>{
+      httpGet({hostname:'127.0.0.1',port,path,headers:{host:domain}},res=>{
+        res.resume();
+        resolve([res.statusCode,res.headers.location]);
+      }).on('error',reject);
+    });
+    for(const domain of ['vibego.uz','www.vibego.uz']){
+      assert.deepEqual(await request(domain,'/'),[302,'/sayt']);
+      assert.deepEqual(await request(domain,'/sayt'),[200,undefined]);
+      assert.deepEqual(await request(domain,'/bot'),[200,undefined]);
+    }
+    assert.deepEqual(await request(host,'/?launch=123'),[200,undefined]);
+    assert.deepEqual(await request(host,'/'),[200,undefined]);
+  });
+  await t.test('VibeGo uses one wordmark and keeps sign-in on the active site',async()=>{
+    const wordmark=readFileSync(new URL('../web/brand.html',import.meta.url),'utf8').trim();
+    assert.ok(wordmark.includes('VibeGo<em>.uz</em>'));
+    for(const html of [bot,website,await (await get('/sayt/videos')).text()]){
+      assert.ok(html.includes('aria-label="VibeGo.uz bosh sahifa"'));
+      assert.equal(html.split(wordmark).length,2);
+      assert.ok(!/Vibe\.uz|https?:\/\/(?:www\.)?vibego\.uz/i.test(html));
+    }
+    assert.ok(website.includes('<title>VibeGo.uz — Hammasi bir joyda!</title>'));
+    assert.ok(website.includes('VibeGo.uz saytiga kirish'));
+    assert.ok(website.includes('href="/sayt" aria-label="VibeGo.uz bosh sahifa"'));
+    const code=await (await get('/sayt-kod')).text();
+    assert.ok(code.includes('VibeGo.uz')&&code.includes('<strong>'+host+'/sayt</strong>'));
+    const manifest=JSON.parse(readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
+    assert.equal(manifest.name,'VibeGo.uz');
+    assert.equal(manifest.start_url,'/');
+  });
   await t.test('Kino opens with the same banner and six categories on both surfaces',async()=>{
     const webKino=await (await get('/sayt/videos')).text();
     const menu=page=>page.match(/<section [^>]*id="videos"[^>]*>([\s\S]*?)<\/section>/)?.[1];

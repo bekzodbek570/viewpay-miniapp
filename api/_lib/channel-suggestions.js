@@ -128,7 +128,7 @@ export async function makeSuggestions({ index, morning, chat = experientialChat 
   const [theme, text, question, options, challenge] = themes[index % themes.length];
   const messages = [
     { role: "system", content: [
-      "You write engaging, useful Telegram posts for Vibe.uz in natural Uzbek (Latin script).",
+      "You write engaging, useful Telegram posts for VibeGo in natural Uzbek (Latin script).",
       "Return only JSON: {\"post\":\"...\",\"poll\":{\"question\":\"...?\",\"options\":[\"...\",\"...\",\"...\"]},\"challenge\":\"...\"}.",
       "Each item stands alone. Write one practical tip with a concrete example (under 450 characters),",
       "a short anonymous opinion poll with 3-4 distinct concise choices, and one playful 30-second challenge.",
