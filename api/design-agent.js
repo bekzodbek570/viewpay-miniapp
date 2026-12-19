@@ -141,6 +141,9 @@ async function callJsonModel(prompt, {
   } catch {
     throw new Error("AI javobini o‘qib bo‘lmadi; qayta urinib ko‘ring.");
   }
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new Error("AI javobi JSON obyekti emas; qayta urinib ko‘ring.");
+  }
   return result;
 }
 
@@ -253,7 +256,7 @@ function buildPlannerPrompt(request, history, fileManifest) {
   ].join("\n\n");
 }
 
-async function buildCodeChanges(request, paths, history, files) {
+async function buildCodeChanges(request, paths, history) {
   if (!paths.length || paths.length > MAX_CODE_FILES) {
     throw new Error("AI kod o‘zgarishi uchun ruxsatli fayllarni aniqlamadi.");
   }
@@ -279,6 +282,7 @@ async function buildCodeChanges(request, paths, history, files) {
   const result = await callJsonModel([
     "Modify only the supplied existing app source files to implement the admin's requested feature or fix.",
     "Return JSON only: {changes:[{path:string,edits:[{find:string,replace:string}]}]}.",
+    "Include only files requiring actual changes; omit unchanged files. Each path must be one of the selected source files and appear only once.",
     "Each find must be a non-empty exact substring occurring exactly once in that file. Keep edits focused; do not replace whole files.",
     "Do not add dependencies, secrets, eval/Function, child processes, shell commands, new external network destinations, or destructive database operations.",
     "Do not alter authentication, authorization, admin IDs, token checks, payment/withdrawal rules, safety checks, or protected files.",
@@ -290,23 +294,31 @@ async function buildCodeChanges(request, paths, history, files) {
     "Selected source files:",
     JSON.stringify(contents),
   ].join("\n\n"), { maxTokens: 9000, model: DEEPSEEK_CODING_MODEL });
-  if (!Array.isArray(result.changes) || result.changes.length !== contents.length) {
-    throw new Error("AI kod tahrirlari kutilgan formatda emas.");
+  if (!Array.isArray(result.changes) || result.changes.length < 1 || result.changes.length > contents.length) {
+    throw new Error("AI kod tahrirlari noto‘g‘ri yoki bo‘sh; so‘rovni qayta yuboring.");
   }
 
+  const sources = new Map(contents.map((source) => [source.path, source]));
+  const seenPaths = new Set();
   const changed = [];
-  for (const source of contents) {
-    const proposal = result.changes.find((item) => item.path === source.path);
-    if (!proposal || !Array.isArray(proposal.edits) || proposal.edits.length < 1 || proposal.edits.length > 8) {
+  for (const proposal of result.changes) {
+    if (!proposal || typeof proposal !== "object" || Array.isArray(proposal) ||
+        typeof proposal.path !== "string" || !sources.has(proposal.path) || seenPaths.has(proposal.path)) {
+      throw new Error("AI tanlanmagan yoki takroriy faylni qaytardi; so‘rovni qayta yuboring.");
+    }
+    seenPaths.add(proposal.path);
+    const source = sources.get(proposal.path);
+    if (!Array.isArray(proposal.edits) || proposal.edits.length < 1 || proposal.edits.length > 8) {
       throw new Error(`${source.path} uchun AI tahrirlari noto‘g‘ri.`);
     }
     let updated = source.content;
     for (const edit of proposal.edits) {
-      if (typeof edit.find !== "string" || !edit.find || typeof edit.replace !== "string") {
+      if (!edit || typeof edit !== "object" || Array.isArray(edit) ||
+          typeof edit.find !== "string" || !edit.find || typeof edit.replace !== "string") {
         throw new Error(`${source.path} ichidagi AI patch noto‘g‘ri.`);
       }
       const first = updated.indexOf(edit.find);
-      if (first < 0 || updated.indexOf(edit.find, first + edit.find.length) >= 0) {
+      if (first < 0 || updated.indexOf(edit.find, first + 1) >= 0) {
         throw new Error(`${source.path} ichida patch mos kelmadi yoki bir nechta joyga mos tushdi.`);
       }
       updated = updated.slice(0, first) + edit.replace + updated.slice(first + edit.find.length);
