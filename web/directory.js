@@ -1,14 +1,100 @@
+import {mountChorvoq} from './chorvoq.js';
 import {services,categories} from './catalog.js';
 const $=id=>document.getElementById(id);
 const mark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 17l-6.5 4Z"/></svg>';
 
+
+// Centres of the 24 pictograms in the 1024 × 1536 transparent sprite.
+const positions={
+  ai:[135,158],talaba:[387,160],tv:[642,155],music:[884,159],
+  life:[144,412],videos:[392,406],translator:[634,409],dictionary:[890,414],
+  school:[140,659],books:[386,661],weather:[638,648],namoz:[884,657],
+  games:[139,900],guide:[391,891],suhbat:[639,892],nearby:[889,892],
+  dating:[141,1148],call:[389,1145],usta:[635,1143],rank:[889,1144],
+  serials:[137,1400],stories:[388,1398],reels:[635,1396],settings:[887,1394],
+};
+const order=Object.keys(positions);
+const ordered=[...services].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+const lookup=new Map(services.map(service=>[service[0],service]));
+const defaults=['ai','talaba','tv','music'];
+const labels={dictionary:'Lug‘at',namoz:'Namoz',call:'Qo‘ng‘iroq',nearby:'Yaqinim',suhbat:'Suhbat',usta:'Usta'};
+export function shortcutsFor(keys){
+  return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
+}
+function picture(key){
+  const [x,y]=positions[key]||[];
+  if(!x)return '<span class="w-pic"><svg viewBox="0 0 40 40"><use href="/web/symbols.svg#'+key+'"/></svg></span>';
+  const position=(x-117)*100/(1024-234)+'% '+(y-117)*100/(1536-234)+'%';
+  return '<span class="w-pic" aria-hidden="true"><i style="background-position:'+position+'"></i></span>';
+}
+function button(label){
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent=label;
+  return b;
+}
+function mountEditor(getQuick,apply){
+  const dialog=$('wEditDialog'),slots=$('wSlots'),options=$('wOptions');
+  let draft,index=0;
+  function refresh(){
+    slots.replaceChildren();
+    draft.forEach((key,i)=>{
+      const [,title,,,hue]=lookup.get(key);
+      const slot=button('');
+      slot.className='w-'+hue;
+      slot.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
+      slot.setAttribute('aria-pressed',String(i===index));
+      slot.onclick=()=>{index=i;refresh();slots.children[i].focus({preventScroll:true})};
+      slots.append(slot);
+    });
+    for(const choice of options.children){
+      const slot=draft.indexOf(choice.dataset.key);
+      choice.lastChild.textContent=slot<0?'':slot+1;
+      choice.setAttribute('aria-pressed',String(slot===index));
+    }
+  }
+  for(const [key,title,,,hue] of ordered){
+    const option=button('');
+    option.dataset.key=key;
+    option.className='w-'+hue;
+    option.innerHTML=picture(key)+'<span>'+title+'</span><b></b>';
+    option.onclick=()=>{
+      const previous=draft.indexOf(key);
+      if(previous>=0)draft[previous]=draft[index];
+      draft[index]=key;
+      refresh();
+    };
+    options.append(option);
+  }
+  $('wEdit').onclick=()=>{
+    draft=[...getQuick()];index=0;refresh();
+    dialog.showModal();options.scrollTop=0;
+  };
+  $('wApply').onclick=()=>{apply(draft);dialog.close()};
+  $('wDefaults').onclick=()=>{draft=[...defaults];index=0;refresh()};
+}
 // The menu uses real links on the website, and in-app controls in Telegram.
 // Only the website owns location.hash. Telegram keeps its launch parameters.
 export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterDraw}){
-  const months=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
-  const days=['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
-  const date=new Date();
-  $('wToday').textContent=days[date.getDay()]+', '+date.getDate()+' '+months[date.getMonth()];
+
+  mountChorvoq($('wHero'),$('wToday'),$('wScene'),$('wTimeDialog'));
+  const storageKey='vibe.quick.'+(userId||'guest');
+  let quick=shortcutsFor();
+  try{quick=shortcutsFor(JSON.parse(localStorage.getItem(storageKey)))}catch{}
+  mountEditor(()=>quick,draft=>{
+    quick=shortcutsFor(draft);
+    try{localStorage.setItem(storageKey,JSON.stringify(quick))}catch{}
+    draw();
+  });
+  for(const picker of [$('wEditDialog'),$('wTimeDialog')]){
+    picker.querySelector('.w-close').onclick=()=>picker.close();
+    picker.onclick=event=>{
+      if(event.target!==picker)return;
+      const r=picker.getBoundingClientRect();
+      if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)picker.close();
+    };
+  }
+  const quickGrid=$('wShortcuts');
   const grid=$('wGrid'),search=$('wQuery'),tabs=$('wTabs');
   const storage='vibe.saved.'+(userId||'guest');
   let saved=new Set(),category=categories[0],onlySaved=false;
@@ -29,32 +115,46 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
     button.setAttribute('aria-label',title+(on?'ni saqlanganlardan olib tashlash':'ni saqlash'));
     button.title=on?'Saqlanganlardan olib tashlash':'Saqlash';
   }
+
+  function control([key,title,desc,,hue,auth],isQuick=false){
+    const link=makeControl(key,auth);
+    link.classList.add('w-open');
+    link.dataset.service=key;
+    link.title=title+' · '+desc;
+    link.setAttribute('aria-label',title);
+    link.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
+    const card=document.createElement('article');
+    card.className=(isQuick?'w-fast':'w-card')+' w-'+hue;
+    card.append(link);
+    if(isQuick)return card;
+    const pin=document.createElement('button');pin.type='button';pin.className='w-pin';pin.innerHTML=mark;
+    markSaved(pin,key,title);
+    pin.onclick=()=>{
+      if(saved.has(key))saved.delete(key);else saved.add(key);
+      try{localStorage.setItem(storage,JSON.stringify([...saved]))}catch{}
+      if(onlySaved)draw();else markSaved(pin,key,title);
+    };
+
+    card.append(pin);return card;
+  }
   function draw(){
     const term=norm(search.value);
     grid.replaceChildren();
     $('wClear').hidden=!term;
     $('wTitle').textContent=onlySaved?'Saqlangan':term?'Qidiruv natijalari':'Xizmatlar';
     Array.from(tabs.children).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
-    const filtered=services.filter(([key,title,desc,section])=>{
-      const text=norm([title,desc,section,keywords[key]].join(' '));
+
+    // A native Telegram button must belong to exactly one list at a time.
+    const all=!term&&!onlySaved&&category===categories[0];
+    $('wQuick').hidden=!all;
+    quickGrid.replaceChildren();
+    if(all)for(const key of quick)quickGrid.append(control(lookup.get(key),true));
+    const filtered=ordered.filter(([key,title,desc,section])=>{
+      if(all&&quick.includes(key))return false;
+      const text=norm([title,labels[key],desc,section,keywords[key]].join(' '));
       return (!onlySaved||saved.has(key))&&(category===categories[0]||category===section)&&term.split(/\s+/).every(t=>text.includes(t));
     });
-    for(const [key,title,desc,,hue,auth] of filtered){
-      const card=document.createElement('article');
-      card.className='w-card w-'+hue;
-      const link=makeControl(key,auth);
-      link.classList.add('w-open');
-      link.dataset.service=key;
-      link.innerHTML='<span class="w-pic"><svg aria-hidden="true" viewBox="0 0 40 40"><use href="/web/symbols.svg#'+key+'"/></svg></span><b>'+title+'</b><small>'+desc+'</small>';
-      const pin=document.createElement('button');pin.type='button';pin.className='w-pin';pin.innerHTML=mark;
-      markSaved(pin,key,title);
-      pin.onclick=()=>{
-        if(saved.has(key))saved.delete(key);else saved.add(key);
-        try{localStorage.setItem(storage,JSON.stringify([...saved]))}catch{}
-        if(onlySaved)draw();else markSaved(pin,key,title);
-      };
-      card.append(link,pin);grid.append(card);
-    }
+    for(const item of filtered)grid.append(control(item));
     const empty=$('wEmpty');
     empty.hidden=!!filtered.length;
     empty.querySelector('h3').textContent=onlySaved&&!saved.size?'Hali xizmat saqlanmadi':'Xizmat topilmadi';
@@ -78,7 +178,7 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
     else{search.blur();$('xizmatlar').scrollIntoView({behavior:'smooth'})}
   };
   document.addEventListener('keydown',e=>{
-    if(!shortcuts()||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(document.querySelector(".w-picker[open]")||!shortcuts()||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus()}
     if(e.key==='Escape'&&document.activeElement===search){search.value='';search.blur();draw()}
   });

@@ -11,6 +11,7 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
+for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp'])assets.add(name);
 for(const name of ['guide.js','school.js','practice.js','learning.css','learning-ui.js'])assets.add(name);
 for(const name of ['life.js','life.css','life-game.js','life-art.js','tv.js','tv.css'])assets.add(name);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');

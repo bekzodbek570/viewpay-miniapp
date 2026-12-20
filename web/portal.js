@@ -89,6 +89,23 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 if(id){
   openService(id,signed,signIn);
 }else{
+  const status=document.createElement('span');
+  status.id='wNetwork';
+  const connection=()=>{
+    status.textContent=navigator.onLine?'Tarmoqda':'Oflayn';
+    status.classList.toggle('offline',!navigator.onLine);
+  };
+  window.addEventListener('online',connection);
+  window.addEventListener('offline',connection);
+  $('wLogin').before(status);
+  $('wLogin').setAttribute('aria-label',signed?'Profil':'Kirish');
+  connection();
+  const heading=document.createElement('div'), saved=$('wSaved').cloneNode(true);
+  heading.className='bot-heading';
+  saved.id='wSavedInline';
+  const title=$('wTitle');
+  title.replaceWith(heading);
+  heading.append(title,saved);
   const navigate=mountDirectory({
     userId:signed?.id,
     makeControl(key,auth){
@@ -100,6 +117,8 @@ if(id){
     shortcuts:()=>!login.open,
     reset:()=>{location.hash='xizmatlar'},
     onView(view){
+      saved.href=view==='#saqlangan'?'#xizmatlar':'#saqlangan';
+      saved.lastChild.textContent=view==='#saqlangan'?'Xizmatlar':'Saqlangan';
       for(const [key,hash] of [['wMain',''],['wSaved','#saqlangan'],['wList','#xizmatlar']]){
         if(view===hash)$(key).setAttribute('aria-current','page');
         else $(key).removeAttribute('aria-current');

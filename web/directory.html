@@ -1,9 +1,10 @@
 <main class="w-wrap">
   <div class="w-hero" id="wHero">
+    <div class="w-scenes" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="w-copy">
       <div class="w-kicker"><span></span><time id="wToday"></time></div>
       <h1>Bugun nima <em>qilamiz?</em></h1>
-      <p>O‘qing, tinglang, tomosha qiling va suhbatlashing.</p>
+      <button id="wScene" type="button" aria-label="Chorvoq manzarasi" aria-haspopup="dialog"></button>
       <form class="w-search" role="search" id="wSearch" autocomplete="off">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
         <input id="wQuery" type="search" placeholder="Xizmatni qidiring" aria-label="Xizmatni qidiring" maxlength="85">
@@ -12,10 +13,30 @@
       </form>
     </div>
   </div>
+  <section id="wQuick" aria-labelledby="wQuickTitle">
+    <div class="w-quick-head"><h2 id="wQuickTitle">Tezkor kirish</h2>
+      <button type="button" id="wEdit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15 16 3a2.3 2.3 0 0 1 3.2 0L21 5a2.2 2.2 0 0 1 0 3L9 20l-6 1zm10-10 5 5"/></svg>Tahrirlash</button>
+    </div>
+    <div id="wShortcuts"></div>
+  </section>
   <section id="xizmatlar" aria-label="Xizmatlar ro‘yxati">
     <div class="w-title"><h2 id="wTitle">Xizmatlar</h2><div id="wTabs" role="group" aria-label="Xizmat toifasi"></div></div>
     <div class="w-grid" id="wGrid" aria-live="polite"></div>
     <div class="w-empty" hidden id="wEmpty"><h3></h3><p></p><button id="wReset" type="button">Barcha xizmatlar</button></div>
   </section>
+  <dialog id="wTimeDialog" class="w-dialog w-picker" aria-labelledby="wTimeTitle">
+    <button class="w-close" type="button" aria-label="Yopish">×</button>
+    <h2 id="wTimeTitle">Chorvoq manzarasi</h2>
+    <p>Fon qurilmangiz vaqtiga moslashadi. Boshqa manzarani 15 soniyaga ko‘rishingiz mumkin.</p>
+    <div class="w-times"><button type="button" data-sky="auto"><b>Hozir</b><small></small></button></div>
+  </dialog>
+  <dialog id="wEditDialog" class="w-dialog w-picker" aria-labelledby="wEditTitle">
+    <button class="w-close" type="button" aria-label="Yopish">×</button>
+    <h2 id="wEditTitle">Tezkor kirish</h2>
+    <p>Avval o‘zgartirmoqchi bo‘lgan tugmani, keyin yangi xizmatni tanlang.</p>
+    <div id="wSlots" aria-label="Tugma o‘rni"></div>
+    <div id="wOptions"></div>
+    <div class="w-edit-actions"><button type="button" id="wDefaults">Asliga qaytarish</button><button type="button" id="wApply">Saqlash</button></div>
+  </dialog>
   <noscript>Saytni ochish uchun brauzeringizda JavaScript’ni yoqing.</noscript>
 </main>

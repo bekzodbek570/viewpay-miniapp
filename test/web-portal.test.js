@@ -6,6 +6,8 @@ import { runInNewContext } from 'node:vm';
 import { get as httpGet } from 'node:http';
 import { createWebSessions } from '../api/_lib/web-session.js';
 import { services } from '../web/catalog.js';
+import { localDate, phaseAt } from '../web/chorvoq.js';
+import { shortcutsFor } from '../web/directory.js';
 import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
 
 const token='123:demo-only';
@@ -54,6 +56,23 @@ test('Browser users open the site while Telegram launches and refresh links keep
   for(const path of ['/bot','/?launch=123','/#tgWebAppVersion=9.0','/#tgWebAppData=signed','/sayt/music'])assert.equal(route(path),'bot');
   assert.equal(route('/',{tgWebAppData:'launch'}),'bot');
   assert.equal(route('/',null,true),'bot');
+});
+test('Chorvoq reflects device-local time at every boundary and across midnight',()=>{
+  for(const [h,m,id] of [[0,0,'night'],[5,59,'night'],[6,0,'day'],[17,59,'day'],[18,0,'dusk'],[20,59,'dusk'],[21,0,'night'],[23,59,'night']]){
+    assert.equal(phaseAt(new Date(2026,11,20,h,m)).id,id);
+  }
+  assert.equal(localDate(new Date(2026,11,20,23,59)),'Yakshanba, 20 dekabr');
+  assert.equal(localDate(new Date(2026,11,20,24,0)),'Dushanba, 21 dekabr');
+});
+test('Quick access accepts four unique services and recovers from outdated preferences',()=>{
+  const defaults=['ai','talaba','tv','music'];
+  for(const bad of [null,{},[],['tv','music'],['ai','ai','tv','music'],['ai','unknown','tv','music']]){
+    assert.deepEqual(shortcutsFor(bad),defaults);
+  }
+  const custom=['books','talaba','tv','music'];
+  const result=shortcutsFor(custom);
+  assert.deepEqual(result,custom);
+  assert.notEqual(result,custom);
 });
 test('Every service has a unique route and an icon',()=>{
   const symbols=readFileSync(new URL('../web/symbols.svg',import.meta.url),'utf8');
@@ -214,6 +233,9 @@ test('Telegram and the website share one directory while preserving native launc
   for(const entry of [bot,website]){
     assert.ok(entry.includes(directory));
     assert.equal(entry.match(/id="wGrid"/g).length,1);
+    for(const id of ['wHero','wScene','wTimeDialog','wShortcuts','wEditDialog','wQuery']){
+      assert.ok(entry.includes('id="'+id+'"'));
+    }
     assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
     assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
@@ -226,7 +248,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(website.includes('id="wLoginForm"'));
   assert.ok(!website.includes('src="/web/bot.js"'));
   assert.ok(!website.includes('telegram-web-app.js'));
-  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js','tv.css','tv.js']){
+  for(const asset of ['chorvoq.js','chorvoq.webp','menu-icons.webp','directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js','tv.css','tv.js']){
     assert.equal((await get('/web/'+asset)).status,200);
   }
   assert.equal((await get('/web/bot.html')).status,404);

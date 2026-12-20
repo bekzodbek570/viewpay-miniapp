@@ -1,4 +1,4 @@
-/* The directory uses the website's responsive grid, typography and night skyline. */
+/* The directory uses the website's responsive grid, typography and Chorvoq backdrop. */
 html:has(body.w-bot){background:#0a101d!important}
 body.w-bot{--service-width:980px;--bar:63px;max-width:none!important;width:100%!important;padding:0 0 env(safe-area-inset-bottom,0px)!important}
 body.w-bot #home{padding:0 0 12px!important;max-width:none!important;background:var(--site-bg);min-height:calc(100dvh - var(--bar))!important}
@@ -115,3 +115,16 @@ body.w-bot #newYearIntro{background:radial-gradient(ellipse at 50% 30%,#1a3055 0
 body.w-bot #newYearIntro .ny-title{color:var(--gold)!important}
 body.w-bot #home .vibeRecommend button:first-child{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px}
 body.w-bot #home .vibeRecommend button:first-child svg{flex:none}
+
+/* Home controls retain the original profile, network and drawer handlers. */
+#botTop #botProfile{height:34px;width:34px;padding:0;border-radius:50%}
+#botTop #botProfile svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#botDirectory #wQuery{font-size:16px}
+#botDirectory .w-open b{text-align:center}
+@media(max-width:740px){
+ body.w-bot:has(#home.active):not(.intro-open)>#botTop{height:52px!important;min-height:52px;padding-inline:14px!important;border:none!important;background:var(--site-bg)!important}
+ body.w-bot:has(#home.active) #botTop #botBrand{font-size:clamp(19px,5.3vw,24px)!important;letter-spacing:-.055em}
+ body.w-bot:has(#home.active) #botTop #headerStatus{font-size:clamp(10px,3.15vw,14px)}
+ body.w-bot:has(#home.active) #botTop .bot-actions{gap:clamp(8px,3.4vw,16px)!important}
+ #botDirectory .w-title{gap:9px}
+}

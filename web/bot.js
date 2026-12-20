@@ -72,9 +72,14 @@ function mountBot(){
   header.append(drawer);
   const name=$('homeUserName');
   if(name.textContent==='Telegram foydalanuvchisi')name.textContent='Profil';
-  const profileLabel=document.createElement('span');
-  profileLabel.textContent='Profil';
-  profile.append($('homeUserPhoto'),$('homeUserFallback'),profileLabel);
+  const avatar=document.createElement('span');
+  avatar.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.3"/><path d="M4.6 21a7.4 6 0 0 1 14.8 0"/></svg>';
+  profile.append(avatar);
+  // Keep the original account fields mounted for profile refreshes.
+  const details=document.createElement('span');
+  details.hidden=true;
+  details.append($('homeUserPhoto'),$('homeUserFallback'));
+  drawer.prepend(details);
   drawer.prepend(name,$('rankBadge'));
   stories.append(home.querySelector('.story-section'));
   home.after(stories);
