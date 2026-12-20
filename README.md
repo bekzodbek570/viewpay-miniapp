@@ -5,9 +5,17 @@ ViewPay Telegram Mini App
 
 Saytda `/sayt/dictionary`, Telegram mini-ilovasida `/bot?section=dictionary`
 orqali ochiladi. Ikkala menyuda ham «Ta’lim va AI» bo‘limida joylashgan.
-`GET /api/dictionary?word=book` orqali inglizcha so‘z yoki iborani qidiring.
+`GET /api/dictionary?word=kitob` o‘zbekchadan inglizchaga, `?word=book`
+inglizchadan o‘zbekchaga qidiradi. `lang=auto` odatiy rejim. Ikkala tilda
+ham uchraydigan so‘zlar uchun `lang=uz` yoki `lang=en` tanlang. Masalan,
+`it` o‘zbek tilida hayvon, ingliz tilida olmosh. O‘zbekcha so‘zlarni
+lotin yoki kirill yozuvida kiritish mumkin. Bitta so‘zga bir nechta
+inglizcha tarjima mos kelsa, qo‘shimcha natijalar `others` ichida qaytadi.
 `api/_lib/learner-words.js` dagi so‘zlar uchun o‘zbekcha ma’no va tarjima
-qilingan misollar bor. Boshqa so‘zlar uchun server mahalliy WordNet 3.1
+qilingan misollar bor. `api/_lib/everyday-words.js` qisqa tarjimalarni beradi.
+Lug‘atda topilmagan so‘zni Tarjimonga o‘tkazish mumkin. Foydalanuvchi
+«Tarjima qilish»ni bosgandagina tarjima so‘rovi yuboriladi.
+Boshqa inglizcha so‘zlar uchun server mahalliy WordNet 3.1
 bazasidan inglizcha ta’rif, mavjud bo‘lsa misol va sinonimlarni qaytaradi.
 Litsenziya `/api/dictionary?license=wordnet` orqali ochiladi.
 Qidiruv uchun API kaliti kerak emas. Saqlangan so‘zlar shu qurilmadagi

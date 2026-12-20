@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import wordnet from 'wordnet-db';
 import { lessons } from './_lib/learner-words.js';
+import { everyday } from './_lib/everyday-words.js';
+import { findUzbek, latin, normalizeApostrophes, suggestUzbek } from './_lib/uzbek-index.js';
 
 const parts = ['noun','verb','adj','adv'];
 const valid = /^[a-z]+(?:[ '-][a-z]+)*$/;
@@ -98,10 +100,18 @@ function suggestions(db,word){
   return [...matches].slice(0,4);
 }
 
-export async function lookup(input){
-  if(typeof input!=='string'||input.length>96)return null;
-  const query=input.trim().toLowerCase().replace(/[‘’ʼʻ]/g,"'").replace(/\s+/g,' ').replace(/[?!.]$/,'');
-  if(query.length>64||!valid.test(query))return null;
+export async function lookup(input,lang='auto'){
+  if(typeof input!=='string'||input.length>96||!['auto','en','uz'].includes(lang))return null;
+  const text=normalizeApostrophes(input.toLowerCase().trim()).replace(/\s+/g,' ').replace(/[?!.]+$/,'').trimEnd();
+  const query=lang==='en'?text:latin(text);
+  // Uzbek o‘ and g‘ can occur at the end of a word (e.g. "tog‘").
+  const spelling=lang==='en'?query:query.replace(/([og])'(?=$|[ -])/g,'$1');
+  if(query.length>64||!valid.test(spelling))return null;
+  if(lang!=='en'){
+    const match=findUzbek(query);
+    if(match&&(lang==='uz'||text!==query||match.word!==query))return match;
+    if(lang==='uz'||text!==query)return {query,lang:'uz',senses:[],suggestions:suggestUzbek(query)};
+  }
   const candidates=forms(query);
   for(const word of candidates){
     // Keep an exact noun/adjective (e.g. "studied") and offer the related verb too.
@@ -113,10 +123,13 @@ export async function lookup(input){
       // Prioritize parts of speech with usage evidence in the WordNet corpus.
       groups.sort((a,b)=>b.tagged-a.tagged);
       const senses=groups.map(group=>group.items[0]).concat(groups.flatMap(group=>group.items.slice(1)));
-      return {query,word,verb,source:'WordNet',senses};
+      return {query,word,verb,source:'WordNet',senses,translations:everyday.get(word)};
     }
+    if(everyday.has(word))return {query,word,source:'VibeGo',senses:everyday.get(word)};
   }
-  return {query,senses:[],suggestions:suggestions(await load(),query)};
+  const guesses=suggestions(await load(),query);
+  if(lang==='auto')guesses.push(...suggestUzbek(query));
+  return {query,senses:[],suggestions:[...new Set(guesses)].slice(0,6)};
 }
 
 export default async function dictionary(req,res){
@@ -127,8 +140,8 @@ export default async function dictionary(req,res){
       const notice=data.toString('utf8',0,data.indexOf('\n0')).replace(/^ +\d+ /gm,'');
       return res.type('text/plain').send(notice);
     }
-    const result=await lookup(req.query.word);
-    if(!result)return res.status(400).json({error:'Inglizcha so‘z yoki ibora kiriting. Masalan, learn yoki give up.'});
+    const result=await lookup(req.query.word,req.query.lang);
+    if(!result)return res.status(400).json({error:'Inglizcha yoki o‘zbekcha so‘z kiriting. Masalan, book yoki kitob.'});
     res.setHeader('Cache-Control','public, max-age=3600');
     if(!result.senses.length)return res.status(404).json({...result,error:'So‘z topilmadi. Imlo yoki so‘zning asosiy shaklini tekshiring.'});
     return res.json(result);

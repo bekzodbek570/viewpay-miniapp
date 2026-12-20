@@ -26,6 +26,19 @@ export function openService(id,user,signIn){
     servicePage.children[2].onclick=action;
   }
   function show(){
+    if(id==='translator'){
+      // Only carry this tab's requested text. Translation still requires a tap.
+      try{
+        const key='vibe.dictionary.translate';
+        const item=JSON.parse(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        if(item && typeof item.word==='string' && item.word.length<=64){
+          $('translateText').value=item.word;
+          $('fromLang').value=item.from;
+          $('toLang').value=item.to;
+        }
+      }catch{}
+    }
     const local={call:window.vqOpenDialog,settings:window.nsOpen,rank:window.vpOpenLeaderboard};
     if(Object.hasOwn(local,id)){
       panel(title,selected[2],id==='call'?'Suhbatni boshlash':'Ochish',local[id]);
