@@ -94,6 +94,8 @@ test("Telegram webhook sends admin welcome and expected inline menus", async () 
     const adminButtons = welcome.reply_markup.inline_keyboard.flat().map((button) => button.callback_data);
     assert.ok(adminButtons.includes("design_start"));
     assert.ok(adminButtons.includes("channel_menu"));
+    assert.ok(welcome.reply_markup.inline_keyboard.flat().some(button =>
+      button.web_app?.url === "https://viewpay-production.up.railway.app/bot?section=dictionary"));
 
     requests.length = 0;
     const channelMenu = response();
@@ -143,5 +145,32 @@ test("Telegram webhook /start gives non-admin subscription menu", async () => {
     assert.equal(sentMessage.reply_markup.inline_keyboard[1][0].callback_data, "check_subscription");
   } finally {
     globalThis.fetch = savedFetch;
+  }
+});
+
+test("The dictionary shortcut follows the member check and keeps the main launch button", async t => {
+  const savedFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = savedFetch; });
+  for (const status of ["left", "member"]) {
+    const sent = [];
+    globalThis.fetch = async (input, options) => {
+      if (String(input).endsWith("/sendMessage")) sent.push(JSON.parse(options.body));
+      return Response.json({ ok: true, result: { status } });
+    };
+    const res = response();
+    await webhookHandler(update({
+      callback_query: {
+        id: "local", from: { id: 12345 }, data: "check_subscription",
+        message: { chat: { id: 12345, type: "private" } },
+      },
+    }), res);
+    assert.equal(res.code, 200);
+    if (status === "left") assert.equal(sent.length, 0);
+    else {
+      const buttons = sent[0].reply_markup.inline_keyboard.flat();
+      assert.equal(buttons[0].web_app.url, "https://viewpay-production.up.railway.app");
+      assert.match(buttons[1].text, /Inglizcha lug‘at/);
+      assert.equal(buttons[1].web_app.url, buttons[0].web_app.url + "/bot?section=dictionary");
+    }
   }
 });

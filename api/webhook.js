@@ -29,6 +29,7 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const APP_URL = TELEGRAM_WEBHOOK_URL;
+const dictionaryButton = { text: "📖 Inglizcha lug‘at", web_app: { url: APP_URL + "/bot?section=dictionary" } };
 
 const CHANNEL = "@Vibe_uz9";
 const CHANNEL_URL = "https://t.me/Vibe_uz9";
@@ -873,6 +874,7 @@ export default async function handler(req, res) {
                   },
                 ],
                 [{ text: "📢 AI kanal takliflari", callback_data: "channel_menu" }],
+                [dictionaryButton],
                 [
                   {
                     text: "🛡 Ish paneli",
@@ -1195,6 +1197,7 @@ export default async function handler(req, res) {
                     web_app: { url: APP_URL },
                   },
                 ],
+                [dictionaryButton],
               ],
             }
           );

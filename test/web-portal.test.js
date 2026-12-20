@@ -225,7 +225,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(website.includes('id="wLoginForm"'));
   assert.ok(!website.includes('src="/web/bot.js"'));
   assert.ok(!website.includes('telegram-web-app.js'));
-  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg']){
+  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css']){
     assert.equal((await get('/web/'+asset)).status,200);
   }
   assert.equal((await get('/web/bot.html')).status,404);
@@ -236,7 +236,7 @@ test('Telegram and the website share one directory while preserving native launc
   for(const id of ['videos','serials','stories','reels']){
     assert.ok(pages.some(tag=>tag.includes('id="'+id+'"')),id);
   }
-  for(const id of ['ai','games','music']){
+  for(const id of ['ai','games','music','dictionary']){
     const response=await get('/sayt/'+id);
     assert.equal(response.headers.get('content-encoding'),'gzip');
     assert.ok(Number(response.headers.get('content-length'))<170000);

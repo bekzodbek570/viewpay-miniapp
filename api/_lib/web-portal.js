@@ -10,7 +10,7 @@ const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
-const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg']);
+const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 function privatePage(res){
   res.set('Cache-Control','private, no-store');
@@ -92,7 +92,7 @@ export function installPortal(app){
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
     let html=(id?mini:home).replace('<!--web:context-->',()=>code);
-    if(['ai','games','music'].includes(id)&&!account){
+    if(['ai','games','music','dictionary'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
     }

@@ -14,7 +14,8 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
   let saved=new Set(),category=categories[0],onlySaved=false;
   try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
   const norm=s=>s.toLowerCase().replace(/['‘’ʻʼ\x60]/g,'').trim();
-  const keywords={ai:'deepseek gpt chatgpt sun’iy intellekt',videos:'kino film kinozal',music:'musiqa muzika qo‘shiq mp3',tv:'televizor televizion sport online tv',talaba:'universitet o‘qish mustaqil ish kurs test slayd',translator:'tarjima lug‘at til',suhbat:'chat ovoz',call:'aloqa telefon',nearby:'masjid oshxona xarita',namoz:'azon masjid',books:'kitob o‘qish badiiy',stories:'story istorya'};
+  const keywords={ai:'deepseek gpt chatgpt sun’iy intellekt',videos:'kino film kinozal',music:'musiqa muzika qo‘shiq mp3',tv:'televizor televizion sport online tv',talaba:'universitet o‘qish mustaqil ish kurs test slayd',translator:'tarjima til',suhbat:'chat ovoz',call:'aloqa telefon',nearby:'masjid oshxona xarita',namoz:'azon masjid',books:'kitob o‘qish badiiy',stories:'story istorya',
+    dictionary:'ingliz tili english definition definitions dictionary vocabulary word meaning talaffuz so‘zlar iboralar'};
   for(const name of categories){
     const button=document.createElement('button');button.textContent=name;button.dataset.category=name;button.type='button';
     button.onclick=()=>{category=name;draw()};tabs.append(button);

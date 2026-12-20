@@ -120,4 +120,6 @@ function mountBot(){
   track.observe(home,{attributes:true,attributeFilter:['class']});
   document.body.classList.add('w-bot');
   shell.hidden=false;
+  // Only the dictionary shortcut in the Telegram chat uses this parameter.
+  if(onHome() && new URLSearchParams(location.search).get('section')==='dictionary')window.go('dictionary');
 }

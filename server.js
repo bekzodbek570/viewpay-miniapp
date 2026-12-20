@@ -29,6 +29,7 @@ const youtubeHandler = await loadHandler("./api/youtube.js");
 const aiHandler = await loadHandler("./api/ai.js");
 const aiChatHandler = await loadHandler("./api/ai-chat.js");
 const studentExport = await loadHandler("./api/talaba-export.js");
+const dictionaryHandler = await loadHandler("./api/dictionary.js");
 const mediaPromosHandler = await loadHandler("./api/media-promos.js");
 const mediaPromoBannerHandler = await loadHandler("./api/media-promo-banner.js");
 const datingHandler = await loadHandler("./api/dating.js");
@@ -410,6 +411,7 @@ app.post("/api/ai", aiHandler);
 app.get("/api/ai-chat", aiChatHandler);
 app.post("/api/ai-chat", aiChatHandler);
 app.post("/api/talaba-export", studentExport);
+app.get("/api/dictionary", dictionaryHandler);
 const studentFiles = new Set(["app.js","catalog.js","universities.js","style.css","work.js"]);
 app.get("/talaba/:file", (req,res,next)=>{
   const {file}=req.params;

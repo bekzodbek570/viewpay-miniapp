@@ -1,6 +1,18 @@
 # viewpay-miniapp
 ViewPay Telegram Mini App
 
+## Inglizcha lug‘at
+
+Saytda `/sayt/dictionary`, Telegram mini-ilovasida `/bot?section=dictionary`
+orqali ochiladi. Ikkala menyuda ham «Ta’lim va AI» bo‘limida joylashgan.
+`GET /api/dictionary?word=book` orqali inglizcha so‘z yoki iborani qidiring.
+`api/_lib/learner-words.js` dagi so‘zlar uchun o‘zbekcha ma’no va tarjima
+qilingan misollar bor. Boshqa so‘zlar uchun server mahalliy WordNet 3.1
+bazasidan inglizcha ta’rif, mavjud bo‘lsa misol va sinonimlarni qaytaradi.
+Litsenziya `/api/dictionary?license=wordnet` orqali ochiladi.
+Qidiruv uchun API kaliti kerak emas. Saqlangan so‘zlar shu qurilmadagi
+brauzer yoki Telegram xotirasida qoladi. Talaffuz qurilma ovozidan foydalanadi.
+
 ## Railway sozlamalari
 
 Kino, multfilm, seriallar va YouTube qidiruvi uchun Railway service variables ichida

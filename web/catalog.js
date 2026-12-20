@@ -5,6 +5,7 @@ export const services=[
  ['music','Musiqa','Qo‘shiq va ijrochilar','Media','pink'],
  ['videos','Kino','Filmlar va multfilmlar','Media','orange'],
  ['translator','Tarjimon','Matn tarjimasi','Ta’lim va AI','blue'],
+ ['dictionary','Inglizcha lug‘at','So‘z ta’rifi va misollar','Ta’lim va AI','teal'],
  ['suhbat','Vibe Suhbat','Ovozli xonalar','Muloqot','purple'],
  ['tv','Onlayn TV','Jonli telekanallar','Media','aqua'],
  ['books','Kitoblar','Elektron kutubxona','Ta’lim va AI','amber'],
