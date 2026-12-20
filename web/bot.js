@@ -121,5 +121,5 @@ function mountBot(){
   document.body.classList.add('w-bot');
   shell.hidden=false;
   const shortcut=new URLSearchParams(location.search).get('section');
-  if(onHome() && ['dictionary','guide'].includes(shortcut))window.go(shortcut);
+  if(onHome() && ['dictionary','guide','tv'].includes(shortcut))window.go(shortcut);
 }

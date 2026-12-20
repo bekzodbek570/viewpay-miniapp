@@ -52,7 +52,7 @@ export function openService(id,user,signIn){
       if(id==='music')document.querySelector('#music > .muted').textContent='Tilni tanlang va ijrochi yoki qo‘shiq nomini qidiring.';
       sharedGo(id);
       const init={
-        weather:()=>window.wxSetCountry('uz'),namoz:window.loadPrayer,tv:window.loadTvChannels,
+        weather:()=>window.wxSetCountry('uz'),namoz:window.loadPrayer,
         books:window.loadBooks,music:window.renderMusicArtists,dating:window.datingInit,reels:window.loadReels,
       };
       init[id]?.();

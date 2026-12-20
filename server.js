@@ -1,4 +1,5 @@
 import express from "express";
+import { createTvHandler } from "./tv.js";
 import { installPortal } from "./api/_lib/web-portal.js";
 import path from "path";
 import { verifyTelegramInitData } from "./api/telegram-auth.js";
@@ -43,7 +44,6 @@ const __dirname = path.dirname(__filename);
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
 const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-const TV_SOURCE = process.env.TV_PLAYLIST_URL;
 const REASONS = ["spam", "haqorat", "firibgarlik", "yolgon_profil", "boshqa"];
 const APP_URL =
   (process.env.APP_URL ||
@@ -354,26 +354,10 @@ app.post("/api/report", async (req, res) => {
   res.json({ ok: true });
 });
 
-// TV: M3U proksi
-app.get("/api/tv", async (req, res) => {
-  if (!TV_SOURCE) return res.status(503).json({ error: "TV_PLAYLIST_URL sozlanmagan" });
-  let parsed;
-  try { parsed = new URL(TV_SOURCE); } catch (e) { return res.status(500).json({ error: "TV_PLAYLIST_URL noto‘g‘ri URL" }); }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return res.status(400).json({ error: "Faqat HTTP/HTTPS M3U manbasi qo‘llanadi" });
-  try {
-    const up = await fetch(parsed.toString(), {
-      headers: { Accept: "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*" },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!up.ok) return res.status(502).json({ error: "M3U manbasi javob bermadi (" + up.status + ")" });
-    const playlist = await up.text();
-    if (!playlist.trim().startsWith("#EXTM3U")) return res.status(502).json({ error: "Manba M3U formatida emas yoki bo‘sh" });
-    res.setHeader("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-    res.send(playlist);
-  } catch (e) {
-    res.status(502).json({ error: "M3U manbasiga ulanib bo‘lmadi: " + (e.message || "network error") });
-  }
+app.get("/api/tv", createTvHandler());
+app.get("/web/hls.min.js", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=86400");
+  res.sendFile(path.join(__dirname, "node_modules/hls.js/dist/hls.min.js"));
 });
 
 // ---- Mavjud endpointlaringiz ----

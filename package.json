@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "ws": "^8.18.3",
+    "hls.js": "1.7.5",
     "express": "^4.21.2",
     "@supabase/supabase-js": "^2.45.0",
     "dejavu-fonts-ttf": "2.37.3",

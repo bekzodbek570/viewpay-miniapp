@@ -1,6 +1,21 @@
 # viewpay-miniapp
 ViewPay Telegram Mini App
 
+## Onlayn TV
+
+Sayt va Telegram mini-ilovasida `/sayt/tv` va `/bot?section=tv` bir xil
+pleyerni ishlatadi. `GET /api/tv` odatda [IPTV-org](https://github.com/iptv-org/iptv)
+ochiq katalogidan brauzerga mos HTTPS HLS manzillarini oladi. O‘zbekiston
+MTRK kanallari rasmiy jonli efir sahifalarida ochiladi. Ayrim kanallar
+hududga yoki brauzerga qarab cheklanishi mumkin.
+
+O‘z ro‘yxatingiz uchun Railway’da `TV_PLAYLIST_URL` ni M3U katalogining
+manziliga o‘rnating. Katalogdagi kanal manzillari tomoshabinga ko‘rinadi.
+Shaxsiy kalitlar kiritilgan efir havolalarini ishlatmang. Video oqimi
+bevosita provayderdan keladi. Katalog 5 daqiqaga keshlanadi. Manba
+ishlamasa, server oxirgi yaroqli nusxadan bir soatgacha foydalanadi,
+keyin qisqa zaxira ro‘yxatni beradi.
+
 ## Inglizcha lug‘at
 
 Saytda `/sayt/dictionary`, Telegram mini-ilovasida `/bot?section=dictionary`

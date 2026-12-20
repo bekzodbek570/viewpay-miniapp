@@ -226,7 +226,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(website.includes('id="wLoginForm"'));
   assert.ok(!website.includes('src="/web/bot.js"'));
   assert.ok(!website.includes('telegram-web-app.js'));
-  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js']){
+  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js','tv.css','tv.js']){
     assert.equal((await get('/web/'+asset)).status,200);
   }
   assert.equal((await get('/web/bot.html')).status,404);
@@ -242,7 +242,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(life.includes('/web/life.js') && !/vpAge|id="dating"|botDirectory/.test(life));
   assert.ok(school.includes('/web/school.js'));
   assert.ok(!/vpAge|id="dating"|id="reels"|botDirectory/.test(school));
-  for(const id of ['ai','games','music','dictionary','school','guide','life']){
+  for(const id of ['ai','games','music','dictionary','school','guide','life','tv']){
     const response=await get('/sayt/'+id);
     assert.equal(response.headers.get('content-encoding'),'gzip');
     assert.ok(Number(response.headers.get('content-length'))<170000);
