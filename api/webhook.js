@@ -33,6 +33,7 @@ const dictionaryButton = { text: "📖 Inglizcha lug‘at", web_app: { url: APP_
 const helpButtons = [
   {text:"🎒 Vibe Maktab",web_app:{url:APP_URL+"/bot?section=school"}},
   {text:"🏛 Davlat xizmatlari",web_app:{url:APP_URL+"/bot?section=guide"}},
+  {text:"🌇 Vibe Life · Ikkinchi hayot",web_app:{url:APP_URL+"/bot?section=life"}},
 ];
 
 const CHANNEL = "@Vibe_uz9";

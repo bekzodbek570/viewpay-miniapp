@@ -1,6 +1,7 @@
 // Public route key, service name, search hint, category, accent, requires sign-in.
 export const services=[
  ['ai','AI xizmatlari','Chat va kod yozish','Ta’lim va AI','violet'],
+ ['life','Vibe Life','Ikkinchi hayot','Hordiq','teal'],
  ['talaba','Vibe Talaba','Referat va taqdimot','Ta’lim va AI','teal'],
  ['music','Musiqa','Qo‘shiq va ijrochilar','Media','pink'],
  ['videos','Kino','Filmlar va multfilmlar','Media','orange'],

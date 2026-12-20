@@ -117,6 +117,7 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('webhook',key,cookie).code,403);
   assert.equal(access('me',key,cookie).forwarded,initData);
   assert.equal(access('ai-chat',key,cookie).forwarded,initData);
+  assert.equal(access('life',key,cookie).forwarded,initData);
   assert.equal(access('me',initData,'').forwarded,initData);
   assert.equal((await send('logout',{key},{cookie})).code,200);
   assert.equal(access('me',key,cookie).code,401);
@@ -225,7 +226,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(website.includes('id="wLoginForm"'));
   assert.ok(!website.includes('src="/web/bot.js"'));
   assert.ok(!website.includes('telegram-web-app.js'));
-  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css']){
+  for(const asset of ['directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js']){
     assert.equal((await get('/web/'+asset)).status,200);
   }
   assert.equal((await get('/web/bot.html')).status,404);
@@ -237,9 +238,11 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(pages.some(tag=>tag.includes('id="'+id+'"')),id);
   }
   const school=await (await get('/bot?section=school')).text();
+  const life=await (await get('/bot?section=life')).text();
+  assert.ok(life.includes('/web/life.js') && !/vpAge|id="dating"|botDirectory/.test(life));
   assert.ok(school.includes('/web/school.js'));
   assert.ok(!/vpAge|id="dating"|id="reels"|botDirectory/.test(school));
-  for(const id of ['ai','games','music','dictionary','school','guide']){
+  for(const id of ['ai','games','music','dictionary','school','guide','life']){
     const response=await get('/sayt/'+id);
     assert.equal(response.headers.get('content-encoding'),'gzip');
     assert.ok(Number(response.headers.get('content-length'))<170000);

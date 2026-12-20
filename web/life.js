@@ -1,0 +1,414 @@
+import {icon,portrait,scene} from './life-art.js';
+import {cities,names,professions,tasks,market,lesson,project,challenges,boost,dayKey,eventOf,
+  level,resultText,play,today} from './life-game.js';
+
+const el=(tag,cls,...nodes)=>{
+  const element=document.createElement(tag);
+  if(cls)element.className='vl-'+cls;
+  element.append(...nodes.filter(node=>node!==null&&node!==undefined&&node!==false));
+  return element;
+};
+const box=(cls,...nodes)=>el('div',cls,...nodes);
+const button=(cls,fn,...nodes)=>{
+  const b=el('button',cls,...nodes);
+  b.type='button';b.onclick=()=>fn?.();
+  return b;
+};
+const detail=text=>el('small','detail',text);
+const title=text=>el('h2','section',text);
+const text=(name,desc)=>box('text',el('strong','',name),detail(desc));
+const fmt=n=>n.toLocaleString('ru-RU');
+const coin=(n,plus=false)=>el('span','gold',icon('coin'),(plus?'+':'')+fmt(n));
+const pill=i=>el('span','badge',icon(i));
+function meter(n,max,label){
+  const bar=el('progress','progress');
+  bar.max=max;bar.value=n;bar.setAttribute('aria-label',label);
+  return bar;
+}
+function picker(label,options,initial,cb){
+  const select=el('select','select');
+  options.forEach((v,i)=>select.append(new Option(v,String(i),false,i===initial)));
+  select.onchange=()=>cb(Number(select.value));
+  return el('label','field',label,select);
+}
+const wrap=(body)=>box('stack',...body);
+const localKey='vibe.life.guest.v1';
+export function createApp(root,auth){
+  const user=window.VIBE_WEB?window.VIBE_WEB.account:window.Telegram?.WebApp;
+  const online=Boolean(user?.initData);
+  const scope=online?String(user.initDataUnsafe?.user?.id||'member'):'guest';
+  let p=null,alias,code,world,screen='start',sequence=0,localError=false;
+  const login=()=>window.VIBE_WEB?window.vibeSignIn():location.assign('/sayt/life');
+  function page(name,...nodes){
+    sequence++;screen=name;
+    root.replaceChildren(...nodes.filter(Boolean));
+    root.scrollTop=0;window.scrollTo(0,0);
+    const heading=root.querySelector('h1,h2');
+    if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+  }
+  function message(note){
+    const value=box('notice',note);
+    value.setAttribute('role','status');
+    return value;
+  }
+  const action=(label,fn)=>button('primary',fn,label);
+  const plain=(label,fn)=>button('plain',fn,label);
+  function pending(title){
+    const line=message(title);
+    page('busy',box('panel',line));
+  }
+  function failed(e,retry){
+    page('error',box('panel',title('O‘yinni davom ettirish'),message(e.message||'Aloqani tekshiring.'),
+      action('Qayta yuklash',retry||open),p?plain('Shaharga qaytish',home):null));
+  }
+  async function rpc(action,move){
+    let res,data;
+    try{
+      const initData=online?await auth():'';
+      res=await fetch('/api/life',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action,move,initData}),signal:AbortSignal.timeout(16000)});
+      data=await res.json();
+    }catch{throw Error('Aloqa uzildi. Internetni tekshirib qayta urinib ko‘ring.')}
+    if(!res.ok){
+      if(data.code==='WEB_SESSION_EXPIRED')location.reload();
+      throw Error(data.error||'Qayta urinib ko‘ring.');
+    }
+    return data;
+  }
+  function sync(data){
+    p=data.player;alias=data.alias;code=data.code;
+  }
+  async function open(){
+    pending('Vibe City ochilmoqda…');
+    const req=sequence;
+    if(online){
+      try{
+        const data=await rpc('load');
+        if(req!==sequence)return;
+        sync(data);
+      }catch(e){if(req===sequence)failed(e);return}
+    }else{
+      try{
+        const saved=JSON.parse(localStorage.getItem(localKey));
+        if(saved&&names[saved.name]&&cities[saved.city]&&professions[saved.job]&&
+          Array.isArray(saved.assets)&&Array.isArray(saved.done)&&Array.isArray(saved.known)){
+          p=today(saved,dayKey());
+        }
+      }catch{localError=true}
+      if(p)alias=names[p.name];
+    }
+    if(!p)intro();else home();
+  }
+  function refreshWorld(done){
+    const req=sequence;
+    rpc('city').then(data=>{
+      if(req!==sequence)return;
+      world=data.world;done(null);
+    }).catch(e=>{if(req===sequence)done(e)});
+  }
+  const guestNote=()=>box('guest',detail(localError?'Bu brauzer saqlay olmayapti. O‘yin yopilganda natijalar yo‘qolishi mumkin.':
+    'Mehmon o‘yini shu qurilmada qoladi. Bot va saytda birga o‘ynash uchun alohida profil oching.'),
+    window.VIBE_WEB?plain('Kirish',login):detail('Profil uchun botdan oching.'));
+  async function send(move,done){
+    if(screen==='busy'||screen==='closed')return;
+    const old=p;
+    pending('Natija saqlanmoqda…');
+    const req=sequence;
+    const input={...move,version:p?.version,day:p?.day};
+    try{
+      if(online){
+        const data=await rpc('move',input);
+        if(req!==sequence)return;
+        sync(data);
+      }else{
+        p=play(p,input,{day:dayKey(),opponent:move.opponent});
+        alias=names[p.name];
+        try{localStorage.setItem(localKey,JSON.stringify(p));localError=false}catch{localError=true}
+      }
+      if(world&&old&&p.trees!==old.trees)world.trees+=p.trees-old.trees;
+      done(old);
+    }catch(e){if(req===sequence)failed(e)}
+  }
+
+  function intro(){
+    const config={face:0,name:0,city:0,job:0};
+    const hero=box('poster',scene(),box('posterText',el('h1','wordmark','Vibe ',el('span','','Life')),
+      el('p','','Bilimingiz bilan shahar quring.')));
+    const faces=box('faces'),roles=box('jobs');
+    function options(target,items,key){
+      const choose=i=>{
+        config[key]=i;
+        items.forEach((item,j)=>item.setAttribute('aria-pressed',String(j===i)));
+      };
+      items.forEach((b,i)=>{b.onclick=()=>choose(i);target.append(b)});
+      choose(0);
+    }
+    options(faces,Array.from({length:6},(_,i)=>{
+      const b=button('face',null,portrait(i));b.setAttribute('aria-label',(i+1)+'-qahramon');return b;
+    }),'face');
+    options(roles,professions.map(j=>button('job',null,icon(j.icon),j.name)),'job');
+    const fields=box('fields',picker('Taxallus',names,0,n=>config.name=n),
+      picker('O‘yin shahri',cities.map(c=>c[0]),0,n=>config.city=n));
+    const start=button('primary',()=>send({type:'start',...config},()=>home('Shaharga xush kelibsiz! Sizda 200 tanga bor.')),
+      'Hayotni boshlash →',coin(200,true));
+    const form=box('form',title('Qahramonni tanlang'),faces,fields,title('Birinchi kasbingiz'),roles,
+      start,online?detail('Reytingda o‘yin shahri, avatar, taxallus va tajriba ko‘rinadi.'):guestNote(),
+      detail('Tangalar faqat o‘yin ichida ishlaydi. Ularni pulga almashtirib bo‘lmaydi.'));
+    page('intro',box('setup',hero,form));
+  }
+  function profile(){
+    return box('profile',portrait(p.face),box('text',el('strong','',alias),detail(professions[p.job].name+' · '+level(p.xp)+'-daraja'),
+      meter(p.xp%100,100,'Tajriba '+p.xp)),button('wallet',()=>shop(),coin(p.cash),detail('Tanga')));
+  }
+  function nav(current){
+    const items=[['home','city','Shahar',home],['tasks','tasks','Vazifa',missions],['shop','shop','Bozor',shop],
+      ['career','hammer','Kasb',career],['rank','rank','Reyting',ranking]];
+    return el('nav','nav',...items.map(([id,path,label,callback])=>{
+      const b=button('navItem',()=>callback(),icon(path),label);
+      if(id===current)b.setAttribute('aria-current','page');
+      b.dataset.tab=id;return b;
+    }));
+  }
+  function shell(name,heading,...body){
+    page(name,profile(),nav(name),el('h1','heading',heading),...body);
+  }
+  function map(){
+    const count=online?world?.trees??p.trees:p.trees;
+    const view=box('map',scene(p,count));
+    for(const [cls,label,ico,fn] of [
+      ['house',p.assets.includes('house')?'Uyim':'Uy olish','home',shop],
+      ['office','Ish','hammer',missions],
+      ['park','Bog‘','tree',park]]){
+      const pin=button('pin',()=>fn(),icon(ico),label);
+      pin.dataset.place=cls;view.append(pin);
+    }
+    view.append(el('span','mapLabel','Vibe City'));
+    return view;
+  }
+  function home(info=''){
+    if(!online)p=today(p,dayKey());
+    const daily=tasks(p);
+    const active=daily.find(t=>!p.done.includes(t.id));
+    const buy=!p.assets.includes('house')&&p.cash>=500;
+    const next=buy?button('primary',()=>confirmBuy(market[0]),'Uy sotib olish',coin(500)):
+      active?button('primary',()=>begin(active),active.title+' →',coin(active.reward,true)):
+      action('Kasblarni ko‘rish →',career);
+    const heading=buy?'Birinchi uyingizga tanga yetadi!':!p.assets.includes('house')?
+      'Uy olish uchun '+fmt(500-p.cash)+' tanga kerak':active?'Bugungi vazifalar':'Bugungi mashqlar tugadi';
+    const treeTotal=online?world?.trees??p.trees:p.trees;
+    const view=map();
+    const card=box('focus',box('row',el('h2','',heading),el('b','count',daily.filter(t=>p.done.includes(t.id)).length+' / 6')),next);
+    const garden=button('line',park,pill('tree'),text('Vibe City bog‘i',project(treeTotal).title+' · '+treeTotal+' ta ko‘chat'),'›');
+    const main=box('main',view,box('side',card,garden,button('line',()=>begin(daily[5]),pill('duel'),
+      text('Do‘st bilan bahs',p.rival!==undefined?resultText(p.duel,p.rival):'5 savol · 1 000 tanga'),'›')));
+    page('home',profile(),info?message(info):null,main,nav('home'),
+      box('hint',detail(cities[p.city][0]+' · '+p.xp+' tajriba · Tangalar faqat o‘yin uchun.')),
+      !online?guestNote():null);
+    if(online&&!world)refreshWorld(e=>{
+      if(!e){view.replaceWith(map());garden.querySelector('small').textContent=project(world.trees).title+' · '+world.trees+' ta ko‘chat'}
+      else garden.querySelector('small').textContent='Umumiy natijani yangilash →';
+    });
+  }
+  function missions(){
+    const cards=tasks(p).map(t=>{
+      const done=p.done.includes(t.id);
+      const pending=t.id==='duel'&&p.rival===undefined&&done;
+      const b=button('line',()=>begin(t),pill(t.icon),text(t.title,pending?'Natijani solishtirish':t.desc),
+        done&&!pending?icon('check'):coin(t.reward,true));
+      b.dataset.task=t.id;
+      if(done&&!pending&&t.id!=='duel')b.disabled=true;
+      return b;
+    });
+    shell('tasks','Kunlik vazifalar',wrap(cards),detail('Har bir mukofot kuniga bir marta beriladi. Vazifalar Moskva vaqti bilan 00:00 da yangilanadi.'));
+  }
+  function career(){
+    const list=professions.map((j,i)=>{
+      const is=p.job===i,learned=p.known.includes(i);
+      const b=button('line',()=>learned?send({type:'job',job:i},()=>home('Yangi ish joyingiz tayyor.')):begin(lesson(i)),
+        pill(j.icon),text(j.name,is?'Hozirgi kasbingiz':learned?'Shu kasbda ishlash':'5 ta mashqni bajarib o‘rganing'),
+        is?icon('check'):learned?'→':coin(5000,true));
+      b.disabled=is;b.dataset.job=i;return b;
+    });
+    shell('career','Kasblar',wrap(list),detail('Har bir yangi kasb uchun mukofot bir marta beriladi. Kasbni almashtirsangiz ham kuniga bitta ish buyurtmasini bajarishingiz mumkin.'));
+  }
+  function shop(){
+    const list=market.map(item=>{
+      const owned=p.assets.includes(item.id);
+      const needJob=item.job!=null&&!p.known.includes(item.job);
+      const needItem=item.needs&&!p.assets.includes(item.needs);
+      const desc=needJob?professions[item.job].name+' kasbini o‘rganing':needItem?'Avval '+market.find(x=>x.id===item.needs).name+' oling':
+        'Har buyurtmaga +'+fmt(item.boost)+' tanga';
+      const b=button('line',()=>needJob?career():confirmBuy(item),pill(item.icon),text(item.name,desc),
+        owned?icon('check'):needJob||needItem?icon('lock'):coin(item.price));
+      b.disabled=owned||Boolean(needItem);b.dataset.item=item.id;return b;
+    });
+    shell('shop','Shahar bozori',detail('Ish buyurtmasi uchun hozirgi qo‘shimcha daromad +'+fmt(boost(p))+' tanga.'),
+      wrap(list),detail('Xaridlar faqat o‘yin tangalari bilan amalga oshiriladi.'));
+  }
+  function confirmBuy(item){
+    const missing=item.price-p.cash;
+    page('confirm',profile(),box('panel',pill(item.icon),title(item.name),
+      box('row','Narxi',coin(item.price)),box('row','Har buyurtmaga',coin(item.boost,true)),
+      missing>0?message('Yana '+fmt(missing)+' tanga kerak.'):detail('Xariddan keyin '+fmt(-missing)+' tanga qoladi.'),
+      missing>0?action('Vazifalarni bajarish',missions):action('Sotib olish',()=>send({type:'buy',id:item.id},
+        ()=>home(item.name+' sotib olindi. Har buyurtmaga yana '+item.boost+' tanga olasiz.'))),plain('Bozorga qaytish',shop)));
+  }
+function reward(task,old){
+    const money=p.cash-old.cash;
+    page('reward',profile(),box('panel',pill('check'),title(task.title+' · Bajarildi!'),
+      box('row','Mukofot',coin(money,true)),box('row','Tajriba','+'+(p.xp-old.xp)),
+      p.trees>old.trees?message('Shahar bog‘iga bitta ko‘chat qo‘shildi.'):null,
+      !p.assets.includes('house')&&p.cash>=500?action('Uy sotib olish',()=>confirmBuy(market[0])):action('Vazifalar',missions),
+      plain('Shaharga qaytish',home)));
+  }
+  async function story(task){
+    pending('Bugungi voqea tayyorlanmoqda…');
+    const req=sequence;
+    let event;
+    try{event=(await rpc('story')).event}catch{event=eventOf(p.day)}
+    if(req!==sequence)return;
+    const buttons=[event.a,event.b].map((label,pick)=>button('line',()=>send({type:'finish',id:'story',pick},
+      old=>reward(task,old)),pill(pick?'tree':'star'),text(label,pick?'+20 tajriba va 1 ko‘chat':'+10 tajriba'),coin(pick?100:200,true)));
+    page('story',profile(),box('panel',detail(event.ai?'Kun voqeasi · AI':'Kun voqeasi'),title(event.text),
+      detail('Bugun nima qilasiz?'),...buttons,plain('Vazifalarga qaytish',missions)));
+  }
+  function begin(task){
+    if(p.day!==dayKey())return open();
+    if(task.id==='story')return story(task);
+    if(task.id==='duel'&&p.duel!==undefined)return duel();
+    quiz(task);
+  }
+  function quiz(task,second=false){
+    const id=task.id,questions=challenges(p,id),training=id.startsWith('job'),match=id==='duel';
+    const progressKey='vibe.life.quiz.'+scope+'.'+id+(id==='work'?p.job:'')+(second?'.2':'');
+    let answers=[];
+    try{
+      const data=JSON.parse(localStorage.getItem(progressKey));
+      if(data?.day===p.day&&Array.isArray(data.answers)&&data.answers.length<questions.length&&
+        data.answers.every((n,i)=>Number.isInteger(n)&&n>=0&&n<3&&(match||questions[i].correct===n)))answers=data.answers;
+    }catch{}
+    function next(){
+      const i=answers.length,q=questions[i];
+      const choices=box('stack');
+      const feedback=box('feedback');
+      const leave=second?duel:training?career:missions;
+      const more=i+1<questions.length;
+      const label=second?'Ikkinchi o‘yinchi':task.title;
+      const panel=box('panel',box('row',el('strong','',label),el('b','count',(i+1)+' / '+questions.length)),
+        meter(i+1,questions.length,'Savollar'),match?detail('Bahsda faqat birinchi javob hisoblanadi.'):null,
+        q.passage?el('p','passage',q.passage):null,title(q.prompt),choices,feedback,plain('Orqaga',leave));
+      function select(n){
+        const correct=q.correct===n;
+        Array.from(choices.children).forEach((el,k)=>{
+          el.disabled=true;
+          if(k===q.correct)el.dataset.mark='right';
+          else if(k===n)el.dataset.mark='wrong';
+        });
+        const note=message(box('text',el('strong','',correct?'To‘g‘ri!':'Javob — '+q.choices[q.correct]),detail(q.explanation)));
+        note.dataset.good=String(correct);
+        const go=correct||match;
+        const btn=action(!go?'Qayta urinish':more?'Keyingi savol →':match?'Natijani ko‘rish':'Mukofotni olish',()=>{
+          if(!go)return next();
+          answers.push(n);
+          if(more){
+            try{localStorage.setItem(progressKey,JSON.stringify({day:p.day,answers}))}catch{}
+            return next();
+          }
+          const move=second?{type:'compare',opponent:answers.reduce((v,a,j)=>v+Number(a===questions[j].correct),0)}:
+            {type:'finish',id,answers};
+          send(move,old=>{
+            try{localStorage.removeItem(progressKey)}catch{}
+            if(match)duel();else reward(task,old);
+          });
+        });
+        feedback.append(note,btn);
+        btn.scrollIntoView({block:'nearest'});
+      }
+      q.choices.forEach((value,index)=>{
+        const answer=button('answer',()=>select(index),el('span','letter','ABC'[index]),String(value));
+        answer.dataset.answer=index;choices.append(answer);
+      });
+      page(second?'second':training?'train':'quiz',panel);
+    }
+    next();
+  }
+  function duel(){
+    const compared=p.rival!==undefined;
+    const body=[pill('duel'),title(compared?resultText(p.duel,p.rival):'Do‘st bilan bahs'),
+      box('row','Sizning natijangiz',el('b','',p.duel+' / 5'))];
+    if(compared)body.push(box('row','Do‘stingiz',el('b','',p.rival+' / 5')),box('row','Bahs mukofoti',coin(1000,true)));
+    if(online){
+      const own=el('code','code',code);
+      const copy=plain('Nusxalash',async()=>{
+        try{await navigator.clipboard.writeText(code);copy.textContent='Nusxalandi!'}
+        catch{copy.textContent='Kodni bosib ushlab nusxalang'}
+      });
+      body.push(detail('Natija kodingizni do‘stingizga bering. U ham bugun 5 savolni yechib, sizning kodingizni kiritishi mumkin.'),
+        box('row',own,copy));
+      if(!compared){
+        const input=el('input','input');
+        input.maxLength=10;input.autocomplete='off';input.spellcheck=false;input.placeholder='Do‘stingizning kodi';
+        input.setAttribute('aria-label','Do‘stingizning kodi');
+        const submit=action('Solishtirish',()=>send({type:'compare',code:input.value.trim().toUpperCase()},duel));
+        input.oninput=()=>{submit.disabled=!/^[a-f0-9]{10}$/i.test(input.value.trim())};input.oninput();
+        body.push(input,detail('Har biringiz boshqa o‘yinchining kodini kiritib, kuniga bir marta 1 000 tanga olasiz.'),submit);
+      }
+    }else if(!compared){
+      body.push(detail('Telefonni do‘stingizga bering. U ham shu 5 savolga javob bergach, natijalar solishtiriladi.'),
+        action('Ikkinchi o‘yinchi boshlaydi',()=>quiz(tasks(p)[5],true)));
+    }
+    page('duel',profile(),box('panel',...body,plain('Shaharga qaytish',home)));
+  }
+  function park(){
+    function show(error){
+      const trees=online?world?.trees??p.trees:p.trees;
+      const plan=project(trees),planted=p.done.includes('plant');
+      const grow=action(planted?'Bugun ko‘chat ekdingiz':'Ko‘chat ekish · +10 tajriba',()=>send({type:'plant'},park));
+      grow.disabled=planted;
+      page('park',box('panel',box('map',scene(p,trees)),title(plan.title),
+        box('row',online&&!error?'Umumiy ko‘chatlar':'Ko‘chatlaringiz',el('b','',trees+' / '+plan.goal)),
+        meter(plan.count,plan.size,'Bog‘ rivoji'),
+        detail('Keyingi bosqichga '+(plan.goal-trees)+' ta ko‘chat qoldi. Birinchi 5 ta ko‘chatdan so‘ng favvora ishga tushadi.'),
+        online&&!error?detail('Shaharda '+world.total+' o‘yinchi va '+world.shops+' ta biznes bor. Siz '+p.trees+' ta ko‘chat ekdingiz.'):
+          online?message('Umumiy natijani hozir olib bo‘lmadi.'):detail('Mehmon sifatida o‘z bog‘ingizni o‘stirasiz. Umumiy shahar uchun profilingizga kiring.'),
+        grow,plain('Shaharga qaytish',home)));
+    }
+    if(!online)return show();
+    pending('Vibe City bog‘i ochilmoqda…');
+    refreshWorld(show);
+  }
+  function ranking(){
+    shell('rank','Shahar reytingi',message('Natijalar yuklanmoqda…'));
+    refreshWorld(error=>{
+      if(error)return shell('rank','Shahar reytingi',message(error.message),action('Yana urinish',ranking));
+      function render(key){
+        const list=world[key];
+        const tabs=box('tabs');
+        const groups=online?[['all','Hamma'],['city',cities[p.city][0]],['country',cities[p.city][1]]]:[['all','Hamma']];
+        for(const [id,label] of groups){
+          const tab=button('tab',()=>render(id),label);
+          tab.setAttribute('aria-pressed',String(id===key));tabs.append(tab);
+        }
+        const rows=list.top.map(r=>{
+          const row=box('line',el('b','place',String(r.place)),portrait(r.face),
+            text(r.alias,cities[r.city][0]),el('b','points',fmt(r.xp)));
+          if(r.mine)row.dataset.mine='true';
+          return row;
+        });
+        shell('rank','Shahar reytingi',tabs,
+          detail(list.count+' ta o‘yinchi · Tajriba bo‘yicha eng yaxshi 10 ta natija'),
+          list.mine?message('Siz '+list.mine+'-o‘rindasiz. Tajribangiz — '+fmt(p.xp)+'.'):null,
+          rows.length?wrap(rows):message('Hali hech kim reytingga kirmagan.'),!online?guestNote():null);
+      }
+      render('all');
+    });
+  }
+  function back(){
+    if(screen==='busy')return true;
+    if(!p||['home','intro','closed'].includes(screen))return false;
+    const previous={train:career,quiz:missions,story:missions,confirm:shop,second:duel};
+    (previous[screen]||home)();
+    return true;
+  }
+  return {open,back,leave(){sequence++;screen='closed';root.replaceChildren()}};
+}

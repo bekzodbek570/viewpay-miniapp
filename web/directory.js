@@ -16,6 +16,7 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
   const norm=s=>s.toLowerCase().replace(/['‘’ʻʼ\x60]/g,'').trim();
   const keywords={ai:'deepseek gpt chatgpt sun’iy intellekt',videos:'kino film kinozal',music:'musiqa muzika qo‘shiq mp3',tv:'televizor televizion sport online tv',talaba:'universitet o‘qish mustaqil ish kurs test slayd',translator:'tarjima til',suhbat:'chat ovoz',call:'aloqa telefon',nearby:'masjid oshxona xarita',namoz:'azon masjid',books:'kitob o‘qish badiiy',stories:'story istorya',
     dictionary:'ingliz tili english definition definitions dictionary vocabulary word meaning talaffuz so‘zlar iboralar ta’rif misollar tarjima o‘zbekcha inglizcha',
+    life:'vibe city hayot shahar uy mashina biznes o‘yin kasb tanga bilim bahsi',
     guide:'yordamchi id karta pasport konsullik rossiya moskva migratsiya patent snils inn o‘zbekiston haydovchi guvohnoma nikoh tug‘ilganlik nafaqa pensiya soliq jarima my.gov.uz',
     school:'o‘quvchi savol test maktab matematika rus ingliz ona tili fizika kimyo biologiya geografiya tarix mashq reyting'};
   for(const name of categories){

@@ -441,6 +441,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </style><link rel="stylesheet" href="/talaba/style.css">
 <link rel="stylesheet" href="/web/dictionary.css">
 <link rel="stylesheet" href="/web/learning.css">
+<link rel="stylesheet" href="/web/life.css">
 </head>
 <body>
 
@@ -496,6 +497,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <button data-bot-service="translator" onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
 <button data-bot-service="dictionary" type="button" onclick="go('dictionary')"><span class="ic3" style="--light:#43ddc8;--dark:#046869" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#dictionary"/></svg></span>Inglizcha lug‘at</button>
 <button data-bot-service="school" type="button" onclick="go('school')"><span class="ic3" style="--light:#b98aff;--dark:#5f36b0" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#school"/></svg></span>Vibe Maktab</button>
+<button data-bot-service="life" type="button" onclick="go('life')"><span class="ic3" style="--light:#5fe6d4;--dark:#075470" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#life"/></svg></span>Vibe Life</button>
 <button data-bot-service="guide" type="button" onclick="go('guide')"><span class="ic3" style="--light:#6abaff;--dark:#2653aa" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#guide"/></svg></span>Davlat xizmatlari</button>
 <button data-bot-service="talaba" type="button" id="talabaMenu" onclick="go('talaba')"><span class="ic3" style="--light:#3dd5bf;--dark:#046869" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 24 7l21 10-21 10Z" fill="#fff"/><path d="M11 25v8q13 10 26 0v-8M43 19v13"/><circle cx="43" cy="35" r="2" fill="#ffe1a0" stroke="#ffe1a0"/></svg></span><b>Vibe Talaba<small>Mustaqil ish, referat va taqdimot</small></b><i aria-hidden="true">›</i></button>
 <button data-bot-service="suhbat" id="vsMenu" type="button" onclick="go('suhbat')"><span class="ic3" style="--light:#b790ff;--dark:#592be4" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M5 21v6m9-14v22M24 6v36m10-26v16m9-12v8"/></svg></span>Vibe Suhbat</button>
@@ -679,6 +681,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 
 <section class="page" id="dictionary" aria-label="Inglizcha lug‘at"><p role="status">Lug‘at yuklanmoqda…</p></section>
 <section class="page" id="school" aria-label="Vibe Maktab"><p role="status">Mashqlar yuklanmoqda…</p></section>
+<section class="page" id="life" aria-label="Vibe Life"><p role="status">Vibe City ochilmoqda…</p></section>
 <section class="page" id="guide" aria-label="Davlat xizmatlari"><p role="status">Xizmatlar yuklanmoqda…</p></section>
 <section class="page" id="translator">
  <div class="section-title">🌐 Tarjimon</div><div class="panel" style="padding:16px">
@@ -4095,7 +4098,7 @@ function handlePageBack(){
   return;
  }
  const page=document.querySelector(".page.active")?.id;
- if((page==="school"||page==="guide")&&learningApps[page]?.back())return;
+ if((page==="school"||page==="guide"||page==="life")&&learningApps[page]?.back())return;
  if(page==="talaba"&&studentApp?.back())return;
  if(page==="ai"&&aiCurrent){
   aiClosePanel();
@@ -4204,10 +4207,10 @@ const learningApps=Object.create(null);
 async function openLearning(id){
  const page=document.getElementById(id);
  try{
-  const {createApp}=await (id==="school"?import("/web/school.js"):import("/web/guide.js"));
+  const {createApp}=await (id==="life"?import("/web/life.js"):id==="school"?import("/web/school.js"):import("/web/guide.js"));
   if(!page.classList.contains("active"))return;
   learningApps[id]??=createApp(page,getTelegramInitData);
-  learningApps[id].open();
+  await learningApps[id].open();
  }catch{
   const retry=document.createElement("button");
   retry.textContent="Qayta urinish";retry.onclick=()=>openLearning(id);
@@ -4263,7 +4266,7 @@ go=function(id){
   ++serialRequestVersion;stopSerialFeed();stopActiveVideo("serialPlayer");
  }
  originalGo(id);
- if((current==="school"||current==="guide")&&current!==id){
+ if((current==="school"||current==="guide"||current==="life")&&current!==id){
   learningApps[current]?.leave();
   setAiTelegramBack(false);
  }
@@ -4284,7 +4287,7 @@ go=function(id){
  }
  if(id==="talaba"&&current!=="talaba"){setAiTelegramBack(true);openStudent()}
  if(id==="dictionary"){if(current!==id)setAiTelegramBack(true);openDictionary()}
- if(id==="school"||id==="guide"){if(current!==id)setAiTelegramBack(true);openLearning(id)}
+ if(id==="school"||id==="guide"||id==="life"){if(current!==id)setAiTelegramBack(true);openLearning(id)}
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){

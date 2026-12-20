@@ -212,3 +212,20 @@ vibe-school-private bo‘limida ikki hafta uchun navbat bilan yoziladigan
 fayllarda haftalik taxallus kaliti, ball va qatnashilgan oxirgi kun saqlanadi.
 Server bitta nusxada ishlashi kerak. Yangi AI izohlari hisobga kuniga 10 tagacha.
 AI xizmati ulanmasa ham savollarning tayyor izohlari ishlaydi.
+## Vibe Life
+
+`/sayt/life` va `/bot?section=life` da bir xil o‘yin ishlaydi. Mehmonning
+natijasi shu brauzerda qoladi. Saytga bot orqali kirgan foydalanuvchining
+Telegram va saytdagi qahramoni bitta. Mehmon natijasi hisobga o‘tkazilmaydi.
+O‘yin tangalari alohida saqlanadi, ularni sotib olish yoki yechish mumkin emas.
+
+`POST /api/life` har bir amalni saqlangan holat va versiya bo‘yicha tekshiradi.
+Kun Moskva vaqti bilan yarim tunda yangilanadi. Do‘st bilan bahs uchun
+kunlik natija kodi ishlatiladi. Reytingda taxallus, avatar, tanlangan shahar
+va tajriba ko‘rinadi. Kun voqeasi uchun AI ishlamasa, tayyor hikoya chiqadi.
+
+Server bitta nusxada ishlashi kerak. Amallar bir jarayon ichida navbatga
+olinadi. Birinchi murojaatda Supabase Storage ichida yopiq
+`vibe-life-private` bo‘limi yaratiladi. Ma’lumotlar 8 ta faylga taqsimlanadi,
+har bir fayl hajmi 2 MiB bilan cheklangan. Bir nechta nusxaga o‘tishdan
+oldin saqlashni tranzaksiyali bazaga ko‘chiring.

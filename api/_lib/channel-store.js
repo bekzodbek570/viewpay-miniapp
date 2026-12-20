@@ -12,7 +12,7 @@ const duplicate = e => Number(e?.statusCode ?? e?.status) === 409 ||
 const missing = e => Number(e?.statusCode ?? e?.status) === 404 ||
   /^(NoSuchKey|NoSuchBucket)$/i.test(e?.code) || /^(Object|Bucket) not found/i.test(e?.message);
 
-export function createChannelStore(storage, bucketName = BUCKET) {
+export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit = 65536) {
   let initializing;
   async function connect() {
     if (!storage) throw new Error("storage unavailable");
@@ -25,7 +25,7 @@ export function createChannelStore(storage, bucketName = BUCKET) {
     let bucket = await lookup();
     if (!bucket) {
       const { error } = await storage.createBucket(bucketName, {
-        public: false, allowedMimeTypes: ["application/json"], fileSizeLimit: 65536,
+        public: false, allowedMimeTypes: ["application/json"], fileSizeLimit,
       });
       if (error && !duplicate(error)) throw error;
       bucket = await lookup();

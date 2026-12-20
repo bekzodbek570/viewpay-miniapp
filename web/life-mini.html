@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a101d">
+  <title>Vibe Life — VibeGo.uz</title>
+  <link rel="stylesheet" href="/web/theme.css">
+  <link rel="stylesheet" href="/web/life.css">
+  <link rel="modulepreload" href="/web/life.js">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="w-bot">
+  <header id="lifeBar">
+    <button id="lifeBack" type="button">← Orqaga</button>
+    <div><!--web:brand--></div>
+  </header>
+  <main class="page active" id="life"><p role="status">Vibe City ochilmoqda…</p></main>
+  <script type="module">
+    const tg=window.Telegram?.WebApp,root=document.getElementById('life');
+    let app;
+    const back=()=>{
+      if(app?.back())return;
+      if(tg?.initData)return tg.close();
+      if(history.length>1)history.back();
+      else location.assign('/sayt/life');
+    };
+    document.getElementById('lifeBack').onclick=back;
+    tg?.ready();
+    if(tg?.initData&&tg.isVersionAtLeast?.('6.1')){
+      tg.BackButton?.onClick(back);
+      tg.BackButton?.show();
+    }
+    try{
+      const {createApp}=await import('/web/life.js');
+      app=createApp(root,async()=>tg?.initData);
+      await app.open();
+    }catch{
+      const retry=document.createElement('button');
+      retry.textContent='Qayta urinish';
+      retry.onclick=()=>location.reload();
+      root.replaceChildren('O‘yin yuklanmadi. ',retry);
+    }
+  </script>
+</body>
+</html>
