@@ -90,7 +90,11 @@ export function openService(id,user,signIn){
     sharedGo(key);
   };
   if(user){
-    window.loadUser().finally(()=>{if($('webTop'))enter()});
+    window.loadUser().finally(async()=>{
+      if(!$('webTop'))return;
+      if(id!=='policy')await window.vbInitRegistration();
+      if($('webTop'))enter();
+    });
   }else enter();
   document.body.classList.add('w-ready');
 }

@@ -1,75 +1,133 @@
-// Vibe.uz profil API (Vercel). Kalitlar muhit o‘zgaruvchilarida.
-// Kerak: SUPABASE_URL, SUPABASE_SERVICE_KEY, BOT_TOKEN
-// Jadval: profiles (tg_id text primary key, first text, last text, photo_url text, updated_at timestamptz)
-const crypto = require('crypto');
+// Registration records are private and separate from the legacy public list.
+import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { verifyTelegramInitData } from './telegram-auth.js';
+import { createChannelStore } from './_lib/channel-store.js';
+import { calendarDay, dateError, validName } from '../web/birth-date.js';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
-const SB = process.env.SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_KEY;
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
-const hdr = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
-const clean = s => String(s || '').trim().slice(0, 40);
-const nameOk = s => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
+const bucket='vibe-registration-private';
+const publicFields='first,last,photo_url';
+const unavailable='Profilni saqlash xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring.';
+const pickPublic=row=>({first:row.first,last:row.last,photo_url:row.photo_url||null});
+const recordKey=id=>'members/'+String(id);
+const isMissingTable=e=>e?.code==='PGRST205'||e?.code==='42P01';
+const picture=x=>typeof x==='string'&&x.length<300000&&/^(https:\/\/|data:image\/(?:png|webp|jpeg);base64,|\/api\/profile-photo\?)/.test(x)?x:null;
 
-// Telegram WebApp initData imzosini tekshiradi (rasmiy usul). Qaytaradi: Telegram user yoki null.
-function verifyInitData(initData) {
-  if (!initData || !BOT_TOKEN) return null;
-  const params = new URLSearchParams(initData);
-  const hash = params.get('hash');
-  if (!hash) return null;
-  params.delete('hash');
-  const dataCheck = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => k + '=' + v).join('\n');
-  const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-  const calc = crypto.createHmac('sha256', secret).update(dataCheck).digest('hex');
-  if (calc.length !== hash.length || !crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(hash))) return null;
-  const authDate = Number(params.get('auth_date') || 0);
-  if (!authDate || Date.now() / 1000 - authDate > 86400) return null; // 24 soatdan eski imzo qabul qilinmaydi
-  try { return JSON.parse(params.get('user') || 'null'); } catch (e) { return null; }
+// Check read / write / overwrite at startup without a user, real date or public URL.
+export async function checkStore(store){
+  const key='checks/'+randomUUID();
+  if(await store.get(key)!==null)throw new Error('registration storage conflict');
+  if(!await store.put(key,{check:1}))throw new Error('registration storage conflict');
+  try{
+    await store.put(key,{check:2},true);
+    if((await store.get(key))?.check!==2)throw new Error('registration storage read failed');
+  }finally{await store.remove(key)}
 }
 
-module.exports = async function handler(req, res) {
-  Object.entries(cors).forEach(([k, v]) => res.setHeader(k, v));
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (!SB || !KEY) return res.status(503).json({ error: 'Server sozlanmagan' });
-
-  // Hamma uchun ro‘yxat: faqat ism, familiya, rasm. Telegram ID berilmaydi.
-  if (req.method === 'GET') {
-    const r = await fetch(SB + '/rest/v1/profiles?select=first,last,photo_url&order=updated_at.desc&limit=200', { headers: hdr });
-    if (!r.ok) return res.status(502).json({ error: 'Ma’lumot olinmadi' });
-    return res.status(200).json({ ok: true, items: await r.json() });
-  }
-
-  if (req.method === 'POST') {
-    const body = req.body || {};
-    // Kimligi faqat Telegram imzosi orqali tasdiqlanadi (client yuborgan ID ishonilmaydi)
-    const tgUser = verifyInitData(body.initData);
-    if (!tgUser || !tgUser.id) return res.status(401).json({ error: 'Telegram orqali tasdiqlanmagan' });
-    const f = clean(body.first), l = clean(body.last);
-    if (!nameOk(f) || !nameOk(l)) return res.status(400).json({ error: 'Ism va familiya noto‘g‘ri' });
-    let photo = typeof body.photo_url === 'string' && body.photo_url.startsWith('https://') && body.photo_url.length < 300000 ? body.photo_url : null;
-    // Telegram Mini App user obyektida photo_url bermaydi. Rasmni Bot API orqali olamiz.
-    if (!photo && BOT_TOKEN) {
-      try {
-        const photosRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUserProfilePhotos?user_id=${tgUser.id}&limit=1`);
-        const photosJson = await photosRes.json();
-        const fileId = photosJson?.result?.photos?.[0]?.slice(-1)?.[0]?.file_id;
-        if (photosJson?.ok && fileId) photo = `/api/profile-photo?user_id=${encodeURIComponent(tgUser.id)}`;
-      } catch (e) { console.error('Telegram profil rasmi olinmadi:', e); }
+function source(){
+  let current,connection;
+  const url=(process.env.SUPABASE_URL||'').trim().replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,'');
+  const keys=new Set([process.env.SUPABASE_SECRET_KEY,process.env.SUPABASE_SERVICE_KEY,process.env.SUPABASE_SERVICE_ROLE_KEY].map(v=>v?.trim()).filter(Boolean));
+  async function connect(){
+    for(const key of keys){
+      try{
+        const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},
+          global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(7000)})}});
+        const store=createChannelStore(db.storage,bucket,384*1024);
+        await checkStore(store);
+        // Keep the existing directory compatible when its optional table is installed.
+        const legacy={
+          async list(){
+            const {data,error}=await db.from('profiles').select(publicFields).order('updated_at',{ascending:false}).limit(200);
+            if(isMissingTable(error))return [];
+            if(error)throw error;
+            return data;
+          },
+          async read(id){
+            const {data}=await db.from('profiles').select(publicFields).eq('tg_id',String(id)).maybeSingle();
+            return data;
+          },
+          async save(id,profile){
+            const row={tg_id:String(id),...pickPublic(profile),updated_at:new Date().toISOString()};
+            const {error}=await db.from('profiles').upsert(row,{onConflict:'tg_id'});
+            if(error&&!isMissingTable(error))throw error;
+          },
+          async remove(id){
+            const {error}=await db.from('profiles').delete().eq('tg_id',String(id));
+            if(error&&!isMissingTable(error))throw error;
+          }
+        };
+        return current={store,legacy};
+      }catch(e){console.warn('[Profil] Private storage unavailable',e?.name,e?.status??'',e?.code??'')}
     }
-    const row = { tg_id: String(tgUser.id), first: f, last: l, photo_url: photo, updated_at: new Date().toISOString() };
-    const r = await fetch(SB + '/rest/v1/profiles?on_conflict=tg_id', {
-      method: 'POST',
-      headers: { ...hdr, Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(row),
-    });
-    if (!r.ok) return res.status(502).json({ error: 'Saqlanmadi' });
-    return res.status(200).json({ ok: true });
+    throw new Error('Private registration storage unavailable');
   }
+  return {
+    ready:()=>Boolean(current),
+    open:()=>connection??=connect().catch(e=>{connection=undefined;throw e}),
+  };
+}
 
-  res.setHeader('Allow', 'GET, POST');
-  return res.status(405).json({ error: 'Method not allowed' });
-};
+const storage=source();
+export const registrationReady=storage.ready;
+export const prepareRegistration=storage.open;
+
+export function createProfileHandler({open=storage.open,verify=verifyTelegramInitData,now=Date.now}={}){
+  return async function profile(req,res){
+    res.setHeader('Cache-Control','private, no-store');
+    const fail=(status,error)=>res.status(status).json({error});
+    try{
+      if(req.method==='GET'){
+        const {legacy}=await open();
+        return res.json({ok:true,items:(await legacy.list()).map(pickPublic)});
+      }
+      if(req.method!=='POST')return fail(405,'Noto‘g‘ri so‘rov.');
+      const body=req.body||{};
+      const user=verify(body.initData);
+      if(!user?.id)return fail(401,'Telegram orqali qayta kiring.');
+      const id=user.id;
+      const key=recordKey(id);
+      const action=body.action??'save';
+      if(!['get','save','remove'].includes(action))return fail(400,'Noma’lum amal.');
+      const today=calendarDay(now(),body.minutesEast);
+      const provided=Object.hasOwn(body,'birthDate');
+      if(action==='save'&&provided){
+        const error=dateError(body.birthDate,today);
+        if(error)return fail(400,error);
+      }
+      const {store,legacy}=await open();
+      if(action==='remove'){
+        await legacy.remove(id);
+        await store.remove(key);
+        return res.json({ok:true});
+      }
+      const saved=await store.get(key);
+      // The response never includes the date, year or age, even on an owner read.
+      function owner(profile){
+        const registered=!!profile?.birthDate&&!dateError(profile.birthDate,today);
+        return res.json({ok:true,id,registered,
+          first:profile?.first||'',last:profile?.last||'',photo:picture(profile?.photo_url),
+          birthdayToday:registered&&profile.birthDate.slice(5)===today.slice(5)});
+      }
+      if(action==='get'){
+        if(saved)return owner(saved);
+        const old=await legacy.read(id).catch(()=>null);
+        return owner(old?pickPublic(old):null);
+      }
+      const first=body.first??saved?.first,last=body.last??saved?.last;
+      if(!validName(first)||!validName(last))return fail(400,'Ism va familiyani harflar bilan kiriting.');
+      const birthDate=provided?body.birthDate:saved?.birthDate;
+      const error=dateError(birthDate,today);
+      if(error)return fail(400,error);
+      const photo_url=Object.hasOwn(body,'photo_url')?picture(body.photo_url):saved?.photo_url||null;
+      const record={first:first.trim(),last:last.trim(),birthDate,photo_url};
+      if(!await store.put(key,record,!!saved))return fail(409,'Profil o‘zgardi. Ilovani qayta oching.');
+      // A failure in the old listing must not undo the private registration.
+      await legacy.save(id,pickPublic(record)).catch(()=>console.warn('[Profil] Public directory update unavailable'));
+      return owner(record);
+    }catch{
+      return fail(503,unavailable);
+    }
+  };
+}
+export default createProfileHandler();

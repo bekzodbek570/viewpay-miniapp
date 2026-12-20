@@ -1,0 +1,51 @@
+/* Shared profile form, scoped away from the separate dating profile. */
+body:has(.vb-member[open]){overflow:hidden}
+dialog.vb-member{
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(394px,calc(100% - 28px));
+  max-width:none;max-height:calc(100vh - 30px);max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;overscroll-behavior:contain;padding:clamp(17px,5vw,25px);
+  border-radius:24px;border:1px solid #354b68;color:#f5f8ff;text-align:left;
+  font:15px/1.4 var(--face,system-ui,sans-serif);
+  background:radial-gradient(ellipse at 98% 0%,#1f3b59 0,transparent 52%),linear-gradient(145deg,#17263e,#0c1729 92%);
+  box-shadow:0 16px 75px #020712a8;color-scheme:dark;
+}
+dialog.vb-member::backdrop{background:#040916c9;backdrop-filter:blur(6px)}
+.vb-member *{box-sizing:border-box}
+.vb-member [hidden]{display:none!important}
+.vb-member .vb-stamp,.vb-member .vb-self{display:flex;align-items:center;gap:10px}
+.vb-stamp{margin-bottom:14px;font-size:19px;letter-spacing:-.7px;font-weight:780}
+.vb-stamp em{color:#ffcf80;font-style:normal}
+.vb-calendar{width:37px;height:37px;background:#ffcf8014;color:#ffcf80;border-radius:12px;padding:7px}
+dialog.vb-member h2{color:#f4f8ff;font-size:clamp(20px,5.6vw,24px);line-height:1.2;font-weight:760;text-align:inherit;margin:0 0 15px;letter-spacing:-.62px;overflow-wrap:anywhere}
+dialog.vb-member .vb-self{justify-content:space-between;margin-bottom:12px;font-size:15px;overflow-wrap:anywhere}
+.vb-member #vbRename{color:#ffcf80;background:none;border:0;padding:5px 0;font:600 14px/1.2 var(--face,system-ui,sans-serif);cursor:pointer}
+.vb-member label,.vb-member legend{font-size:14px;color:#d9e3f3;display:block;font-weight:550;margin:10px 0 5px}
+.vb-member input{font:400 16px/1.35 var(--face,system-ui,sans-serif);display:block;min-width:0;width:100%;margin:0;padding:11px 12px;color:#f5f8ff;border:1px solid #354d6b;background:#0b1528;border-radius:13px;box-shadow:none}
+.vb-member input::placeholder{color:#8a9ab2}
+.vb-member input:focus{outline:none;border-color:#ffcf80;box-shadow:0 0 0 2px #ffcf8020}
+.vb-member button:focus-visible{outline:2px solid #ffcf80;outline-offset:3px}
+.vb-member fieldset{padding:0;margin:15px 0 0;min-width:0;border:none}
+.vb-member legend{padding:0;margin:0 0 6px}
+.vb-parts{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:9px}
+.vb-member .vb-part{font-size:12px;color:#b1c2da;margin:0;text-align:center;min-width:0}
+.vb-member .vb-part input{display:block;font-size:18px;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums;margin:4px 0 0;padding:10px 0;text-align:center}
+dialog.vb-member p{margin:12px 0 0;color:#b9c9df;font:400 13px/1.45 var(--face,system-ui,sans-serif)}
+.vb-member p.vb-private{display:flex;align-items:flex-start;gap:8px}
+.vb-member .vb-private svg{flex:0 0 16px;width:16px;height:16px;color:#81dfc0;margin-top:1px}
+.vb-member p.vb-public{margin:6px 0 0;color:#adbed6;font-size:12px}
+#vbRegErr:not(:empty){font-size:14px;color:#ffb4a9;margin-top:10px;overflow-wrap:anywhere}
+dialog.vb-member .vb-submit,dialog.vb-member .vb-back{width:100%;border:none;border-radius:14px;cursor:pointer;min-height:46px;font:700 16px/1.35 var(--face,system-ui,sans-serif);padding:12px;box-shadow:none;touch-action:manipulation}
+dialog.vb-member .vb-submit{background:linear-gradient(122deg,#ffdc91,#ffbf69);color:#152036;margin-top:18px}
+dialog.vb-member .vb-back{background:#ffffff09;color:#c5d5ed;margin-top:8px}
+dialog.vb-member :disabled{opacity:.62;cursor:progress}
+dialog.vb-member .vb-wait{text-align:center;color:#cbdbf3;font-size:16px;margin:6px}
+dialog.vb-party{text-align:center;padding:30px 22px 24px;background:radial-gradient(ellipse at 50% 0,#3d4968,#14263e 53%,#0d192b)}
+dialog.vb-party h2{color:#ffdb91;font-size:25px;line-height:1.25}
+dialog.vb-party p{font-size:16px;color:#d6e5fa}
+.vb-cake{display:flex;align-items:center;justify-content:center;gap:7px;font-size:74px;margin:5px 0 16px}
+.vb-cake i{font-style:normal;font-size:41px;animation:vbFloat 3s ease-in-out infinite alternate}
+.vb-cake i:last-child{animation-delay:-2s;filter:hue-rotate(190deg)}
+@keyframes vbFloat{from{transform:translateY(-13px) rotate(5deg)}to{transform:translateY(-1px) rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.vb-cake i{animation:none}}
+@media(max-height:650px){.vb-member .vb-stamp{margin-bottom:8px}.vb-member .vb-calendar{width:30px;height:30px}.vb-member input{padding:8px 10px}dialog.vb-member .vb-submit{margin-top:12px}}
+dialog.vb-member .vb-telegram a{color:#ffcf80;text-decoration:underline}

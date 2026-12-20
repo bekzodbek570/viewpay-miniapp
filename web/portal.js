@@ -1,5 +1,6 @@
 import {mountDirectory} from './directory.js';
 import {openService} from './services.js';
+import {registration} from './registration.js';
 const $=id=>document.getElementById(id);
 const {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
@@ -89,6 +90,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 if(id){
   openService(id,signed,signIn);
 }else{
+  if(signed)registration({account:()=>account,auth:()=>account.initData}).start();
   const status=document.createElement('span');
   status.id='wNetwork';
   const connection=()=>{

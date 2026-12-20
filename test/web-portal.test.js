@@ -248,7 +248,7 @@ test('Telegram and the website share one directory while preserving native launc
   assert.ok(website.includes('id="wLoginForm"'));
   assert.ok(!website.includes('src="/web/bot.js"'));
   assert.ok(!website.includes('telegram-web-app.js'));
-  for(const asset of ['chorvoq.js','chorvoq.webp','menu-icons.webp','directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js','tv.css','tv.js']){
+  for(const asset of ['registration.js','registration.css','birth-date.js','chorvoq.js','chorvoq.webp','menu-icons.webp','directory.js','bot.js','catalog.js','bot.css','theme.css','symbols.svg','city.svg','dictionary.js','dictionary.css','school.js','practice.js','learning-ui.js','guide.js','learning.css','life-game.js','life.js','life.css','life-art.js','tv.css','tv.js']){
     assert.equal((await get('/web/'+asset)).status,200);
   }
   assert.equal((await get('/web/bot.html')).status,404);

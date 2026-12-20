@@ -443,6 +443,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <link rel="stylesheet" href="/web/learning.css">
 <link rel="stylesheet" href="/web/life.css">
 <link rel="stylesheet" href="/web/tv.css">
+<link rel="stylesheet" href="/web/registration.css">
+<link rel="modulepreload" href="/web/registration.js">
 </head>
 <body>
 
@@ -910,6 +912,7 @@ function vpAgeConfirm(){
  if(!document.getElementById('vpAgeChk').checked)return toast('Davom etish uchun tasdiqlang');
  try{localStorage.setItem('vpAge18','1')}catch(e){}
  document.getElementById('vpAge').classList.remove('open');
+ window.dispatchEvent(new Event('vibe-age-confirmed'));
 }
 function vpShowAgeGate(){if(!vpAgeOk())document.getElementById('vpAge')?.classList.add('open')}
 function vpReport(x){
@@ -919,6 +922,7 @@ function vpReport(x){
 }
 async function vpDeleteAccount(){
  if(!confirm('Akkauntingiz va barcha ma’lumotlaringiz o‘chiriladi. Davom etasizmi?'))return;
+ try{await (await vbProfileApp()).remove()}catch(e){toast(e.message||'Ro‘yxat ma’lumotlari o‘chirilmadi');return}
  try{await datingApi('/api/account/delete',{});}catch(e){}
  try{localStorage.clear()}catch(e){}
  toast('Akkaunt o‘chirish so‘rovi yuborildi');
@@ -3294,7 +3298,7 @@ if(window.VIBE_WEB)window.enterWebProfile=account=>{
  tg=account;
  confirmedLaunch="";
  window.VIBE_WEB.account=account;
- return loadUser();
+ return loadUser().then(()=>vbInitRegistration());
 };
 async function getTelegramInitData(){
  if(window.VIBE_WEB&&!tg?.initData){
@@ -3613,49 +3617,25 @@ async function vqOpenChatById(){
   await vqOpenChat(d.conversation_id,{telegram_id:raw,display_name:'Telegram foydalanuvchisi'});
  }catch(e){if(err)err.textContent=e.message||'Chat ochilmadi';}
 }
-// Birinchi kirishda ro‘yxatdan o‘tish: ism va familiya (bir marta, qurilmada saqlanadi)
-const VB_REG_KEY='vibe_profile_v1'+(window.VIBE_WEB?':web:'+(tg?.initDataUnsafe?.user?.id||'guest'):'');
-function vbGetProfile(){try{return JSON.parse(localStorage.getItem(VB_REG_KEY)||'null')}catch(e){return null}}
-const PROFILE_API='/api/profile'; // Vercel: api/profile.js (serverga joylanganda ishlaydi)
-function vbSaveProfile(p){
- try{localStorage.setItem(VB_REG_KEY,JSON.stringify(p))}catch(e){}
- try{
-  const initData=tg?.initData||'';
-  if(!initData)return; // Telegram ichida bo‘lmasa serverga yuborilmaydi (imzo kerak)
-  fetch(PROFILE_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,first:p.first,last:p.last,photo_url:p.photo||null})}).catch(()=>{});
- }catch(e){}
+// Ro‘yxat Telegram hisobiga bog‘lanadi. Tug‘ilgan sana faqat serverda saqlanadi.
+let vbMemberApp;
+async function vbProfileApp(){
+ const {registration}=await import('/web/registration.js');
+ return vbMemberApp??=registration({account:()=>tg,auth:getTelegramInitData,onChange:vbApplyHomeName});
 }
-function vbGetMyId(){try{return localStorage.getItem('vq_my_tg_id')||''}catch(e){return ''}}
-function vbNeedsRegistration(){const p=vbGetProfile();return !(p&&p.first&&p.last)}
-function vbShowRegistration(){
- const old=document.getElementById('vbReg');if(old)old.remove();
- const saved=vbGetProfile()||{};
- const editing=!!(saved.first&&saved.last);
- const u=(()=>{try{return tg?.initDataUnsafe?.user||{}}catch(e){return {}}})();
- const pf=(saved.first||(u.first_name?String(u.first_name):'')).replace(/[<>&"]/g,'');
- const pl=(saved.last||(u.last_name?String(u.last_name):'')).replace(/[<>&"]/g,'');
- const d=document.createElement('div');d.id='vbReg';d.className='vb-reg';
- d.innerHTML='<div class="vb-reg-box"><div class="vb-reg-head">'+(editing?'Ma’lumotlarni o‘zgartirish':'VibeGo.uz’ga xush kelibsiz!')+'</div>'
-  +'<p class="vb-reg-hint">Davom etish uchun ro‘yxatdan o‘ting. Ism va familiyangiz ro‘yxatda ko‘rinadi.</p>'
-  +'<label>Ism</label><input id="vbFirst" type="text" maxlength="40" value="'+pf+'" placeholder="Ismingiz">'
-  +'<label>Familiya</label><input id="vbLast" type="text" maxlength="40" value="'+pl+'" placeholder="Familiyangiz">'
-  +'<button type="button" class="vb-reg-go" onclick="vbSubmitRegistration()">'+(editing?'Saqlash':'Ro‘yxatdan o‘tish')+'</button>'
-  +(editing?'<button type="button" class="vb-reg-back" onclick="vbCloseRegistration()">← Orqaga</button>':'')
-  +'<div id="vbRegErr" class="vb-reg-err"></div></div>';
- document.body.appendChild(d);
- if(!d.contains(document.activeElement))d.querySelector('#vbFirst')?.focus({preventScroll:true});
-}
-function vbCloseRegistration(){const d=document.getElementById('vbReg');if(d)d.remove()}
-function vbSubmitRegistration(){
- const f=(document.getElementById('vbFirst').value||'').trim();
- const l=(document.getElementById('vbLast').value||'').trim();
- const err=document.getElementById('vbRegErr');
- const ok=s=>/^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
- if(!ok(f)||!ok(l)){err.textContent='Ism va familiyani harflar bilan kiriting (2 tadan ko‘p belgi).';return}
- vbSaveProfile({first:f,last:l,at:Date.now()});
- const d=document.getElementById('vbReg');if(d)d.remove();
- try{toast('Xush kelibsiz, '+f+'!')}catch(e){}
- vbApplyHomeName();
+function vbGetProfile(){return vbMemberApp?.current()||null}
+async function vbInitRegistration(){
+ if(window.VIBE_WEB&&!tg?.initData)return;
+ try{await (await vbProfileApp()).start()}
+ catch(e){
+  const panel=document.createElement('dialog');
+  panel.className='vb-member';
+  panel.innerHTML='<h2>Profil yuklanmadi</h2><button class="vb-submit">Qayta urinish</button>';
+  panel.oncancel=event=>event.preventDefault();
+  panel.querySelector('button').onclick=()=>location.reload();
+  document.body.append(panel);panel.showModal();
+  return new Promise(()=>{});
+ }
 }
 // Bosh sahifadagi foydalanuvchi kartochkasida ro‘yxatdan o‘tgan ism va familiya
 function vbApplyHomeName(){
@@ -3685,9 +3665,7 @@ function vbPickAvatar(){
     const m=Math.min(img.width,img.height),sx=(img.width-m)/2,sy=(img.height-m)/2;
     ctx.drawImage(img,sx,sy,m,m,0,0,S,S);
     const data=c.toDataURL('image/jpeg',0.85);
-    const p=vbGetProfile()||{};p.photo=data;vbSaveProfile(p);
-    vbApplyHomeName();
-    try{toast('Rasm saqlandi')}catch(e){}
+    vbProfileApp().then(app=>app.photo(data)).then(()=>toast('Rasm saqlandi')).catch(e=>toast(e.message||'Rasm saqlanmadi'))
    };
    img.src=rd.result;
   };
@@ -3716,21 +3694,19 @@ function nsRender(){
  box.innerHTML='<div class="vq-head"><b>⚙️ Sozlamalar</b><button type="button" class="vq-x" onclick="nsClose()" aria-label="Yopish">✕</button></div>'
   +'<p class="vq-hint">Ism: <b>'+name.replace(/[<>&"]/g,'')+'</b></p>'
   +'<button type="button" class="vq-go" onclick="nsEditName()">Ism va familiyani o‘zgartirish</button>'
+  +'<button type="button" class="vq-go ns-alt" onclick="nsEditBirth()">Tug‘ilgan sanani o‘zgartirish</button>'
   +'<button type="button" class="vq-go ns-alt" onclick="nsPhoto()">Rasmni o‘zgartirish</button>'
   +'<button type="button" class="vq-go ns-danger" onclick="nsLogout()">Profildan chiqish</button>';
 }
-function nsEditName(){
- nsClose();
- vbShowRegistration();
-}
+async function nsEditName(){nsClose();await (await vbProfileApp()).editName()}
+async function nsEditBirth(){nsClose();await (await vbProfileApp()).editDate()}
 function nsPhoto(){nsClose();vbPickAvatar()}
 function nsLogout(){
  if(window.VIBE_WEB){window.vibeSignOut?.();return}
  if(!confirm('Profil ma’lumotlari bu qurilmadan o‘chiriladi. Davom etasizmi?'))return;
- try{localStorage.removeItem(VB_REG_KEY)}catch(e){}
+ vbMemberApp?.clear();
  nsClose();
- vbApplyHomeName();
- vbShowRegistration();
+ if(tg?.close)tg.close();else location.reload();
 }
 // Shikoyat va bloklash: foydalanuvchi noxush profil yoki xabarni shikoyat qila oladi yoki bloklay oladi
 const VB_BLOCK_KEY='vibe_blocked_v1';
@@ -3779,7 +3755,7 @@ async function vbSendReport(){
   vbCloseReport();try{toast('Shikoyat yuborildi. Rahmat!')}catch(e){}
  }catch(e){err.textContent=e.message||'Xatolik'}
 }
-function vbInitRegistration(){if(window.VIBE_WEB)return;if(vbNeedsRegistration())vbShowRegistration();vbApplyHomeName()}
+
 async function loadStories(){
  const strip=document.getElementById('storyStrip');if(!strip)return;
  const seq=++dailySeq;
@@ -5372,7 +5348,7 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 <section class="page" id="weather"><div class="wx-tabs wx-tabs-main"><button type="button" class="wx-tab on" data-c="uz" onclick="wxSetCountry('uz',this)">🇺🇿 O‘zbekiston</button><button type="button" class="wx-tab" data-c="ru" onclick="wxSetCountry('ru',this)">🇷🇺 Moskva</button></div><div id="wxGrid" class="wx-grid"><div class="wx-empty">Yuklanmoqda...</div></div></section>
 <script>if(!window.VIBE_WEB&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});}</script>
 <div id="vpAge" class="vp-modal vp-age-gate"><div class="vp-modal-box"><h2 class="vp-age-title">Xush kelibsiz!</h2><p class="vp-modal-hint">VibeGo.uz tanishuv va kattalar uchun mo‘ljallangan kontentni o‘z ichiga oladi. Davom etish uchun 18 yosh yoki undan katta ekaningizni tasdiqlang.</p><label class="vp-age-row"><input type="checkbox" id="vpAgeChk"> Men 18 yoshdan kattaman va <a href="#" onclick="event.preventDefault();go('policy');vpAgeClose(true)">shartlar</a> bilan tanishdim</label><button type="button" class="btn" style="width:100%;margin-top:12px" onclick="vpAgeConfirm()">Davom etish</button></div></div>
-<section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ism, yosh, manzil (viloyat/tuman), rasm va jins tanishuv uchun yig‘iladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
+<section class="page" id="policy"><div class="pol-box"><h2>Foydalanish shartlari va maxfiylik</h2><p><b>1. Yosh.</b> Tanishuv va boshqa kattalar bo‘limlaridan faqat 18 yoshdan katta foydalanuvchilar foydalanishi mumkin.</p><p><b>2. Ma’lumot.</b> Ro‘yxatdan o‘tishda ism, familiya va tug‘ilgan sana saqlanadi. Tug‘ilgan sana 18 yosh talabini tekshirish va tabrik uchun ishlatiladi. Bu sana va undan hisoblangan yosh boshqalarga ko‘rsatilmaydi. Tanishuv profili uchun ism, yosh, manzil (viloyat/tuman), rasm va jins alohida kiritiladi. Telefon raqami va Telegram ID oshkor qilinmaydi.</p><p><b>3. Rasm va yuz.</b> Yuz tekshiruvi va profil rasmi uchun alohida rozilik kerak. Rasmlar faqat ruxsat berilganda boshqalarga ko‘rinadi.</p><p><b>4. Taqiqlangan xatti-harakat.</b> Haqorat, soxta profil, boshqa odam nomidan yolg‘on ma’lumot, tajovuz va noqonuniy kontent taqiqlanadi. Bunday profillar "Shikoyat qilish" orqali xabar qilinadi.</p><p><b>5. Bloklash va shikoyat.</b> Istalgan profilni bloklashingiz yoki shikoyat qilishingiz mumkin. Shikoyatlar admin tomonidan ko‘rib chiqiladi.</p><p><b>6. Akkauntni o‘chirish.</b> Sozlamalardan akkauntingizni va ma’lumotlaringizni o‘chirishingiz mumkin.</p><p><b>7. Aloqa.</b> Savollar uchun "Admin bilan bog‘lanish" orqali yozing.</p><p class="pol-note">Bu matn umumiy shablon. Yakuniy versiyani huquqshunos bilan tekshirtiring.</p></div></section>
 <section class="page" id="chats">
  <div class="vq-head"><div><div class="vq-kicker">VIBEGO.UZ ALOQA</div><h2>📞 Vibe Qo‘ng‘iroq</h2><p>Shaxsiy yozishma va qo‘ng‘iroqlar</p></div><div class="vq-avatar">V</div></div>
  <div class="vq-search panel"><label for="vqSearch">Foydalanuvchini topish</label><div class="vq-search-row"><input id="vqSearch" maxlength="64" placeholder="@username yoki Telegram ID" onkeydown="if(event.key==='Enter')vqSearchUser()"><button type="button" class="btn" onclick="vqSearchUser()">Topish</button></div><small>Telegram ID yoki username orqali qidiring.</small><div id="vqSearchResults"></div></div>

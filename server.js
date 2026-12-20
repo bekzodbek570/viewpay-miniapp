@@ -1,4 +1,5 @@
 import express from "express";
+import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
 import { installPortal } from "./api/_lib/web-portal.js";
 import path from "path";
@@ -129,8 +130,6 @@ function verifyInitData(initData) {
   return verifyTelegramInitData(initData, BOT_TOKEN);
 }
 
-const clean = (s) => String(s || "").trim().slice(0, 40);
-const nameOk = (s) => /^[\p{L}][\p{L}'‘’\- ]{1,39}$/u.test(s);
 
 // ---- Yangi endpointlar ----
 
@@ -178,6 +177,7 @@ async function startChannelSchedule() {
 // Health
 app.get("/health", (req, res) => res.json({
   ok: true,
+  registrationReady: registrationReady(),
   telegramConfigured: Boolean(BOT_TOKEN),
   publicUrlConfigured: Boolean(APP_URL),
   channelSchedulerReady: Boolean(webhookReady && channelSchedule?.ready),
@@ -309,31 +309,8 @@ app.post('/api/nearby-members',(req,res)=>{
  res.json({mine:nearbyMembers.get(user.id)||null,names:names.slice(-100)});
 });
 
-app.get("/api/profile", async (req, res) => {
-  if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
-  const r = await fetch(SB + "/rest/v1/profiles?select=first,last,photo_url&order=updated_at.desc&limit=200", { headers: sbHeaders() });
-  if (!r.ok) return res.status(502).json({ error: "Ma’lumot olinmadi" });
-  res.json({ ok: true, items: await r.json() });
-});
-
-// Profil saqlash: faqat Telegram imzosi bilan
-app.post("/api/profile", async (req, res) => {
-  if (!SB || !SB_KEY) return res.status(503).json({ error: "Server sozlanmagan" });
-  const body = req.body || {};
-  const tgUser = verifyInitData(body.initData);
-  if (!tgUser || !tgUser.id) return res.status(401).json({ error: "Telegram orqali tasdiqlanmagan" });
-  const f = clean(body.first), l = clean(body.last);
-  if (!nameOk(f) || !nameOk(l)) return res.status(400).json({ error: "Ism va familiya noto‘g‘ri" });
-  const photo = typeof body.photo_url === "string" && body.photo_url.length < 300000 ? body.photo_url : null;
-  const row = { tg_id: String(tgUser.id), first: f, last: l, photo_url: photo, updated_at: new Date().toISOString() };
-  const r = await fetch(SB + "/rest/v1/profiles?on_conflict=tg_id", {
-    method: "POST",
-    headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
-    body: JSON.stringify(row),
-  });
-  if (!r.ok) return res.status(502).json({ error: "Saqlanmadi" });
-  res.json({ ok: true });
-});
+app.get("/api/profile", profileHandler);
+app.post("/api/profile", profileHandler);
 
 // Shikoyat
 app.post("/api/report", async (req, res) => {
@@ -536,6 +513,7 @@ app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   console.log("VibeGo.uz server running on port " + PORT);
+  prepareRegistration().catch(() => console.warn("[Profil] Private storage check failed"));
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
   startDaily();
