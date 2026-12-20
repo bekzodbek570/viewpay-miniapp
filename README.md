@@ -182,6 +182,14 @@ Darslar.ics faylini import qiling. AI so‘rovlari /api/ai-chat orqali o‘tadi.
 Titul uchun ajratilgan maydonlar AI so‘roviga kiritilmaydi.
 Adabiyotlarni va AI bergan matnni talaba tekshiradi.
 
+Vibe Talabada standart «Avtomatik» rejim avval GPT-6 Luna bepul modelini
+sinaydi. Vaqtinchalik xato yoki chala javobda tugallanmagan qism DeepSeek
+Flash bepul modelida yana bir marta so‘raladi. Keyingi qismni oxirgi
+muvaffaqiyatli model boshlaydi. Model qo‘lda tanlansa, urinishlar o‘sha
+model bilan cheklanadi. Kirish, to‘lov va limit xatolari takrorlanmaydi.
+Har bir urinish uchun serverda 40 soniya, ilovada 45 soniya ajratilgan.
+«Davom ettirish» joriy oynada saqlangan tayyor qismlarni takrorlamaydi.
+
 Telegram imzosi tekshirilgach /api/talaba-export hujjatni xotirada yaratadi.
 Shaxsiy chatga yuborish alohida tugma bilan bajariladi. Qabul qiluvchi
 faqat imzolangan Telegram foydalanuvchisi bo‘ladi.

@@ -1,5 +1,5 @@
 import { lookup, subjects, topics, tasks, normalize } from './catalog.js';
-import { blank, paper, outline, contents, buildJobs, parsePart, readAttachment, slotsToCalendar, chartValues } from './work.js';
+import { blank, paper, outline, contents, buildJobs, requestPart, models, readAttachment, slotsToCalendar, chartValues } from './work.js';
 
 function el(tag, cls, text) {
   const view = document.createElement(tag);
@@ -54,7 +54,7 @@ function fileLink(file) {
   return a;
 }
 export function createStudent(root, getAuth) {
-  let stage=0, uni='', subject='', task, work=blank(), output, pending, fileUrl;
+  let stage=0, uni='', subject='', task, work=blank(), output, pending, fileUrl, clock;
   let uniterm='', subterm='', category='', limit=8, calendarUrl;
   const title=el('div','st-heading');
   title.innerHTML='<div class="st-headline"><div><h1>Vibe Talaba</h1><p>O‘qish va topshiriqlar uchun</p></div><svg aria-hidden="true" viewBox="0 0 96 76" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="#183f53" stroke="#52bfae" d="M5 31 48 7l43 24v4H5Z"/><circle cx="48" cy="23" r="4" fill="currentColor"/><path d="M14 39h68M14 60h68M10 65h76M5 70h86M19 43v13m5-13v13m13-13v13m5-13v13m13-13v13m5-13v13m13-13v13m5-13v13" stroke-width="3"/><path d="m79 8 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="currentColor"/></svg></div>';
@@ -71,6 +71,7 @@ export function createStudent(root, getAuth) {
     calendarUrl=null;
   }
   function stop() {
+    clearInterval(clock);
     if (pending) pending.abort();
     pending=null;
   }
@@ -234,8 +235,9 @@ export function createStudent(root, getAuth) {
     valueControl(pair,id==='translate'?'Qaysi tilga?':'Ish tili','language',work,{choices:[
       ['O‘zbek','O‘zbekcha'],['Rus','Ruscha'],['Ingliz','Inglizcha'],['Qoraqalpoq','Qoraqalpoqcha'],['Turk','Turkcha']
     ]});
-    valueControl(pair,'AI modeli','provider',work,{choices:[['flash','DeepSeek Flash'],['gpt','GPT-6 Luna']]});
+    valueControl(pair,'AI modeli','provider',work,{choices:[['auto','Avtomatik'],...Object.entries(models)]});
     form.append(pair);
+    form.append(note('Avtomatik rejimda javob kelmasa yoki chala kelsa, shu qism ikkinchi bepul modelda bir marta qayta tayyorlanadi.'));
     if(isPaper||isSlides||['essay','lab','cv'].includes(id)){
       const cover=el('details','st-more');
       cover.append(el('summary','',id==='cv'?'Ism va aloqa ma’lumotlari':'Titul varag‘i · ixtiyoriy'));
@@ -299,7 +301,7 @@ export function createStudent(root, getAuth) {
       plan.id='st-plan'; controls.append(plan);
     }
     controls.append(submit);
-    form.append(note('AI uchun mavzu, fan, talablar, manbalar va biriktirilgan material tanlangan modelga yuboriladi. Maxfiy ma’lumot kiritmang.'),controls);
+    form.append(note('Mavzu, fan, talablar, manbalar va ilovalar ishni tayyorlaydigan AI modeliga yuboriladi. Maxfiy ma’lumot kiritmang.'),controls);
     stepBox.append(form,status);
     form.onsubmit=e=>{
       e.preventDefault();
@@ -309,28 +311,30 @@ export function createStudent(root, getAuth) {
     };
   }
 
-  async function requestAI(prompt,signal,attachment,history=[]) {
-    const initData=await getAuth();
-    const res=await fetch('/api/ai-chat',{method:'POST',signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({initData,message:prompt,provider:work.provider,attachment,history})});
-    const body=await res.json().catch(()=>({}));
-    if(!res.ok||!body.reply?.trim())throw new Error(body.error||'AI javobi kelmadi. Qayta urinib ko‘ring.');
-    return body.reply.trim();
-  }
   async function generate(){
     if(pending)return;
     const result=output;
     const controller=pending=new AbortController();
+    result.started=Date.now();
+    result.attempt=null;
+    results();
     try{
+      const initData=await getAuth();
       while(result.done<result.jobs.length){
-        results();
         const job=result.jobs[result.done];
         const prior=result.parts.map(p=>p.title).join('\n').slice(-2600);
         const prompt=job.prompt+(prior?'\nOldingi qismlar quyida. Ularni takrorlama.\n'+prior:'');
-        const reply=await requestAI(prompt,controller.signal,work.attachment);
+        const batch=await requestPart({
+          job,prompt,initData,attachment:work.attachment,mode:work.provider,
+          preferred:result.preferred,signal:controller.signal,
+          onAttempt(provider,retry){
+            result.attempt={provider,retry};
+            results();
+          },
+        });
         if(controller.signal.aborted)return;
-        const batch=parsePart(job,reply);
-        result.parts.push(...batch);
+        result.preferred=batch.provider;
+        result.parts.push(...batch.parts);
         result.done++;
       }
       if(paper.has(task[0]))result.parts=contents(result.parts,work.sources);
@@ -342,9 +346,12 @@ export function createStudent(root, getAuth) {
     }
   }
   function results(){
+    clearInterval(clock);
     const h=stepBox.firstChild;stepBox.replaceChildren(h);
     const id=task[0];
     const busy=output.jobs&&!output.finished;
+    h.firstChild.textContent=busy?(pending?'…':'!'):'✓';
+    h.lastChild.textContent=busy?(pending?'Tayyorlanmoqda':'Ish yakunlanmadi'):'Natija';
     if(output.plan){
       h.lastChild.textContent='Titul va ish rejasi';
       stepBox.append(note('Bu reja namunasi. Mavzuga oid matnni olish uchun AI bilan tayyorlang.'),
@@ -357,8 +364,17 @@ export function createStudent(root, getAuth) {
       status.setAttribute('role','status');
       if(pending){
         const progress=el('progress');
-        progress.max=output.jobs.length;progress.value=output.done;
-        status.append(note('Tayyorlanmoqda · '+(output.done+1)+' / '+output.jobs.length),progress,
+        progress.max=output.jobs.length;
+        if(output.done)progress.value=output.done;
+        progress.setAttribute('aria-label','Tayyor qismlar');
+        const elapsed=el('span','st-elapsed');
+        elapsed.setAttribute('aria-hidden','true');
+        const update=()=>{elapsed.textContent=Math.floor((Date.now()-output.started)/1000)+' soniya'};
+        update();clock=setInterval(update,1000);
+        const label=output.jobs.length===1?'AI javobi kutilmoqda':(output.done+1)+'-qism · jami '+output.jobs.length+' ta';
+        const attempt=output.attempt;
+        const line=attempt ? (attempt.retry?'Qayta urinish · ':'')+models[attempt.provider] : 'Ulanmoqda…';
+        status.append(group(el('b','',label),elapsed),progress,note(line),
           action('To‘xtatish','st-btn',()=>{stop();output.error='Tayyorlash to‘xtatildi.';results()}));
       }else{
         status.append(ask(output.error||'Tayyorlash to‘xtatildi.'),
@@ -412,10 +428,17 @@ export function createStudent(root, getAuth) {
       send.disabled=true;
       try{
         const transcript=output.parts.slice(-6).map(p=>p.text).join('\n').slice(-4000);
-        const reply=await requestAI('Fan — '+subject+'. '+work.language+' tilida javobni tahlil qil. Kuchli tomoni va nimani tuzatishni tushuntir, so‘ng bitta yangi savol ber.\n'+
-          work.topic.slice(0,3000)+'\n'+transcript+'\nTalabaning javobi — '+value,ctrl.signal);
+        const prompt='Fan — '+subject+'. '+work.language+' tilida javobni tahlil qil. Kuchli tomoni va nimani tuzatishni tushuntir, so‘ng bitta yangi savol ber.\n'+
+          work.topic.slice(0,3000)+'\n'+transcript+'\nTalabaning javobi — '+value;
+        const batch=await requestPart({job:{kind:'text'},prompt,initData:await getAuth(),
+          mode:work.provider,preferred:output.preferred,signal:ctrl.signal,
+          onAttempt(provider,retry){
+            feedback.replaceChildren(note((retry?'Qayta urinish · ':'Javob tahlil qilinmoqda · ')+models[provider]));
+          },
+        });
         if(ctrl.signal.aborted)return;
-        output.parts.push({title:'Javob',text:value},{title:'Tahlil va yangi savol',text:reply});
+        output.preferred=batch.provider;
+        output.parts.push({title:'Javob',text:value},{title:'Tahlil va yangi savol',text:batch.parts[0].text});
         pending=null;releaseFile();results();
         moveTo(stepBox.querySelector('.st-part:last-child'));
       }catch(e){if(!ctrl.signal.aborted)feedback.replaceChildren(ask(e.message))}

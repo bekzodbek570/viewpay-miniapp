@@ -68,6 +68,7 @@
 #talaba .st-downloads{display:flex;gap:6px;flex-wrap:wrap}
 #talaba .st-downloads button{flex:1 0 62px;font-size:12px;padding:9px 5px}
 #talaba progress{width:100%;accent-color:var(--st-accent)}
+#talaba .st-elapsed{flex:none;color:var(--st-accent);font-size:13px;font-variant-numeric:tabular-nums}
 #talaba .st-bar{background:#32415a;border-radius:6px}
 #talaba .st-bar span{display:block;height:16px;border-radius:6px;background:#62d3be}
 #talaba button:disabled{opacity:.6}

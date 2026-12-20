@@ -40,14 +40,15 @@ async function loadRoutes(key) {
 
 // Share one catalog lookup between the menu and chat requests for this key.
 let catalog;
-function availableRoutes(key) {
-  if (!catalog || catalog.key !== key || catalog.expires <= Date.now()) {
+function availableRoutes(key, retry=false) {
+  if (!catalog || catalog.key !== key || catalog.expires <= Date.now() || (retry && catalog.failed)) {
     const entry = { key, expires: Date.now() + 300000 };
     entry.routes = loadRoutes(key).then(routes => {
       if (routes.size < candidates.size) entry.expires = Date.now() + 15000;
       return routes;
     }).catch(error => {
       entry.expires = Date.now() + 15000;
+      entry.failed = error.status === 502;
       throw error;
     });
     catalog = entry;
@@ -65,9 +66,10 @@ export function isExperiential(provider) {
 }
 
 export class ExperientialError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -89,12 +91,12 @@ function upstreamError(status, code) {
   return new ExperientialError(502, "Experiential Labs javob bermadi. Keyinroq qayta urinib ko‘ring.");
 }
 
-export async function experientialChat(provider, messages) {
+export async function experientialChat(provider, messages, { studentSignal, retry } = {}) {
   if (!isExperiential(provider)) throw new ExperientialError(400, "Noma’lum AI modeli.");
   const key = apiKey();
   if (!key) throw new ExperientialError(503, "Experiential Labs hali ulanmagan.");
-  const model = (await availableRoutes(key)).get(provider);
-  if (!model) throw upstreamError(403);
+  const model = (await availableRoutes(key, retry)).get(provider);
+  if (!model) throw new ExperientialError(503, 'Bu model hozir mavjud emas. Boshqa modelni tanlang.', 'MODEL_UNAVAILABLE');
 
   let response, data;
   try {
@@ -103,7 +105,7 @@ export async function experientialChat(provider, messages) {
       redirect: "error",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model, messages, max_tokens: 2048, stream: false }),
-      signal: AbortSignal.timeout(90000),
+      signal: studentSignal || AbortSignal.timeout(90000),
     });
     data = await response.json().catch(() => null);
   } catch {
@@ -113,6 +115,9 @@ export async function experientialChat(provider, messages) {
   if (!response.ok || data?.error) {
     if ([403, 404].includes(response.status) && catalog?.key === key) catalog = undefined;
     throw upstreamError(response.status, data?.error?.code);
+  }
+  if (studentSignal && data?.choices?.[0]?.finish_reason === 'length') {
+    throw new ExperientialError(502, 'Javob oxirigacha kelmadi. Topshiriqni qisqartirib ko‘ring.', 'INCOMPLETE');
   }
   const reply = data?.choices?.[0]?.message?.content;
   if (typeof reply !== "string" || !reply.trim()) throw upstreamError(502);

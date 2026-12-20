@@ -1,7 +1,55 @@
 export const paper = new Set(['mustaqil','referat','kurs','diplom']);
 export function blank(){
   return {topic:'', author:'', group:'',faculty:'', teacher:'', city:'', language:'O‘zbek', details:'',
-    pages:'5', slides:'8', questions:'10', sources:'', attachment:null, provider:'flash', description:''};
+    pages:'5', slides:'8', questions:'10', sources:'', attachment:null, provider:'auto', description:''};
+}
+export const models = {flash:'DeepSeek Flash', gpt:'GPT-6 Luna'};
+
+// Retry one unfinished batch, never the entire paper. Only the two free
+// routes are eligible, even if a stale client supplies an unknown option.
+export async function requestPart({job, prompt, initData, attachment, mode, preferred, signal, onAttempt}) {
+  const auto = mode === 'auto';
+  const first = auto ? (preferred === 'flash' ? 'flash' : 'gpt') : mode;
+  if (!Object.hasOwn(models, first)) throw new Error('AI modelini tanlang.');
+  const second = auto ? (first === 'flash' ? 'gpt' : 'flash') : first;
+  for (const [index, provider] of [first, second].entries()) {
+    if (signal.aborted) throw new DOMException('Bekor qilindi', 'AbortError');
+    const retry = index === 1;
+    onAttempt?.(provider, retry);
+    const ctrl = new AbortController();
+    const cancel = () => ctrl.abort();
+    signal.addEventListener('abort', cancel, {once:true});
+    // The server stops generation after 40 s. Allow for mobile transport too.
+    const timer = setTimeout(cancel, 45000);
+    let recoverable = true;
+    try {
+      const response = await fetch('/api/ai-chat', {
+        method:'POST', signal:ctrl.signal, headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({scope:'talaba', retry, provider, initData, message:prompt, attachment}),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        recoverable = [408, 500, 502, 504].includes(response.status) ||
+          (auto && response.status === 503 && data?.code === 'MODEL_UNAVAILABLE');
+        throw new Error(data?.error || 'AI javob bermadi. Birozdan so‘ng qayta urinib ko‘ring.');
+      }
+      if (typeof data?.reply !== 'string' || !data.reply.trim()) throw new Error('AI javobi bo‘sh keldi. Qayta urinib ko‘ring.');
+      // Check structure before committing any pages or questions to the UI.
+      const parts = parsePart(job, data.reply);
+      if (!signal.aborted && !ctrl.signal.aborted) return {parts, provider};
+      throw new DOMException('Bekor qilindi', 'AbortError');
+    } catch (error) {
+      if (signal.aborted || !recoverable) throw error;
+      if (retry) {
+        if (ctrl.signal.aborted) throw new Error('Javobni kutish vaqti tugadi. Qayta urinib ko‘ring.');
+        if (error instanceof TypeError) throw new Error('Aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.');
+        throw error;
+      }
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    }
+  }
 }
 const sections=['Masalaning qo‘yilishi','Asosiy tushunchalar','Nazariy asoslar','Yondashuvlarni taqqoslash',
   'Mavzuning rivojlanish tarixi','Tahlil mezonlari','Tadqiqot usullari','Mavjud dalillar tahlili',

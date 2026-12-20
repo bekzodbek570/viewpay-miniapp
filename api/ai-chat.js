@@ -27,7 +27,7 @@ async function mainChat(res, request) {
     });
     const data = await response.json();
     if (!response.ok && typeof data?.error === "string") {
-      return json(res, response.status, { error: data.error });
+      return json(res, response.status, { error: data.error, code: data.code });
     }
     if (response.ok && !request && Array.isArray(data?.experiential)) {
       return json(res, 200, { experiential: data.experiential.filter(isExperiential) });
@@ -76,14 +76,16 @@ export default async function handler(req, res) {
     }
     const provider = body.provider ?? "deepseek";
     const viaExperiential = isExperiential(provider);
-    if (!viaExperiential && provider !== "deepseek") {
+    if (!viaExperiential && (provider !== "deepseek" || body.scope === 'talaba')) {
       return json(res, 400, { error: "Noma’lum AI modeli." });
     }
 
     const history = cleanHistory(body.history);
     const attachment = body.attachment;
+    const student = viaExperiential && body.scope === 'talaba';
     if (useMainChat()) {
-      return mainChat(res, { provider, initData: body.initData, message: body.message, history, attachment });
+      return mainChat(res, { provider, initData: body.initData, message: body.message, history, attachment,
+        ...(student && {scope:'talaba', retry:body.retry === true}) });
     }
     let prompt = body.message.trim();
     let image;
@@ -127,7 +129,21 @@ export default async function handler(req, res) {
       { role: "user", content: image ? content : prompt },
     ];
     let reply;
-    if (viaExperiential) {
+    if (student) {
+      // Bound each free attempt and stop work if the Mini App cancels it.
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      const timer = setTimeout(abort, 40000);
+      res.once?.('close', abort);
+      try {
+        reply = await experientialChat(provider, messages, {
+          studentSignal: controller.signal, retry: body.retry === true,
+        });
+      } finally {
+        clearTimeout(timer);
+        res.off?.('close', abort);
+      }
+    } else if (viaExperiential) {
       reply = await experientialChat(provider, messages);
     } else {
       reply = await deepseekChat({
@@ -139,7 +155,7 @@ export default async function handler(req, res) {
     }
     return json(res, 200, { reply });
   } catch (error) {
-    if (error instanceof ExperientialError) return json(res, error.status, { error: error.message });
+    if (error instanceof ExperientialError) return json(res, error.status, { error: error.message, code: error.code });
     console.error("[AI chat] So‘rov bajarilmadi:", error.message);
     return json(res, 500, { error: error.message || "AI so‘rovi bajarilmadi." });
   }

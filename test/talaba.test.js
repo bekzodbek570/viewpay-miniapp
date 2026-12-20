@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { lookup, subjects, topics, tasks, normalize } from '../talaba/catalog.js';
-import { blank, outline, contents, buildJobs, parsePart, chartValues, slotsToCalendar } from '../talaba/work.js';
+import { blank, outline, contents, buildJobs, parsePart, requestPart, chartValues, slotsToCalendar } from '../talaba/work.js';
+import aiChat from '../api/ai-chat.js';
 import { makeFile, normalizeDoc } from '../api/_lib/talaba-files.js';
 import exportDocument from '../api/talaba-export.js';
 
@@ -93,7 +94,7 @@ test('Exports produce real binary documents and reject invalid formats and overl
   assert.throws(()=>normalizeDoc({...doc,parts:[]},'pdf'));
 });
 
-test('Only signed launches can export, sending uses the verified user ID and a separate explicit request',async t=>{
+function testLaunch(t){
   const token='123:local_test_only';
   const previous=process.env.TELEGRAM_BOT_TOKEN;
   process.env.TELEGRAM_BOT_TOKEN=token;
@@ -101,7 +102,11 @@ test('Only signed launches can export, sending uses the verified user ID and a s
   const data=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),user:JSON.stringify({id:12345})});
   const secret=createHmac('sha256','WebAppData').update(token).digest();
   data.set('hash',createHmac('sha256',secret).update([...data].map(([k,v])=>k+'='+v).join('\n')).digest('hex'));
-  const initData=data.toString();
+  return data.toString();
+}
+
+test('Only signed launches can export, sending uses the verified user ID and a separate explicit request',async t=>{
+  const initData=testLaunch(t);
   const recipients=[];
   t.mock.method(globalThis,'fetch',async (url,{body})=>{
     recipients.push([url.endsWith('/sendDocument'),body.get('chat_id'),body.get('document').name]);
@@ -119,4 +124,129 @@ test('Only signed launches can export, sending uses the verified user ID and a s
   assert.equal(recipients.length,0);
   assert.equal((await send({initData,toSelf:true,chat_id:6789})).code,200);
   assert.deepEqual(recipients,[[true,'12345','Vibe-Talaba.docx']]);
+});
+
+function studentRequest(options={}) {
+  const job=buildJobs({...blank(),topic:'O‘rtacha qiymat'},task('mustaqil'),'Statistika')[0];
+  return {job,prompt:job.prompt,mode:blank().provider,initData:'test',signal:new AbortController().signal,...options};
+}
+const complete='Kirish\nNamunaviy hisob.\n<<<BET>>>\nXulosa\nHisob natijasi.';
+
+test('Talaba recovers from an upstream 502 through the real chat handler and exports only the complete answer',async t=>{
+  const initData=testLaunch(t);
+  const old=process.env.EXPERIENTIAL_API_KEY;
+  process.env.EXPERIENTIAL_API_KEY='local-test-only';
+  t.after(()=>{if(old===undefined)delete process.env.EXPERIENTIAL_API_KEY;else process.env.EXPERIENTIAL_API_KEY=old});
+  const requests=[],models=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url==='/api/ai-chat'){
+      const body=JSON.parse(options.body);
+      requests.push(body);
+      const res={setHeader(){},status(s){this.code=s;return this},json(d){return Response.json(d,{status:this.code})}};
+      return aiChat({method:'POST',body},res);
+    }
+    if(url.endsWith('/models'))return Response.json({data:[
+      {id:'gpt-6-luna:free'},{id:'deepseek-flash-latest:free'},{id:'deepseek-flash-latest'},
+    ]});
+    assert.ok(url.endsWith('/chat/completions'));
+    const req=JSON.parse(options.body);
+    models.push(req.model);
+    assert.ok(options.signal);
+    if(models.length===1)return Response.json({error:{}},{status:502});
+    return Response.json({choices:[{message:{content:complete}}]});
+  });
+  const result=await requestPart(studentRequest({initData}));
+  assert.deepEqual(models,['gpt-6-luna:free','deepseek-flash-latest:free']);
+  assert.deepEqual(requests.map(r=>[r.scope,r.retry]),[['talaba',false],['talaba',true]]);
+  assert.equal(requests[0].message,requests[1].message);
+  assert.equal(result.provider,'flash');
+  assert.deepEqual(result.parts.map(p=>p.title),['Kirish','Xulosa']);
+  const data={...doc,subject:'Statistika',title:'O‘rtacha qiymat',parts:contents(result.parts,'')};
+  for(const format of ['docx','pdf']){
+    const bytes=await makeFile(format,normalizeDoc(data,format));
+    assert.ok(bytes.length>1000);
+  }
+  await requestPart(studentRequest({initData,preferred:result.provider}));
+  assert.equal(models[2],'deepseek-flash-latest:free');
+  await assert.rejects(requestPart(studentRequest({initData:'invalid'})),/tasdiqlanmagan/);
+  assert.equal(requests.length,4);
+  assert.equal(models.length,3);
+});
+
+test('Retry malformed batches once, honor a fixed model, never repeat login, payment or quota errors',async t=>{
+  let replies=[],attempts=[];
+  t.mock.method(globalThis,'fetch',async (_,opts)=>{
+    attempts.push(JSON.parse(opts.body).provider);
+    const [status,data]=replies.shift();
+    return Response.json(data,{status});
+  });
+  replies=[[200,{reply:'Faqat kirish'}],[200,{reply:complete}]];
+  const batch=await requestPart(studentRequest({mode:'flash'}));
+  assert.deepEqual(attempts,['flash','flash']);
+  assert.equal(batch.parts.length,2);
+  attempts=[];
+  replies=[[503,{code:'MODEL_UNAVAILABLE'}],[200,{reply:complete}]];
+  await requestPart(studentRequest());
+  assert.deepEqual(attempts,['gpt','flash']);
+  for(const status of [400,401,403,413,429,503]){
+    attempts=[];replies=[[status,{error:'Stop here'}]];
+    await assert.rejects(requestPart(studentRequest()),/Stop here/);
+    assert.equal(attempts.length,1);
+  }
+  attempts=[];replies=[[502,{}],[504,{}]];
+  await assert.rejects(requestPart(studentRequest()),/javob bermadi/);
+  assert.deepEqual(attempts,['gpt','flash']);
+  await assert.rejects(requestPart(studentRequest({mode:'deepseek'})),/AI modelini/);
+  assert.equal(attempts.length,2);
+});
+
+test('An aborted AI request cannot send a backup or insert a late reply',async t=>{
+  const cancel=new AbortController();
+  const mock=t.mock.method(globalThis,'fetch',async (_,opts)=>{
+    cancel.abort();
+    assert.ok(opts.signal.aborted);
+    return Response.json({reply:complete});
+  });
+  await assert.rejects(requestPart(studentRequest({signal:cancel.signal})),{name:'AbortError'});
+  await assert.rejects(requestPart(studentRequest({signal:cancel.signal})),{name:'AbortError'});
+  assert.equal(mock.mock.callCount(),1);
+});
+
+test('A stalled request is aborted before its single fallback',async t=>{
+  const deadlines=[];
+  t.mock.method(globalThis,'setTimeout',(fn,ms)=>{
+    deadlines.push(ms);queueMicrotask(fn);return 123;
+  });
+  const mock=t.mock.method(globalThis,'fetch',(_,opts)=>new Promise((resolve,reject)=>{
+    opts.signal.addEventListener('abort',()=>reject(opts.signal.reason));
+  }));
+  await assert.rejects(requestPart(studentRequest()),/kutish vaqti tugadi/);
+  assert.equal(mock.mock.callCount(),2);
+  assert.deepEqual(deadlines,[45000,45000]);
+});
+
+test('A cached catalog failure can recover and a truncated reply is never a finished paper',async t=>{
+  const initData=testLaunch(t);
+  const old=process.env.EXPERIENTIAL_API_KEY;
+  process.env.EXPERIENTIAL_API_KEY='local-test-catalog';
+  t.after(()=>{if(old===undefined)delete process.env.EXPERIENTIAL_API_KEY;else process.env.EXPERIENTIAL_API_KEY=old});
+  let catalogs=0,completions=0;
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url==='/api/ai-chat'){
+      const res={setHeader(){},status(s){this.code=s;return this},json(d){return Response.json(d,{status:this.code})}};
+      return aiChat({method:'POST',body:JSON.parse(options.body)},res);
+    }
+    if(url.endsWith('/models')){
+      if(++catalogs===1)return Response.json({},{status:502});
+      return Response.json({data:[{id:'gpt-6-luna:free'},{id:'deepseek-flash-latest:free'}]});
+    }
+    ++completions;
+    return Response.json({choices:[{message:{content:complete},finish_reason:'length'}]});
+  });
+  await assert.rejects(requestPart(studentRequest({initData})),/oxirigacha/);
+  assert.equal(catalogs,2);
+  assert.equal(completions,1);
+  const paid=await fetch('/api/ai-chat',{body:JSON.stringify({scope:'talaba',initData,message:'Test',provider:'deepseek'})});
+  assert.equal(paid.status,400);
+  assert.equal(completions,1);
 });
