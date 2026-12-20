@@ -107,7 +107,7 @@ export function createApp(root,auth){
     }).catch(e=>{if(req===sequence)done(e)});
   }
   const guestNote=()=>box('guest',detail(localError?'Bu brauzer saqlay olmayapti. O‘yin yopilganda natijalar yo‘qolishi mumkin.':
-    'Mehmon o‘yini shu qurilmada qoladi. Bot va saytda birga o‘ynash uchun alohida profil oching.'),
+    'Mehmon o‘yini shu brauzerda qoladi. Bot va saytda bitta qahramon bilan o‘ynash uchun avval profilingizga kiring.'),
     window.VIBE_WEB?plain('Kirish',login):detail('Profil uchun botdan oching.'));
   async function send(move,done){
     if(screen==='busy'||screen==='closed')return;
@@ -249,7 +249,7 @@ export function createApp(root,auth){
     const missing=item.price-p.cash;
     page('confirm',profile(),box('panel',pill(item.icon),title(item.name),
       box('row','Narxi',coin(item.price)),box('row','Har buyurtmaga',coin(item.boost,true)),
-      missing>0?message('Yana '+fmt(missing)+' tanga kerak.'):detail('Xariddan keyin '+fmt(-missing)+' tanga qoladi.'),
+      missing>0?message('Yana '+fmt(missing)+' tanga kerak.'):detail('Xariddan keyin '+fmt(p.cash-item.price)+' tanga qoladi.'),
       missing>0?action('Vazifalarni bajarish',missions):action('Sotib olish',()=>send({type:'buy',id:item.id},
         ()=>home(item.name+' sotib olindi. Har buyurtmaga yana '+item.boost+' tanga olasiz.'))),plain('Bozorga qaytish',shop)));
   }
