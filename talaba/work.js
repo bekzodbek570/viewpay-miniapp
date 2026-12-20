@@ -84,21 +84,27 @@ export function buildJobs(work, task, subject) {
     work.sources&&'Berilgan manbalar — '+work.sources,
   ].filter(Boolean).join('\n');
   const jobs=[];
-  function batch(labels,per,instruction,kind){
-    for(let i=0;i<labels.length;i+=per){
-      const segment=labels.slice(i,i+per);
-      const prompt=[base,'Umumiy reja — '+labels.join(' / '),
-        'Hozir faqat '+segment.length+' qism yoz. Shu tartibda — '+segment.join(' / ')+'.',instruction,
-        'Har qismning birinchi satrida mavzuga mos qisqa sarlavha, keyingi satrlarda mazmun bo‘lsin. Qismlar orasiga alohida satrda <<<BET>>> qo‘y.'].join('\n');
-      jobs.push({prompt,segment,kind});
-    }
-  }
   if(paper.has(id)){
+    // Keep each page independently recoverable. Free models can time out on
+    // multi-page requests or omit the delimiter between otherwise valid pages.
     const labels=outline(work,task).map(p=>p.title);
-    batch(labels,2,'Har bir qismni takrorlanmaydigan 170–210 so‘zli 3 xatboshida yoz. Manbalar va mundarijani qayta berma.','paper');
+    for (const [i,label] of labels.entries()) {
+      const prompt=[base,'Ish rejasi — '+labels.join(' / '),
+        'Hozir faqat '+(i+1)+'-bo‘limni yoz — '+label+'.',
+        'Birinchi satrda qisqa sarlavha ber. Keyin shu bo‘lim uchun 170–210 so‘zli matnni 3 xatboshida yoz.',
+        'Reja, mundarija, adabiyotlar va boshqa bo‘limlarni keltirma.'].join('\n');
+      jobs.push({prompt,segment:[label],kind:'paper'});
+    }
   } else if(id==='slides') {
     const labels=Array.from({length:Number(work.slides)-1},(_,i)=>i===0?'Mavzuga kirish':i===Number(work.slides)-2?'Xulosa':sections[i-1]);
-    batch(labels,6,'Har slayd uchun 3 yoki 4 ta qisqa band. Har band bir satrda, jami 50 so‘zdan kam bo‘lsin.','slides');
+    for(let i=0;i<labels.length;i+=6){
+      const segment=labels.slice(i,i+6);
+      const prompt=[base,'Umumiy reja — '+labels.join(' / '),
+        'Hozir faqat '+segment.length+' qism yoz. Shu tartibda — '+segment.join(' / ')+'.',
+        'Har slayd uchun 3 yoki 4 ta qisqa band. Har band bir satrda, jami 50 so‘zdan kam bo‘lsin.',
+        'Har qismning birinchi satrida mavzuga mos qisqa sarlavha, keyingi satrlarda mazmun bo‘lsin. Qismlar orasiga alohida satrda <<<BET>>> qo‘y.'].join('\n');
+      jobs.push({prompt,segment,kind:'slides'});
+    }
   } else if(id==='test'){
     for(let i=0;i<Number(work.questions);i+=10){
       const size=Math.min(10,Number(work.questions)-i);
@@ -118,11 +124,13 @@ export function parsePart(job,reply) {
     return rows.map(([question,...a],i)=>({title:(i+job.start+1)+'. '+question,
       text:a.slice(0,4).map((v,n)=>'ABCD'[n]+') '+v).join('\n')+'\nJavob — '+a[4].toUpperCase()}));
   }
-  const parts=text.split(/<<<\s*BET\s*>>>/i).map(s=>s.trim()).filter(Boolean);
+  const parts=job.kind==='paper'?[text]:text.split(/<<<\s*BET\s*>>>/i).map(s=>s.trim()).filter(Boolean);
   if(parts.length!==job.segment.length)throw new Error('Bo‘limlar to‘liq kelmadi. Tayyor qismlar saqlandi.');
   return parts.map((p,i)=>{
     const [title,...body]=p.split(/\r?\n/);
-    return title.length<130&&body.join('').trim()?{title,text:body.join('\n').trim()}:{title:job.segment[i],text:p};
+    const part=title.length<130&&body.join('').trim()?{title,text:body.join('\n').trim()}:{title:job.segment[i],text:p};
+    if(job.kind==='paper'&&part.text.length<=100)throw new Error('Bo‘lim to‘liq kelmadi. Qayta urinib ko‘ring.');
+    return part;
   });
 }
 export async function readAttachment(file) {

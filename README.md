@@ -188,6 +188,9 @@ Flash bepul modelida yana bir marta so‘raladi. Keyingi qismni oxirgi
 muvaffaqiyatli model boshlaydi. Model qo‘lda tanlansa, urinishlar o‘sha
 model bilan cheklanadi. Kirish, to‘lov va limit xatolari takrorlanmaydi.
 Har bir urinish uchun serverda 40 soniya, ilovada 45 soniya ajratilgan.
+Mustaqil ish, referat, kurs va diplom ishlarining har bir matnli bo‘limi
+alohida tayyorlanadi. Masalan, 5 betlik ishda AI ikkita bo‘limni yozadi.
+Titul, mundarija va adabiyotlar sahifalarini ilova qo‘shadi.
 «Davom ettirish» joriy oynada saqlangan tayyor qismlarni takrorlamaydi.
 
 Telegram imzosi tekshirilgach /api/talaba-export hujjatni xotirada yaratadi.

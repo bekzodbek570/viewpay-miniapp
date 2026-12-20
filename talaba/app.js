@@ -374,8 +374,9 @@ export function createStudent(root, getAuth) {
         const label=output.jobs.length===1?'AI javobi kutilmoqda':(output.done+1)+'-qism · jami '+output.jobs.length+' ta';
         const attempt=output.attempt;
         const line=attempt ? (attempt.retry?'Qayta urinish · ':'')+models[attempt.provider] : 'Ulanmoqda…';
-        status.append(group(el('b','',label),elapsed),progress,note(line),
-          action('To‘xtatish','st-btn',()=>{stop();output.error='Tayyorlash to‘xtatildi.';results()}));
+        status.append(group(el('b','',label),elapsed),progress,note(line));
+        if(output.done)status.append(note(output.done+' ta qism tayyor. Matnni pastda ko‘rishingiz mumkin.'));
+        status.append(action('To‘xtatish','st-btn',()=>{stop();output.error='Tayyorlash to‘xtatildi.';results()}));
       }else{
         status.append(ask(output.error||'Tayyorlash to‘xtatildi.'),
           action(output.done?'Davom ettirish':'Qayta urinish','st-btn',generate),

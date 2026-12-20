@@ -51,6 +51,8 @@ test('Paper length includes front matter and references, never passes title-page
     assert.equal(sections.at(-1).text,work.sources);
     const jobs=buildJobs(work,task('mustaqil'),doc.subject);
     assert.equal(jobs.flatMap(j=>j.segment).length,pages-3);
+    assert.equal(jobs.length,pages-3);
+    assert.ok(jobs.every(j=>j.segment.length===1&&!j.prompt.includes('<<<BET>>>')));
     assert.doesNotMatch(JSON.stringify(jobs),/PRIVATE_/);
     assert.ok(jobs.every(j=>j.prompt.includes(doc.subject)&&j.prompt.includes(doc.title)));
   }
@@ -59,7 +61,9 @@ test('Paper length includes front matter and references, never passes title-page
 test('Incomplete responses can be retried without accepting a partial batch',()=>{
   const first=buildJobs(blank(),task('referat'),doc.subject)[0];
   assert.throws(()=>parsePart(first,'Bitta bo‘lim'),/to‘liq/);
-  const two=parsePart(first,'**Kirish**\nBirinchi\n<<< BET >>>\nXulosa\nIkkinchi');
+  const slideJob=buildJobs({...blank(),slides:'3'},task('slides'),doc.subject)[0];
+  assert.throws(()=>parsePart(slideJob,'Bitta slayd'),/to‘liq/);
+  const two=parsePart(slideJob,'**Kirish**\nBirinchi\n<<< BET >>>\nXulosa\nIkkinchi');
   assert.deepEqual(two.map(p=>p.title),['Kirish','Xulosa']);
   const tests=buildJobs({...blank(),questions:'100'},task('test'),doc.subject);
   assert.equal(tests.length,10);
@@ -130,7 +134,8 @@ function studentRequest(options={}) {
   const job=buildJobs({...blank(),topic:'O‘rtacha qiymat'},task('mustaqil'),'Statistika')[0];
   return {job,prompt:job.prompt,mode:blank().provider,initData:'test',signal:new AbortController().signal,...options};
 }
-const complete='Kirish\nNamunaviy hisob.\n<<<BET>>>\nXulosa\nHisob natijasi.';
+const complete='Kirish\nO‘rta arifmetik qiymatni topish uchun kuzatilgan qiymatlarni qo‘shamiz va yig‘indini kuzatuvlar soniga bo‘lamiz.';
+const conclusion='Xulosa\nO‘rtacha qiymatning o‘zi tarqoqlikni ifodalamaydi. Natijani talqin qilishda boshqa ko‘rsatkichlar bilan ham solishtirish lozim.';
 
 test('Talaba recovers from an upstream 502 through the real chat handler and exports only the complete answer',async t=>{
   const initData=testLaunch(t);
@@ -153,21 +158,24 @@ test('Talaba recovers from an upstream 502 through the real chat handler and exp
     models.push(req.model);
     assert.ok(options.signal);
     if(models.length===1)return Response.json({error:{}},{status:502});
-    return Response.json({choices:[{message:{content:complete}}]});
+    return Response.json({choices:[{message:{content:models.length===2?complete:conclusion}}]});
   });
   const result=await requestPart(studentRequest({initData}));
   assert.deepEqual(models,['gpt-6-luna:free','deepseek-flash-latest:free']);
   assert.deepEqual(requests.map(r=>[r.scope,r.retry]),[['talaba',false],['talaba',true]]);
   assert.equal(requests[0].message,requests[1].message);
   assert.equal(result.provider,'flash');
-  assert.deepEqual(result.parts.map(p=>p.title),['Kirish','Xulosa']);
-  const data={...doc,subject:'Statistika',title:'O‘rtacha qiymat',parts:contents(result.parts,'')};
+  assert.deepEqual(result.parts.map(p=>p.title),['Kirish']);
+  const job=buildJobs({...blank(),topic:'O‘rtacha qiymat'},task('mustaqil'),'Statistika')[1];
+  const last=await requestPart(studentRequest({initData,preferred:result.provider,job,prompt:job.prompt}));
+  assert.equal(models[2],'deepseek-flash-latest:free');
+  assert.notEqual(requests[2].message,requests[0].message);
+  const data={...doc,subject:'Statistika',title:'O‘rtacha qiymat',parts:contents([...result.parts,...last.parts],'')};
+  assert.deepEqual(data.parts.map(p=>p.title),['Mundarija','Kirish','Xulosa','Foydalanilgan adabiyotlar']);
   for(const format of ['docx','pdf']){
     const bytes=await makeFile(format,normalizeDoc(data,format));
     assert.ok(bytes.length>1000);
   }
-  await requestPart(studentRequest({initData,preferred:result.provider}));
-  assert.equal(models[2],'deepseek-flash-latest:free');
   await assert.rejects(requestPart(studentRequest({initData:'invalid'})),/tasdiqlanmagan/);
   assert.equal(requests.length,4);
   assert.equal(models.length,3);
@@ -183,7 +191,7 @@ test('Retry malformed batches once, honor a fixed model, never repeat login, pay
   replies=[[200,{reply:'Faqat kirish'}],[200,{reply:complete}]];
   const batch=await requestPart(studentRequest({mode:'flash'}));
   assert.deepEqual(attempts,['flash','flash']);
-  assert.equal(batch.parts.length,2);
+  assert.equal(batch.parts.length,1);
   attempts=[];
   replies=[[503,{code:'MODEL_UNAVAILABLE'}],[200,{reply:complete}]];
   await requestPart(studentRequest());
