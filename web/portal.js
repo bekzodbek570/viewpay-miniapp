@@ -74,7 +74,7 @@ $('wLoginForm').onsubmit=async e=>{
     const result=await post('/api/site/login',{code});
     $('wCode').value='';
     if(destination)location.assign('/sayt/'+destination);
-    else if(['talaba','translator','ai'].includes(id)&&result.account&&window.enterWebProfile){
+    else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
       account=result.account;signed=account.initDataUnsafe.user;
       $('wLogin').querySelector('span').textContent=signed.first_name||'Profil';
       login.close();b.disabled=false;

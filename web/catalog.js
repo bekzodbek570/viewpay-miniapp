@@ -6,6 +6,8 @@ export const services=[
  ['videos','Kino','Filmlar va multfilmlar','Media','orange'],
  ['translator','Tarjimon','Matn tarjimasi','Ta’lim va AI','blue'],
  ['dictionary','Inglizcha lug‘at','O‘zbekcha ↔ Inglizcha','Ta’lim va AI','teal'],
+ ['school','Vibe Maktab','1–11-sinf mashqlari','Ta’lim va AI','violet'],
+ ['guide','Davlat xizmatlari','Hujjatlar va navbat','Kundalik','blue'],
  ['suhbat','Vibe Suhbat','Ovozli xonalar','Muloqot','purple'],
  ['tv','Onlayn TV','Jonli telekanallar','Media','aqua'],
  ['books','Kitoblar','Elektron kutubxona','Ta’lim va AI','amber'],

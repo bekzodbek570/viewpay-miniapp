@@ -12,7 +12,7 @@ const duplicate = e => Number(e?.statusCode ?? e?.status) === 409 ||
 const missing = e => Number(e?.statusCode ?? e?.status) === 404 ||
   /^(NoSuchKey|NoSuchBucket)$/i.test(e?.code) || /^(Object|Bucket) not found/i.test(e?.message);
 
-export function createChannelStore(storage) {
+export function createChannelStore(storage, bucketName = BUCKET) {
   let initializing;
   async function connect() {
     if (!storage) throw new Error("storage unavailable");
@@ -20,18 +20,18 @@ export function createChannelStore(storage) {
     async function lookup() {
       const { data, error } = await storage.listBuckets();
       if (error) throw error;
-      return data.find(b => b.name === BUCKET);
+      return data.find(b => b.name === bucketName);
     }
     let bucket = await lookup();
     if (!bucket) {
-      const { error } = await storage.createBucket(BUCKET, {
+      const { error } = await storage.createBucket(bucketName, {
         public: false, allowedMimeTypes: ["application/json"], fileSizeLimit: 65536,
       });
       if (error && !duplicate(error)) throw error;
       bucket = await lookup();
     }
     if (bucket?.public !== false) throw new Error("private bucket required");
-    return storage.from(BUCKET);
+    return storage.from(bucketName);
   }
   function files() {
     return initializing ??= connect().catch(error => { initializing = undefined; throw error; });

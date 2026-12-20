@@ -171,6 +171,8 @@ test("The dictionary shortcut follows the member check and keeps the main launch
       assert.equal(buttons[0].web_app.url, "https://viewpay-production.up.railway.app");
       assert.match(buttons[1].text, /Inglizcha lug‘at/);
       assert.equal(buttons[1].web_app.url, buttons[0].web_app.url + "/bot?section=dictionary");
+      assert.equal(buttons[2].web_app.url, buttons[0].web_app.url + "/bot?section=school");
+      assert.equal(buttons[3].web_app.url, buttons[0].web_app.url + "/bot?section=guide");
     }
   }
 });

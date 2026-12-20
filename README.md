@@ -197,3 +197,18 @@ nusxada ishlating. Ko‘p nusxa kerak bo‘lsa, avval kod va sessiyalarni
 barcha nusxalar uchun yagona, muddatli saqlash tizimiga ko‘chiring.
 
 Sinov uchun node --test test/web-portal.test.js buyrug‘ini bajaring.
+
+## Davlat xizmatlari va Vibe Maktab
+
+/sayt/guide sahifasidagi O‘zbekiston va Rossiya yo‘riqnomalari web/guide.js ichida.
+Talablar, muddatlar va narxlarni yangilaganda rasmiy havolalarni qayta tekshiring
+va tekshiruv sanasini yangilang. Arizalar va navbatni idora o‘z saytida qabul qiladi.
+
+/sayt/school va /bot?section=school bir xil web/practice.js savollaridan foydalanadi.
+Sinf, mashqlar, ball va yulduzlar qurilmada saqlanadi. Kun Moskva vaqti bilan
+yangilanadi, hafta dushanba kuni boshlanadi. Haftalik reyting ixtiyoriy.
+Server kunlik natijani qayta hisoblaydi. Supabase Storage ichidagi yopiq
+vibe-school-private bo‘limida ikki hafta uchun navbat bilan yoziladigan
+fayllarda haftalik taxallus kaliti, ball va qatnashilgan oxirgi kun saqlanadi.
+Server bitta nusxada ishlashi kerak. Yangi AI izohlari hisobga kuniga 10 tagacha.
+AI xizmati ulanmasa ham savollarning tayyor izohlari ishlaydi.

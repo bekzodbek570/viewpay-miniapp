@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a101d">
+  <title>Vibe Maktab — VibeGo.uz</title>
+  <link rel="stylesheet" href="/web/theme.css">
+  <link rel="stylesheet" href="/web/learning.css">
+  <link rel="modulepreload" href="/web/school.js">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="w-bot">
+  <header id="learnBar">
+    <button id="learnBack" type="button">← Orqaga</button>
+    <div><!--web:brand--></div>
+  </header>
+  <main class="page active" id="school"><p role="status">Mashqlar yuklanmoqda…</p></main>
+  <script type="module">
+    const tg=window.Telegram?.WebApp;
+    const root=document.getElementById('school');
+    let app;
+    const back=()=>{
+      if(app?.back())return;
+      if(tg?.initData)return tg.close();
+      if(history.length>1)history.back();
+      else location.assign('/sayt/school');
+    };
+    document.getElementById('learnBack').onclick=back;
+    tg?.ready();
+    if(tg?.initData&&tg.isVersionAtLeast?.('6.1')){
+      tg.BackButton?.onClick(back);
+      tg.BackButton?.show();
+    }
+    try{
+      const {createApp}=await import('/web/school.js');
+      app=createApp(root,async()=>{
+        if(!tg?.initData)throw Error('Profil uchun Telegram botidan oching.');
+        return tg.initData;
+      });
+      app.open();
+    }catch{
+      const retry=document.createElement('button');
+      retry.textContent='Qayta urinish';
+      retry.onclick=()=>location.reload();
+      root.replaceChildren('Mashqlar yuklanmadi. ',retry);
+    }
+  </script>
+</body>
+</html>

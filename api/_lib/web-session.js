@@ -6,7 +6,7 @@ import { verifyTelegramInitData } from '../telegram-auth.js';
 const cookie = '__Host-vibe_web';
 const ttl = 12 * 60 * 60 * 1000;
 const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat',
-  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos']);
+  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
 function fromSite(req) {
   const host = req.get('host');

@@ -11,6 +11,7 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
+for(const name of ['guide.js','school.js','practice.js','learning.css','learning-ui.js'])assets.add(name);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 function privatePage(res){
   res.set('Cache-Control','private, no-store');
@@ -34,6 +35,8 @@ export function installPortal(app){
     res.set('Content-Encoding','gzip').send(compressed.get(publicKey));
   }
   const brand=read('web/brand.html').trim();
+  // The direct school launch contains no social, dating or adult sections.
+  const school=read('web/school-mini.html').replace('<!--web:brand-->',()=>brand);
   const directory=read('web/directory.html');
   const header=read('web/header.html').replace('<!--web:brand-->',()=>brand);
   const home=read('web/home.html').replace('<!--web:header-->',()=>header)
@@ -64,6 +67,7 @@ export function installPortal(app){
     // A request already on the website domain goes straight to the site.
     // Keep /bot and the original Telegram launch address independent of DNS.
     if(req.path==='/'&&websiteHost(req.hostname))return res.redirect(302,'/sayt');
+    if(req.path==='/bot'&&req.query.section==='school')return sendPage(req,res,school,'school-mini');
     sendPage(req,res,telegram,'bot');
   });
   app.use(login.middleware);
@@ -92,7 +96,7 @@ export function installPortal(app){
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
     let html=(id?mini:home).replace('<!--web:context-->',()=>code);
-    if(['ai','games','music','dictionary'].includes(id)&&!account){
+    if(['ai','games','music','dictionary','school','guide'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
     }

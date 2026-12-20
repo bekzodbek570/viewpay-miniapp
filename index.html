@@ -440,6 +440,7 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 .vibeRecommend button:last-child{min-width:50px;font-size:22px}
 </style><link rel="stylesheet" href="/talaba/style.css">
 <link rel="stylesheet" href="/web/dictionary.css">
+<link rel="stylesheet" href="/web/learning.css">
 </head>
 <body>
 
@@ -494,6 +495,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 <button data-bot-service="ai" onclick="go('ai')"><span class="ic3" style="--light:#9082ff;--dark:#3835da" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="5"/><path d="M16 4v5m8-5v5m8-5v5M16 39v5m8-5v5m8-5v5M4 16h5m-5 8h5m-5 8h5m30-16h5m-5 8h5m-5 8h5M15 31l6-14 6 14m-9-5h6m8-9v14"/></svg></span>AI xizmat</button>
 <button data-bot-service="translator" onclick="go('translator')"><span class="ic3" style="--light:#22d8ff;--dark:#006cc9" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 32 12 9l9 23M6 25h12m5-7h21m-11-6v6m6 0q-2 15-16 21m4-16q2 9 17 16"/></svg></span>Tarjimon</button>
 <button data-bot-service="dictionary" type="button" onclick="go('dictionary')"><span class="ic3" style="--light:#43ddc8;--dark:#046869" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#dictionary"/></svg></span>Inglizcha lug‘at</button>
+<button data-bot-service="school" type="button" onclick="go('school')"><span class="ic3" style="--light:#b98aff;--dark:#5f36b0" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#school"/></svg></span>Vibe Maktab</button>
+<button data-bot-service="guide" type="button" onclick="go('guide')"><span class="ic3" style="--light:#6abaff;--dark:#2653aa" aria-hidden="true"><svg viewBox="0 0 40 40" style="color:white"><use href="/web/symbols.svg#guide"/></svg></span>Davlat xizmatlari</button>
 <button data-bot-service="talaba" type="button" id="talabaMenu" onclick="go('talaba')"><span class="ic3" style="--light:#3dd5bf;--dark:#046869" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 24 7l21 10-21 10Z" fill="#fff"/><path d="M11 25v8q13 10 26 0v-8M43 19v13"/><circle cx="43" cy="35" r="2" fill="#ffe1a0" stroke="#ffe1a0"/></svg></span><b>Vibe Talaba<small>Mustaqil ish, referat va taqdimot</small></b><i aria-hidden="true">›</i></button>
 <button data-bot-service="suhbat" id="vsMenu" type="button" onclick="go('suhbat')"><span class="ic3" style="--light:#b790ff;--dark:#592be4" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M5 21v6m9-14v22M24 6v36m10-26v16m9-12v8"/></svg></span>Vibe Suhbat</button>
 <button data-bot-service="nearby" type="button" id="nearMenu" onclick="go('nearby')"><span class="ic3" style="--light:#34e9bd;--dark:#00739e" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"><path d="M24 43S8 27 8 18a16 16 0 0 1 32 0c0 9-16 25-16 25Z"/><circle cx="24" cy="18" r="6"/></svg></span>Vibe Yaqinim</button>
@@ -675,6 +678,8 @@ body.dating-language-screen .dating-onboarding>.dating-note{display:block!import
 </section>
 
 <section class="page" id="dictionary" aria-label="Inglizcha lug‘at"><p role="status">Lug‘at yuklanmoqda…</p></section>
+<section class="page" id="school" aria-label="Vibe Maktab"><p role="status">Mashqlar yuklanmoqda…</p></section>
+<section class="page" id="guide" aria-label="Davlat xizmatlari"><p role="status">Xizmatlar yuklanmoqda…</p></section>
 <section class="page" id="translator">
  <div class="section-title">🌐 Tarjimon</div><div class="panel" style="padding:16px">
  <label class="muted">Qaysi tildan?</label><select id="fromLang"><option>Avtomatik aniqlash</option><option>O‘zbek</option><option>Rus</option><option>Ingliz</option><option>Turk</option><option>Nemis</option><option>Arab</option><option>Qozoq</option></select>
@@ -4090,6 +4095,7 @@ function handlePageBack(){
   return;
  }
  const page=document.querySelector(".page.active")?.id;
+ if((page==="school"||page==="guide")&&learningApps[page]?.back())return;
  if(page==="talaba"&&studentApp?.back())return;
  if(page==="ai"&&aiCurrent){
   aiClosePanel();
@@ -4194,6 +4200,20 @@ if(!window.VIBE_WEB){
  loadBooks();
 }
 const originalGo=go;
+const learningApps=Object.create(null);
+async function openLearning(id){
+ const page=document.getElementById(id);
+ try{
+  const {createApp}=await (id==="school"?import("/web/school.js"):import("/web/guide.js"));
+  if(!page.classList.contains("active"))return;
+  learningApps[id]??=createApp(page,getTelegramInitData);
+  learningApps[id].open();
+ }catch{
+  const retry=document.createElement("button");
+  retry.textContent="Qayta urinish";retry.onclick=()=>openLearning(id);
+  page.replaceChildren("Bo‘lim yuklanmadi. ",retry);
+ }
+}
 let dictionaryApp;
 async function openDictionary(){
  const page=document.getElementById("dictionary");
@@ -4243,6 +4263,10 @@ go=function(id){
   ++serialRequestVersion;stopSerialFeed();stopActiveVideo("serialPlayer");
  }
  originalGo(id);
+ if((current==="school"||current==="guide")&&current!==id){
+  learningApps[current]?.leave();
+  setAiTelegramBack(false);
+ }
  if(current==="dictionary"&&id!=="dictionary"){
   dictionaryApp?.leave();
   setAiTelegramBack(false);
@@ -4260,6 +4284,7 @@ go=function(id){
  }
  if(id==="talaba"&&current!=="talaba"){setAiTelegramBack(true);openStudent()}
  if(id==="dictionary"){if(current!==id)setAiTelegramBack(true);openDictionary()}
+ if(id==="school"||id==="guide"){if(current!==id)setAiTelegramBack(true);openLearning(id)}
  if(id==="admin"){loadAdminStories();loadDatingAdminProfiles();}
 };
 (function(){
