@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { canEnterSite } from '../me.js';
 import { createNameEmoji } from './name-emoji.js';
@@ -21,7 +22,7 @@ for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-file
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
-for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp'])assets.add(name);
+for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp','chorvoq-mobile.webp','menu-icons-mobile.webp'])assets.add(name);
 for(const name of ['guide.js','school.js','practice.js','learning.css','learning-ui.js'])assets.add(name);
 for(const name of ['life.js','life.css','life-game.js','life-art.js','tv.js','tv.css'])assets.add(name);
 for(const name of ['vibego.webmanifest','pwa-192.png','pwa-512.png','pwa-install.js','pwa-install.css','pwa-sw.js'])assets.add(name);
@@ -37,13 +38,28 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
   const compressed=new Map();
+  // Version only public image assets. A fresh build's CSS references the
+  // new content hash, so repeat visits reuse the images without a round trip.
+  const imageHashes=new Map([...assets].filter(name=>name.endsWith('.webp')).map(name=>[
+    name,createHash('sha256').update(readFileSync(new URL('web/'+name,root))).digest('hex').slice(0,20)
+  ]));
+  const versionImages=css=>css.replace(/\/web\/([a-z0-9-]+\.webp)(?=['"])/g,(url,name)=>imageHashes.has(name)?url+'?v='+imageHashes.get(name):url);
+  const cssFiles=new Map([...assets].filter(name=>name.endsWith('.css')).map(name=>[name,versionImages(read('web/'+name))]));
   const preloads=['portal','catalog','services','directory'].map(file=>
     '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
     '<link rel="preload" href="/web/theme.css" as="style">';
   const original=read('index.html');
   function sendPage(req,res,html,publicKey){
     res.type('html').vary('Accept-Encoding');
-    if(!publicKey||req.acceptsEncodings('gzip','identity')!=='gzip')return res.send(html);
+    if(req.acceptsEncodings('gzip','identity')!=='gzip')return res.send(html);
+    if(!publicKey){
+      // Signed pages include a unique request token, never store the
+      // compressed representation or place it in a shared response cache.
+      // Only a fixed allowlisted page ID is used, not reflected query input.
+      const bytes=gzipSync(html,{level:4});
+      res.set('Content-Encoding','gzip').set('Content-Length',String(bytes.length));
+      return res.end(bytes);
+    }
     if(!compressed.has(publicKey))compressed.set(publicKey,gzipSync(html,{level:5}));
     res.set('Content-Encoding','gzip').send(compressed.get(publicKey));
   }
@@ -113,8 +129,10 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.get('/api/site/auth-callback',(req,res,next)=>login.authCallback(req,res).catch(next));
   app.get('/web/:asset',(req,res,next)=>{
     if(!assets.has(req.params.asset))return next();
-    res.set('Cache-Control','no-cache');
+    const asset=req.params.asset,version=imageHashes.get(asset);
+    res.set('Cache-Control',version&&req.query.v===version?'public, max-age=31536000, immutable':'no-cache');
     res.set('X-Content-Type-Options','nosniff');
+    if(cssFiles.has(asset))return res.type('css').send(cssFiles.get(asset));
     if(req.params.asset==='pwa-sw.js')res.set('Service-Worker-Allowed','/sayt');
     if(req.params.asset==='vibego.webmanifest')res.type('application/manifest+json');
     res.sendFile(fileURLToPath(new URL('web/'+req.params.asset,root)));

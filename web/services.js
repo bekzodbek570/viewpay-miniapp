@@ -95,7 +95,10 @@ export function openService(id,user,signIn){
     sharedGo(key);
   };
   if(user){
-    window.loadUser().finally(async()=>{
+    // Standalone Vibe messenger uses the website session and private
+    // profile directly; legacy Telegram wallet data is not needed here.
+    const load=id==='call'&&window.VIBE_WEB?.account?.standalone?Promise.resolve():window.loadUser();
+    load.finally(async()=>{
       if(!$('webTop'))return;
       if(id!=='policy')await window.vbInitRegistration();
       if($('webTop')){

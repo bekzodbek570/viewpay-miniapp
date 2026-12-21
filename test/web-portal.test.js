@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { get as httpGet } from 'node:http';
+import { gunzipSync } from 'node:zlib';
 import { createWebSessions, sessionTTL } from '../api/_lib/web-session.js';
 import { services,botServices } from '../web/catalog.js';
 import { localDate, phaseAt } from '../web/chorvoq.js';
@@ -44,7 +45,7 @@ function fixture(t,member=async()=>true){
     await auth.middleware(req,res,()=>{res.forwarded=req.body.initData;res.siteViewer=req.siteViewer;res.siteActive=req.siteActive});
     return res;
   }
-  return {send,access,records,advance:n=>time+=n,restart:()=>{auth.close();auth=make()},account:cookie=>auth.account(request("account",{},{cookie}))};
+  return {send,access,records,store,advance:n=>time+=n,restart:()=>{auth.close();auth=make()},account:cookie=>auth.account(request("account",{},{cookie}))};
 }
 
 test('Browser users open the site while Telegram launches and refresh links keep the original bot',()=>{
@@ -210,6 +211,40 @@ test('A durable session survives server restart, keeps native access and revokes
   assert.equal(await account(cookie),null);
   assert.equal((await access('vibe-chat',key,cookie)).code,401);
   assert.equal(records.size,0);
+});
+test('Overlapping requests share only an in-flight authoritative session read',async t=>{
+  const {send,account,store}=fixture(t),code=(await send('code',{initData:signed()})).value.code;
+  const login=await send('login',{code}),cookie=login.cookie.split(';')[0];
+  const old=store.get;let reads=0,release;
+  store.get=async k=>{reads++;await new Promise(r=>release=r);return old(k)};
+  const first=account(cookie),second=account(cookie);await new Promise(r=>setImmediate(r));assert.equal(reads,1);
+  release();assert.deepEqual(await first,await second);
+  const third=account(cookie);await new Promise(r=>setImmediate(r));assert.equal(reads,2);release();assert.ok(await third);
+});
+test('Signed website HTML is compressed separately for each account and never cached; only versioned public images are immutable',async t=>{
+  const {default:express}=await import('express'),{installPortal}=await import('../api/_lib/web-portal.js');
+  const {send,store}=fixture(t);
+  const one=await send('login',{code:(await send('code',{initData:signed(12345)})).value.code});
+  const two=await send('login',{code:(await send('code',{initData:signed(12346)})).value.code});
+  const app=express();installPortal(app,{openSessions:async()=>({store})});
+  const srv=app.listen(0,'127.0.0.1');t.after(()=>srv.close());
+  await new Promise(resolve=>srv.once('listening',resolve));
+  function get(path,encoding='gzip',cookie=''){
+    return new Promise((resolve,reject)=>httpGet({hostname:'127.0.0.1',port:srv.address().port,path,headers:{'accept-encoding':encoding,cookie}},res=>{
+      const chunks=[];res.on('data',x=>chunks.push(x));res.on('end',()=>resolve({headers:res.headers,code:res.statusCode,body:Buffer.concat(chunks)}));
+    }).on('error',reject));
+  }
+  const cookie1=one.cookie.split(';')[0],cookie2=two.cookie.split(';')[0];
+  const [a,b,plain,guest]=await Promise.all([get('/sayt/call','gzip',cookie1),get('/sayt/call','gzip',cookie2),get('/sayt/call','identity',cookie1),get('/sayt/call')]);
+  assert.equal(a.headers['content-encoding'],'gzip');assert.match(a.headers['cache-control'],/private, no-store/);
+  assert.ok(a.body.length<plain.body.length*.4);
+  const content=gunzipSync(a.body).toString();assert.equal(content,plain.body.toString());assert.ok(content.includes(one.value.account.initData));assert.ok(!content.includes(two.value.account.initData));
+  assert.ok(gunzipSync(b.body).toString().includes(two.value.account.initData));assert.ok(!gunzipSync(guest.body).toString().includes(one.value.account.initData));
+  const css=await get('/web/theme.css','identity'),versioned=css.body.toString().match(/\/web\/chorvoq-mobile.webp\?v=[a-f0-9]{20}/)[0];
+  const img=await get(versioned,'identity');assert.equal(img.code,200);assert.match(img.headers['cache-control'],/public, max-age=31536000, immutable/);
+  assert.ok(img.body.length<readFileSync(new URL('../web/chorvoq.webp',import.meta.url)).length*.5);
+  assert.equal((await get('/web/chorvoq-mobile.webp','identity')).headers['cache-control'],'no-cache');
+  console.log('Private HTML: '+plain.body.length+' bytes -> '+a.body.length+' bytes; mobile scene '+img.body.length+' bytes');
 });
 test('Only an explicit private bot link offers the website login button',async t=>{
   const {default:webhook}=await import('../api/webhook.js');

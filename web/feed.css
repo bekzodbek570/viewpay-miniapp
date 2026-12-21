@@ -120,3 +120,5 @@
 .wf-pages button[aria-pressed=true]::before{background:var(--gold);width:19px}
 #wfImages{display:flex;align-items:center;gap:5px}
 #wfImages img{flex:1;min-width:0}
+
+@media(max-width:700px){.wf-cover{background-image:linear-gradient(0deg,#06153855,transparent 65%),url('/web/chorvoq-mobile.webp')}}

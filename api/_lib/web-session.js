@@ -52,7 +52,7 @@ function safeUser(u){
   return user;
 }
 export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration}){
-  const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map();
+  const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
   let cleanedAt=0;
   function cleanExpired(store){
     const t=now();
@@ -80,6 +80,16 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   }
   async function lookup(id){
     if(!id||revoked.has(id))return null;
+    // Coalesce overlapping profile/preference/API reads only while the
+    // authoritative storage read is in flight. No time-based session cache.
+    let pending=lookups.get(id);
+    if(!pending){
+      pending=readSession(id);lookups.set(id,pending);
+      try{return await pending}finally{if(lookups.get(id)===pending)lookups.delete(id)}
+    }
+    const value=await pending;return revoked.has(id)?null:value;
+  }
+  async function readSession(id){
     const {store}=await openSessions();
     cleanExpired(store);
     const saved=await store.get(sessionPath(id));

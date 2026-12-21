@@ -40,7 +40,8 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
     const key='website/preferences/'+viewer.id;
     try{
       const {store}=await open();
-      const premium=await membership(viewer.id).catch(()=>({active:false}));
+      const premiumPromise=membership(viewer.id).catch(()=>({active:false}));
+      const [premium,initialSettings]=action==='get'?await Promise.all([premiumPromise,store.get(key)]):[await premiumPromise,null];
       if(action==='emoji'){
         if(!nameEmoji||!premium.active)return fail(403,'Emoji tanlash uchun faol Premium kerak.');
         const {emoji}=req.body;
@@ -55,7 +56,7 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
       if(action==='save'){
         if(!(await store.get('members/'+viewer.id))?.birthDate)return fail(403,'Ro‘yxatdan o‘tishni yakunlang.');
         settings=await save(store,key,patch,req.siteActive);
-      }else settings=await store.get(key)||{};
+      }else settings=initialSettings||{};
       if(!settings||!req.siteActive())return fail(401,'Saytga qayta kiring.');
       if(!premium.active&&premiumAccents.includes(settings.accent))settings={...settings,accent:'gold'};
       const emoji=premium.active&&nameEmoji?await nameEmoji.get(viewer.id):null;

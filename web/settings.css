@@ -148,3 +148,5 @@ body:has(.ws-dialog[open]){overflow:hidden}
 .ws-emoji-actions{display:flex;align-items:center;gap:8px;margin-top:16px}
 #wsPanel .ws-emoji-actions button{margin:0;flex:1;min-height:46px;font-weight:650;font-size:15px}
 @media(max-width:355px){#wsPanel #wsEmojiDialog{padding:18px 10px 12px}#wsEmojiGrid{gap:2px}#wsPanel #wsEmoji{padding:6px 9px;font-size:13px}}
+
+@media(max-width:700px){.ws-landscape{background-image:url('/web/chorvoq-mobile.webp')}.ws-icon{background-image:url('/web/menu-icons-mobile.webp')}}
