@@ -116,3 +116,53 @@ test('Readiness checks never use a real registration and remove the temporary re
   assert.deepEqual([...records.keys()],['members/1']);
   assert.equal(records.get('members/1').birthDate,form.birthDate);
 });
+
+test('Signed website navigation validates the profile silently, and failed checks remain blocking and retryable',async t=>{
+  const {registration}=await import('../web/registration.js');
+  const account={initData:'test-a',initDataUnsafe:{user:{id:1}}};
+  const profile={ok:true,registered:true,id:1,first:'Akmal',last:'O‘ktamov',photo:null};
+  const storage=new Map(),created=[],changes=[];
+  let current;
+  const previous=new Map();
+  for(const [key,value] of Object.entries({
+    window:{VIBE_WEB:{account}},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    document:{body:{append(d){d.isConnected=true;current=d}},createElement(){
+      const button={},paragraph={};
+      const d={showModal(){this.open=true},close(){this.open=false},remove(){this.isConnected=false;current=null},setAttribute(){},querySelector:s=>s==='button'?button:paragraph};
+      created.push(d);return d;
+    }},
+  })){previous.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{configurable:true,writable:true,value})}
+  t.after(()=>{for(const [k,v] of previous){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}});
+  const requests=[];
+  t.mock.method(globalThis,'fetch',async(path,options)=>new Promise(resolve=>requests.push({path,body:JSON.parse(options.body),resolve})));
+  const make=()=>registration({account:()=>account,auth:()=>account.initData,onChange:p=>changes.push(p)});
+  const first=make(),checking=first.start();
+  assert.equal(first.start(),checking);
+  await Promise.resolve();
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].path,'/api/profile');
+  assert.equal(requests[0].body.initData,'test-a');
+  assert.equal(created.length,0);
+  requests[0].resolve(Response.json(profile));
+  await checking;
+  assert.equal(created.length,0);
+  assert.equal(changes.length,1);
+  const retry=make().start();
+  await Promise.resolve();
+  requests[1].resolve(Response.json({error:'Sinov xatosi'},{status:503}));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(current.open,true);
+  assert.match(current.innerHTML,/Profil ochilmadi/);
+  assert.equal(current.querySelector('p').textContent,'Sinov xatosi');
+  let finished=false;retry.then(()=>finished=true);
+  await Promise.resolve();
+  assert.equal(finished,false);
+  current.querySelector('button').onclick();
+  await Promise.resolve();
+  assert.equal(requests.length,3);
+  requests[2].resolve(Response.json(profile));
+  await retry;
+  assert.equal(finished,true);
+  assert.equal(current,null);
+  assert.equal(created.length,1);
+});

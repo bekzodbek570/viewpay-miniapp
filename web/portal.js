@@ -192,7 +192,7 @@ if(id&&!['settings','feed','premium'].includes(id)){
     Promise.all([profileReady,ready,import('./settings.js')]).then(([, ,page])=>
       page.mountSettings({personal,signed,signup,signIn,signOut})
     ).catch(()=>{$('wsLoading').textContent='Sozlamalar ochilmadi. Sahifani yangilang.'});
-  }else profileReady.then(()=>mountHome());
+  }else Promise.all([profileReady,ready]).then(()=>mountHome());
 }
 function mountHome(){
   const entry=document.createElement('a');

@@ -154,10 +154,14 @@ export function registration({account,auth,onChange=()=>{}}){
   }
   function open(mode){
     if(pending)return pending;
-    const d=dialog();
+    // A signed-in website visitor should not see a blocking verification
+    // dialog on every navigation. The server still decides whether the
+    // visitor is registered before the route can finish opening.
+    let d=mode==='start'&&window.VIBE_WEB&&context().id?null:dialog();
+    const ensureDialog=()=>d??=dialog();
     pending=new Promise(resolve=>{
       function finish(profile){
-        d.close();d.remove();pending=null;resolve(profile);
+        if(d){d.close();d.remove()}pending=null;resolve(profile);
         if(profile)birthday(profile);
       }
       async function load(){
@@ -174,15 +178,16 @@ export function registration({account,auth,onChange=()=>{}}){
             return;
           }
           const p=await request('get');
-          if(!d.isConnected)return;
+          if(d&&!d.isConnected)return;
           if(p.registered){
             remember(p);
             if(mode==='start'){finish(p);return}
           }
           const cached=read(cacheKey(p.id))||read(oldKey(p.id));
           const source=named(p)?p:named(cached)&&(!id||String(id)===String(p.id))?cached:{};
-          form(d,source,p.registered?mode:'start',finish);
+          form(ensureDialog(),source,p.registered?mode:'start',finish);
         }catch(error){
+          ensureDialog();
           d.innerHTML='<h2 id="vbRegTitle">Profil ochilmadi</h2><p role="alert"></p><button class="vb-submit" type="button">Qayta urinish</button>';
           d.querySelector('p').textContent=error.message;
           d.querySelector('button').onclick=()=>{d.querySelector('button').disabled=true;load()};
