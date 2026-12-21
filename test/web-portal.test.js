@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { get as httpGet } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { createWebSessions, sessionTTL } from '../api/_lib/web-session.js';
-import { services,botServices } from '../web/catalog.js';
+import { services,botServices,fastRoutes } from '../web/catalog.js';
 import { localDate, phaseAt } from '../web/chorvoq.js';
 import { shortcutsFor,directoryPreview } from '../web/directory.js';
 import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
@@ -332,7 +332,8 @@ test('Telegram and the website share one directory while preserving native launc
       assert.ok(entry.includes('id="'+id+'"'));
     }
     assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
-    assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
+    if(entry===website){assert.ok(entry.indexOf('<style id="site-theme.css">')<entry.indexOf('</head>'));assert.ok(entry.indexOf('<style id="site-personal.css">')<entry.indexOf('</head>'));assert.match(entry,/id="wHomeSurface" class="page active"/);}
+    else assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
   }
   await t.test('Premium and V Coin belong only to website profiles',async()=>{
@@ -412,6 +413,19 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(!html.includes('src="/web/bot.js"'));
     assert.ok(!html.includes('id="botDirectory"'));
     assert.equal(await (await get('/sayt/'+id,'identity')).text(),html);
+  }
+  for(const id of fastRoutes){
+    const html=await (await get('/sayt/'+id)).text();
+    assert.match(html,/"shell":true/);
+    assert.ok(html.includes('id="wHomeSurface"'));
+    const head=html.slice(0,html.indexOf('</head>'));
+    assert.match(head,/<style id="site-theme.css">/);
+    assert.match(head,/<style id="site-personal.css">/);
+    assert.ok(!html.slice(html.indexOf('<body')).includes('<style id="site-theme.css">'));
+  }
+  for(const id of ['call','feed','premium','settings']){
+    const html=await (await get('/sayt/'+id)).text();
+    assert.match(html,/"shell":false/);
   }
   assert.equal((await get('/sayt/missing')).status,404);
 });

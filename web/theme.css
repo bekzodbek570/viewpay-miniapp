@@ -311,3 +311,8 @@ body.w-service.w-call #webTop #wSettings,body.w-service.w-call #webTop #wBurger{
 
 /* Keep mobile scrolling cheap; the header does not need a live blur. */
 @media(max-width:700px){#webTop{backdrop-filter:none;background:var(--site-bg)}}
+
+/* The website home shares the same document with its service views. */
+body.w-service #wHomeSurface.page.active{max-width:none!important;padding:0!important;margin:0!important;width:auto!important}
+body.w-service.w-home #wSub{display:none!important}
+body.w-service #wHomeSurface[hidden]{display:none!important}

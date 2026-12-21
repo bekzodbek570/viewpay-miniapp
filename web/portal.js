@@ -3,8 +3,9 @@ import {mountDirectory} from './directory.js';
 import {openService} from './services.js';
 import {registration} from './registration.js';
 import {usePasskey,passkeySupported} from './passkey.js';
+import {fastRoutes} from './catalog.js';
 const $=id=>document.getElementById(id);
-const {id}=window.VIBE_WEB;
+let {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
 const login=$('wAuth');
 let personal=siteProfile(account,post);
@@ -97,7 +98,7 @@ function resumeLogin(result){
     const target=new URL('/sayt/'+destination,location.origin);
     if(location.pathname===target.pathname&&location.search===target.search)location.reload();
     else location.assign(target);
-  }else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
+  }else if(!window.VIBE_WEB.shell&&['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
     account=result.account;signed=account.initDataUnsafe.user;
     personal=siteProfile(account,post);attachExports(personal.load());login.close();window.enterWebProfile(account);
     window.toast('Profilga kirdingiz. Davom etishingiz mumkin.');
@@ -160,13 +161,19 @@ async function startDirect(page=null){
   }
 }
 window.addEventListener('vibe-direct-ready',e=>startDirect(e.detail||null));
-function attachExports(ready){
-  if(!signed||!['ai','talaba'].includes(id))return;
+const mountedExports=new Set();
+function attachExports(ready,source=id){
+  if(!signed||!['ai','talaba'].includes(source))return;
   ready.then(async()=>{
-    if(personal.premium.active)(await import('./premium-files.js')).mountPremiumFiles(id,account);
+    if(!personal.premium.active||mountedExports.has(source))return;
+    mountedExports.add(source);
+    try{(await import('./premium-files.js')).mountPremiumFiles(source,account)}
+    catch(e){mountedExports.delete(source);throw e}
   }).catch(()=>{});
 }
-if(id&&!['settings','feed','premium'].includes(id)){
+if(window.VIBE_WEB.shell){
+  mountUnified();
+}else if(id&&!['settings','feed','premium'].includes(id)){
   attachExports(profileReady);
   window.addEventListener('vibe-direct-ready',()=>personal.registered(window.vbGetProfile?.()));
   openService(id,signed,signIn);
@@ -247,8 +254,80 @@ function mountHome(){
       }
     },
   });
-  const followHash=()=>navigate(location.hash);
+  const followHash=()=>{if(!window.VIBE_WEB.shell||!window.VIBE_WEB.id)navigate(location.hash)};
   window.addEventListener('hashchange',followHash);
-  followHash();
+  if(window.VIBE_WEB.shell&&window.VIBE_WEB.id)navigate('',false);else followHash();
   return ()=>navigate.refreshPreferences();
+}
+
+function mountUnified(){
+  const surface=$('wHomeSurface'),main=surface.querySelector('main'),baseGo=window.go;
+  let admitted=false,turn=0;
+  const refresh=mountHome();
+  const supported=key=>key===''||fastRoutes.includes(key);
+  const serverCheck=signed?(async()=>{
+    await window.loadUser();
+    if(!$('webTop'))return false;
+    await window.vbInitRegistration();
+    personal.registered(window.vbGetProfile?.());
+    return !!$('webTop');
+  })():Promise.resolve(true);
+  const ready=Promise.all([profileReady,serverCheck]).then(([,ok])=>{
+    if(!ok)return false;
+    admitted=true;document.body.classList.add('w-ready');refresh();main.inert=false;
+    if(signed)startDirect();
+    return true;
+  });
+  const path=key=>'/sayt'+(key?'/'+key:'');
+  function parse(url){
+    const m=url.pathname.match(/^\/sayt(?:\/([a-z]+))?\/?$/);
+    return m&&supported(m[1]||'')?m[1]||'':null;
+  }
+  function show(key,hash='',push=true){
+    if(!supported(key)){location.assign(path(key)+hash);return}
+    const generation=++turn;
+    if(push&&location.pathname+location.hash!==path(key)+hash)history.pushState(null,'',path(key)+hash);
+    id=key;window.VIBE_WEB.id=key;
+    document.body.classList.toggle('w-home',!key);
+    $('wSub').hidden=!key;
+    if(!key){
+      surface.hidden=false;baseGo('wHomeSurface');
+      document.title='VibeGo.uz — Hammasi bir joyda!';
+      window.go=next=>next==='home'?show(''):supported(next)?show(next):location.assign(path(next));
+      window.dispatchEvent(new Event('hashchange'));
+      if(admitted){main.inert=false;return}
+    }
+    function enter(){
+      if(generation!==turn||!$('webTop'))return;
+      if(key){
+        surface.hidden=true;
+        const target=$(key);if(target)target.inert=false;
+        openService(key,signed,signIn,{baseGo,navigate:show});
+        attachExports(profileReady,key);
+      }
+    }
+    if(admitted)enter();
+    else{
+      if(key){
+        surface.hidden=true;
+        const target=$(key);
+        if(target){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));target.inert=true}
+        $('wSection').textContent=document.querySelector('[data-service="'+key+'"]')?.title?.split(' · ')[0]||'VibeGo';
+      }
+      ready.then(ok=>{if(ok)enter()});
+    }
+  }
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const link=e.target.closest('a[href]');
+    if(!link||link.target||link.hasAttribute('download'))return;
+    const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.search)return;
+    const key=parse(url);if(key===null)return;
+    e.preventDefault();show(key,url.hash);
+  });
+  window.addEventListener('popstate',()=>{
+    const url=new URL(location.href),key=parse(url);
+    if(key===null)location.reload();else show(key,url.hash,false);
+  });
+  show(id,location.hash,false);
 }

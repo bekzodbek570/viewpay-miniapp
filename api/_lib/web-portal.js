@@ -10,7 +10,7 @@ import { createPremiumExport } from './site-premium-files.js';
 import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
-import { services } from '../../web/catalog.js';
+import { services,fastRoutes } from '../../web/catalog.js';
 import { directoryPreview } from '../../web/directory.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 
@@ -49,9 +49,15 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const earlyModules=['personal','registration','passkey','name-emoji','preference-model','birth-date','chorvoq'];
   const earlyPreloads=earlyModules.map(file=>'<link rel="modulepreload" href="/web/'+file+'.js">').join('');
   const preloads=['portal','catalog','services','directory',...earlyModules].map(file=>
-    '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
-    '<link rel="preload" href="/web/theme.css" as="style">';
+    '<link rel="modulepreload" href="/web/'+file+'.js">').join('');
   const original=read('index.html');
+  // Keep the original Mini App unchanged. On the website, gather the
+  // legacy styles that were placed after the body into the same head.
+  const closingHead=original.indexOf('</head>');
+  const lateStyles=[];
+  const early=original.slice(0,closingHead),tail=original.slice(closingHead).replace(/<style id="(?:viewpay-region-scroll-fix|viewpay-fixed-card-inner-scroll-v2|viewpay-complete-wizard-layout|vibe-serials-design|serials-single-back-fix|fixed-header-and-serial-back-fix)">[\s\S]*?<\/style>/g,css=>{lateStyles.push(css);return ''});
+  const siteSource=early+lateStyles.join('\n')+tail;
+  const siteStyles=['theme.css','personal.css'].map(name=>'<style id="site-'+name+'">'+cssFiles.get(name)+'</style>').join('');
   function sendPage(req,res,html,publicKey){
     res.type('html').vary('Accept-Encoding');
     if(req.acceptsEncodings('gzip','identity')!=='gzip')return res.send(html);
@@ -73,7 +79,6 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const directory=read('web/directory.html');
   const header=read('web/header.html').replace('<!--web:brand-->',()=>brand);
   const shell=read('web/home.html').replace('<!--web:header-->',()=>header).replace('</head>',earlyPreloads+'</head>');
-  const home=shell.replace('<!--web:directory-->',()=>directoryPreview(directory));
   const feed=shell.replace('<!--web:directory-->',()=>read('web/feed.html'))
     .replace('<title>VibeGo.uz — Hammasi bir joyda!</title>','<title>Lenta — VibeGo.uz</title>')
     .replace(/<meta name="description"[^>]*>/,'<meta name="description" content="VibeGo.uz lentasida yangi postlar, rasmlar va izohlarni ko‘ring.">')
@@ -97,7 +102,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
       '<link rel="preload" href="/web/theme.css" as="style"><link rel="preload" href="/web/bot.css" as="style">')
     .replace('<!--telegram:directory-->',()=>botDirectory)
     .replace('<!--telegram:theme-->','<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/bot.css"><script type="module" src="/web/bot.js"></script>');
-  const mini=original
+  const mini=siteSource
     .replace('const VP_PREMIUM_BADGE=true;', 'const VP_PREMIUM_BADGE=false;')
     .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
     .replace('<link rel="manifest" href="manifest.json">','<link rel="manifest" href="/web/vibego.webmanifest"><link rel="apple-touch-icon" href="/web/pwa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/web/pwa-install.css"><script defer src="/web/pwa-install.js"></script>')
@@ -107,7 +112,12 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
       '<div id="wSub"><button type="button" id="wBack">← Orqaga</button><span id="wSection"></span></div>')
     .replace('<audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>','')
     .replace('initial-scale=1,maximum-scale=1','initial-scale=1')
-    .replace('</body>', '<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/personal.css"><script type="module" src="/web/portal.js"></script></body>');
+    .replace('</head>',siteStyles+'</head>')
+    .replace('</body>', '<script type="module" src="/web/portal.js"></script></body>');
+  // All these routes use one document, just as the bot does. The directory
+  // is kept mounted when a service is opened and restored on return.
+  const homeMarkup=read('web/home.html').split('<!--web:directory-->')[1].split('<script type="module" src="/web/portal.js">')[0];
+  const unified=mini.replace('<div id="wSub">','<section id="wHomeSurface" class="page" hidden>'+directoryPreview(directory)+homeMarkup+'</section><div id="wSub">');
   app.get(['/','/bot'],(req,res)=>{
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
@@ -156,15 +166,22 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     let account;try{account=await login.account(req)}catch{
       return res.status(503).type('html').send('<meta charset="utf-8"><h2>VibeGo.uz · Ulanish vaqtincha ishlamayapti</h2><p>Hisobingizdan chiqilmadi. <a href="">Qayta urinib ko‘ring</a>.</p>');
     }
-    const code='<script>window.VIBE_WEB='+json({account,id,providers:login.providers()})+';</script>';
+    const unifiedRoute=!id||fastRoutes.includes(id);
+    const code='<script>window.VIBE_WEB='+json({account,id,shell:unifiedRoute,providers:login.providers()})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
-    let html=(id==='premium'?premium:id==='feed'?feed:id==='settings'?settings:id?mini:home).replace('<!--web:context-->',()=>code);
+    let html=(unifiedRoute?unified:id==='premium'?premium:id==='feed'?feed:id==='settings'?settings:mini).replace('<!--web:context-->',()=>code);
+    if(!id){
+      html=html.replace('<title>VibeGo.uz</title>','<title>VibeGo.uz — Hammasi bir joyda!</title>')
+        .replace('class="w-service"','class="w-service w-home"')
+        .replace('class="page active" id="home"','class="page" id="home"')
+        .replace('id="wHomeSurface" class="page" hidden','id="wHomeSurface" class="page active"');
+    }
     if(['ai','games','music','dictionary','school','guide','life','tv'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
     }
-    if(account?.standalone&&['videos','translator'].includes(id)){
+    if(account&&fastRoutes.includes(id)){
       // The public form/catalog is inert until the browser's real profile
       // request succeeds. Do not expose private data or activate handlers.
       html=html.replace('class="page active" id="home"','class="page" id="home"')

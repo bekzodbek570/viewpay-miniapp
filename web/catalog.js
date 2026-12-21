@@ -27,3 +27,6 @@ export const services=[
 ];
 export const botServices=services.filter(([key])=>key!=='call');
 export const categories=['Barchasi','Ta’lim va AI','Media','Muloqot','Kundalik','Hordiq'];
+
+// Public website services sharing the legacy app's own lifecycle handlers.
+export const fastRoutes=['videos','translator','life','namoz','dictionary','books','weather','music','games','tv','guide','school','serials','nearby','usta','ai','talaba','policy'];

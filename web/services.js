@@ -2,7 +2,7 @@ import {services} from './catalog.js';
 
 // These are the same service handlers that the bot menu uses. A web page
 // owns the address bar, header and account controls instead of the Mini App.
-export function openService(id,user,signIn){
+export function openService(id,user,signIn,router=null){
   const $=key=>document.getElementById(key);
   if(id==='call')document.body.classList.add('w-call');
   const selected=services.find(s=>s[0]===id);
@@ -11,12 +11,12 @@ export function openService(id,user,signIn){
   $('wSection').textContent=title;
   $('wBack').onclick=()=>window.handlePageBack();
   $('home').classList.remove('active');
-  const servicePage=document.createElement('section');
+  const servicePage=$('webAction')||document.createElement('section');
   servicePage.className='page';
   servicePage.id='webAction';
-  $('home').after(servicePage);
-  const home=()=>location.assign('/sayt');
-  const sharedGo=window.go;
+  if(!servicePage.isConnected)$('home').after(servicePage);
+  const home=()=>router?router.navigate(''):location.assign('/sayt');
+  const sharedGo=router?.baseGo||window.go;
   const adult=new Set(['dating','reels','reelsProfile','suhbat','call','stories']);
   function panel(label,description,button,action){
     sharedGo('webAction');
@@ -89,12 +89,14 @@ export function openService(id,user,signIn){
   }
   window.go=key=>{
     if(key==='home'){home();return}
-    if(key!==id&&services.some(s=>s[0]===key)&&!['serials','videos'].includes(key)){
-      location.assign('/sayt/'+key);return;
+    if(key!==id&&services.some(s=>s[0]===key)&&(router||!['serials','videos'].includes(key))){
+      if(router)router.navigate(key);else location.assign('/sayt/'+key);return;
     }
     sharedGo(key);
   };
-  if(user){
+  if(router){
+    enter();
+  }else if(user){
     // Public, static views can appear while the server checks the current
     // account. Never enable their controls or call the service before that.
     const standalone=window.VIBE_WEB?.account?.standalone;
