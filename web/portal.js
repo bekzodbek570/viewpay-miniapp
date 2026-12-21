@@ -82,7 +82,7 @@ async function signOut(){
 }
 window.vibeSignIn=signIn;
 window.vibeSignOut=signOut;
-if(signed)$('wLabel').textContent=signed.first_name||'Profil';
+
 $('wLogin').onclick=()=>signIn();
 $('wLogout').onclick=signOut;
 login.querySelector('.w-close').onclick=()=>login.close();
@@ -192,7 +192,16 @@ if(id&&!['settings','feed','premium'].includes(id)){
     Promise.all([profileReady,ready,import('./settings.js')]).then(([, ,page])=>
       page.mountSettings({personal,signed,signup,signIn,signOut})
     ).catch(()=>{$('wsLoading').textContent='Sozlamalar ochilmadi. Sahifani yangilang.'});
-  }else Promise.all([profileReady,ready]).then(()=>mountHome());
+  }else{
+    // Render the directory immediately, not after two network requests.
+    // Keep controls inert until registration and preferences are checked.
+    const main=document.querySelector('main');
+    main.inert=true;
+    const refresh=mountHome();
+    Promise.all([profileReady,ready]).then(()=>{
+      refresh();main.inert=false;
+    });
+  }
 }
 function mountHome(){
   const entry=document.createElement('a');
@@ -241,4 +250,5 @@ function mountHome(){
   const followHash=()=>navigate(location.hash);
   window.addEventListener('hashchange',followHash);
   followHash();
+  return ()=>navigate.refreshPreferences();
 }

@@ -1,5 +1,5 @@
 import {showName} from './name-emoji.js';
-import {accents,defaults,orderFor,validQuick,isList} from './preference-model.js';
+import {accents,defaults,orderFor,validQuick,isList,validatePatch} from './preference-model.js';
 
 const $=id=>document.getElementById(id);
 const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
@@ -39,7 +39,18 @@ function identity(user,p){
 export function siteProfile(account,post){
   const user=account?.initDataUnsafe?.user;
   const scope=siteKey(user);
-  let custom={},registration={},error=null,premium={active:false},emoji=null;
+  // Only the already-cached public name/photo for this authenticated
+  // account may be used for a preview. Entitlements remain server-only.
+  const cached=user?read('vibe.member.'+user.id):null;
+  const visualKey='vibe.appearance.'+scope;
+  const visualFields=['scheme','accent','layout','hero','order','hidden'];
+  const visualOnly=settings=>Object.fromEntries(visualFields.filter(k=>Object.hasOwn(settings||{},k)).map(k=>[k,settings[k]]));
+  const cachedVisual=user?visualOnly(read(visualKey)):{};
+  let custom=validatePatch(cachedVisual)?cachedVisual:{},registration={
+    first:typeof cached?.first==='string'?cached.first:'',
+    last:typeof cached?.last==='string'?cached.last:'',
+    photo:typeof cached?.photo==='string'?cached.photo:null
+  },error=null,premium={active:false},emoji=null;
   function entitlement(data){
     premium=data.premium||{active:false};
     if(Object.hasOwn(data,'emoji'))emoji=data.emoji;
@@ -66,17 +77,18 @@ export function siteProfile(account,post){
     return post('/api/site-preferences',{action,initData:account.initData,patch});
   }
   async function load(){
+    appearance(value());identity(user,value());
     if(!user){apply();return}
     try{
       const data=await request('get');
-      custom=data.settings;entitlement(data);error=null;
+      custom=data.settings;entitlement(data);write(visualKey,visualOnly(custom));error=null;
     }catch(e){error=e}
     apply();
   }
   async function save(patch,render=true){
     if(!user)throw Error('Avval saytga kiring.');
     const data=await request('save',patch);
-    custom=data.settings;entitlement(data);
+    custom=data.settings;entitlement(data);write(visualKey,visualOnly(custom));
     error=null;if(render)apply();
     return value();
   }

@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { createWebSessions, sessionTTL } from '../api/_lib/web-session.js';
 import { services,botServices } from '../web/catalog.js';
 import { localDate, phaseAt } from '../web/chorvoq.js';
-import { shortcutsFor } from '../web/directory.js';
+import { shortcutsFor,directoryPreview } from '../web/directory.js';
 import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
 
 const token='123:demo-only';
@@ -326,7 +326,7 @@ test('Telegram and the website share one directory while preserving native launc
   });
   assert.equal(await (await get('/','identity')).text(),bot);
   for(const entry of [bot,website]){
-    assert.ok(entry.includes(directory));
+    assert.ok(entry.includes(entry===website?directoryPreview(directory):directory));
     assert.equal(entry.match(/id="wGrid"/g).length,1);
     for(const id of ['wHero','wScene','wTimeDialog','wShortcuts','wEditDialog','wQuery']){
       assert.ok(entry.includes('id="'+id+'"'));

@@ -31,6 +31,17 @@ function picture(key){
   const position=(x-117)*100/(1024-234)+'% '+(y-117)*100/(1536-234)+'%';
   return '<span class="w-pic" aria-hidden="true"><i style="background-position:'+position+'"></i></span>';
 }
+// The public catalog can be painted in the initial response while the
+// application modules and account checks load. No account data or actions.
+export function directoryPreview(template){
+  const card=(key,quick)=>{
+    const [,title,,,hue]=lookup.get(key);
+    return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
+  };
+  return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
+    .replace('id="wShortcuts"></div>','id="wShortcuts">'+defaults.map(k=>card(k,true)).join('')+'</div>')
+    .replace('id="wGrid" aria-live="polite"></div>','id="wGrid" aria-live="polite">'+order.filter(k=>!defaults.includes(k)).map(k=>card(k,false)).join('')+'</div>');
+}
 function button(label){
   const b=document.createElement('button');
   b.type='button';
@@ -188,5 +199,10 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus()}
     if(e.key==='Escape'&&document.activeElement===search){search.value='';search.blur();draw()}
   });
+  navigate.refreshPreferences=()=>{
+    try{quick=shortcutsFor(JSON.parse(localStorage.getItem(storageKey)),bot)}catch{}
+    try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
+    draw();
+  };
   return navigate;
 }

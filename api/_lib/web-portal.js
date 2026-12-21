@@ -11,6 +11,7 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { services } from '../../web/catalog.js';
+import { directoryPreview } from '../../web/directory.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 
 const root=new URL('../../',import.meta.url);
@@ -45,7 +46,9 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   ]));
   const versionImages=css=>css.replace(/\/web\/([a-z0-9-]+\.webp)(?=['"])/g,(url,name)=>imageHashes.has(name)?url+'?v='+imageHashes.get(name):url);
   const cssFiles=new Map([...assets].filter(name=>name.endsWith('.css')).map(name=>[name,versionImages(read('web/'+name))]));
-  const preloads=['portal','catalog','services','directory'].map(file=>
+  const earlyModules=['personal','registration','passkey','name-emoji','preference-model','birth-date','chorvoq'];
+  const earlyPreloads=earlyModules.map(file=>'<link rel="modulepreload" href="/web/'+file+'.js">').join('');
+  const preloads=['portal','catalog','services','directory',...earlyModules].map(file=>
     '<link rel="modulepreload" href="/web/'+file+'.js">').join('')+
     '<link rel="preload" href="/web/theme.css" as="style">';
   const original=read('index.html');
@@ -69,8 +72,8 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const life=read('web/life-mini.html').replace('<!--web:brand-->',()=>brand);
   const directory=read('web/directory.html');
   const header=read('web/header.html').replace('<!--web:brand-->',()=>brand);
-  const shell=read('web/home.html').replace('<!--web:header-->',()=>header);
-  const home=shell.replace('<!--web:directory-->',()=>directory);
+  const shell=read('web/home.html').replace('<!--web:header-->',()=>header).replace('</head>',earlyPreloads+'</head>');
+  const home=shell.replace('<!--web:directory-->',()=>directoryPreview(directory));
   const feed=shell.replace('<!--web:directory-->',()=>read('web/feed.html'))
     .replace('<title>VibeGo.uz — Hammasi bir joyda!</title>','<title>Lenta — VibeGo.uz</title>')
     .replace(/<meta name="description"[^>]*>/,'<meta name="description" content="VibeGo.uz lentasida yangi postlar, rasmlar va izohlarni ko‘ring.">')
@@ -160,6 +163,12 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     if(['ai','games','music','dictionary','school','guide','life','tv'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
+    }
+    if(account?.standalone&&['videos','translator'].includes(id)){
+      // The public form/catalog is inert until the browser's real profile
+      // request succeeds. Do not expose private data or activate handlers.
+      html=html.replace('class="page active" id="home"','class="page" id="home"')
+        .replace('class="page" id="'+id+'"','class="page active" id="'+id+'" inert');
     }
     sendPage(req,res,html,cacheKey);
   });

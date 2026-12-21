@@ -148,3 +148,8 @@ body.w-service :is(#ai,#talaba) .wp-files span{font-size:14px}
   #wsEmojiPreview .vn-emoji{animation:vn-in .26s ease-out}
   @keyframes vn-in{0%{transform:scale(.7) rotate(-12deg)}65%{transform:scale(1.16)}}
 }
+
+/* Supported browsers keep the outgoing frame until the new page paints. */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:100ms}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}

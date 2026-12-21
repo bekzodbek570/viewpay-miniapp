@@ -308,3 +308,6 @@ body:is(.w-service,.w-bot) #translator button.secondary{background:#1b3050!impor
 body.w-service.w-call #webTop #wSettings,body.w-service.w-call #webTop #wBurger{display:none!important}
 
 @media(max-width:700px){.w-scenes i,.w-times i{background-image:url('/web/chorvoq-mobile.webp')}.w-pic i{background-image:url('/web/menu-icons-mobile.webp')}}
+
+/* Keep mobile scrolling cheap; the header does not need a live blur. */
+@media(max-width:700px){#webTop{backdrop-filter:none;background:var(--site-bg)}}

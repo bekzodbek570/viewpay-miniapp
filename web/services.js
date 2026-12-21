@@ -95,14 +95,19 @@ export function openService(id,user,signIn){
     sharedGo(key);
   };
   if(user){
-    // Standalone Vibe messenger uses the website session and private
-    // profile directly; legacy Telegram wallet data is not needed here.
-    const load=id==='call'&&window.VIBE_WEB?.account?.standalone?Promise.resolve():window.loadUser();
+    // Public, static views can appear while the server checks the current
+    // account. Never enable their controls or call the service before that.
+    const standalone=window.VIBE_WEB?.account?.standalone;
+    const preview=standalone&&['videos','translator'].includes(id)?$(id):null;
+    if(preview){preview.inert=true;preview.classList.add('active')}
+    // These website views do not use the legacy Telegram wallet.
+    const load=standalone&&['call','videos','translator'].includes(id)?Promise.resolve():window.loadUser();
     load.finally(async()=>{
       if(!$('webTop'))return;
       if(id!=='policy')await window.vbInitRegistration();
       if($('webTop')){
         if(!['call','policy'].includes(id))window.dispatchEvent(new Event('vibe-direct-ready'));
+        if(preview)preview.inert=false;
         enter();
       }
     });
