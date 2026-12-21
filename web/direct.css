@@ -171,3 +171,20 @@ body[data-scheme=light] #webAction.direct-page #vdProfilePage{background:#eff1f4
 body[data-scheme=light] #vdPeerDetails strong{color:#172536}body[data-scheme=light] #vdPeerDetails small,body[data-scheme=light] .vd-profile-card small{color:#7b8795}
 body[data-scheme=light] #webAction.direct-page .vd-shared-item{background:#f3f6f9;color:#233b50}body[data-scheme=light] #webAction.direct-page .vd-shared-tabs button[aria-pressed=true]{background:#e2f1ff;color:#168bd1}
 body[data-scheme=light] #vdProfileForm label{color:#34445a}
+
+/* Profile must scroll inside the available viewport, not beyond the phone
+   screen. The mobile account navigation stays outside the scrolling content. */
+#webAction.direct-page #vdProfilePage{
+  display:flex;flex-direction:column;min-height:0;
+  height:var(--vd-profile-height,calc(100dvh - var(--bar) - var(--sub) - 48px));
+  max-height:900px;overflow:hidden;padding:0;
+}
+#vdProfileScroll{flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:24px;
+}
+#webAction.direct-page #vdProfileNav{display:none;flex:none;margin:0}
+@media(max-width:849px){
+  #webAction.direct-page #vdProfilePage{max-height:none;height:var(--vd-profile-height,calc(100dvh - var(--bar) - var(--sub) - 12px))}
+  #webAction.direct-page #vdProfileNav:not([hidden]){display:flex}
+}
