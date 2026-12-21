@@ -59,7 +59,7 @@ function source(){
           }
         };
         return current={store,legacy,directFiles};
-      }catch(e){console.warn('[Profil] Private storage unavailable',e?.name,e?.status??'',e?.code??'')}
+      }catch(e){console.warn('[Profil] Private storage unavailable',e?.name,e?.status??'',e?.code??'',/native WebSocket not found/.test(e?.message||'')?'Node runtime lacks native WebSocket':'')}
     }
     throw new Error('Private registration storage unavailable');
   }

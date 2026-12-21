@@ -518,7 +518,7 @@ function startDaily(){
 app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
 const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
-  console.log("VibeGo.uz server running on port " + PORT);
+  console.log("VibeGo.uz server running on port " + PORT + " (Node " + process.versions.node + ")");
   prepareRegistration().catch(() => console.warn("[Profil] Private storage check failed"));
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
