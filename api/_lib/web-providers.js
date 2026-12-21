@@ -39,7 +39,7 @@ export function createProviders({open=prepareRegistration,now=Date.now,config=pr
   async function finish({flow,code,origin,linkedSession}){
     prune();const item=flows.get(flow);flows.delete(flow);
     if(!item||item.origin!==origin||typeof code!=='string'||code.length>2048||!code)throw Error('Kirish muddati tugadi.');
-    if(item.binding&&!linkedSession(item.binding,item.owner))throw Error('Avvalgi hisobdan chiqilgani uchun bog‘lab bo‘lmadi.');
+    if(item.binding&&!await linkedSession(item.binding,item.owner))throw Error('Avvalgi hisobdan chiqilgani uchun bog‘lab bo‘lmadi.');
     const {data,error}=await item.client.auth.exchangeCodeForSession(code);
     if(error||!data?.session?.access_token)throw Error('Kirish tasdiqlanmadi.');
     const {data:verified,error:verifyError}=await item.client.auth.getUser(data.session.access_token),identity=verified?.user;

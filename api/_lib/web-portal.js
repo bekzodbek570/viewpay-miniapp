@@ -32,8 +32,8 @@ function privatePage(res){
   res.set('X-Content-Type-Options','nosniff');
   res.set('X-Frame-Options','DENY');
 }
-export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences}={}){
-  const login=createWebSessions({member:canEnterSite});
+export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences,openSessions=prepareRegistration}={}){
+  const login=createWebSessions({member:canEnterSite,openSessions});
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
   const compressed=new Map();
@@ -100,7 +100,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     if(req.path==='/bot'&&req.query.section==='life')return sendPage(req,res,life,'life-mini');
     sendPage(req,res,telegram,'bot');
   });
-  app.use(login.middleware);
+  app.use((req,res,next)=>login.middleware(req,res,next).catch(next));
   const wallets=createWebsitePremium({open:openPremium});
   const nameEmoji=createNameEmoji(openPreferences||prepareRegistration,wallets.membership);
   app.post('/api/site-premium',wallets.handler);
@@ -124,7 +124,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     res.set('Referrer-Policy','no-referrer');
     res.sendFile(fileURLToPath(new URL('web/code.html',root)));
   });
-  app.get(['/sayt','/sayt/:id'],(req,res)=>{
+  app.get(['/sayt','/sayt/:id'],async(req,res,next)=>{
     privatePage(res);
     // Browser authentication and Telegram confirmations share the main server.
     const host=process.env.RAILWAY_PUBLIC_DOMAIN;
@@ -132,7 +132,9 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
       return res.redirect(302,'https://'+TELEGRAM_WEBHOOK_DOMAIN+req.path);
     const id=req.params.id||'';
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');
-    const account=login.account(req);
+    let account;try{account=await login.account(req)}catch{
+      return res.status(503).type('html').send('<meta charset="utf-8"><h2>VibeGo.uz · Ulanish vaqtincha ishlamayapti</h2><p>Hisobingizdan chiqilmadi. <a href="">Qayta urinib ko‘ring</a>.</p>');
+    }
     const code='<script>window.VIBE_WEB='+json({account,id,providers:login.providers()})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;

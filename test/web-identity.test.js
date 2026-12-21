@@ -11,14 +11,15 @@ function fixture(t){
     begin:async({register,site})=>{assert.equal(register,true);assert.equal(site.rpID,'vibego.uz');return {flow,options:{challenge:'test'}}},
     finish:async({flow:id,response,binding})=>{assert.equal(id,flow);assert.equal(binding,'');assert.equal(response.id,'proof');return user},
   };
-  const auth=createWebSessions({member:async()=>{throw Error('Telegram not required')},passkeys:identity});t.after(auth.close);
+  const records=new Map(),store={get:async k=>records.get(k)||null,put:async(k,v)=>{records.set(k,v);return true},remove:async k=>records.delete(k)};
+  const auth=createWebSessions({openSessions:async()=>({store}),member:async()=>{throw Error('Telegram not required')},passkeys:identity});t.after(auth.close);
   function req(body,cookie='',requestOrigin=origin,path='/api/site/passkey-register'){
     const headers={host:'vibego.uz',origin:requestOrigin,cookie,'sec-fetch-site':'same-origin'};
     return {method:'POST',path,body,params:{action:path.split('/').pop()},get:k=>headers[k],is:()=>true};
   }
   function response(){return {code:200,headers:{},setHeader(k,v){this.headers[k]=v},set(k,v){this.headers[k]=v;return this},status(c){this.code=c;return this},json(v){this.value=v;return this},sendStatus(c){this.code=c;return this}}}
   async function send(action,body={},cookie='',requestOrigin=origin){const r=response();await auth.handle(req(body,cookie,requestOrigin,'/api/site/'+action),r);return r}
-  function access(endpoint,initData,cookie){const q=req({initData},cookie,origin,'/api/'+endpoint),r=response();let allowed=false;auth.middleware(q,r,()=>allowed=true);return {q,r,allowed}}
+  async function access(endpoint,initData,cookie){const q=req({initData},cookie,origin,'/api/'+endpoint),r=response();let allowed=false;await auth.middleware(q,r,()=>allowed=true);return {q,r,allowed}}
   return {send,access,flow};
 }
 test('Standalone registration is independent of Telegram, but cannot use Telegram-only APIs',async t=>{
@@ -30,11 +31,11 @@ test('Standalone registration is independent of Telegram, but cannot use Telegra
   assert.equal(done.code,200);assert.equal(done.value.account.standalone,true);assert.equal(done.value.account.initDataUnsafe.user.id,user.id);
   const cookie=done.headers['Set-Cookie'].split(';')[0],key=done.value.account.initData;
   for(const endpoint of ['profile','me','vibe-chat','site-feed','site-preferences','site-premium','life','school']){
-    const check=access(endpoint,key,cookie);assert.ok(check.allowed,endpoint);assert.deepEqual(check.q.siteViewer,user);assert.equal(check.q.body.initData,undefined);
+    const check=await access(endpoint,key,cookie);assert.ok(check.allowed,endpoint);assert.deepEqual(check.q.siteViewer,user);assert.equal(check.q.body.initData,undefined);
   }
-  for(const endpoint of ['ai','dating','media-promos','serial-media','stories'])assert.equal(access(endpoint,key,cookie).r.code,403);
-  assert.equal(access('vibe-chat',key,'').r.code,401);
-  assert.equal((await send('logout',{key},cookie)).code,200);assert.equal(access('vibe-chat',key,cookie).r.code,401);
+  for(const endpoint of ['ai','dating','media-promos','serial-media','stories'])assert.equal((await access(endpoint,key,cookie)).r.code,403);
+  assert.equal((await access('vibe-chat',key,'')).r.code,401);
+  assert.equal((await send('logout',{key},cookie)).code,200);assert.equal((await access('vibe-chat',key,cookie)).r.code,401);
 });
 test('Real passkey challenge is discoverable, user-verified and rejects unbound or replayed proofs',async()=>{
   const store={get:async()=>null,put:async()=>true};

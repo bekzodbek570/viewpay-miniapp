@@ -67,6 +67,16 @@ export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit =
       const {error}=await (await files()).remove(paths.map(path=>path+".json"));
       if(error&&!missing(error))throw error;
     },
+    async cleanSessions(cutoff) {
+      const bucket=await files(),dir='website/sessions';
+      const {data,error}=await bucket.list(dir,{limit:100,sortBy:{column:'created_at',order:'asc'}});
+      if(error)throw error;
+      const expired=data.filter(x=>/^[a-f0-9]{64}\.json$/.test(x.name)&&Date.parse(x.created_at)<cutoff);
+      if(expired.length){
+        const {error}=await bucket.remove(expired.map(x=>dir+'/'+x.name));
+        if(error)throw error;
+      }
+    },
     async pendingUploads() {
       const {data,error}=await (await files()).list('pending',{limit:100,sortBy:{column:'created_at',order:'asc'}});
       if(error)throw error;

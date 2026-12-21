@@ -1,10 +1,12 @@
-import { randomBytes,createHash } from 'node:crypto';
+import { randomBytes,createHash,createCipheriv,createDecipheriv } from 'node:crypto';
 import { verifyTelegramInitData } from '../telegram-auth.js';
 import {createPasskeys,passkeyOrigin} from './web-identity.js';
 import {createProviders} from './web-providers.js';
+import {prepareRegistration} from '../profile.js';
 
-// The Telegram launch stays in this process. A browser gets an opaque cookie
-// and a separate request token. Neither can authenticate requests on its own.
+// Browser login survives deployment. The opaque cookie is never stored, and
+// the private record is encrypted with a key derived from the cookie itself.
+// A separate request key still protects same-origin API requests.
 const cookie = '__Host-vibe_web';
 const flowCookie='__Host-vibe_passkey';
 const oauthCookie='__Host-vibe_oauth';
@@ -12,7 +14,23 @@ const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-premium','site-premium-file']);
 const independent=new Set(['profile','me','school','life']);
-const ttl = 12 * 60 * 60 * 1000;
+export const sessionTTL = 30 * 24 * 60 * 60 * 1000;
+const sessionPath=id=>'website/sessions/'+createHash('sha256').update('vibe-session-id:'+id).digest('hex');
+const sessionKey=id=>createHash('sha256').update('vibe-session-encryption:'+id).digest();
+function seal(id,record){
+  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',sessionKey(id),iv);
+  cipher.setAAD(Buffer.from(sessionPath(id)));
+  const data=Buffer.concat([cipher.update(JSON.stringify(record),'utf8'),cipher.final()]);
+  return {until:record.until,iv:iv.toString('base64url'),tag:cipher.getAuthTag().toString('base64url'),data:data.toString('base64url')};
+}
+function unseal(id,record){
+  const decipher=createDecipheriv('aes-256-gcm',sessionKey(id),Buffer.from(record.iv,'base64url'));
+  decipher.setAAD(Buffer.from(sessionPath(id)));decipher.setAuthTag(Buffer.from(record.tag,'base64url'));
+  const session=JSON.parse(Buffer.concat([decipher.update(Buffer.from(record.data,'base64url')),decipher.final()]).toString('utf8'));
+  if(session.until!==record.until||!session.user?.id||!/^site:[A-Za-z0-9_-]{32}$/.test(session.key))throw Error('Invalid session');
+  return session;
+}
+const telegramValid=(session,now)=>session.initData&&Number(new URLSearchParams(session.initData).get('auth_date'))*1000+86400000>now&&verifyTelegramInitData(session.initData)?.id===session.user.id;
 const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed','site-premium','site-premium-file',
   'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
@@ -33,11 +51,20 @@ function safeUser(u){
   }
   return user;
 }
-export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now})}){
-  const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map();
+export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration}){
+  const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map();
+  let cleanedAt=0;
+  function cleanExpired(store){
+    const t=now();
+    if(!store.cleanSessions||t-cleanedAt<3600000)return;
+    cleanedAt=t;
+    // Records are immutable and expire 30 days after creation. Remove expired
+    // credentials even when their browser never returns.
+    Promise.resolve(store.cleanSessions(t-sessionTTL)).catch(()=>{cleanedAt=0});
+  }
   function prune(){
     const t=now();passkeys.prune?.();providers.prune?.();
-    for(const entries of [codes,sessions,limits,issued]){
+    for(const entries of [codes,sessions,limits,issued,revoked]){
       for(const [key,v] of entries) if(v.until<=t) entries.delete(key);
     }
   }
@@ -51,25 +78,51 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     }
     return ++r.count<=max;
   }
-  function session(req){
-    const s=sessions.get(readCookie(req));
-    return s && s.until>now()?s:null;
+  async function lookup(id){
+    if(!id||revoked.has(id))return null;
+    const {store}=await openSessions();
+    cleanExpired(store);
+    const saved=await store.get(sessionPath(id));
+    if(revoked.has(id))return null;
+    if(!saved||saved.until<=now()){
+      sessions.delete(id);
+      if(saved)await store.remove(sessionPath(id));
+      return null;
+    }
+    const value=unseal(id,saved),cached=sessions.get(id);
+    // Keep an established socket bound to exactly the same active session.
+    if(cached?.key===value.key&&cached.until===value.until)return cached;
+    if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
+    sessions.set(id,value);return value;
   }
-  function account(req){
-    const s=session(req);
-    return s?{initData:s.key,initDataUnsafe:{user:s.user},...(s.initData?{}:{standalone:true})}:null;
+  const session=req=>lookup(readCookie(req));
+  function publicAccount(s){
+    return s?{initData:s.key,initDataUnsafe:{user:s.user},...(telegramValid(s,now())?{}:{standalone:true})}:null;
   }
+  async function account(req){return publicAccount(await session(req))}
   function setCookie(res,id,seconds){
-    // Chromium also permits Secure cookies on localhost for development.
     res.setHeader('Set-Cookie',cookie+'='+id+'; Path=/; Max-Age='+seconds+
       '; Secure; HttpOnly; SameSite=Strict');
   }
-  function establish(req,res,link){
-    if(sessions.size>=5000)return res.status(503).json({error:'Birozdan so‘ng qayta urinib ko‘ring.'});
-    sessions.delete(readCookie(req));
+  async function revoke(id){
+    if(!id)return;
+    const {store}=await openSessions();
+    await store.remove(sessionPath(id));
+    sessions.delete(id);revoked.set(id,{until:now()+sessionTTL});
+  }
+  async function establish(req,res,link,destination=null,binding=null){
     const id=randomBytes(32).toString('base64url'),key='site:'+randomBytes(24).toString('base64url');
-    sessions.set(id,{...link,until:now()+ttl,key});setCookie(res,id,ttl/1000);
-    return res.json({ok:true,account:{initData:key,initDataUnsafe:{user:link.user},...(link.initData?{}:{standalone:true})}});
+    const value={user:link.user,initData:link.initData||null,until:now()+sessionTTL,key};
+    const {store}=await openSessions();
+    cleanExpired(store);
+    if(!await store.put(sessionPath(id),seal(id,value),false))throw Error('Session conflict');
+    try{
+      const previous=new Set([binding,readCookie(req)].filter(Boolean));
+      for(const old of previous)await revoke(old);
+    }catch(error){await store.remove(sessionPath(id));throw error}
+    if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
+    sessions.set(id,value);setCookie(res,id,sessionTTL/1000);
+    return destination?res.redirect(303,destination):res.json({ok:true,account:publicAccount(value)});
   }
   async function handle(req,res){
     res.set('Cache-Control','private, no-store');
@@ -78,7 +131,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     const {action}=req.params;
     const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
     if(['auth-email','auth-google'].includes(action)){
-      const site=passkeyOrigin(req),active=session(req),binding=active?readCookie(req):'';
+      const site=passkeyOrigin(req),active=await session(req),binding=active?readCookie(req):'';
       if(!site||active&&active.key!==req.body?.key)return fail(403,'Saytni qayta oching.');
       if(!limit('external-auth:'+ip,6,600000)||!limit('external-auth-all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
       if(action==='auth-email'&&typeof req.body?.email==='string'&&!limit('external-email:'+createHash('sha256').update(req.body.email.trim().toLowerCase()).digest('hex'),3,3600000))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
@@ -89,7 +142,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       }catch{return fail(503,'Google yoki elektron pochta orqali kirish sozlanmagan yoki vaqtincha ishlamayapti.')}
     }
     if(['passkey-register','passkey-login','passkey-finish'].includes(action)){
-      const site=passkeyOrigin(req),active=session(req),binding=active?readCookie(req):'';
+      const site=passkeyOrigin(req),active=await session(req),binding=active?readCookie(req):'';
       if(!site)return fail(403,'VibeGo.uz manzilidan kiring.');
       if(!limit('passkey:'+ip,30)||!limit('passkey:all',700))return fail(429,'Bir daqiqadan so‘ng qayta urinib ko‘ring.');
       if(action==='passkey-finish'){
@@ -98,8 +151,8 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
         try{
           const user=await passkeys.finish({flow,response:req.body.response,binding,site});
           // Linking a passkey keeps the existing Telegram session and account unchanged.
-          if(active&&String(active.user.id)===String(user.id))return res.json({ok:true,linked:true,account:account(req)});
-          return establish(req,res,{user,initData:null});
+          if(active&&String(active.user.id)===String(user.id))return res.json({ok:true,linked:true,account:publicAccount(active)});
+          return await establish(req,res,{user,initData:null});
         }catch{return fail(401,'Kirish kaliti tasdiqlanmadi. Qayta urinib ko‘ring.')}
       }
       if(active&&action==='passkey-login')return fail(409,'Avval profildan chiqing.');
@@ -142,14 +195,13 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const code=typeof req.body?.code==='string'?req.body.code.replace(/[\s-]/g,'').toUpperCase():'';
       const link=codes.get(code);
       if(!link||link.until<=now())return fail(401,'Kod xato yoki muddati tugagan. Botdan yangi kod oling.');
-      if(sessions.size>=5000)return fail(503,'Birozdan so‘ng qayta urinib ko‘ring.');
       codes.delete(code);
-      return establish(req,res,link);
+      try{return await establish(req,res,link)}catch{return fail(503,'Kirishni saqlab bo‘lmadi. Qayta urinib ko‘ring.')}
     }
     if(action==='logout'){
-      const s=session(req);
+      const s=await session(req);
       if(s&&req.body?.key!==s.key)return fail(403,'Sahifani yangilang.');
-      sessions.delete(readCookie(req));
+      await revoke(readCookie(req));
       setCookie(res,'',0);
       return res.json({ok:true});
     }
@@ -160,29 +212,26 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     const host=req.get('host'),origin=['vibego.uz','www.vibego.uz'].includes(host)?'https://'+host:/^localhost(?::\d+)?$/.test(host)?'http://'+host:null;
     try{
       if(!origin)throw Error('Host');
-      const result=await providers.finish({flow:readOAuth(req),code:req.query?.code,origin,linkedSession:(id,owner)=>{
-        const s=sessions.get(id);return !!s&&s.until>now()&&String(s.user.id)===String(owner?.id);
+      const result=await providers.finish({flow:readOAuth(req),code:req.query?.code,origin,linkedSession:async(id,owner)=>{
+        const s=await lookup(id);return !!s&&String(s.user.id)===String(owner?.id);
       }});
-      const old=result.binding?sessions.get(result.binding):null;
+      const old=result.binding?await lookup(result.binding):null;
       if(result.binding&&(!old||String(old.user.id)!==String(result.user.id)))throw Error('Session changed');
-      if(sessions.size>=5000)throw Error('Busy');
-      if(result.binding)sessions.delete(result.binding);sessions.delete(readCookie(req));
-      const id=randomBytes(32).toString('base64url');
-      sessions.set(id,{user:result.user,initData:old?.initData||null,key:'site:'+randomBytes(24).toString('base64url'),until:now()+ttl});
-      setCookie(res,id,ttl/1000);return res.redirect(303,result.destination);
+      return await establish(req,res,{user:result.user,initData:old?.initData||null},result.destination,result.binding);
     }catch{return res.redirect(303,'/sayt?vibe_auth=failed')}
   }
-  function middleware(req,res,next){
+  async function middleware(req,res,next){
     const marker=req.body?.initData;
     if(typeof marker!=='string'||!marker.startsWith('site:'))return next();
     res.set('Cache-Control','private, no-store');
     if(req.method!=='POST'||!allowed.has(req.path.slice(5))||!fromSite(req))
       return res.status(403).json({error:'Sayt manzilini tekshiring.'});
-    const s=session(req);
+    let s;try{s=await session(req)}catch{return res.status(503).json({error:'Kirish xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring.'})}
     if(!s||s.key!==marker)return res.status(401).json({code:'WEB_SESSION_EXPIRED',error:'Saytga qayta kiring.'});
     const endpoint=req.path.slice(5);
-    if(!s.initData&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak. Vibe Qo‘ng‘iroq va sayt profili mustaqil ishlaydi.'});
-    if(siteOnly.has(endpoint)||(!s.initData&&independent.has(endpoint))){
+    const linked=telegramValid(s,now());
+    if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak. Vibe Qo‘ng‘iroq va sayt profili mustaqil ishlaydi.'});
+    if(siteOnly.has(endpoint)||(!linked&&independent.has(endpoint))){
       req.siteViewer=s.user;
       const sid=readCookie(req);
       req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&

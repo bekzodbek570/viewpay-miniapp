@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { get as httpGet } from 'node:http';
-import { createWebSessions } from '../api/_lib/web-session.js';
+import { createWebSessions, sessionTTL } from '../api/_lib/web-session.js';
 import { services,botServices } from '../web/catalog.js';
 import { localDate, phaseAt } from '../web/chorvoq.js';
 import { shortcutsFor } from '../web/directory.js';
@@ -21,7 +21,13 @@ function signed(userId=12345,age=0){
 }
 function fixture(t,member=async()=>true){
   let time=Date.now();
-  const auth=createWebSessions({member,now:()=>time});
+  const records=new Map(),store={
+    get:async k=>records.get(k)||null,
+    put:async(k,v)=>{if(records.has(k))return false;records.set(k,v);return true},
+    remove:async k=>records.delete(k)
+  };
+  const make=()=>createWebSessions({member,now:()=>time,openSessions:async()=>({store})});
+  let auth=make();
   t.after(()=>auth.close());
   function request(action,body,headers={}){
     const hs={host,origin:'https://'+host,...headers};
@@ -33,12 +39,12 @@ function fixture(t,member=async()=>true){
   async function send(action,body,headers){
     return auth.handle(request(action,body,headers),response());
   }
-  function access(path,marker,cookie,origin='https://'+host){
+  async function access(path,marker,cookie,origin='https://'+host){
     const req=request(path,{initData:marker},{cookie,origin}),res=response();
-    auth.middleware(req,res,()=>{res.forwarded=req.body.initData;res.siteViewer=req.siteViewer;res.siteActive=req.siteActive});
+    await auth.middleware(req,res,()=>{res.forwarded=req.body.initData;res.siteViewer=req.siteViewer;res.siteActive=req.siteActive});
     return res;
   }
-  return {send,access,advance:n=>time+=n};
+  return {send,access,records,advance:n=>time+=n,restart:()=>{auth.close();auth=make()},account:cookie=>auth.account(request("account",{},{cookie}))};
 }
 
 test('Browser users open the site while Telegram launches and refresh links keep the original bot',()=>{
@@ -130,47 +136,47 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   const key=res.value.account.initData;
   assert.equal(res.value.account.initDataUnsafe.user.id,12345);
   assert.equal((await send('login',{code})).code,401);
-  assert.equal(access('ai-chat',key,'').code,401);
-  assert.equal(access('me','site:wrong',cookie).code,401);
-  assert.equal(access('me',key,cookie,'https://example.org').code,403);
-  assert.equal(access('webhook',key,cookie).code,403);
-  assert.equal(access('me',key,cookie).forwarded,initData);
-  assert.equal(access('ai-chat',key,cookie).forwarded,initData);
-  assert.equal(access('life',key,cookie).forwarded,initData);
-  assert.equal(access('me',initData,'').forwarded,initData);
-  const prefs=access('site-preferences',key,cookie);
+  assert.equal((await access('ai-chat',key,'')).code,401);
+  assert.equal((await access('me','site:wrong',cookie)).code,401);
+  assert.equal((await access('me',key,cookie,'https://example.org')).code,403);
+  assert.equal((await access('webhook',key,cookie)).code,403);
+  assert.equal((await access('me',key,cookie)).forwarded,initData);
+  assert.equal((await access('ai-chat',key,cookie)).forwarded,initData);
+  assert.equal((await access('life',key,cookie)).forwarded,initData);
+  assert.equal((await access('me',initData,'')).forwarded,initData);
+  const prefs=await access('site-preferences',key,cookie);
   assert.equal(prefs.siteViewer.id,12345);
   assert.equal(prefs.forwarded,undefined);
-  assert.equal(access('site-preferences',key,'').code,401);
-  assert.equal(access('site-preferences',key,cookie,'https://example.org').code,403);
-  assert.equal(access('site-preferences',initData,cookie).siteViewer,undefined);
+  assert.equal((await access('site-preferences',key,'')).code,401);
+  assert.equal((await access('site-preferences',key,cookie,'https://example.org')).code,403);
+  assert.equal((await access('site-preferences',initData,cookie)).siteViewer,undefined);
   for(const endpoint of ['site-premium','site-premium-file']){
-    const paid=access(endpoint,key,cookie);
+    const paid=await access(endpoint,key,cookie);
     assert.equal(paid.siteViewer.id,12345);
     assert.equal(paid.forwarded,undefined);
-    assert.equal(access(endpoint,key,'').code,401);
-    assert.equal(access(endpoint,key,cookie,'https://example.org').code,403);
-    assert.equal(access(endpoint,initData,cookie).siteViewer,undefined);
+    assert.equal((await access(endpoint,key,'')).code,401);
+    assert.equal((await access(endpoint,key,cookie,'https://example.org')).code,403);
+    assert.equal((await access(endpoint,initData,cookie)).siteViewer,undefined);
   }
-  const timeline=access('site-feed',key,cookie);
+  const timeline=await access('site-feed',key,cookie);
   assert.equal(timeline.siteViewer.id,12345);
   assert.equal(timeline.forwarded,undefined);
   assert.equal(timeline.siteActive(),true);
-  assert.equal(access('site-feed',key,'').code,401);
-  assert.equal(access('site-feed',key,cookie,'https://example.org').code,403);
-  assert.equal(access('site-feed',initData,cookie).siteViewer,undefined);
-  const direct=access('vibe-chat',key,cookie);
+  assert.equal((await access('site-feed',key,'')).code,401);
+  assert.equal((await access('site-feed',key,cookie,'https://example.org')).code,403);
+  assert.equal((await access('site-feed',initData,cookie)).siteViewer,undefined);
+  const direct=await access('vibe-chat',key,cookie);
   assert.equal(direct.siteViewer.id,12345);
   assert.equal(direct.forwarded,undefined);
   assert.equal(direct.siteActive(cookie),true);
   assert.equal(direct.siteActive('unrelated=123'),false);
-  assert.equal(access('vibe-chat',initData,cookie).siteViewer,undefined);
-  assert.equal(access('vibe-chat',key,'').code,401);
+  assert.equal((await access('vibe-chat',initData,cookie)).siteViewer,undefined);
+  assert.equal((await access('vibe-chat',key,'')).code,401);
   assert.equal((await send('logout',{key},{cookie})).code,200);
   assert.equal(direct.siteActive(),false);
   assert.equal(prefs.siteActive(),false);
   assert.equal(timeline.siteActive(),false);
-  assert.equal(access('me',key,cookie).code,401);
+  assert.equal((await access('me',key,cookie)).code,401);
 });
 test('Codes expire in two minutes and web sessions expire independently',async t=>{
   const {send,advance,access}=fixture(t);
@@ -179,8 +185,31 @@ test('Codes expire in two minutes and web sessions expire independently',async t
   const res=await send('login',{code:b.value.code});
   advance(120001);
   assert.equal((await send('login',{code:a.value.code})).code,401);
-  advance(43200000);
-  assert.equal(access('me',res.value.account.initData,res.cookie).code,401);
+  advance(sessionTTL);
+  assert.equal((await access('me',res.value.account.initData,res.cookie)).code,401);
+});
+test('A durable session survives server restart, keeps native access and revokes across restarts',async t=>{
+  const {send,access,advance,restart,records,account}=fixture(t);
+  const initData=signed(),{code}=(await send('code',{initData})).value;
+  const login=await send('login',{code}),cookie=login.cookie.split(';')[0],key=login.value.account.initData;
+  assert.match(login.cookie,/Max-Age=2592000/);
+  const encrypted=JSON.stringify([...records]);assert.ok(!encrypted.includes(key)&&!encrypted.includes(initData)&&!encrypted.includes(cookie.split('=')[1]));
+  restart();
+  assert.equal((await account(cookie)).initData,key);
+  assert.equal((await access('vibe-chat',key,cookie)).siteViewer.id,12345);
+  advance(86400001);
+  assert.equal((await account(cookie)).standalone,true);
+  assert.equal((await access('vibe-chat',key,cookie)).siteViewer.id,12345);
+  assert.equal((await access('profile',key,cookie)).siteViewer.id,12345);
+  assert.equal((await access('ai-chat',key,cookie)).code,403);
+  const direct=await access('vibe-chat',key,cookie);
+  assert.equal((await send('logout',{key:'site:wrong'},{cookie})).code,403);
+  assert.equal((await send('logout',{key},{cookie})).code,200);
+  assert.equal(direct.siteActive(),false);
+  restart();
+  assert.equal(await account(cookie),null);
+  assert.equal((await access('vibe-chat',key,cookie)).code,401);
+  assert.equal(records.size,0);
 });
 test('Only an explicit private bot link offers the website login button',async t=>{
   const {default:webhook}=await import('../api/webhook.js');
