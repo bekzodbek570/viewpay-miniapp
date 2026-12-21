@@ -138,6 +138,12 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('ai-chat',key,cookie).forwarded,initData);
   assert.equal(access('life',key,cookie).forwarded,initData);
   assert.equal(access('me',initData,'').forwarded,initData);
+  const prefs=access('site-preferences',key,cookie);
+  assert.equal(prefs.siteViewer.id,12345);
+  assert.equal(prefs.forwarded,undefined);
+  assert.equal(access('site-preferences',key,'').code,401);
+  assert.equal(access('site-preferences',key,cookie,'https://example.org').code,403);
+  assert.equal(access('site-preferences',initData,cookie).siteViewer,undefined);
   const direct=access('vibe-chat',key,cookie);
   assert.equal(direct.siteViewer.id,12345);
   assert.equal(direct.forwarded,undefined);
@@ -147,6 +153,7 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('vibe-chat',key,'').code,401);
   assert.equal((await send('logout',{key},{cookie})).code,200);
   assert.equal(direct.siteActive(),false);
+  assert.equal(prefs.siteActive(),false);
   assert.equal(access('me',key,cookie).code,401);
 });
 test('Codes expire in two minutes and web sessions expire independently',async t=>{
@@ -248,6 +255,19 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
   }
+  await t.test('Website settings and photo controls are isolated from the Telegram Mini App',async()=>{
+    const page=await (await get('/sayt/settings')).text();
+    assert.match(page,/id="wsUpload"/);
+    assert.match(page,/id="wsAccent"/);
+    assert.match(page,/id="wsOrder"/);
+    assert.match(website,/id="wSettings" href="\/sayt\/settings"/);
+    assert.doesNotMatch(page,/telegram-web-app\.js|id="botDirectory"/);
+    assert.doesNotMatch(bot,/wSettings|wsUpload|wsOrder|personal\.(css|js)|settings\.css/);
+    for(const name of ['preference-model.js','personal.css','personal.js','settings.js','settings.css']){
+      assert.equal((await get('/web/'+name)).status,200);
+    }
+    assert.equal((await get('/web/settings.html')).status,404);
+  });
   assert.ok(bot.includes('src="https://telegram.org/js/telegram-web-app.js"'));
   assert.ok(bot.includes('src="/web/bot.js"'));
   assert.ok(bot.includes('id="botProfile"'));

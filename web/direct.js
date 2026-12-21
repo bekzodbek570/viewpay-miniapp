@@ -252,15 +252,13 @@ export async function openDirect({account,page}){
       };
     }catch(e){status(e.message);reconnect()}
   }
-  const logout='BroadcastChannel' in window?new BroadcastChannel('vibe.session'):null;
-  if(logout)logout.onmessage=e=>{
-    if(e.data==='logout'){
-      clearPrivateView();disconnect();ws?.close();location.replace('/sayt');
-    }
-  };
-  window.addEventListener('pagehide',()=>{
-    logout?.close();
+  // The website toolbar owns the session channel, including on pages with no chat.
+  function leave(){
     clearPrivateView();disconnect();ws?.close();
-  });
+    window.removeEventListener('site-session-end',leave);
+    window.removeEventListener('pagehide',leave);
+  }
+  window.addEventListener('site-session-end',leave);
+  window.addEventListener('pagehide',leave);
   await connect();
 }

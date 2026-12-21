@@ -1,3 +1,4 @@
+import {siteProfile,personalMenu} from './personal.js';
 import {mountDirectory} from './directory.js';
 import {openService} from './services.js';
 import {registration} from './registration.js';
@@ -5,6 +6,8 @@ const $=id=>document.getElementById(id);
 const {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
 const login=$('wAuth');
+let personal=siteProfile(account,post);
+const profileReady=personal.load();
 fetch('/api/public-bot').then(r=>r.ok?r.json():null).then(bot=>{
   if(!/^[a-zA-Z0-9_]{5,32}$/.test(bot?.username||''))return;
   for(const a of document.querySelectorAll('#webTop a[href^="https://t.me/"],#wAuth .w-telegram')){
@@ -14,7 +17,15 @@ fetch('/api/public-bot').then(r=>r.ok?r.json():null).then(bot=>{
 const drawer=$('wDrawer');
 let destination='';
 async function post(path,data){
-  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const bodyText=JSON.stringify(data);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),19000);
+  let res;
+  try{
+    res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:bodyText,
+      signal:controller.signal,keepalive:path==='/api/site-preferences'&&data.action==='save'&&bodyText.length<10000});
+  }catch{throw Error('Ulanish uzildi. Internetni tekshirib, yana urinib ko‘ring.')}
+  finally{clearTimeout(timer)}
   const body=await res.json().catch(()=>({}));
   if(!res.ok){
     if(body.code==='WEB_SESSION_EXPIRED') location.reload();
@@ -38,27 +49,33 @@ async function signIn(next=''){
   login.setAttribute('aria-labelledby',signed?'wName':'wAuthTitle');
   login.showModal();
   if(!signed)return;
-  $('wName').textContent=[signed.first_name,signed.last_name].filter(Boolean).join(' ')||'Profilim';
-  $('wHandle').textContent=signed.username?'@'+signed.username:'Telegram profili';
+  $('wName').textContent=[personal.value().first,personal.value().last].filter(Boolean).join(' ')||'Profilim';
+  $('wHandle').textContent=signed.username?'@'+signed.username:'Saytdagi profil';
   try{
     const profile=await post('/api/me',{initData:account.initData});
-    $('wMoney').textContent=new Intl.NumberFormat('uz-UZ').format(profile.balance_uzs)+' so‘m';
+    $('wMoney').textContent=Number.isFinite(profile.balance_uzs)?new Intl.NumberFormat('uz-UZ').format(profile.balance_uzs)+' so‘m':'—';
     $('wAdmin').hidden=!profile.admin;
   }catch(e){$('wMoney').textContent='—';$('wStatus').textContent=e.message}
 }
+const sessionChannel='BroadcastChannel' in window?new BroadcastChannel('vibe.session'):null;
+function leaveSession(){
+  window.dispatchEvent(new Event('site-session-end'));
+  location.replace('/sayt');
+}
+if(sessionChannel)sessionChannel.onmessage=e=>{
+  if(e.data==='logout'||e.data==='login')leaveSession();
+};
+window.addEventListener('pagehide',()=>sessionChannel?.close());
 async function signOut(){
   try{
     await post('/api/site/logout',{key:account.initData});
-    if('BroadcastChannel' in window){
-      const channel=new BroadcastChannel('vibe.session');
-      channel.postMessage('logout');channel.close();
-    }
-    location.replace('/sayt');
+    sessionChannel?.postMessage('logout');
+    leaveSession();
   }catch(e){$('wStatus').textContent=e.message}
 }
 window.vibeSignIn=signIn;
 window.vibeSignOut=signOut;
-if(signed)$('wLogin').querySelector('span').textContent=signed.first_name||'Profil';
+if(signed)$('wLabel').textContent=signed.first_name||'Profil';
 $('wLogin').onclick=()=>signIn();
 $('wLogout').onclick=signOut;
 login.querySelector('.w-close').onclick=()=>login.close();
@@ -77,11 +94,15 @@ $('wLoginForm').onsubmit=async e=>{
   $('wStatus').textContent='Tekshirilmoqda…';
   try{
     const result=await post('/api/site/login',{code});
+    sessionChannel?.postMessage('login');
+    if(id==='settings'&&result.account){
+      window.dispatchEvent(new CustomEvent('site-settings-login',{detail:result.account.initDataUnsafe.user.id}));
+    }
     $('wCode').value='';
     if(destination)location.assign('/sayt/'+destination);
     else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
       account=result.account;signed=account.initDataUnsafe.user;
-      $('wLogin').querySelector('span').textContent=signed.first_name||'Profil';
+      personal=siteProfile(account,post);personal.load();
       login.close();b.disabled=false;
       window.enterWebProfile(account);
       window.toast('Profilga kirdingiz. Davom etishingiz mumkin.');
@@ -101,10 +122,24 @@ async function startDirect(page=null){
   }
 }
 window.addEventListener('vibe-direct-ready',e=>startDirect(e.detail||null));
-if(id){
+if(id&&id!=='settings'){
+  window.addEventListener('vibe-direct-ready',()=>personal.registered(window.vbGetProfile?.()));
   openService(id,signed,signIn);
 }else{
-  if(signed)registration({account:()=>account,auth:()=>account.initData}).start().then(()=>startDirect());
+  const signup=registration({account:()=>account,auth:()=>account.initData,onChange:p=>personal.registered(p)});
+  const ready=signed?signup.start():Promise.resolve();
+  if(signed)ready.then(()=>startDirect());
+  if(id==='settings'){
+    $('wSettings').setAttribute('aria-current','page');
+    if(signed)post('/api/me',{initData:account.initData}).then(me=>{
+      if(me.admin)for(const link of document.querySelectorAll('.ws-admin'))link.hidden=false;
+    }).catch(()=>{});
+    Promise.all([profileReady,ready,import('./settings.js')]).then(([, ,page])=>
+      page.mountSettings({personal,signed,signup,signIn,signOut})
+    ).catch(()=>{$('wsLoading').textContent='Sozlamalar ochilmadi. Sahifani yangilang.'});
+  }else profileReady.then(()=>mountHome());
+}
+function mountHome(){
   const status=document.createElement('span');
   status.id='wNetwork';
   const connection=()=>{
@@ -114,7 +149,7 @@ if(id){
   window.addEventListener('online',connection);
   window.addEventListener('offline',connection);
   $('wLogin').before(status);
-  $('wLogin').setAttribute('aria-label',signed?'Profil':'Kirish');
+  if(!signed)$('wLogin').setAttribute('aria-label','Kirish');
   connection();
   const heading=document.createElement('div'), saved=$('wSaved').cloneNode(true);
   heading.className='bot-heading';
@@ -123,11 +158,12 @@ if(id){
   title.replaceWith(heading);
   heading.append(title,saved);
   const navigate=mountDirectory({
-    userId:signed?.id,
+    userId:personal.scope,
+    afterDraw:personalMenu(personal,signed),
     makeControl(key,auth){
       const link=document.createElement('a');
       link.href='/sayt/'+key;
-      if(auth&&!signed)link.onclick=e=>{e.preventDefault();signIn(key)};
+      if(auth&&!signed&&key!=='settings')link.onclick=e=>{e.preventDefault();signIn(key)};
       return link;
     },
     shortcuts:()=>!login.open,

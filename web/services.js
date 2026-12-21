@@ -39,7 +39,7 @@ export function openService(id,user,signIn){
         }
       }catch{}
     }
-    const local={settings:window.nsOpen,rank:window.vpOpenLeaderboard};
+    const local={rank:window.vpOpenLeaderboard};
     if(id==='call'){
       sharedGo('webAction');
       servicePage.classList.add('direct-page');

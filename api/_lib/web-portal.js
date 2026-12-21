@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { canEnterSite } from '../me.js';
+import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { services } from '../../web/catalog.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
@@ -11,6 +12,7 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
+for(const name of ['preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
 for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp'])assets.add(name);
@@ -23,7 +25,7 @@ function privatePage(res){
   res.set('X-Content-Type-Options','nosniff');
   res.set('X-Frame-Options','DENY');
 }
-export function installPortal(app){
+export function installPortal(app,{openPreferences}={}){
   const login=createWebSessions({member:canEnterSite});
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
@@ -44,8 +46,12 @@ export function installPortal(app){
   const life=read('web/life-mini.html').replace('<!--web:brand-->',()=>brand);
   const directory=read('web/directory.html');
   const header=read('web/header.html').replace('<!--web:brand-->',()=>brand);
-  const home=read('web/home.html').replace('<!--web:header-->',()=>header)
-    .replace('<!--web:directory-->',()=>directory);
+  const shell=read('web/home.html').replace('<!--web:header-->',()=>header);
+  const home=shell.replace('<!--web:directory-->',()=>directory);
+  const settings=shell.replace('<!--web:directory-->',()=>read('web/settings.html'))
+    .replace('<title>VibeGo.uz — Hammasi bir joyda!</title>','<title>Sozlamalar — VibeGo.uz</title>')
+    .replace('</head>','<link rel="stylesheet" href="/web/settings.css"></head>')
+    .replace('class="w-home"','class="w-home w-customize"');
   // Only the Telegram entry includes the native toolbar and button adapter.
   const botDirectory=read('web/bot.html').replace('<!--web:brand-->',()=>brand)
     .replace('<!--web:directory-->',()=>directory);
@@ -64,7 +70,7 @@ export function installPortal(app){
       '<div id="wSub"><button type="button" id="wBack">← Orqaga</button><span id="wSection"></span></div>')
     .replace('<audio id="winterMusic" src="winter.mp3" loop preload="auto"></audio>','')
     .replace('initial-scale=1,maximum-scale=1','initial-scale=1')
-    .replace('</body>', '<link rel="stylesheet" href="/web/theme.css"><script type="module" src="/web/portal.js"></script></body>');
+    .replace('</body>', '<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/personal.css"><script type="module" src="/web/portal.js"></script></body>');
   app.get(['/','/bot'],(req,res)=>{
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
@@ -77,6 +83,7 @@ export function installPortal(app){
     sendPage(req,res,telegram,'bot');
   });
   app.use(login.middleware);
+  app.post('/api/site-preferences',createSitePreferences(openPreferences));
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
   app.get('/web/:asset',(req,res,next)=>{
     if(!assets.has(req.params.asset))return next();
@@ -101,7 +108,7 @@ export function installPortal(app){
     const code='<script>window.VIBE_WEB='+json({account,id})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
-    let html=(id?mini:home).replace('<!--web:context-->',()=>code);
+    let html=(id==='settings'?settings:id?mini:home).replace('<!--web:context-->',()=>code);
     if(['ai','games','music','dictionary','school','guide','life','tv'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');
