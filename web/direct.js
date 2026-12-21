@@ -38,7 +38,7 @@ function unpack(text){try{return text.startsWith(prefix)?JSON.parse(text.slice(p
 const arrow=svg('<path d="M20 12H4m7-7-7 7 7 7"/>');
 function layout(page){
   page.dataset.view='lobby';
-  page.innerHTML='<aside id="vdLobby"><div class="vd-title"><button type="button" class="vd-icon" id="vdOwnProfile" aria-label="Mening profilim"><span id="vdMyAvatar" class="vd-letter vd-avatar">V</span></button><div class="vd-brand"><h1>Vibe Qo‘ng‘iroq</h1><p id="vdStatus" role="status">Ulanmoqda…</p></div><button id="vdNewChat" type="button" class="vd-new" aria-label="Yangi suhbat">＋</button></div>'+
+  page.innerHTML='<aside id="vdLobby"><div class="vd-title"><button type="button" id="vdHome" aria-label="VibeGo bosh sahifasiga qaytish" title="Bosh sahifa">'+arrow+'</button><button type="button" class="vd-icon" id="vdOwnProfile" aria-label="Mening profilim"><span id="vdMyAvatar" class="vd-letter vd-avatar">V</span></button><div class="vd-brand"><h1>Vibe Qo‘ng‘iroq</h1><p id="vdStatus" role="status">Ulanmoqda…</p></div><button id="vdNewChat" type="button" class="vd-new" aria-label="Yangi suhbat">＋</button></div>'+
     '<div class="vd-search">'+svg('<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>')+'<input id="vdSearch" placeholder="Chatlarni qidirish" aria-label="Chatlarni qidirish" autocomplete="off"></div>'+
     '<div class="vd-filters" aria-label="Chat toifalari"><button id="vdAll" type="button" aria-pressed="true">Barchasi</button><button id="vdUnread" type="button" aria-pressed="false">O‘qilmagan <b id="vdUnreadCount" hidden>0</b></button></div>'+
     '<form id="vdFind" hidden><label for="vdWho">Vibe ID orqali yangi suhbat</label><div class="vd-row"><input id="vdWho" aria-label="Suhbatdoshning Vibe ID raqami yoki havolasi" autocomplete="off" autocapitalize="characters" maxlength="160" placeholder="Vibe ID yoki havola"><button class="vd-primary" id="vdOpen" disabled>Ochish</button></div><button type="button" class="vd-list-retry" id="vdRecoverChats">Eski chatlarni tiklash</button></form>'+
@@ -318,6 +318,7 @@ export async function openDirect({account,page}){
     $('vdUnread').onclick=()=>{onlyUnread=true;$('vdAll').setAttribute('aria-pressed','false');$('vdUnread').setAttribute('aria-pressed','true');people()};
     $('vdRecoverChats').onclick=()=>refresh(true);
     $('vdNewChat').onclick=()=>{$('vdFind').hidden=!$('vdFind').hidden;if(!$('vdFind').hidden)$('vdWho').focus()};
+    $('vdHome').onclick=()=>location.assign('/sayt');
     $('vdOwnProfile').onclick=$('vdNavProfile').onclick=()=>profile('own');$('vdNavChats').onclick=$('vdProfileNavChats').onclick=lobby;$('vdProfileNavOwn').onclick=()=>{$('vdProfileScroll').scrollTo({top:0,behavior:'smooth'})};
     $('vdPeerProfile').onclick=()=>profile('peer');$('vdProfileBack').onclick=backProfile;
     $('vdProfileChat').onclick=backProfile;

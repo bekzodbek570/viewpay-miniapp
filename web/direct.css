@@ -190,3 +190,44 @@ body[data-scheme=light] #vdProfileForm label{color:#34445a}
 }
 
 #webAction.direct-page .vd-list-retry{display:flex;margin:0 auto 20px;max-width:90%;color:var(--vd-accent);background:#29495b66;font-size:13px}
+
+/* Vibe Qo‘ng‘iroq becomes a standalone messenger after sign-in.
+   The website header and duplicated section toolbar remain available to
+   the unauthenticated page and other services. The in-app back/home button
+   is always reachable, including in the installed PWA. */
+body.w-service.w-call:has(#webAction.direct-page.active){
+  --bar:0px;--sub:0px;padding:0!important;min-height:100dvh!important;
+}
+body.w-service.w-call:has(#webAction.direct-page.active) #webTop,
+body.w-service.w-call:has(#webAction.direct-page.active) #wSub{display:none!important}
+#webAction.direct-page #vdHome{
+  width:38px;min-height:42px;padding:0;flex:none;border-radius:12px;
+  background:transparent;color:var(--vd-muted)
+}
+#webAction.direct-page .vd-title{gap:9px;padding-inline:12px}
+#webAction.direct-page .vd-brand h1{font-size:clamp(16px,2.1vw,21px)!important}
+#webAction.direct-page .vd-title .vd-icon{width:44px;height:44px;min-height:44px}
+#vdMyAvatar{width:38px;height:38px}
+body.w-service.w-call #webAction.direct-page.active{margin:12px auto!important}
+body.w-service.w-call #vdLobby,body.w-service.w-call #vdThread{
+  height:calc(100dvh - 24px);min-height:0;
+}
+@media(max-width:849px){
+  body.w-service.w-call #webAction.direct-page.active{
+    width:100%!important;margin:0!important;min-height:0;
+  }
+  body.w-service.w-call #vdLobby,body.w-service.w-call #vdThread{
+    height:100dvh;max-height:none;min-height:0;padding-top:env(safe-area-inset-top,0px);
+  }
+  body.w-service.w-call #webAction.direct-page #vdProfilePage{
+    height:var(--vd-profile-height,100dvh);
+    padding-top:env(safe-area-inset-top,0px);
+  }
+  #webAction.direct-page .vd-title{padding:10px 10px 9px;gap:7px}
+  #webAction.direct-page #vdHome{width:32px;min-height:40px}
+  #webAction.direct-page .vd-title .vd-icon{width:40px;height:40px;min-height:40px}
+  #vdMyAvatar{width:34px;height:34px;font-size:16px}
+  #webAction.direct-page .vd-new{width:41px;height:41px;min-height:41px}
+  #webAction.direct-page .vd-brand h1{font-size:clamp(15px,4.7vw,21px)!important}
+  #webAction.direct-page #vdStatus{font-size:12px}
+}

@@ -4,6 +4,7 @@ import {services} from './catalog.js';
 // owns the address bar, header and account controls instead of the Mini App.
 export function openService(id,user,signIn){
   const $=key=>document.getElementById(key);
+  if(id==='call')document.body.classList.add('w-call');
   const selected=services.find(s=>s[0]===id);
   const title=selected?.[1]||({policy:'Foydalanish shartlari',admin:'Admin paneli',profile:'Profil'})[id];
   document.title=title+' — VibeGo.uz';

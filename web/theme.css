@@ -303,3 +303,6 @@ body:is(.w-service,.w-bot) #translator button.secondary{background:#1b3050!impor
 
 #wEmailForm label{display:block;color:#e3eaf4;font-size:13px;margin:8px 0 4px}
 #wEmailForm input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #536a85;border-radius:12px;background:#091423;color:white;font:16px var(--face)}
+
+/* Messenger has its own navigation; global account/settings remain on home. */
+body.w-service.w-call #webTop #wSettings,body.w-service.w-call #webTop #wBurger{display:none!important}
