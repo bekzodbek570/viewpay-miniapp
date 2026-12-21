@@ -1,7 +1,7 @@
 // Device keys stay in IndexedDB. Only the public key and encrypted packets travel.
 const curve={name:'ECDH',namedCurve:'P-256'};
 const bytes=s=>new TextEncoder().encode(s);
-const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const encode=b=>{const data=new Uint8Array(b);let raw='';for(let i=0;i<data.length;i+=16384)raw+=String.fromCharCode(...data.subarray(i,i+16384));return btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')};
 const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
 const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const validCode=s=>typeof s==='string'&&/^[0-9A-HJKMNP-TV-Z]{16}$/.test(s);
@@ -62,20 +62,19 @@ async function pairKeys(device,peer,usage){
 }
 export async function channelKeys(device,peer){
   const {party,sendKey,receiveKey}=await pairKeys(device,peer,'VibeGo/direct/v1/');
-  const params=(iv,from,nonce)=>({name:'AES-GCM',iv,additionalData:bytes(party+'/'+from+'/'+nonce)});
-  return {
-    async seal(message){
+  const params=(iv,from,nonce,binding)=>({name:'AES-GCM',iv,additionalData:bytes(party+'/'+from+'/'+nonce+(binding?'/'+binding:''))});
+  async function sealBytes(message,binding){
       const nonce=crypto.randomUUID(),iv=crypto.getRandomValues(new Uint8Array(12));
-      const cipher=await crypto.subtle.encrypt(params(iv,device.id,nonce),sendKey,bytes(message));
+      const cipher=await crypto.subtle.encrypt(params(iv,device.id,nonce,binding),sendKey,message);
       return {nonce,iv:encode(iv),box:encode(cipher)};
-    },
-    async read(packet){
+  }
+  async function readBytes(packet,binding){
       const {from,nonce,iv,box}=packet;
       if(from!==device.id&&from!==peer.id)throw Error('Xabar bu suhbatga tegishli emas.');
-      const text=await crypto.subtle.decrypt(params(decode(iv),from,nonce),from===device.id?sendKey:receiveKey,decode(box));
-      return new TextDecoder().decode(text);
-    }
-  };
+      const text=await crypto.subtle.decrypt(params(decode(iv),from,nonce,binding),from===device.id?sendKey:receiveKey,decode(box));
+      return text;
+  }
+  return {sealBytes,readBytes,seal:message=>sealBytes(bytes(message)),read:async packet=>new TextDecoder().decode(await readBytes(packet))};
 }
 
 // A relayed call has separate, direction-specific keys, bound to one call.

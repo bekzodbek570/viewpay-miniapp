@@ -76,3 +76,23 @@ body.w-service #webAction.direct-page.active{
 .vd-toast{position:fixed;bottom:calc(25px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:200000;background:#1a2e47;border:1px solid #3d5979;box-shadow:0 14px 40px #0007;border-radius:15px;width:max-content;max-width:90%;padding:14px 18px;font:500 14px/1.4 var(--face);color:white}
 .vd-toast a,.w-home .vd-toast a{color:#ffcf80;font-weight:700}
 @media(max-width:370px){#webAction.direct-page #vdCopy{font-size:15px}.vd-panel{padding:14px}.vd-row{gap:6px}#webAction.direct-page .vd-primary{padding-inline:13px}}
+
+#webAction.direct-page #vdWrite .vd-small{width:36px;min-height:44px;padding:0;flex:none}
+#vdWrite #vdText{flex:1;min-width:0;padding-inline:8px}
+#vdStickers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:8px;background:#0b1528;border-top:1px solid #ffffff13}
+#webAction.direct-page #vdStickers button{padding:0;font:28px/1.1 sans-serif;min-height:40px;background:#ffffff0b}
+.vd-sticker-art{display:block;font:52px/1.2 sans-serif;text-align:center}
+#webAction.direct-page .vd-sticker-bubble{background:none;padding:5px 8px}
+.vd-file-name{display:block;overflow-wrap:anywhere;font-weight:600}
+#webAction.direct-page .vd-download{font-size:12px;padding:7px 10px;min-height:34px;margin-top:5px;max-width:100%}
+@media(max-width:370px){#vdStickers{grid-template-columns:repeat(4,minmax(0,1fr))}#vdWrite{gap:4px;padding:7px}#webAction.direct-page #vdWrite .vd-small{width:31px}#webAction.direct-page #vdSend{padding:10px}}
+
+#webAction.direct-page .vd-profile{display:flex;align-items:center;gap:8px;padding:12px;margin:12px 0;border:1px solid #304762;border-radius:17px;background:#14233b}
+.vd-profile>div:nth-child(2){min-width:0;flex:1}
+.vd-profile strong,.vd-profile small{display:block}.vd-profile small{font-size:11px;color:#a6bad6}
+#webAction.direct-page .vd-profile button{font-size:12px;padding:7px;min-height:36px}
+.vd-avatar{overflow:hidden}.vd-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#vdPeerAvatar{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe5a7,#f3b04f);color:#252338;font-weight:700}
+#vdMyAvatar{width:45px;height:45px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe5a7,#f3b04f);color:#252338;font-weight:700}
+
+.vd-file-video{display:block;width:min(240px,100%);height:auto;max-height:300px;background:#0b1528;border-radius:12px;margin:6px 0}

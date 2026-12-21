@@ -17,7 +17,8 @@ export function calls(request,notice,device,send){
   function paint(c,waiting){
     const video=c.kind==='video';
     showName(el('Caller'),c.peer.name,c.peer.emoji);
-    dialog.querySelector('.vd-face').textContent=c.peer.name.slice(0,1).toUpperCase();
+    const face=dialog.querySelector('.vd-face');face.textContent=c.peer.name.slice(0,1).toUpperCase();
+    if(typeof c.peer.avatar==='string'&&c.peer.avatar.startsWith('data:image/jpeg;base64,/9j/')&&c.peer.avatar.length<=20000){const img=document.createElement('img');img.src=c.peer.avatar;img.alt='';face.classList.add('vd-avatar');face.replaceChildren(img)}
     dialog.querySelector('.vd-streams').hidden=!video||waiting;
     el('Mic').hidden=waiting;el('Camera').hidden=waiting||!video;
     el('Mic').textContent='Mikrofonni o‘chirish';el('Camera').textContent='Kamerani o‘chirish';

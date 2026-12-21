@@ -34,6 +34,7 @@ function source(){
         const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},
           global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(7000)})}});
         const store=createChannelStore(db.storage,bucket,384*1024);
+        const directFiles=createChannelStore(db.storage,'vibe-direct-files-private',5*1024*1024);
         await checkStore(store);
         // Keep the existing directory compatible when its optional table is installed.
         const legacy={
@@ -57,7 +58,7 @@ function source(){
             if(error&&!isMissingTable(error))throw error;
           }
         };
-        return current={store,legacy};
+        return current={store,legacy,directFiles};
       }catch(e){console.warn('[Profil] Private storage unavailable',e?.name,e?.status??'',e?.code??'')}
     }
     throw new Error('Private registration storage unavailable');

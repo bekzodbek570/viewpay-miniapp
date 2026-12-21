@@ -12,7 +12,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 // Telegram launches nor a user-supplied ID can open the signalling channel.
 export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null}={}){
   const messages=createMessages(open);
-  const tickets=new Map(),online=new Map(),calls=new Map();
+  const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
   const sockets=id=>[...(online.get(id)||[])].filter(c=>c.ws.readyState===1&&c.active());
   const broadcast=(id,event)=>sockets(id).forEach(c=>emit(c,event));
@@ -20,6 +20,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   async function connect(req,res){
     res.setHeader('Cache-Control','private, no-store');
     if(!req.siteViewer||!req.siteActive?.())return res.status(403).json({error:'Qo‘ng‘iroq va shaxsiy chat faqat VibeGo.uz saytida ishlaydi.'});
+    if(['file-start','file-part','file-finish','file-abort','file-read'].includes(req.body?.action))return fileAction(req,res);
     if(req.body?.action!=='connect')return res.status(400).json({error:'Sahifani yangilang.'});
     try{
       const me=await messages.enroll(req.siteViewer,req.body.publicKey);
@@ -28,6 +29,34 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       tickets.set(ticket,{me,active:req.siteActive,expires:Date.now()+30000});
       return res.json({ticket,me:publicCard(me)});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}
+  }
+  async function fileAction(req,res){
+    const {action,deviceId,to,packet,file,from,nonce,size,index}=req.body;
+    const client=sockets(deviceId).find(c=>c.me.owner===String(req.siteViewer.id)&&c.active(req.headers.cookie));
+    if(!client)return res.status(403).json({error:'Chatga qayta ulaning.'});
+    const now=Date.now(),id=client.me.owner;
+    let limit=fileLimits.get(id);
+    if(!limit||limit.until<now){limit={until:now+600000,uploads:0,reads:0,uploadBytes:0,parts:0,readParts:0,active:0};fileLimits.set(id,limit)}
+    if(action==='file-start'&&(!Number.isSafeInteger(size)||size<1||size>200*1024*1024))return res.status(400).json({error:'Fayl 200 MB dan oshmasligi kerak.'});
+    if(limit.active>=4||(action==='file-start'&&(++limit.uploads>4||(limit.uploadBytes+=size)>400*1024*1024))||(action==='file-part'&&++limit.parts>280)||(action==='file-read'&&(index==null?++limit.reads>30:++limit.readParts>300)))return res.status(429).json({error:'Birozdan keyin qayta urinib ko‘ring.'});
+    limit.active++;
+    try{
+      let peer=client.peers.get(to);if(!peer){peer=await messages.resolve(client.me,to);if(client.peers.size>=500)client.peers.clear();client.peers.set(to,peer)}
+      if(!client.active(req.headers.cookie))return res.status(401).json({error:'Saytga qayta kiring.'});
+      if(action==='file-read'){
+        const result=await messages.fileRead(client.me,peer,from,nonce,index);
+        if(!client.active(req.headers.cookie))return res.status(401).json({error:'Saytga qayta kiring.'});
+        return res.json({file:result});
+      }
+      if(action==='file-start')return res.json(await messages.fileStart(client.me,peer,packet,size));
+      if(action==='file-part')return res.json(await messages.filePart(client.me,peer,nonce,index,file));
+      if(action==='file-abort')return res.json(await messages.fileAbort(client.me,peer,nonce));
+      const result=await messages.fileFinish(client.me,peer,nonce);
+      const [sender,recipient]=await Promise.all([card(client.me),card(peer)]);
+      broadcast(peer.id,{event:'message',packet:result,peer:sender});
+      broadcast(client.me.id,{event:'message',packet:result,peer:recipient});
+      return res.json({packet:result});
+    }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}finally{limit.active--}
   }
   function upgrade(req,socket,head){
     const host=req.headers.host,origin=req.headers.origin;
@@ -49,13 +78,23 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
+    if(q.action==='avatar'){
+      const saved=await messages.updateAvatar(me,q.avatar);
+      for(const client of sockets(me.id)){
+        client.me=saved;emit(client,{event:'avatar',id:me.id,avatar:saved.avatar||null});
+      }
+      for(const group of online.values())for(const client of group)if(client.peers.has(me.id)){
+        client.peers.set(me.id,saved);emit(client,{event:'avatar',id:me.id,avatar:saved.avatar||null});
+      }
+      return {avatar:saved.avatar||null};
+    }
     if(q.action==='contacts'){
       const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner));
       return {people};
     }
     if(['open','send','older','ring'].includes(q.action)){
       let peer=c.peers.get(q.to);
-      if(!peer){
+      if(!peer||q.action==='open'||q.action==='ring'){
         if(c.peers.size>=500)c.peers.clear();
         peer=await messages.resolve(me,q.to);c.peers.set(peer.id,peer);
       }
@@ -166,6 +205,8 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     });
   });
   const clean=setInterval(()=>{
+    messages.cleanFiles().catch(()=>{});
+    for(const [id,limit] of fileLimits)if(limit.until<Date.now())fileLimits.delete(id);
     for(const [key,item] of tickets)if(item.expires<Date.now()||!item.active())tickets.delete(key);
     for(const group of online.values())for(const c of group){
       if(!c.active()){c.ws.close(4001);continue}

@@ -6,12 +6,26 @@ const person=id=>'direct/people/'+id;
 const index=id=>'direct/inbox/'+id;
 const room=(a,b)=>'direct/rooms/'+[a,b].sort().join('/');
 const pageSize=14;
-export const publicCard=({id,name,publicKey})=>({id,name,publicKey});
+export const maxFileBytes=200*1024*1024;
+export const chunkSize=3*1024*1024;
+const maxFileBox=Math.ceil((chunkSize+16)*4/3);
+const nonceOk=n=>typeof n==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(n);
+const packetOk=(input,max=22000)=>nonceOk(input?.nonce)&&typeof input.iv==='string'&&/^[A-Za-z0-9_-]{16}$/.test(input.iv)&&typeof input.box==='string'&&input.box.length>=23&&input.box.length<=max&&/^[A-Za-z0-9_-]+$/.test(input.box);
+const fileKey=(me,other,from,nonce)=>room(me.id,other.id)+'/files/'+from+'/'+nonce;
+const filePartCount=size=>Math.ceil(size/chunkSize);
+const partBytes=(size,index)=>Math.min(chunkSize,size-index*chunkSize);
+const boxLength=size=>Math.ceil((size+16)*4/3);
+const pendingKey=key=>'pending/'+key.replaceAll('/','_');
+const validFileKey=key=>typeof key==='string'&&/^direct\/rooms\/[0-9A-HJKMNP-TV-Z]{16}\/[0-9A-HJKMNP-TV-Z]{16}\/files\/[0-9A-HJKMNP-TV-Z]{16}\/[0-9a-f-]{36}$/.test(key);
+
+export const publicCard=({id,name,publicKey,avatar})=>({...{id,name,publicKey},...(avatar?{avatar}:{})});
+const validAvatar=avatar=>typeof avatar==='string'&&avatar.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(avatar);
 
 // Writes are serialized by file on the same instance that owns website sessions.
 // Objects live under a dedicated namespace of the verified private bucket.
 export function createMessages(open){
-  const pending=new Map();
+  const pending=new Map(),uploads=new Map();
+  let sweepStore,lastSweep=0,sweeping=false;
   async function change(key,fn){
     const previous=pending.get(key)||Promise.resolve();
     const next=previous.catch(()=>{}).then(fn);
@@ -29,6 +43,7 @@ export function createMessages(open){
     await change(person(id),async()=>{
       const saved=await store.get(person(id));
       if(saved&&(saved.owner!==account.owner||saved.publicKey!==publicKey))throw new Notice('Bu qurilma kaliti boshqa hisobga tegishli.');
+      if(saved?.avatar)account.avatar=saved.avatar;
       if(!saved||saved.name!==account.name){
         if(!await store.put(person(id),account,!!saved))throw new Notice('Qayta ulanib ko‘ring.');
       }
@@ -48,10 +63,12 @@ export function createMessages(open){
     const {store}=await open();
     const list=await store.get(index(me.id))||[];
     // Never send internal member IDs or store a stale Premium badge on the device.
-    return Promise.all(list.map(async({id,name,at,owner})=>{
-      const emoji=await nameEmoji?.(owner,id);
-      return emoji?{id,name,at,emoji}:{id,name,at};
-    }));
+    const entries=[];
+    for(let i=0;i<list.length;i+=16)entries.push(...await Promise.all(list.slice(i,i+16).map(async({id,name,at,owner})=>{
+      const [emoji,profile]=await Promise.all([nameEmoji?.(owner,id),store.get(person(id)).catch(()=>null)]);
+      return {id,name:profile?.name||name,at,...(emoji?{emoji}:{}),...(profile?.avatar?{avatar:profile.avatar}:{})};
+    })));
+    return entries;
   }
   function touch(store,id,other,at){
     return change(index(id),async()=>{
@@ -70,8 +87,7 @@ export function createMessages(open){
   }
   async function send(me,other,input){
     const {nonce,iv,box}=input||{};
-    if(typeof nonce!=='string'||!/^[0-9a-f-]{36}$/.test(nonce)||typeof iv!=='string'||!/^[A-Za-z0-9_-]{16}$/.test(iv)||
-      typeof box!=='string'||!/^[A-Za-z0-9_-]{23,22000}$/.test(box))throw new Notice('Shifrlangan xabar noto‘g‘ri.');
+    if(!packetOk(input))throw new Notice('Shifrlangan xabar noto‘g‘ri.');
     const {store}=await open();
     const key=room(me.id,other.id);
     return change(key,async()=>{
@@ -89,5 +105,92 @@ export function createMessages(open){
       return packet;
     });
   }
-  return {enroll,resolve,contacts,history,send};
+  async function updateAvatar(me,avatar){
+    if(avatar!==null&&!validAvatar(avatar))throw new Notice('Profil rasmi noto‘g‘ri.');
+    const {store}=await open();
+    return change(person(me.id),async()=>{
+      const saved=await store.get(person(me.id));
+      if(!saved||saved.owner!==me.owner)throw new Notice('Qayta ulaning.');
+      if(avatar)saved.avatar=avatar;else delete saved.avatar;
+      if(!await store.put(person(me.id),saved,true))throw Error('storage error');
+      return saved;
+    });
+  }
+  async function fileStart(me,other,packet,size){
+    if(!packetOk(packet)||!Number.isSafeInteger(size)||size<1||size>maxFileBytes)throw new Notice('Fayl 200 MB dan oshmasligi kerak.');
+    const {directFiles}=await open();if(!directFiles)throw Error('file storage unavailable');
+    sweepStore=directFiles;
+    const key=fileKey(me,other,me.id,packet.nonce);
+    return change(key,async()=>{
+      if(uploads.has(key)||await directFiles.get(key))throw new Notice('Fayl allaqachon yuborilgan.');
+      if([...uploads.values()].filter(x=>x.owner===me.owner).length>=2||uploads.size>=100)throw new Notice('Avval joriy fayl yuklanishini yakunlang.');
+      if(!await directFiles.put(pendingKey(key),{key,count:filePartCount(size),at:Date.now()},true))throw Error('storage error');
+      uploads.set(key,{owner:me.owner,packet,size,count:filePartCount(size),done:new Set(),at:Date.now(),store:directFiles});
+      return {count:filePartCount(size)};
+    });
+  }
+  async function filePart(me,other,nonce,index,file){
+    if(!nonceOk(nonce)||!Number.isSafeInteger(index)||!packetOk(file,maxFileBox))throw new Notice('Fayl bo‘lagi noto‘g‘ri.');
+    const key=fileKey(me,other,me.id,nonce);
+    return change(key,async()=>{
+      const u=uploads.get(key);
+      if(!u||index<0||index>=u.count||file.box.length!==boxLength(partBytes(u.size,index)))throw new Notice('Fayl bo‘lagi noto‘g‘ri.');
+      if(u.done.has(index))return {ok:true};
+      u.at=Date.now();
+      if(!await u.store.put(key+'/'+index,{nonce:file.nonce,iv:file.iv,box:file.box},true))throw Error('storage error');
+      u.done.add(index);return {ok:true};
+    });
+  }
+  async function fileFinish(me,other,nonce){
+    if(!nonceOk(nonce))throw new Notice('Fayl topilmadi.');
+    const key=fileKey(me,other,me.id,nonce);
+    return change(key,async()=>{
+      const u=uploads.get(key);
+      if(!u||u.done.size!==u.count)throw new Notice('Fayl hali to‘liq yuklanmadi.');
+      if(!await u.store.put(key,{count:u.count,size:u.size},true))throw Error('storage error');
+      const packet=await send(me,other,u.packet);uploads.delete(key);await u.store.remove(pendingKey(key)).catch(()=>{});return packet;
+    });
+  }
+  async function removeParts(store,key,count){
+    const paths=Array.from({length:count},(_,i)=>key+'/'+i);
+    if(store.removeMany)await store.removeMany(paths);
+    else for(let i=0;i<paths.length;i+=8)await Promise.all(paths.slice(i,i+8).map(path=>store.remove(path)));
+  }
+  async function discard(key){
+    return change(key,async()=>{
+      const u=uploads.get(key);if(!u)return;
+      uploads.delete(key);
+      // A completed manifest may already be visible even if the response was lost.
+      if(!await u.store.get(key))await removeParts(u.store,key,u.count);
+      await u.store.remove(pendingKey(key));
+    });
+  }
+  async function fileAbort(me,other,nonce){
+    if(nonceOk(nonce))await discard(fileKey(me,other,me.id,nonce));return {ok:true};
+  }
+  async function cleanFiles(now=Date.now()){
+    for(const [key,u] of uploads)if(now-u.at>3600000)await discard(key).catch(()=>{});
+    if(!sweepStore?.pendingUploads||sweeping||now-lastSweep<3600000)return;
+    sweeping=true;lastSweep=now;
+    try{
+      for(const path of await sweepStore.pendingUploads()){
+        const marker=await sweepStore.get(path);
+        if(!marker||!validFileKey(marker.key)||pendingKey(marker.key)!==path||!Number.isInteger(marker.count)||marker.count<1||marker.count>filePartCount(maxFileBytes)||!Number.isFinite(marker.at)||now-marker.at<86400000||uploads.has(marker.key))continue;
+        if(!await sweepStore.get(marker.key))await removeParts(sweepStore,marker.key,marker.count);
+        await sweepStore.remove(path);
+      }
+    }finally{sweeping=false}
+  }
+  async function fileRead(me,other,from,nonce,index){
+    if(!nonceOk(nonce)||![me.id,other.id].includes(from))throw new Notice('Fayl topilmadi.');
+    const {directFiles}=await open();if(!directFiles)throw Error('file storage unavailable');
+    const key=fileKey(me,other,from,nonce),meta=await directFiles.get(key);
+    if(!meta||!Number.isSafeInteger(meta.size)||meta.size<1||meta.size>maxFileBytes||meta.count!==filePartCount(meta.size))throw new Notice('Fayl topilmadi.');
+    if(index==null)return meta;
+    if(!Number.isSafeInteger(index)||index<0||index>=meta.count)throw new Notice('Fayl bo‘lagi topilmadi.');
+    const file=await directFiles.get(key+'/'+index);
+    if(!packetOk(file,maxFileBox)||file.box.length!==boxLength(partBytes(meta.size,index)))throw new Notice('Faylni yuklab bo‘lmadi.');
+    return {from,...file};
+  }
+  return {enroll,resolve,contacts,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar};
 }

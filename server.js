@@ -56,7 +56,7 @@ app.use("/api/site-premium",express.json({limit:"6kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
 app.use("/api/site-feed",express.json({limit:"1450kb"}));
 app.use("/api/site",express.json({limit:"18kb"}));
-app.use("/api/vibe-chat",express.json({limit:"16kb"}));
+app.use("/api/vibe-chat",express.json({limit:"4300kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));
 app.use("/api/life",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));

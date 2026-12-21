@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,randomUUID} from 'node:crypto';
 import {generateDevice,identity,channelKeys,mediaKeys,parseCode,validCode,pretty} from '../web/direct-keys.js';
-import {createMessages,publicCard,Notice} from '../api/_lib/direct-messages.js';
+import {createMessages,publicCard,Notice,chunkSize,maxFileBytes} from '../api/_lib/direct-messages.js';
 import {createSiteChat} from '../api/vibe-chat.js';
 
 globalThis.crypto??=webcrypto;
@@ -11,12 +11,13 @@ function storage(){
   for(let id=1;id<=3;id++)data.set('members/'+id,{first:'User',last:String(id),birthDate:'1999-02-01'});
   const store={
     async get(key){return structuredClone(data.get(key)||null)},
+    async remove(key){data.delete(key)},
     async put(key,value,replace){
       if(!replace&&data.has(key))return false;
       data.set(key,structuredClone(value));return true;
     }
   };
-  return {data,store,open:async()=>({store})};
+  return {data,store,open:async()=>({store,directFiles:store})};
 }
 test('Both members can open their messages in either direction and invitations identify the device',async()=>{
   const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
@@ -104,4 +105,96 @@ test('A raw Telegram launch, supplied user ID or expired session cannot obtain a
   }
   const reply=await chat.connect({body,siteViewer:{id:2},siteActive:()=>true},res);
   assert.ok(reply.ticket);assert.equal(reply.me.name,'User 2');assert.equal(reply.me.owner,undefined);
+});
+
+test('Large encrypted attachments preserve bytes across chunks, are not stored in history, and cannot be read by a third user',async()=>{
+  const {open,data}=storage(),m=createMessages(open);
+  const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const [alice,bob,other]=await Promise.all([a,b,c].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  const keys=await channelKeys(a,b),receiver=await channelKeys(b,a),foreign=await channelKeys(c,a);
+  const bytes=new Uint8Array(chunkSize+30000);for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+  const id=randomUUID(),message=await keys.seal('\0VibeGo:'+JSON.stringify({kind:'file',name:'test.mp4',size:bytes.length,fileId:id}));
+  const bound=i=>'attachment/'+id+'/'+i;
+  assert.equal((await m.fileStart(alice,bob,message,bytes.length)).count,2);
+  await assert.rejects(()=>m.fileFinish(alice,bob,message.nonce),Notice);
+  await assert.rejects(()=>m.fileRead(bob,alice,a.id,message.nonce),Notice);
+  for(let i=0;i<2;i++){
+    const encrypted=await keys.sealBytes(bytes.slice(i*chunkSize,(i+1)*chunkSize),bound(i));
+    assert.deepEqual(await m.filePart(alice,bob,message.nonce,i,encrypted),{ok:true});
+    await assert.rejects(()=>m.filePart(other,bob,message.nonce,i,encrypted),Notice);
+  }
+  const packet=await m.fileFinish(alice,bob,message.nonce),history=await m.history(bob,alice);
+  assert.deepEqual(history.items,[packet]);assert.ok(JSON.stringify(history).length<1000);
+  assert.deepEqual(await m.fileRead(bob,alice,a.id,packet.nonce),{count:2,size:bytes.length});
+  for(let i=0;i<2;i++){
+    const downloaded=await m.fileRead(bob,alice,a.id,packet.nonce,i);
+    assert.deepEqual(new Uint8Array(await receiver.readBytes(downloaded,bound(i))),bytes.slice(i*chunkSize,(i+1)*chunkSize));
+    await assert.rejects(()=>receiver.readBytes(downloaded,bound(1-i)));
+    await assert.rejects(()=>foreign.readBytes(downloaded,bound(i)));
+  }
+  await assert.rejects(()=>m.fileRead(other,alice,a.id,packet.nonce),Notice);
+  await assert.rejects(()=>m.fileRead(bob,alice,c.id,packet.nonce),Notice);
+  await assert.rejects(()=>m.fileStart(alice,bob,packet,maxFileBytes+1),Notice);
+  const big=await keys.seal('big');assert.equal((await m.fileStart(alice,bob,big,maxFileBytes)).count,Math.ceil(maxFileBytes/chunkSize));await m.fileAbort(alice,bob,big.nonce);
+  assert.ok(!JSON.stringify([...data]).includes('test.mp4'));
+  for(const [key,value] of data)if(key.includes('/files/'))assert.ok(JSON.stringify(value).length<5*1024*1024);
+});
+test('Profile photos are per Vibe device, survive re-enrollment, show to contacts and can be removed',async()=>{
+  const m=createMessages(storage().open),[a,b]=await Promise.all([generateDevice(),generateDevice()]);
+  const [alice,bob]=await Promise.all([m.enroll({id:1},a.publicKey),m.enroll({id:2},b.publicKey)]);
+  const avatar='data:image/jpeg;base64,/9j/AAAA';
+  const changed=await m.updateAvatar(alice,avatar);assert.equal(publicCard(changed).avatar,avatar);
+  assert.equal((await m.enroll({id:1},a.publicKey)).avatar,avatar);
+  assert.equal((await m.resolve(bob,a.id)).avatar,avatar);
+  await m.send(alice,bob,await (await channelKeys(a,b)).seal('Hello'));
+  assert.equal((await m.contacts(bob))[0].avatar,avatar);
+  await assert.rejects(()=>m.updateAvatar(alice,'data:image/svg+xml,<svg/>'),Notice);
+  await assert.rejects(()=>m.updateAvatar({...alice,owner:'2'},avatar),Notice);
+  await m.updateAvatar(alice,null);assert.equal((await m.contacts(bob))[0].avatar,undefined);
+  assert.equal((await m.enroll({id:1},a.publicKey)).avatar,undefined);
+});
+
+test('Website-session HTTP uploads and realtime chat deliver a file and reject a foreign session',async t=>{
+  const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
+  const chat=createSiteChat({open:storage().open});
+  const server=createServer(async(req,res)=>{
+    const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
+    const cookie=req.headers.cookie,id=Number(cookie?.split('=')[1]);
+    req.siteViewer=id?{id}:null;req.siteActive=value=>!!id&&(value==null||value===cookie);
+    res.status=code=>(res.statusCode=code,res);res.json=x=>{res.setHeader('content-type','application/json');return res.end(JSON.stringify(x))};
+    await chat.connect(req,res);
+  });
+  server.on('upgrade',(req,socket,head)=>chat.upgrade(req,socket,head));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const url='http://127.0.0.1:'+server.address().port;
+  t.after(()=>{chat.close();server.close()});
+  const http=(id,data)=>fetch(url,{method:'POST',headers:{cookie:'uid='+id,'content-type':'application/json'},body:JSON.stringify(data)});
+  async function connect(device,id){
+    const {ticket}=await (await http(id,{action:'connect',publicKey:device.publicKey})).json();
+    const ws=new WebSocket(url.replace('http','ws'),{origin:url,headers:{cookie:'uid='+id}});
+    t.after(()=>ws.terminate());
+    const queue=[],waiters=[];
+    ws.on('message',raw=>{const message=JSON.parse(raw);const i=waiters.findIndex(x=>x.filter(message));if(i>=0)waiters.splice(i,1)[0].resolve(message);else queue.push(message)});
+    const next=filter=>new Promise((resolve,reject)=>{const i=queue.findIndex(filter);if(i>=0)return resolve(queue.splice(i,1)[0]);const timer=setTimeout(()=>reject(Error('Missing socket event')),5000);waiters.push({filter,resolve:m=>{clearTimeout(timer);resolve(m)}})});
+    await new Promise(resolve=>ws.once('open',resolve));ws.send(JSON.stringify({ticket}));await next(q=>q.event==='ready');
+    return {ws,next};
+  }
+  const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const [alice,bob,other]=await Promise.all([connect(a,1),connect(b,2),connect(c,3)]);
+  const ab=await channelKeys(a,b),ba=await channelKeys(b,a);
+  const avatar='data:image/jpeg;base64,/9j/AAAA';alice.ws.send(JSON.stringify({seq:1,action:'avatar',avatar}));assert.equal((await alice.next(q=>q.seq===1)).result.avatar,avatar);
+  bob.ws.send(JSON.stringify({seq:2,action:'open',to:a.id}));assert.equal((await bob.next(q=>q.seq===2)).result.peer.avatar,avatar);
+  const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));assert.equal(await ba.read((await bob.next(q=>q.event==='message')).packet),sticker);
+  const raw=new Uint8Array(500000).fill(42),fileId=randomUUID(),file=await ab.sealBytes(raw,'attachment/'+fileId+'/0'),packet=await ab.seal('file:'+fileId);
+  const request={action:'file-start',deviceId:a.id,to:b.id,packet,size:raw.length};
+  assert.equal((await http(3,request)).status,403);
+  assert.equal((await http(1,request)).status,200);
+  const part={action:'file-part',deviceId:a.id,to:b.id,nonce:packet.nonce,index:0,file};
+  assert.equal((await http(3,part)).status,403);assert.equal((await http(1,part)).status,200);
+  const response=await http(1,{action:'file-finish',deviceId:a.id,to:b.id,nonce:packet.nonce});assert.equal(response.status,200);const sent=(await response.json()).packet;
+  assert.equal((await bob.next(q=>q.event==='message')).packet.nonce,sent.nonce);
+  const read={action:'file-read',deviceId:b.id,to:a.id,from:a.id,nonce:sent.nonce,index:0};
+  assert.equal((await http(3,read)).status,403);
+  assert.equal((await http(3,{...read,deviceId:c.id})).status,400);
+  const downloaded=await (await http(2,read)).json();assert.deepEqual(new Uint8Array(await ba.readBytes(downloaded.file,'attachment/'+fileId+'/0')),raw);
 });
