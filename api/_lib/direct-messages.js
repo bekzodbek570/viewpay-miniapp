@@ -37,8 +37,8 @@ const validAvatar=avatar=>typeof avatar==='string'&&avatar.length<=20000&&/^data
 // Writes are serialized by file on the same instance that owns website sessions.
 // Objects live under a dedicated namespace of the verified private bucket.
 export function createMessages(open){
-  const pending=new Map(),uploads=new Map();
-  let sweepStore,lastSweep=0,sweeping=false;
+  const pending=new Map(),uploads=new Map(),repairs=new Map();
+  let sweepStore,lastSweep=0,sweeping=false,repairActive=0;
   async function change(key,fn){
     const previous=pending.get(key)||Promise.resolve();
     const next=previous.catch(()=>{}).then(fn);
@@ -60,6 +60,7 @@ export function createMessages(open){
       if(saved?.details)account.details=saved.details;
       if(!saved||saved.name!==account.name){
         if(!await store.put(person(id),account,!!saved))throw new Notice('Qayta ulanib ko‘ring.');
+        if(!saved)await change(index(id),async()=>{if(await store.get(index(id))==null)await store.put(index(id),[],false)});
       }
     });
     return account;
@@ -73,9 +74,11 @@ export function createMessages(open){
     if(target.owner===me.owner)throw new Notice('Boshqa foydalanuvchining Vibe ID sini kiriting.');
     return target;
   }
-  async function contacts(me,nameEmoji,previews=false){
+  async function contacts(me,nameEmoji,previews=false,recover=false){
     const {store}=await open();
-    const list=await store.get(index(me.id))||[];
+    const saved=await store.get(index(me.id));
+    let list=saved||[];
+    if((saved==null||recover)&&store.directRooms)list=await repairInbox(store,me,recover);
     // Never send internal member IDs or store a stale Premium badge on the device.
     const entries=[];
     for(let i=0;i<list.length;i+=16)entries.push(...await Promise.all(list.slice(i,i+16).map(async({id,name,at,owner},offset)=>{
@@ -89,6 +92,50 @@ export function createMessages(open){
       return entry;
     })));
     return entries;
+  }
+  async function repairInbox(store,me,recover=false){
+    const old=repairs.get(me.id);
+    if(old&&old.until>Date.now()){await old.pending;return await store.get(index(me.id))||[];}
+    if(repairs.size>=1000)for(const [id,value] of repairs)if(value.until<=Date.now())repairs.delete(id);
+    if(repairs.size>=1000||repairActive>=3)throw new Notice('Chatlarni tiklash band. Keyinroq urinib ko‘ring.');
+    const repair={until:Date.now()+600000,pending:null};
+    repairActive++;repair.pending=(async()=>{
+      const current=await store.get(index(me.id))||[];
+      if(current.length&&!recover)return current;
+      const recovered=[];
+      const ids=[...new Set(await store.directRooms(me.id))].filter(id=>validCode(id)&&id!==me.id&&!current.some(x=>x.id===id)).slice(0,500);
+      for(let i=0;i<ids.length;i+=8){
+        const entries=await Promise.all(ids.slice(i,i+8).map(async id=>{
+          const [peer,page]=await Promise.all([store.get(person(id)),store.get(room(me.id,id)+'/latest')]);
+          const last=page?.items?.at(-1);
+          // No other person's conversation, no missing or empty room, and
+          // no plaintext is imported into an inbox.
+          if(!peer||peer.id!==id||peer.owner===me.owner||!packetOk(last)||![me.id,id].includes(last.from)||!Number.isFinite(last.at))return null;
+          return {id,name:peer.name,owner:peer.owner,at:last.at};
+        }));
+        recovered.push(...entries.filter(Boolean));
+      }
+      return change(index(me.id),async()=>{
+        const latest=await store.get(index(me.id))||[];
+        const additions=recovered.filter(x=>!latest.some(y=>y.id===x.id));
+        const merged=[...latest,...additions].sort((a,b)=>b.at-a.at).slice(0,500);
+        if((additions.length||!latest.length)&&!await store.put(index(me.id),merged,true))throw Error('Inbox repair failed');
+        return merged;
+      });
+    })().finally(()=>repairActive--);
+    repairs.set(me.id,repair);
+    try{return await repair.pending}catch(error){repairs.delete(me.id);throw error}
+  }
+  async function remember(me,other){
+    const {store}=await open();
+    // Opening a conversation is private to the opener; do not make a chat
+    // appear in the other user's inbox before a message is sent.
+    return change(index(me.id),async()=>{
+      const list=await store.get(index(me.id))||[];
+      if(list.some(x=>x.id===other.id))return;
+      const entry={id:other.id,name:other.name,owner:other.owner,at:Date.now()};
+      if(!await store.put(index(me.id),[entry,...list].slice(0,500),true))throw Error('Inbox save failed');
+    });
   }
   function touch(store,id,other,at){
     return change(index(id),async()=>{
@@ -225,5 +272,5 @@ export function createMessages(open){
     if(!packetOk(file,maxFileBox)||file.box.length!==boxLength(partBytes(meta.size,index)))throw new Notice('Faylni yuklab bo‘lmadi.');
     return {from,...file};
   }
-  return {enroll,resolve,contacts,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
+  return {enroll,resolve,contacts,remember,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
 }

@@ -188,3 +188,5 @@ body[data-scheme=light] #vdProfileForm label{color:#34445a}
   #webAction.direct-page #vdProfilePage{max-height:none;height:var(--vd-profile-height,calc(100dvh - var(--bar) - var(--sub) - 12px))}
   #webAction.direct-page #vdProfileNav:not([hidden]){display:flex}
 }
+
+#webAction.direct-page .vd-list-retry{display:flex;margin:0 auto 20px;max-width:90%;color:var(--vd-accent);background:#29495b66;font-size:13px}

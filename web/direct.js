@@ -41,7 +41,7 @@ function layout(page){
   page.innerHTML='<aside id="vdLobby"><div class="vd-title"><button type="button" class="vd-icon" id="vdOwnProfile" aria-label="Mening profilim"><span id="vdMyAvatar" class="vd-letter vd-avatar">V</span></button><div class="vd-brand"><h1>Vibe Qo‘ng‘iroq</h1><p id="vdStatus" role="status">Ulanmoqda…</p></div><button id="vdNewChat" type="button" class="vd-new" aria-label="Yangi suhbat">＋</button></div>'+
     '<div class="vd-search">'+svg('<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>')+'<input id="vdSearch" placeholder="Chatlarni qidirish" aria-label="Chatlarni qidirish" autocomplete="off"></div>'+
     '<div class="vd-filters" aria-label="Chat toifalari"><button id="vdAll" type="button" aria-pressed="true">Barchasi</button><button id="vdUnread" type="button" aria-pressed="false">O‘qilmagan <b id="vdUnreadCount" hidden>0</b></button></div>'+
-    '<form id="vdFind" hidden><label for="vdWho">Vibe ID orqali yangi suhbat</label><div class="vd-row"><input id="vdWho" aria-label="Suhbatdoshning Vibe ID raqami yoki havolasi" autocomplete="off" autocapitalize="characters" maxlength="160" placeholder="Vibe ID yoki havola"><button class="vd-primary" id="vdOpen" disabled>Ochish</button></div></form>'+
+    '<form id="vdFind" hidden><label for="vdWho">Vibe ID orqali yangi suhbat</label><div class="vd-row"><input id="vdWho" aria-label="Suhbatdoshning Vibe ID raqami yoki havolasi" autocomplete="off" autocapitalize="characters" maxlength="160" placeholder="Vibe ID yoki havola"><button class="vd-primary" id="vdOpen" disabled>Ochish</button></div><button type="button" class="vd-list-retry" id="vdRecoverChats">Eski chatlarni tiklash</button></form>'+
     '<div id="vdPeople" aria-label="Suhbatlar"></div><nav class="vd-nav"><button type="button" id="vdNavChats" class="is-active">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdNavProfile">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></aside>'+
     '<div id="vdEmpty"><div class="vd-empty-icon">'+phone+'</div><h2>Suhbatni tanlang</h2><p>Shaxsiy yozishmalar, ovozli va video qo‘ng‘iroqlar.</p></div>'+
     '<div id="vdThread" hidden><div class="vd-row vd-header"><button id="vdBack" class="vd-small" aria-label="Suhbatlarga qaytish">'+arrow+'</button>'+
@@ -83,7 +83,7 @@ export async function openDirect({account,page}){
   let ws,online=false,seq=0,retry,stopped=false,delay=900;
   const pending=new Map(),contacts=new Map();
   let selected,version=0,older=null,keys,packets=new Map(),current='',sending=false,fileTarget=null,myAvatar=null,myName='V';
-  let view='lobby',profileMode='',profileTurn=0,sharedTab='media',historyEntries=[],onlyUnread=false;
+  let view='lobby',profileMode='',profileTurn=0,sharedTab='media',historyEntries=[],onlyUnread=false,listState='loading',refreshing=false;
   const localKey='vibe.direct.preferences.'+device.id;
   let local={read:{},muted:[]};try{const saved=JSON.parse(localStorage.getItem(localKey));if(saved&&typeof saved.read==='object'&&saved.read&&Array.isArray(saved.muted))local=saved}catch{}
   const saveLocal=()=>{try{localStorage.setItem(localKey,JSON.stringify(local))}catch{}};
@@ -186,7 +186,15 @@ export async function openDirect({account,page}){
     const query=$('vdSearch').value.trim().toLocaleLowerCase(),all=[...contacts.values()].sort((a,b)=>(b.at||0)-(a.at||0));
     const unread=all.filter(p=>p.unread).length;$('vdUnreadCount').hidden=!unread;$('vdUnreadCount').textContent=String(unread);
     const filtered=all.filter(peer=>(!onlyUnread||peer.unread)&&(!query||[peer.name,pretty(peer.id),peer.preview||''].join(' ').toLocaleLowerCase().includes(query)));
-    if(!filtered.length){const empty=document.createElement('p');empty.className='vd-list-empty';empty.textContent=query?'Suhbat topilmadi.':onlyUnread?'O‘qilmagan xabarlar yo‘q.':'Yangi suhbat uchun + tugmasini bosing.';list.append(empty);return}
+    if(!filtered.length){
+      const empty=document.createElement('p');empty.className='vd-list-empty';
+      empty.textContent=listState==='loading'?'Chatlar yuklanmoqda…':listState==='error'?'Chatlar yuklanmadi. Qayta urinib ko‘ring.':query?'Suhbat topilmadi.':onlyUnread?'O‘qilmagan xabarlar yo‘q.':'Yangi suhbat uchun + tugmasini bosing.';
+      list.append(empty);
+      if(!query&&!onlyUnread&&listState!=='loading'){
+        const retry=document.createElement('button');retry.type='button';retry.className='vd-list-retry';retry.textContent='Eski chatlarni tiklash';retry.onclick=()=>refresh(true);list.append(retry);
+      }
+      return;
+    }
     for(const peer of filtered){
       const b=document.createElement('button');b.type='button';b.className='vd-person';b.classList.toggle('is-current',current===peer.id);b.setAttribute('aria-label',peer.name+' bilan suhbat');
       const letter=document.createElement('span');letter.className='vd-letter vd-avatar';avatarView(letter,peer.avatar,peer.name?.[0]?.toUpperCase()||'V');
@@ -292,19 +300,23 @@ export async function openDirect({account,page}){
     }catch(error){notice(error.message)}
     finally{$('vdOpen').disabled=!online}
   }
-  async function refresh(){
-    if(!page||!online)return;
+  async function refresh(recover=false){
+    if(!page||!online||refreshing)return;
+    refreshing=true;listState='loading';people();
     try{
-      const {people:list}=await request('contacts',{previews:true});
+      const {people:list}=await request('contacts',{previews:true,recover});
+      if(stopped)return;
       for(const row of list){const old=contacts.get(row.id);contacts.set(row.id,{...old,...row,at:Math.max(row.at||0,old?.at||0),avatar:row.avatar||null});if(row.last)updatePreview(row,row.last);}
-      people();
-    }catch(e){notice(e.message)}
+      listState='ready';people();
+      if(recover&&!list.length)notice('Bu Vibe ID bo‘yicha eski yozishmalar topilmadi.');
+    }catch(e){if(!stopped){listState='error';people();notice(e.message)}}finally{refreshing=false}
   }
   if(page){
     $('vdMine').textContent=pretty(device.id);
     $('vdSearch').oninput=people;
     $('vdAll').onclick=()=>{onlyUnread=false;$('vdAll').setAttribute('aria-pressed','true');$('vdUnread').setAttribute('aria-pressed','false');people()};
     $('vdUnread').onclick=()=>{onlyUnread=true;$('vdAll').setAttribute('aria-pressed','false');$('vdUnread').setAttribute('aria-pressed','true');people()};
+    $('vdRecoverChats').onclick=()=>refresh(true);
     $('vdNewChat').onclick=()=>{$('vdFind').hidden=!$('vdFind').hidden;if(!$('vdFind').hidden)$('vdWho').focus()};
     $('vdOwnProfile').onclick=$('vdNavProfile').onclick=()=>profile('own');$('vdNavChats').onclick=$('vdProfileNavChats').onclick=lobby;$('vdProfileNavOwn').onclick=()=>{$('vdProfileScroll').scrollTo({top:0,behavior:'smooth'})};
     $('vdPeerProfile').onclick=()=>profile('peer');$('vdProfileBack').onclick=backProfile;

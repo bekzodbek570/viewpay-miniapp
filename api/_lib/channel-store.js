@@ -67,6 +67,37 @@ export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit =
       const {error}=await (await files()).remove(paths.map(path=>path+".json"));
       if(error&&!missing(error))throw error;
     },
+    async directRooms(deviceId) {
+      const valid=id=>typeof id==='string'&&/^[0-9A-HJKMNP-TV-Z]{16}$/.test(id);
+      if(!valid(deviceId))throw Error('Invalid device');
+      const bucket=await files(),peers=new Set(),root='direct/rooms';
+      // Each room is stored exactly as /<lower ID>/<higher ID>. Read the
+      // first-member folder directly and search for the second ID inside
+      // smaller first-member folders, without returning any unrelated ID.
+      async function list(path,search,offset=0){
+        const {data,error}=await bucket.list(path,{...(search?{search}:{}),limit:100,offset,sortBy:{column:'name',order:'asc'}});
+        if(error)throw error;return data||[];
+      }
+      for(let offset=0;offset<500;offset+=100){
+        const page=await list(root+'/'+deviceId,null,offset);
+        for(const item of page)if(valid(item.name)&&item.name>deviceId)peers.add(item.name);
+        if(page.length<100)break;
+      }
+      // Bound the legacy repair to 500 folders. Normal operations use the
+      // per-device inbox, not a bucket scan.
+      for(let offset=0;offset<500;offset+=100){
+        const page=await list(root,null,offset);
+        const smaller=page.filter(item=>valid(item.name)&&item.name<deviceId);
+        for(let i=0;i<smaller.length;i+=8){
+          await Promise.all(smaller.slice(i,i+8).map(async item=>{
+            const result=await list(root+'/'+item.name,deviceId);
+            if(result.some(entry=>entry.name===deviceId))peers.add(item.name);
+          }));
+        }
+        if(page.length<100||page.some(item=>valid(item.name)&&item.name>=deviceId))break;
+      }
+      return [...peers];
+    },
     async cleanSessions(cutoff) {
       const bucket=await files(),dir='website/sessions';
       const {data,error}=await bucket.list(dir,{limit:100,sortBy:{column:'created_at',order:'asc'}});

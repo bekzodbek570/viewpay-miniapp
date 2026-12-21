@@ -4,6 +4,7 @@ import {webcrypto,randomUUID} from 'node:crypto';
 import {generateDevice,identity,channelKeys,mediaKeys,parseCode,validCode,pretty} from '../web/direct-keys.js';
 import {createMessages,publicCard,Notice,chunkSize,maxFileBytes} from '../api/_lib/direct-messages.js';
 import {createSiteChat} from '../api/vibe-chat.js';
+import {createChannelStore} from '../api/_lib/channel-store.js';
 
 globalThis.crypto??=webcrypto;
 function storage(){
@@ -79,6 +80,36 @@ test('A participant sees their own pair only. A third party gets no history or i
   assert.deepEqual((await m.contacts(alice)).map(x=>x.id),[bob.id]);
   assert.deepEqual((await m.contacts(bob)).map(x=>x.id),[alice.id]);
   assert.ok(!JSON.stringify([...data]).includes(secret));
+});
+test('Legacy room search handles either sorted device position and filters unrelated folders',async()=>{
+  const a='0000000000000001',b='0000000000000002',c='0000000000000003',d='0000000000000004';
+  const dirs={'direct/rooms':[a,b,c,'malformed'],['direct/rooms/'+a]:[b,c],['direct/rooms/'+b]:[c,d],['direct/rooms/'+c]:[d]};
+  const bucket={list:async(path,{search,offset,limit})=>({data:(dirs[path]||[]).filter(n=>!search||n.includes(search)).slice(offset,offset+limit).map(name=>({name,id:null}))})};
+  const store=createChannelStore({listBuckets:async()=>({data:[{name:'test',public:false}]}),from:()=>bucket},'test');
+  assert.deepEqual((await store.directRooms(b)).sort(),[a,c,d]);
+  await assert.rejects(()=>store.directRooms('../invalid'));
+});
+test('Opening a chat persists for its opener, and a missing inbox is rebuilt only from its existing encrypted rooms',async()=>{
+  const {open,data,store}=storage();
+  const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const m=createMessages(open);
+  const [alice,bob,other]=await Promise.all([a,b,c].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  await m.remember(alice,bob);
+  assert.deepEqual((await createMessages(open).contacts(alice)).map(x=>x.id),[bob.id]);
+  assert.deepEqual(await m.contacts(bob),[]);
+  // Generate genuine encrypted history for two pairs and remove only the
+  // index of Alice in this isolated test fixture.
+  const ab=await channelKeys(a,b),bc=await channelKeys(b,c);
+  const saved=await m.send(alice,bob,await ab.seal('old message'));
+  await m.send(bob,other,await bc.seal('unrelated message'));
+  data.delete('direct/inbox/'+a.id);
+  // Even an erroneously broad list may never grant access to another room.
+  store.directRooms=async id=>{assert.equal(id,a.id);return [a.id,b.id,c.id,'bad']};
+  const restarted=createMessages(open),list=await restarted.contacts(alice,async()=>null,true);
+  assert.deepEqual(list.map(x=>x.id),[b.id]);
+  assert.equal(await ab.read(list[0].last),'old message');
+  assert.deepEqual((await restarted.history(alice,bob)).items,[saved]);
+  assert.deepEqual((await createMessages(open).contacts(alice)).map(x=>x.id),[b.id]);
 });
 test('Concurrent sends are serialized and older pages remain available only to the same pair',async()=>{
   const m=createMessages(storage().open);
@@ -184,6 +215,8 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   const ab=await channelKeys(a,b),ba=await channelKeys(b,a);
   const avatar='data:image/jpeg;base64,/9j/AAAA';alice.ws.send(JSON.stringify({seq:1,action:'avatar',avatar}));assert.equal((await alice.next(q=>q.seq===1)).result.avatar,avatar);
   bob.ws.send(JSON.stringify({seq:2,action:'open',to:a.id}));assert.equal((await bob.next(q=>q.seq===2)).result.peer.avatar,avatar);
+  const reopened=await connect(b,2);reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
+  alice.ws.send(JSON.stringify({seq:102,action:'contacts'}));assert.deepEqual((await alice.next(q=>q.seq===102)).result.people,[]);
   const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));assert.equal(await ba.read((await bob.next(q=>q.event==='message')).packet),sticker);
   const raw=new Uint8Array(500000).fill(42),fileId=randomUUID(),file=await ab.sealBytes(raw,'attachment/'+fileId+'/0'),packet=await ab.seal('file:'+fileId);
   const request={action:'file-start',deviceId:a.id,to:b.id,packet,size:raw.length};

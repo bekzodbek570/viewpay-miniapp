@@ -96,7 +96,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       return {profile:await messages.getProfile(saved)};
     }
     if(q.action==='contacts'){
-      const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner),q.previews===true);
+      const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner),q.previews===true,q.recover===true);
       return {people};
     }
     if(['open','send','older','ring'].includes(q.action)){
@@ -108,7 +108,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(q.action==='open'){
         c.watching=peer.id;
-        const [data,profile]=await Promise.all([messages.history(me,peer),card(peer)]);
+        const [data,profile]=await Promise.all([messages.history(me,peer),card(peer),messages.remember(me,peer)]);
         return {...data,peer:profile};
       }
       if(q.action==='older')return messages.history(me,peer,q.part);
