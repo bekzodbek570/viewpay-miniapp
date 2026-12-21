@@ -49,7 +49,7 @@ async function signIn(next=''){
   login.setAttribute('aria-labelledby',signed?'wName':'wAuthTitle');
   login.showModal();
   if(!signed)return;
-  $('wName').textContent=[personal.value().first,personal.value().last].filter(Boolean).join(' ')||'Profilim';
+  await profileReady;
   $('wWallet').textContent=personal.premium.active?'✦ Premium faol · V Coin':'Premium va V Coin';
   $('wHandle').textContent=signed.username?'@'+signed.username:'Saytdagi profil';
   try{

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { canEnterSite } from '../me.js';
+import { createNameEmoji } from './name-emoji.js';
+import { prepareRegistration } from '../profile.js';
 import { createWebsitePremium } from './site-premium.js';
 import { createPremiumExport } from './site-premium-files.js';
 import { createSiteFeed } from './site-feed.js';
@@ -16,7 +18,7 @@ const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
-for(const name of ['preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
+for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
 for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp'])assets.add(name);
@@ -99,10 +101,11 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   });
   app.use(login.middleware);
   const wallets=createWebsitePremium({open:openPremium});
+  const nameEmoji=createNameEmoji(openPreferences||prepareRegistration,wallets.membership);
   app.post('/api/site-premium',wallets.handler);
   app.post('/api/site-premium-file',createPremiumExport(wallets.active));
-  app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership));
-  const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active});
+  app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
+  const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
@@ -136,4 +139,5 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     }
     sendPage(req,res,html,cacheKey);
   });
+  return {nameEmoji:nameEmoji.get};
 }

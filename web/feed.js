@@ -1,3 +1,4 @@
+import {showName} from './name-emoji.js';
 import {watchClock} from './chorvoq.js';
 const $=id=>document.getElementById(id);
 const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -34,7 +35,8 @@ function byline(row){
   face.setAttribute('aria-hidden','true');
   face.dataset.color=String(row.name.codePointAt(0)%4);
   const title=node('div','wf-author');
-  const name=node('strong','',row.name);
+  const name=node('strong');
+  showName(name,row.name,row.emoji);
   if(row.moderator)name.append(node('span','wf-label','Admin'));
   if(row.premium)name.append(node('span','wf-label wf-gold','✦ Premium'));
   if(row.mine)name.append(node('span','wf-label','Siz'));

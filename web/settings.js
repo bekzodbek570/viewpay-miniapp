@@ -1,3 +1,4 @@
+import {choices,showName} from './name-emoji.js';
 import {premiumAccents,accents,schemes,layouts,serviceNames,icons,defaults,validatePatch} from './preference-model.js';
 import {appearance,avatar} from './personal.js';
 import {watchClock} from './chorvoq.js';
@@ -111,7 +112,10 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
   for(const dialog of [picker,$('wsCrop')])dialog.querySelector('.w-close').onclick=()=>dialog.close();
   function profile(){
     const name=[draft.first,draft.last].filter(Boolean).join(' ').trim()||'Mening profilim';
-    $('wsName').textContent=name;
+    const emoji=personal.value().emoji;
+    showName($('wsName'),name,emoji);
+    $('wsEmoji').hidden=!signed||!personal.premium.active;
+    $('wsEmojiValue').textContent=emoji||'Tanlash';
     avatar($('wsImage'),draft.photo,name);
     $('wsSubtitle').textContent=personal.premium.active?'✦ Premium':signed?'Saytdagi profil':'Mehmon';
     $('wsRemove').hidden=!draft.photo;
@@ -127,6 +131,48 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
     $('wsExit').onclick=()=>{if(!dirty()||confirm('Saqlanmagan o‘zgarishlar bekor qilinadi. Profildan chiqasizmi?'))signOut()};
     $('wsBirth').onclick=async()=>{if(await signup.editDate())notice('Tug‘ilgan sana saqlandi.')};
   }else $('wsPhoto').onclick=()=>signIn();
+
+  function editEmoji(){
+    if(!signed||!personal.premium.active||busy)return;
+    const dialog=$('wsEmojiDialog'),grid=$('wsEmojiGrid'),error=$('wsEmojiError');
+    const set=$('wsEmojiSet'),remove=$('wsEmojiRemove'),close=dialog.querySelector('.w-close');
+    const current=personal.value().emoji;
+    let choice=current,saving=false;
+    function preview(){
+      showName($('wsEmojiPreview'),[draft.first,draft.last].filter(Boolean).join(' ').trim()||'Profilim',choice);
+      for(const b of grid.children)b.setAttribute('aria-pressed',String(b.textContent===choice));
+      set.disabled=choice===current||saving;
+      remove.hidden=!current;
+      error.hidden=true;
+    }
+    async function save(next){
+      if(saving||current===next)return;
+      saving=true;error.hidden=true;grid.inert=true;
+      close.disabled=set.disabled=remove.disabled=true;
+      set.textContent=next?'Saqlanmoqda…':'Saqlash';
+      try{
+        await personal.setEmoji(next);
+        dialog.close();profile();
+        notice(next?'Emoji saqlandi.':'Emoji olib tashlandi.');
+      }catch(e){error.textContent=e.message;error.hidden=false}
+      finally{
+        saving=false;grid.inert=false;close.disabled=remove.disabled=false;
+        set.textContent='Saqlash';set.disabled=choice===current;
+      }
+    }
+    dialog.oncancel=e=>{if(saving)e.preventDefault()};
+    close.onclick=()=>dialog.close();
+    set.onclick=()=>save(choice);
+    remove.onclick=()=>save(null);
+    grid.replaceChildren(...Array.from(choices,([icon,label])=>{
+      const b=button(icon,()=>{choice=icon;preview()});
+      b.title=label;b.setAttribute('aria-label',label);
+      return b;
+    }));
+    preview();dialog.showModal();
+    (grid.querySelector('[aria-pressed=true]')||grid.firstElementChild).focus({preventScroll:true});
+  }
+  $('wsEmoji').onclick=editEmoji;
 
   function look(){
     appearance(draft);
@@ -264,4 +310,8 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
     }catch{}
   }
   select();render();
+  if(location.hash==='#emoji'&&signed&&personal.premium.active){
+    history.replaceState(null,'','#profile');
+    editEmoji();
+  }
 }

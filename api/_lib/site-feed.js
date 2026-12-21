@@ -49,7 +49,7 @@ function photoData(data){
   throw new FeedError(400,message);
 }
 
-export function createSiteFeed({open=prepareRegistration,isPremium=async()=>false,adminId='8728511614',now=Date.now}={}){
+export function createSiteFeed({open=prepareRegistration,isPremium=async()=>false,nameEmoji=async()=>null,adminId='8728511614',now=Date.now}={}){
   // The website and its sessions run on one instance. Serialize changes per
   // record so concurrent likes, comments and index appends cannot overwrite one another.
   const locks=new Map(),cache=new Map(),limits=new Map();
@@ -116,9 +116,14 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
       moderator:row.owner===adminId,likes:row.likes.length,liked:row.likes.includes(who),
       commentCount:row.comments.length};
     out.premium=await isPremium(row.owner).catch(()=>false);
+    if(out.premium)out.emoji=await nameEmoji(row.owner);
     if(mediaCount(row)>1)out.images=Array.from({length:mediaCount(row)},(_,n)=>out.image+'?n='+n);
-    if(detail)out.comments=row.comments.map(c=>({id:c.id,name:c.name,body:c.body,created:c.created,
-      canRemove:who===c.owner||who===row.owner||who===adminId,moderator:c.owner===adminId}));
+    if(detail){
+      const icons=new Map();
+      for(const {owner} of row.comments)if(!icons.has(owner))icons.set(owner,nameEmoji(owner));
+      out.comments=await Promise.all(row.comments.map(async c=>({id:c.id,name:c.name,body:c.body,created:c.created,emoji:await icons.get(c.owner),
+      canRemove:who===c.owner||who===row.owner||who===adminId,moderator:c.owner===adminId})));
+    }
     return out;
   }
   async function listing(store,who,q){

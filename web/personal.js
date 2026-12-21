@@ -1,3 +1,4 @@
+import {showName} from './name-emoji.js';
 import {accents,defaults,orderFor,validQuick,isList} from './preference-model.js';
 
 const $=id=>document.getElementById(id);
@@ -29,18 +30,20 @@ export function appearance(p){
 function identity(user,p){
   if(!user)return;
   const name=[p.first,p.last].filter(Boolean).join(' ')||'Profilim';
-  $('wLabel').textContent=p.first||'Profil';
+  showName($('wLabel'),p.first||'Profil',p.emoji);
   $('wLogin').classList.add('ws-signed');
   $('wLogin').setAttribute('aria-label','Profil · '+name);
-  $('wName').textContent=name;
+  showName($('wName'),name,p.emoji);
   for(const id of ['wAvatar','wMeAvatar'])avatar($(id),p.photo,name);
 }
 export function siteProfile(account,post){
   const user=account?.initDataUnsafe?.user;
   const scope=siteKey(user);
-  let custom={},registration={},error=null,premium={active:false};
+  let custom={},registration={},error=null,premium={active:false},emoji=null;
   function entitlement(data){
     premium=data.premium||{active:false};
+    if(Object.hasOwn(data,'emoji'))emoji=data.emoji;
+    if(!premium.active)emoji=null;
     document.body.classList.toggle('ws-premium',premium.active);
   }
   function prior(field){
@@ -53,7 +56,7 @@ export function siteProfile(account,post){
       first:registration.first||user?.first_name||'',
       last:registration.last||user?.last_name||'',photo:registration.photo||null,
       saved:isList(saved)?saved:[],quick:validQuick(quick)?quick:initial.quick,
-      ...custom,order:orderFor(custom.order)};
+      ...custom,order:orderFor(custom.order),emoji:premium.active?emoji:null};
   }
   function apply(){
     const p=value();appearance(p);identity(user,p);
@@ -77,7 +80,12 @@ export function siteProfile(account,post){
     error=null;if(render)apply();
     return value();
   }
-  return {scope,value,load,save,apply,entitlement,get premium(){return premium},
+  async function setEmoji(choice){
+    const data=await post('/api/site-preferences',{action:'emoji',initData:account.initData,emoji:choice});
+    entitlement(data);
+    identity(user,value());
+  }
+  return {scope,value,load,save,apply,entitlement,setEmoji,get premium(){return premium},
     get error(){return error},
     registered(profile){registration=profile||{};identity(user,value())},
   };

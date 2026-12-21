@@ -1,3 +1,4 @@
+import {showName} from './name-emoji.js';
 import {deviceFor,channelKeys,parseCode,validCode,pretty} from './direct-keys.js';
 import {calls} from './direct-rtc.js';
 
@@ -85,7 +86,7 @@ export async function openDirect({account,page}){
       const b=document.createElement('button');b.type='button';b.className='vd-person';
       const letter=document.createElement('span');letter.className='vd-letter';letter.textContent=peer.name[0]?.toUpperCase()||'V';
       const info=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');
-      name.textContent=peer.name;meta.textContent=pretty(peer.id);info.append(name,meta);
+      showName(name,peer.name,peer.emoji);meta.textContent=pretty(peer.id);info.append(name,meta);
       b.append(letter,info);
       if(peer.unread){const tag=document.createElement('b');tag.textContent='Yangi';b.append(tag)}
       b.onclick=()=>show(peer.id);list.append(b);
@@ -130,7 +131,7 @@ export async function openDirect({account,page}){
       if(turn!==version)return;
       if(current!==id)$('vdText').value='';
       current=id;selected=data.peer;keys=secret;older=data.older;
-      $('vdName').textContent=selected.name;$('vdName').title=pretty(id);availability();
+      showName($('vdName'),selected.name,selected.emoji);$('vdName').title=pretty(id);availability();
       $('vdLobby').hidden=true;$('vdThread').hidden=false;
       history.replaceState(null,'',location.pathname+location.search+'#'+id);
       if(contacts.has(id))contacts.get(id).unread=false;
@@ -196,7 +197,13 @@ export async function openDirect({account,page}){
     }else if(q.event==='message'){
       const id=q.peer.id,unread=id!==current&&q.packet.from!==device.id;
       contacts.set(id,{...q.peer,at:q.packet.at,unread});people();
-      if(id===current)await render([q.packet]);
+      if(id===current){
+        if(selected.emoji!==q.peer.emoji){
+          selected.emoji=q.peer.emoji;
+          showName($('vdName'),selected.name,selected.emoji);
+        }
+        await render([q.packet]);
+      }
       else if(unread)notice('Yangi shaxsiy xabar',q.peer);
     }else if(q.event==='presence'){
       if(selected?.id===q.id){selected.online=q.online;availability()}

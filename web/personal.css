@@ -143,3 +143,8 @@ body.w-service :is(#ai,#talaba) .wp-files span{font-size:14px}
   #wDaily span{font-size:13px}
 }
 @media(max-width:355px){#wDaily{padding-inline:9px;font-size:13px}#wDaily span{font-size:12px}}
+.vn-emoji{display:inline-block;margin-inline-start:.26em;font:normal 1em/1.1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;vertical-align:-.05em;letter-spacing:normal}
+@media (prefers-reduced-motion:no-preference){
+  #wsEmojiPreview .vn-emoji{animation:vn-in .26s ease-out}
+  @keyframes vn-in{0%{transform:scale(.7) rotate(-12deg)}65%{transform:scale(1.16)}}
+}

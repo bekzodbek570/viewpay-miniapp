@@ -25,6 +25,10 @@
         <div class="ws-account" hidden>
           <input id="wsUpload" type="file" accept="image/*" hidden>
           <div class="ws-photo-actions"><button type="button" id="wsChoose">Rasm tanlash</button><button type="button" id="wsRemove">Rasmni olib tashlash</button></div>
+          <button type="button" id="wsEmoji" aria-haspopup="dialog" aria-controls="wsEmojiDialog" hidden>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10v.5m6-.5v.5m-6.5 3a4.2 4.2 0 0 0 7 0"/></svg>
+            Ism yonidagi emoji<span id="wsEmojiValue">Tanlash</span>
+          </button>
           <div class="ws-names">
             <label for="wsFirst">Ism<input type="text" id="wsFirst" maxlength="40" autocomplete="given-name" placeholder="Ismingiz"></label>
             <label for="wsLast">Familiya<input type="text" id="wsLast" maxlength="40" autocomplete="family-name" placeholder="Familiyangiz"></label>
@@ -83,6 +87,18 @@
   <dialog class="w-dialog ws-dialog" id="wsPicker" aria-labelledby="wsPickTitle">
     <button type="button" class="w-close" aria-label="Yopish">×</button>
     <h2 id="wsPickTitle">Xizmat tanlang</h2><div id="wsOptions"></div>
+  </dialog>
+  <dialog class="w-dialog ws-dialog" id="wsEmojiDialog" aria-labelledby="wsEmojiTitle" aria-describedby="wsEmojiHint">
+    <button type="button" class="w-close" aria-label="Yopish">×</button>
+    <h2 id="wsEmojiTitle">Ism yonidagi emoji</h2>
+    <strong id="wsEmojiPreview" aria-live="polite"></strong>
+    <div id="wsEmojiGrid" role="group" aria-label="Emoji tanlang"></div>
+    <p id="wsEmojiHint">Emoji post va izohlarda taxallusingiz yonida, chat va qo‘ng‘iroqlarda ismingiz yonida ko‘rinadi.</p>
+    <p role="alert" id="wsEmojiError" hidden></p>
+    <div class="ws-emoji-actions">
+      <button type="button" id="wsEmojiRemove" hidden>Olib tashlash</button>
+      <button type="button" class="w-primary" id="wsEmojiSet">Saqlash</button>
+    </div>
   </dialog>
   <dialog class="w-dialog ws-dialog" id="wsCrop" aria-labelledby="wsCropTitle">
     <button type="button" class="w-close" aria-label="Yopish">×</button>

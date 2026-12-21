@@ -1,9 +1,10 @@
+import {choices} from '../../web/name-emoji.js';
 import {prepareRegistration} from '../profile.js';
 import {validatePatch,premiumAccents} from '../../web/preference-model.js';
 
 // This namespace belongs to the website only. Profile edits here must never
 // update members/, the Telegram profile, or the legacy public directory.
-export function createSitePreferences(open=prepareRegistration,membership=async()=>({active:false})){
+export function createSitePreferences(open=prepareRegistration,membership=async()=>({active:false}),nameEmoji=null){
   const writes=new Map();
   async function save(store,key,changes,active){
     const previous=writes.get(key)||Promise.resolve();
@@ -26,7 +27,7 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
     const viewer=req.siteViewer;
     if(!viewer?.id||!req.siteActive?.())return fail(403,'Avval saytga kiring.');
     const {action,patch}=req.body||{};
-    if(!['get','save'].includes(action))return fail(400,'Noma’lum amal.');
+    if(!['get','save','emoji'].includes(action))return fail(400,'Noma’lum amal.');
     if(action==='save'){
       if(!validatePatch(patch))return fail(400,'Ism, rasm yoki menyu sozlamalarini tekshiring.');
       if(patch.photo){
@@ -40,6 +41,14 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
     try{
       const {store}=await open();
       const premium=await membership(viewer.id).catch(()=>({active:false}));
+      if(action==='emoji'){
+        if(!nameEmoji||!premium.active)return fail(403,'Emoji tanlash uchun faol Premium kerak.');
+        const {emoji}=req.body;
+        if(emoji!==null&&!choices.has(emoji))return fail(400,'Ro‘yxatdan emoji tanlang.');
+        if(!(await store.get('members/'+viewer.id))?.birthDate)return fail(403,'Ro‘yxatdan o‘ting.');
+        if(!await nameEmoji.set(viewer.id,emoji,req.siteActive))return fail(403,'Premium holatini qayta tekshiring.');
+        return res.json({ok:true,emoji,premium});
+      }
       if(action==='save'&&premiumAccents.includes(patch.accent)&&!premium.active)
         return fail(403,'Bu rang uchun Premium kerak.');
       let settings;
@@ -49,7 +58,8 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
       }else settings=await store.get(key)||{};
       if(!settings||!req.siteActive())return fail(401,'Saytga qayta kiring.');
       if(!premium.active&&premiumAccents.includes(settings.accent))settings={...settings,accent:'gold'};
-      return res.json({ok:true,settings,premium});
+      const emoji=premium.active&&nameEmoji?await nameEmoji.get(viewer.id):null;
+      return res.json({ok:true,settings,premium,emoji});
     }catch{return fail(503,'Sozlamalar xizmati javob bermadi. Qayta urinib ko‘ring.')}
   };
 }

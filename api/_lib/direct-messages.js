@@ -44,15 +44,19 @@ export function createMessages(open){
     if(target.owner===me.owner)throw new Notice('Boshqa foydalanuvchining Vibe ID sini kiriting.');
     return target;
   }
-  async function contacts(me){
+  async function contacts(me,nameEmoji){
     const {store}=await open();
     const list=await store.get(index(me.id))||[];
-    return list.map(({id,name,at})=>({id,name,at}));
+    // Never send internal member IDs or store a stale Premium badge on the device.
+    return Promise.all(list.map(async({id,name,at,owner})=>{
+      const emoji=await nameEmoji?.(owner,id);
+      return emoji?{id,name,at,emoji}:{id,name,at};
+    }));
   }
   function touch(store,id,other,at){
     return change(index(id),async()=>{
       const list=await store.get(index(id))||[];
-      const next=[{id:other.id,name:other.name,at},...list.filter(v=>v.id!==other.id)];
+      const next=[{id:other.id,name:other.name,owner:other.owner,at},...list.filter(v=>v.id!==other.id)];
       await store.put(index(id),next.slice(0,500),true);
     });
   }

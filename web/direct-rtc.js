@@ -1,3 +1,4 @@
+import {showName} from './name-emoji.js';
 // The server forwards signalling between the two connected website sessions.
 // Media capture starts only after a click on a call or accept button.
 export function calls(request,notice,device,send){
@@ -15,7 +16,7 @@ export function calls(request,notice,device,send){
   const status=text=>el('State').textContent=text;
   function paint(c,waiting){
     const video=c.kind==='video';
-    el('Caller').textContent=c.peer.name;
+    showName(el('Caller'),c.peer.name,c.peer.emoji);
     dialog.querySelector('.vd-face').textContent=c.peer.name.slice(0,1).toUpperCase();
     dialog.querySelector('.vd-streams').hidden=!video||waiting;
     el('Mic').hidden=waiting;el('Camera').hidden=waiting||!video;

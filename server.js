@@ -25,7 +25,6 @@ async function loadHandler(file) {
   }
 }
 const meHandler = await loadHandler("./api/me.js");
-const siteChat = createSiteChat();
 const storiesHandler = await loadHandler("./api/stories.js");
 const telegramBotWebhook = await loadHandler("./api/webhook.js");
 const youtubeHandler = await loadHandler("./api/youtube.js");
@@ -63,7 +62,8 @@ app.use("/api/life",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
-installPortal(app);
+const {nameEmoji} = installPortal(app);
+const siteChat = createSiteChat({nameEmoji});
 
 async function configureTelegram() {
   if (!BOT_TOKEN) {

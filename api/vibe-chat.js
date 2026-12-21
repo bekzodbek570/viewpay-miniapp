@@ -10,13 +10,13 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
-export function createSiteChat({open=prepareRegistration,ringMs=35000}={}){
+export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null}={}){
   const messages=createMessages(open);
   const tickets=new Map(),online=new Map(),calls=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
   const sockets=id=>[...(online.get(id)||[])].filter(c=>c.ws.readyState===1&&c.active());
   const broadcast=(id,event)=>sockets(id).forEach(c=>emit(c,event));
-  const card=p=>({...publicCard(p),online:sockets(p.id).length>0});
+  const card=async p=>({...publicCard(p),emoji:await nameEmoji(p.owner),online:sockets(p.id).length>0});
   async function connect(req,res){
     res.setHeader('Cache-Control','private, no-store');
     if(!req.siteViewer||!req.siteActive?.())return res.status(403).json({error:'Qo‘ng‘iroq va shaxsiy chat faqat VibeGo.uz saytida ishlaydi.'});
@@ -49,7 +49,10 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000}={}){
   }
   async function handle(c,q){
     const me=c.me;
-    if(q.action==='contacts')return {people:await messages.contacts(me)};
+    if(q.action==='contacts'){
+      const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner));
+      return {people};
+    }
     if(['open','send','older','ring'].includes(q.action)){
       let peer=c.peers.get(q.to);
       if(!peer){
@@ -59,16 +62,18 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000}={}){
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(q.action==='open'){
         c.watching=peer.id;
-        const data=await messages.history(me,peer);
-        return {...data,peer:card(peer)};
+        const [data,profile]=await Promise.all([messages.history(me,peer),card(peer)]);
+        return {...data,peer:profile};
       }
       if(q.action==='older')return messages.history(me,peer,q.part);
       if(q.action==='send'){
-        const packet=await messages.send(me,peer,q.packet);
-        broadcast(peer.id,{event:'message',packet,peer:card(me)});
-        broadcast(me.id,{event:'message',packet,peer:card(peer)});
+        const [packet,sender,recipient]=await Promise.all([messages.send(me,peer,q.packet),card(me),card(peer)]);
+        broadcast(peer.id,{event:'message',packet,peer:sender});
+        broadcast(me.id,{event:'message',packet,peer:recipient});
         return {packet};
       }
+      const caller=await card(me);
+      if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(calls.has(me.owner)||calls.has(peer.owner))throw new Notice('Hozir boshqa qo‘ng‘iroq davom etyapti.');
       if(!sockets(peer.id).length)throw new Notice('Suhbatdosh hozir saytda emas. Xabar qoldirishingiz mumkin.');
       if(c.lastRing&&Date.now()-c.lastRing<2500)throw new Notice('Birozdan keyin qayta qo‘ng‘iroq qiling.');
@@ -76,7 +81,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000}={}){
       const call={id:randomUUID(),caller:c,peer,kind:q.kind==='video'?'video':'audio'};
       call.timer=setTimeout(()=>finish(call,'timeout'),ringMs);call.timer.unref();
       calls.set(me.owner,call);calls.set(peer.owner,call);
-      broadcast(peer.id,{event:'ring',id:call.id,kind:call.kind,peer:card(me)});
+      broadcast(peer.id,{event:'ring',id:call.id,kind:call.kind,peer:caller});
       return {id:call.id};
     }
     const call=calls.get(me.owner);
