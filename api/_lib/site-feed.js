@@ -49,7 +49,7 @@ function photoData(data){
   throw new FeedError(400,message);
 }
 
-export function createSiteFeed({open=prepareRegistration,adminId='8728511614',now=Date.now}={}){
+export function createSiteFeed({open=prepareRegistration,isPremium=async()=>false,adminId='8728511614',now=Date.now}={}){
   // The website and its sessions run on one instance. Serialize changes per
   // record so concurrent likes, comments and index appends cannot overwrite one another.
   const locks=new Map(),cache=new Map(),limits=new Map();
@@ -106,13 +106,17 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
     const page=await sheet(store,row.part);
     return page.rows.some(ref=>ref?.id===id)?row:null;
   }
-  function describe(row,who,detail=false){
+  const mediaKey=(id,n)=>root+'media/'+id+(n?'_'+n:'');
+  const mediaCount=row=>row.image?(row.photoCount||1):0;
+  async function describe(row,who,detail=false){
     // Never return the stored object directly. Private member identifiers,
     // message data, login details, voter lists and reporter identities stay out.
     const out={id:row.id,name:row.name,body:row.body,created:row.created,edited:row.edited||null,
       image:row.image?'/api/site-feed/photo/'+row.id:null,mine:who===row.owner,
       moderator:row.owner===adminId,likes:row.likes.length,liked:row.likes.includes(who),
       commentCount:row.comments.length};
+    out.premium=await isPremium(row.owner).catch(()=>false);
+    if(mediaCount(row)>1)out.images=Array.from({length:mediaCount(row)},(_,n)=>out.image+'?n='+n);
     if(detail)out.comments=row.comments.map(c=>({id:c.id,name:c.name,body:c.body,created:c.created,
       canRemove:who===c.owner||who===row.owner||who===adminId,moderator:c.owner===adminId}));
     return out;
@@ -150,22 +154,26 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
       }
     }
     const rows=await Promise.all(ids.map(id=>flags?published(store,id):read(store,'posts/'+id)));
-    return {posts:rows.filter(Boolean).map(row=>{
-      const post=describe(row,who);
+    return {posts:await Promise.all(rows.filter(Boolean).map(async row=>{
+      const post=await describe(row,who);
       if(flags)post.reports=flags[row.id].length;
       return post;
-    }),next};
+    })),next};
   }
   async function publish(store,who,q,active){
-    const name=author(q.name),body=input(q.body??'',1600),image=photoData(q.photo);
-    check(body||image,'Matn yozing yoki surat tanlang.');
+    const name=author(q.name),body=input(q.body??'',1600);
+    const photos=q.photos??(q.photo==null?[]:[q.photo]);
+    check(Array.isArray(photos)&&photos.length<=4&&photos.every(v=>typeof v==='string'),'4 tagacha rasm tanlang.');
+    if(photos.length>1)check(await isPremium(who),'Bir nechta rasm uchun Premium kerak.',403);
+    const images=photos.map(photoData);
+    check(body||images.length,'Matn yozing yoki surat tanlang.');
     check(validId(q.nonce));
     return lock('index',async()=>{
       const index=await sheet(store);
       const duplicate=index.rows.find(r=>r?.owner===who&&r.nonce===q.nonce);
       if(duplicate){
         const record=await read(store,'posts/'+duplicate.id);
-        check(record,absent,404);return {post:describe(record,who)};
+        check(record,absent,404);return {post:await describe(record,who)};
       }
       const id=token();
       let page=structuredClone(index);
@@ -173,13 +181,15 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
         await write(store,'pages/'+page.number,page);
         page={number:page.number+1,rows:[]};
       }
-      const record={id,owner:who,name,body,image:!!image,created:now(),part:page.number,likes:[],comments:[]};
+      const record={id,owner:who,name,body,image:!!images.length,photoCount:images.length,created:now(),part:page.number,likes:[],comments:[]};
       check(active(),signedOnly,401);
-      if(image&&!await store.put(root+'media/'+id,{image},false))throw Error('Image unavailable');
+      await Promise.all(images.map(async(image,i)=>{
+        if(!await store.put(mediaKey(id,i),{image},false))throw Error('Image unavailable');
+      }));
       await write(store,'posts/'+id,record);
       page.rows.push({id,owner:who,nonce:q.nonce});
       await write(store,'latest',page);
-      return {post:describe(record,who)};
+      return {post:await describe(record,who)};
     });
   }
   function flag(store,id,reporter){
@@ -205,7 +215,7 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
     });
     await store.remove(root+'posts/'+row.id);
     remember('posts/'+row.id,null);
-    if(row.image)await store.remove(root+'media/'+row.id);
+    await Promise.all(Array.from({length:mediaCount(row)},(_,i)=>store.remove(mediaKey(row.id,i))));
     await flag(store,row.id,null);
     return {removed:true};
   }
@@ -215,7 +225,7 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
     return lock(key,async()=>{
       const current=await published(store,q.id);
       check(current,absent,404);
-      if(q.action==='one')return {post:describe(current,who,true)};
+      if(q.action==='one')return {post:await describe(current,who,true)};
       check(active(),signedOnly,401);
       const row=structuredClone(current),own=who===row.owner,admin=who===adminId;
       if(q.action==='remove'){
@@ -247,7 +257,7 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
         row.comments=row.comments.filter(c=>c!==comment);
       }
       await write(store,key,row);
-      return {post:describe(row,who,q.action==='comment'||q.action==='removeComment')};
+      return {post:await describe(row,who,q.action==='comment'||q.action==='removeComment')};
     });
   }
   async function handler(req,res){
@@ -280,8 +290,10 @@ export function createSiteFeed({open=prepareRegistration,adminId='8728511614',no
     if(!validId(id))return res.sendStatus(404);
     try{
       const {store}=await open();
-      if(!(await published(store,id))?.image)return res.sendStatus(404);
-      const value=await store.get(root+'media/'+id);
+      const row=await published(store,id);
+      const index=req.query?.n??'0';
+      if(!row||typeof index!=='string'||!/[0-3]/.test(index)||index.length!==1||Number(index)>=mediaCount(row))return res.sendStatus(404);
+      const value=await store.get(mediaKey(id,Number(index)));
       if(!value?.image)return res.sendStatus(404);
       return res.type('image/jpeg').send(Buffer.from(value.image,'base64'));
     }catch{return res.sendStatus(503)}

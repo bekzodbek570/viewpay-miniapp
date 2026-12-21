@@ -144,6 +144,14 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('site-preferences',key,'').code,401);
   assert.equal(access('site-preferences',key,cookie,'https://example.org').code,403);
   assert.equal(access('site-preferences',initData,cookie).siteViewer,undefined);
+  for(const endpoint of ['site-premium','site-premium-file']){
+    const paid=access(endpoint,key,cookie);
+    assert.equal(paid.siteViewer.id,12345);
+    assert.equal(paid.forwarded,undefined);
+    assert.equal(access(endpoint,key,'').code,401);
+    assert.equal(access(endpoint,key,cookie,'https://example.org').code,403);
+    assert.equal(access(endpoint,initData,cookie).siteViewer,undefined);
+  }
   const timeline=access('site-feed',key,cookie);
   assert.equal(timeline.siteViewer.id,12345);
   assert.equal(timeline.forwarded,undefined);
@@ -263,6 +271,18 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
   }
+  await t.test('Premium and V Coin belong only to website profiles',async()=>{
+    const page=await (await get('/sayt/premium')).text();
+    assert.match(page,/id="wpPlans"/);
+    assert.match(page,/id="wpTasks"/);
+    assert.match(page,/id="wpConfirm"/);
+    assert.doesNotMatch(page,/botDirectory|telegram-web-app\.js|wpCredit/);
+    const settings=await (await get('/sayt/settings')).text();
+    assert.match(settings,/href="\/sayt\/premium" id="wsPremium"/);
+    assert.doesNotMatch(bot,/wpPlans|wWallet|wsPremium|site-premium|premium\.(css|js)|sayt\/premium/);
+    for(const name of ['premium.js','premium.css','premium-files.js'])assert.equal((await get('/web/'+name)).status,200);
+    assert.equal((await get('/web/premium.html')).status,404);
+  });
   await t.test('Public feed is linked only in the website navigation',async()=>{
     const feed=await (await get('/sayt/feed')).text();
     assert.match(website,/href="\/sayt\/feed#new"/);

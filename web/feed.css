@@ -110,3 +110,13 @@
   #wfPanel .wf-dialog{padding:19px 16px}
   #wfEmpty h2{font-size:21px}
 }
+#wfPanel .wf-gold{background:linear-gradient(115deg,#ffe9b0,#ffbe58);color:#583619}
+.wf-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:center}
+.wf-gallery::-webkit-scrollbar{display:none}
+.wf-gallery .wf-photo{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.wf-pages{display:flex;justify-content:center;gap:3px;margin:6px 0 -7px}
+#wfPanel .wf-pages button{display:grid;place-items:center;width:30px;height:26px}
+.wf-pages button::before{content:'';width:8px;height:8px;border-radius:8px;background:var(--ws-line)}
+.wf-pages button[aria-pressed=true]::before{background:var(--gold);width:19px}
+#wfImages{display:flex;align-items:center;gap:5px}
+#wfImages img{flex:1;min-width:0}

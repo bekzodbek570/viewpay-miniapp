@@ -127,3 +127,10 @@ body:has(.ws-dialog[open]){overflow:hidden}
  #wsQuick b{font-size:11px}
  .ws-who strong{font-size:17px}
 }
+#wsAccent{flex-wrap:wrap}
+#wsAccent button.ws-exclusive{position:relative}
+#wsAccent button.ws-exclusive::after{content:'✦';position:absolute;right:-2px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;font-size:13px;border-radius:50%;color:#392307;background:#ffd483;border:2px solid var(--ws-surface)}
+#wsPanel #wsPremium,.ws-premium #wsSubtitle{color:var(--gold)}
+
+.ws-premium #wsAccent{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;gap:12px 6px}
+@media(min-width:700px){.ws-premium #wsAccent{grid-template-columns:repeat(9,1fr)}}

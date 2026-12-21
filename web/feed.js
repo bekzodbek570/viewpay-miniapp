@@ -36,6 +36,7 @@ function byline(row){
   const title=node('div','wf-author');
   const name=node('strong','',row.name);
   if(row.moderator)name.append(node('span','wf-label','Admin'));
+  if(row.premium)name.append(node('span','wf-label wf-gold','✦ Premium'));
   if(row.mine)name.append(node('span','wf-label','Siz'));
   if(row.reports)name.append(node('span','wf-label',row.reports+' ta shikoyat'));
   const time=node('time','',timestamp(row.created)+(row.edited?' · tahrirlangan':''));
@@ -64,7 +65,7 @@ async function encodePhoto(file){
   throw Error('Rasmni ochib bo‘lmadi. Boshqa surat tanlang.');
 }
 
-export function mountFeed({account,signIn,post}){
+export function mountFeed({account,signIn,post,premium=false}){
   const panel=$('wfPanel'),list=$('wfList'),status=$('wfStatus'),more=$('wfMore');
   const editor=$('wfEditor'),thread=$('wfThread'),actions=$('wfActions');
   const cover=panel.querySelector('.wf-cover');
@@ -94,8 +95,8 @@ export function mountFeed({account,signIn,post}){
     if(!old)return;
     if(old.dataset.reports)row.reports=Number(old.dataset.reports);
     const fresh=card(row);
-    const image=old.querySelector('img');
-    if(image&&row.image)fresh.querySelector('img').replaceWith(image);
+    const gallery=old.querySelector('.wf-gallery');
+    if(gallery&&row.image)fresh.querySelector('.wf-gallery').replaceWith(gallery);
     old.replaceWith(fresh);
   }
   function card(row){
@@ -106,8 +107,26 @@ export function mountFeed({account,signIn,post}){
     options.setAttribute('aria-label','Post amallari');top.append(options);el.append(top);
     if(row.body)el.append(node('p','wf-body',row.body));
     if(row.image){
-      const photo=new Image();photo.alt='Postdagi surat';photo.loading='lazy';
-      photo.className='wf-photo';photo.src=row.image;el.append(photo);
+      const gallery=node('div','wf-gallery');
+      const pictures=row.images||[row.image];
+      for(const [i,url] of pictures.entries()){
+        const photo=new Image();photo.alt='Postdagi surat '+(i+1);photo.loading='lazy';
+        photo.className='wf-photo';photo.src=url;gallery.append(photo);
+      }
+      el.append(gallery);
+      if(pictures.length>1){
+        const nav=node('div','wf-pages');
+        pictures.forEach((_,i)=>{
+          const dot=button('',()=>gallery.scrollTo({left:i*gallery.clientWidth,behavior:'smooth'}));
+          dot.setAttribute('aria-label',(i+1)+'-rasm');dot.setAttribute('aria-pressed',String(i===0));
+          nav.append(dot);
+        });
+        gallery.onscroll=()=>{
+          const index=Math.round(gallery.scrollLeft/gallery.clientWidth);
+          [...nav.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+        };
+        el.append(nav);
+      }
     }
     const bar=node('div','wf-bar');
     const like=button(String(row.likes),async()=>{
@@ -187,43 +206,54 @@ export function mountFeed({account,signIn,post}){
     actions.showModal();
   }
 
-  let editing=null,photo=null,posting=false,converting=false,postKey;
-  function preview(value){
-    $('wfPreview').hidden=!value;
-    if(value)$('wfImage').src=value;else $('wfImage').removeAttribute('src');
-    $('wfPhoto').lastChild.textContent=value?'Rasmni almashtirish':'Rasm qo‘shish';
+  $('wfFile').multiple=premium;
+  let editing=null,photos=[],posting=false,converting=false,postKey;
+  function preview(values=[]){
+    $('wfPreview').hidden=!values.length;
+    $('wfImages').replaceChildren(...values.map((src,i)=>{
+      const img=new Image();img.src=src;img.alt='Tanlangan surat '+(i+1);return img;
+    }));
+    $('wfPhoto').lastChild.textContent=values.length?'Rasmlarni almashtirish':premium?'Rasmlar qo‘shish':'Rasm qo‘shish';
   }
   function checkForm(){
     const body=$('wfText').value;
     $('wfCount').textContent=body.length+' / 1600';
-    $('wfPublish').disabled=posting||converting||!(body.trim()||photo||editing?.image);
+    $('wfPublish').disabled=posting||converting||!(body.trim()||photos.length||editing?.image);
     $('wfPhoto').disabled=$('wfClearImage').disabled=posting||converting;
     $('wfText').readOnly=$('wfAlias').readOnly=posting;
     $('wfPublish').textContent=posting?'Saqlanmoqda…':converting?'Rasm tayyorlanmoqda…':editing?'Saqlash':'E’lon qilish';
   }
   function edit(row=null){
     if(!account)return signIn('feed#new');
-    editing=row;photo=null;postKey=nonce();
+    editing=row;photos=[];postKey=nonce();
     $('wfTitle').textContent=row?'Postni tahrirlash':'Yangi post';
     $('wfAlias').value=row?.name||alias();
     $('wfAliasLabel').hidden=$('wfAlias').disabled=!!row;
     $('wfText').value=row?.body||'';$('wfError').textContent='';
     $('wfClearImage').hidden=$('wfPhoto').hidden=!!row;
-    preview(row?.image);checkForm();
+    $('wfPhotoHint').hidden=!premium||!!row;
+    preview(row?.images||(row?.image?[row.image]:[]));checkForm();
     editor.showModal();
     ($('wfAlias').value?$('wfText'):$('wfAlias')).focus();
   }
   $('wfText').oninput=checkForm;
   $('wfPhoto').onclick=()=>$('wfFile').click();
   $('wfFile').onchange=async e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file||editing||converting||posting)return;
+    const files=[...e.target.files];e.target.value='';
+    if(!files.length||editing||converting||posting)return;
+    if(files.length>(premium?4:1)){
+      $('wfError').textContent=premium?'4 tagacha rasm tanlang.':'Bir nechta rasm uchun Premium kerak.';return;
+    }
     $('wfError').textContent='';converting=true;checkForm();
-    try{photo=await encodePhoto(file);preview(photo)}
+    try{
+      const converted=[];
+      for(const file of files)converted.push(await encodePhoto(file));
+      photos=converted;preview(photos);
+    }
     catch(e){$('wfError').textContent=e.message}
     finally{converting=false;checkForm()}
   };
-  $('wfClearImage').onclick=()=>{photo=null;preview(null);checkForm()};
+  $('wfClearImage').onclick=()=>{photos=[];preview();checkForm()};
   $('wfForm').onsubmit=async e=>{
     e.preventDefault();if(posting||converting)return;
     const body=$('wfText').value.trim(),name=$('wfAlias').value.trim();
@@ -233,11 +263,11 @@ export function mountFeed({account,signIn,post}){
         update((await api('edit',{id:editing.id,body})).post);
         notice('Post yangilandi.');
       }else{
-        const data=await api('publish',{name,body,photo,nonce:postKey});
+        const data=await api('publish',{name,body,photos,nonce:postKey});
         saveName(data.post.name);
         select('latest');window.scrollTo(0,0);notice('Post e’lon qilindi.');
       }
-      editor.close();photo=null;preview(null);$('wfText').value='';
+      editor.close();photos=[];preview();$('wfText').value='';
     }catch(e){$('wfError').textContent=e.message}
     finally{posting=false;checkForm()}
   };
@@ -290,11 +320,11 @@ export function mountFeed({account,signIn,post}){
   $('wfReplyLogin').onclick=()=>{thread.close();signIn('feed#post='+target)};
   function close(dialog){
     if(posting||converting||replying)return;
-    const draft=dialog===editor?photo||$('wfText').value!==(editing?.body||''):
+    const draft=dialog===editor?photos.length||$('wfText').value!==(editing?.body||''):
       dialog===thread&&$('wfReplyText').value.trim();
     if(draft&&!confirm('Yozganlaringiz saqlanmaydi. Yopasizmi?'))return;
     dialog.close();
-    if(dialog===editor){photo=null;preview(null);$('wfText').value=''}
+    if(dialog===editor){photos=[];preview();$('wfText').value=''}
   }
   for(const dialog of [actions,editor,thread]){
     dialog.querySelector('.w-close').onclick=()=>close(dialog);

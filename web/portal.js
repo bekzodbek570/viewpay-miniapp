@@ -50,6 +50,7 @@ async function signIn(next=''){
   login.showModal();
   if(!signed)return;
   $('wName').textContent=[personal.value().first,personal.value().last].filter(Boolean).join(' ')||'Profilim';
+  $('wWallet').textContent=personal.premium.active?'✦ Premium faol · V Coin':'Premium va V Coin';
   $('wHandle').textContent=signed.username?'@'+signed.username:'Saytdagi profil';
   try{
     const profile=await post('/api/me',{initData:account.initData});
@@ -99,10 +100,16 @@ $('wLoginForm').onsubmit=async e=>{
       window.dispatchEvent(new CustomEvent('site-settings-login',{detail:result.account.initDataUnsafe.user.id}));
     }
     $('wCode').value='';
-    if(destination)location.assign('/sayt/'+destination);
+    if(destination){
+      const target=new URL('/sayt/'+destination,location.origin);
+      // A fragment-only navigation would leave the old anonymous page running.
+      if(location.pathname===target.pathname&&location.search===target.search){
+        history.replaceState(null,'',target);location.reload();
+      }else location.assign(target);
+    }
     else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
       account=result.account;signed=account.initDataUnsafe.user;
-      personal=siteProfile(account,post);personal.load();
+      personal=siteProfile(account,post);attachExports(personal.load());
       login.close();b.disabled=false;
       window.enterWebProfile(account);
       window.toast('Profilga kirdingiz. Davom etishingiz mumkin.');
@@ -122,18 +129,29 @@ async function startDirect(page=null){
   }
 }
 window.addEventListener('vibe-direct-ready',e=>startDirect(e.detail||null));
-if(id&&!['settings','feed'].includes(id)){
+function attachExports(ready){
+  if(!signed||!['ai','talaba'].includes(id))return;
+  ready.then(async()=>{
+    if(personal.premium.active)(await import('./premium-files.js')).mountPremiumFiles(id,account);
+  }).catch(()=>{});
+}
+if(id&&!['settings','feed','premium'].includes(id)){
+  attachExports(profileReady);
   window.addEventListener('vibe-direct-ready',()=>personal.registered(window.vbGetProfile?.()));
   openService(id,signed,signIn);
 }else{
   const signup=registration({account:()=>account,auth:()=>account.initData,onChange:p=>personal.registered(p)});
   const ready=signed?signup.start():Promise.resolve();
   if(signed)ready.then(()=>startDirect());
-  if(id==='feed'){
+  if(id==='premium'){
+    Promise.all([profileReady,ready,import('./premium.js')]).then(([, ,page])=>
+      page.mountPremium({account,signIn,post,personal})
+    ).catch(()=>{$('wpLoad').hidden=false;$('wpLoad').textContent='Hamyon ochilmadi. Sahifani yangilang.'});
+  }else if(id==='feed'){
     $('wFeed').setAttribute('aria-current','page');
     $('wNavFeed').setAttribute('aria-current','page');
     Promise.all([profileReady,ready,import('./feed.js')]).then(([, ,page])=>
-      page.mountFeed({account,signIn,post})
+      page.mountFeed({account,signIn,post,premium:personal.premium.active})
     ).catch(()=>{$('wfStatus').hidden=false;$('wfStatus').textContent='Lenta ochilmadi. Sahifani yangilang.'});
   }else if(id==='settings'){
     $('wSettings').setAttribute('aria-current','page');
@@ -146,6 +164,11 @@ if(id&&!['settings','feed'].includes(id)){
   }else profileReady.then(()=>mountHome());
 }
 function mountHome(){
+  const entry=document.createElement('a');
+  entry.id='wDaily';entry.href='/sayt/premium';
+  const label=document.createElement('strong');label.textContent='✦ Premium';
+  const task=document.createElement('span');task.textContent='Kunlik topshiriqlar · V Coin →';
+  entry.append(label,task);$('wHero').after(entry);
   $('wNavHome').setAttribute('aria-current','page');
   const status=document.createElement('span');
   status.id='wNetwork';

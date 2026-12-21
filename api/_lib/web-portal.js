@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { canEnterSite } from '../me.js';
+import { createWebsitePremium } from './site-premium.js';
+import { createPremiumExport } from './site-premium-files.js';
 import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
@@ -11,9 +13,9 @@ import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
-const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed']);
+const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium']);
 const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
-for(const name of ['feed.js','feed.css'])assets.add(name);
+for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
 for(const name of ['preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
@@ -27,7 +29,7 @@ function privatePage(res){
   res.set('X-Content-Type-Options','nosniff');
   res.set('X-Frame-Options','DENY');
 }
-export function installPortal(app,{openPreferences,openFeed}={}){
+export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences}={}){
   const login=createWebSessions({member:canEnterSite});
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
@@ -55,6 +57,11 @@ export function installPortal(app,{openPreferences,openFeed}={}){
     .replace(/<meta name="description"[^>]*>/,'<meta name="description" content="VibeGo.uz lentasida yangi postlar, rasmlar va izohlarni ko‘ring.">')
     .replace('</head>','<link rel="stylesheet" href="/web/feed.css"></head>')
     .replace('class="w-home"','class="w-home w-feed"');
+  const premium=shell.replace('<!--web:directory-->',()=>read('web/premium.html'))
+    .replace('<title>VibeGo.uz — Hammasi bir joyda!</title>','<title>VibeGo Premium · V Coin</title>')
+    .replace(/<meta name="description"[^>]*>/,'<meta name="description" content="VibeGo Premium tariflari, V Coin hamyoni va obuna muddati.">')
+    .replace('</head>','<link rel="stylesheet" href="/web/premium.css"></head>')
+    .replace('class="w-home"','class="w-home w-premium"');
   const settings=shell.replace('<!--web:directory-->',()=>read('web/settings.html'))
     .replace('<title>VibeGo.uz — Hammasi bir joyda!</title>','<title>Sozlamalar — VibeGo.uz</title>')
     .replace('</head>','<link rel="stylesheet" href="/web/settings.css"></head>')
@@ -69,6 +76,7 @@ export function installPortal(app,{openPreferences,openFeed}={}){
     .replace('<!--telegram:directory-->',()=>botDirectory)
     .replace('<!--telegram:theme-->','<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/bot.css"><script type="module" src="/web/bot.js"></script>');
   const mini=original
+    .replace('const VP_PREMIUM_BADGE=true;', 'const VP_PREMIUM_BADGE=false;')
     .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
     .replace('<link rel="manifest" href="manifest.json">','')
     .replaceAll('href="icon-192.png"','href="/web/mark.svg"')
@@ -90,8 +98,11 @@ export function installPortal(app,{openPreferences,openFeed}={}){
     sendPage(req,res,telegram,'bot');
   });
   app.use(login.middleware);
-  app.post('/api/site-preferences',createSitePreferences(openPreferences));
-  const timeline=createSiteFeed({open:openFeed});
+  const wallets=createWebsitePremium({open:openPremium});
+  app.post('/api/site-premium',wallets.handler);
+  app.post('/api/site-premium-file',createPremiumExport(wallets.active));
+  app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership));
+  const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active});
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
@@ -118,7 +129,7 @@ export function installPortal(app,{openPreferences,openFeed}={}){
     const code='<script>window.VIBE_WEB='+json({account,id})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
-    let html=(id==='feed'?feed:id==='settings'?settings:id?mini:home).replace('<!--web:context-->',()=>code);
+    let html=(id==='premium'?premium:id==='feed'?feed:id==='settings'?settings:id?mini:home).replace('<!--web:context-->',()=>code);
     if(['ai','games','music','dictionary','school','guide','life','tv'].includes(id)&&!account){
       html=html.replace('class="page active" id="home"','class="page" id="home"')
         .replace('class="page" id="'+id+'"','class="page active" id="'+id+'"');

@@ -38,7 +38,11 @@ function identity(user,p){
 export function siteProfile(account,post){
   const user=account?.initDataUnsafe?.user;
   const scope=siteKey(user);
-  let custom={},registration={},error=null;
+  let custom={},registration={},error=null,premium={active:false};
+  function entitlement(data){
+    premium=data.premium||{active:false};
+    document.body.classList.toggle('ws-premium',premium.active);
+  }
   function prior(field){
     // Use existing shortcuts once, without ever writing into the Mini App's keys.
     return read('vibe.'+field+'.'+scope)??read('vibe.'+field+'.'+(user?.id||'guest'));
@@ -62,18 +66,18 @@ export function siteProfile(account,post){
     if(!user){apply();return}
     try{
       const data=await request('get');
-      custom=data.settings;error=null;
+      custom=data.settings;entitlement(data);error=null;
     }catch(e){error=e}
     apply();
   }
   async function save(patch,render=true){
     if(!user)throw Error('Avval saytga kiring.');
     const data=await request('save',patch);
-    custom=data.settings;
+    custom=data.settings;entitlement(data);
     error=null;if(render)apply();
     return value();
   }
-  return {scope,value,load,save,apply,
+  return {scope,value,load,save,apply,entitlement,get premium(){return premium},
     get error(){return error},
     registered(profile){registration=profile||{};identity(user,value())},
   };

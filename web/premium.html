@@ -1,0 +1,75 @@
+<main id="wpMain" class="w-wrap">
+  <header class="wp-top">
+    <a href="/sayt" aria-label="Bosh sahifa"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+    <h1>VibeGo Premium</h1>
+    <button id="wpRefresh" type="button" aria-label="Yangilash"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-13v7h-7"/></svg></button>
+  </header>
+  <div id="wpLoad" role="status">Tariflar yuklanmoqda…</div>
+  <div id="wpContent" hidden>
+    <div class="wp-grid">
+      <div>
+        <section class="wp-wallet" aria-label="V Coin hamyoni">
+          <div class="wp-coin" aria-hidden="true"><i>V</i></div>
+          <div class="wp-note" id="wpBadge">V Coin hamyoni</div>
+          <strong id="wpBalance">V Coin</strong>
+          <p id="wpUntil"></p>
+          <button type="button" id="wpEarn">Kunlik topshiriqlar →</button>
+        </section>
+        <div class="wp-tray" hidden id="wpTray">
+          <button type="button" id="wpHistory">Amallar tarixi</button>
+          <button type="button" id="wpAdmin" hidden>Tariflarni boshqarish</button>
+        </div>
+        <section id="wpDaily" hidden>
+          <div class="wp-heading"><h2>Kunlik topshiriqlar</h2><strong id="wpEarned"></strong></div>
+          <p>Har topshiriqda 3 ta savolga to‘g‘ri javob bering. Mukofot kuniga bir marta beriladi.</p>
+          <div id="wpTasks"></div>
+          <p id="wpClock">Toshkent vaqti bilan soat 00:00 da yangilanadi.</p>
+        </section>
+        <section id="wpBenefits">
+          <h2>Premium bilan</h2>
+          <ul>
+            <li><svg viewBox="0 0 24 24"><path d="m3 6 5 4 4-6 4 6 5-4-2 11H5zM6 20h12"/></svg><span>Profil va postlarda Premium belgisi, 3 ta maxsus rang</span></li>
+            <li><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 5"/></svg><span>Bitta postda 4 tagacha rasm</span></li>
+            <li><svg viewBox="0 0 24 24"><path d="m10 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm8 12v6m-3-3h6"/></svg><span>AI javoblarini Word va PDF shaklida yuklab olish</span></li>
+            <li><svg viewBox="0 0 24 24"><path d="M3 4h18M5 5v11h14V5M12 16v4m-4 1 4-2 4 2M8 12l3-3 2 2 3-3"/></svg><span>Vibe Talaba ishidan qisqa PowerPoint taqdimoti</span></li>
+          </ul>
+        </section>
+      </div>
+      <section id="wpOffer">
+        <h2>Obuna muddati</h2>
+        <div id="wpPlans" role="group" aria-label="Premium muddatlari"></div>
+        <p id="wpDetail"></p>
+        <button id="wpBuy" class="wp-primary" type="button"></button>
+        <p class="wp-fine">V Coin faqat xaridni tasdiqlaganingizda yechiladi. Obuna avtomatik uzaymaydi.</p>
+      </section>
+    </div>
+    <nav id="wpShortcuts" hidden aria-label="Premium imkoniyatlari">
+      <a href="/sayt/settings#look">Ranglar</a><a href="/sayt/feed#new">Post yozish</a>
+      <a href="/sayt/ai">AI</a><a href="/sayt/talaba">Vibe Talaba</a>
+    </nav>
+    <details id="wpLog" hidden><summary>Oxirgi amallar</summary><div id="wpEvents"></div></details>
+    <details id="wpManage" hidden>
+      <summary>Tariflarni boshqarish</summary>
+      <form id="wpTariff">
+        <h2>Tariflar narxi</h2>
+        <p class="wp-fine">Narxlar barcha foydalanuvchilar uchun V Coin hisobida. Faol obunalar muddati saqlanadi.</p>
+        <div id="wpRates"></div>
+        <button type="submit" class="wp-alt">Narxlarni saqlash</button>
+      </form>
+    </details>
+  </div>
+  <p id="wpMessage" role="status" hidden></p>
+  <dialog id="wpQuiz" class="w-dialog" aria-labelledby="wpTaskName">
+    <button class="w-close" aria-label="Yopish" type="button">×</button>
+    <h2 id="wpTaskName"></h2>
+    <div id="wpQuestions"></div>
+  </dialog>
+  <dialog id="wpConfirm" class="w-dialog" aria-labelledby="wpConfirmTitle">
+    <button type="button" class="w-close" aria-label="Yopish">×</button>
+    <h2 id="wpConfirmTitle"></h2>
+    <div id="wpSummary"></div>
+    <p id="wpError" role="alert"></p>
+    <button id="wpAccept" class="wp-primary" type="button">Tasdiqlash</button>
+    <button type="button" class="wp-alt" id="wpCancel">Bekor qilish</button>
+  </dialog>
+</main>

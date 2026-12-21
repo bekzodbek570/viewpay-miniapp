@@ -127,3 +127,19 @@ body.w-home[data-layout=list] .w-pin svg{width:19px;height:19px}
   #wMobileNav #wNavPost svg{width:26px;height:26px;stroke-width:2.2}
   body.w-home:not(.w-customize) .vd-toast{bottom:calc(var(--nav-height) + 10px)}
 }
+
+#wMe #wWallet{background:var(--ws-soft);color:var(--ws-accent);margin-bottom:-7px}
+body.ws-premium #wAvatar::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #ffc969}
+body.w-service :is(#ai,#talaba) .wp-files{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;white-space:normal}
+body.w-service :is(#ai,#talaba) .wp-files :is(a,button){display:inline-flex;align-items:center;background:#18263e;border:1px solid #63563f;border-radius:13px;font:600 14px/1.35 var(--face);width:auto;min-height:39px;color:#ffda8b;padding:9px 13px;cursor:pointer}
+body.w-service :is(#ai,#talaba) .wp-files a{background:#ffda8b;color:#162037;text-decoration:none}
+body.w-service :is(#ai,#talaba) .wp-files span{font-size:14px}
+
+#wDaily{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:12px;padding:13px 15px;background:linear-gradient(115deg,var(--ws-surface),color-mix(in srgb,var(--gold) 9%,var(--ws-surface)));color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 25%,var(--ws-line));border-radius:16px;font-size:15px}
+#wDaily span{color:var(--ws-fg);font-size:14px}
+#wsGuest a{color:var(--gold);text-decoration:underline}
+@media(max-width:480px){
+  #wDaily{padding:10px 12px;font-size:14px}
+  #wDaily span{font-size:13px}
+}
+@media(max-width:355px){#wDaily{padding-inline:9px;font-size:13px}#wDaily span{font-size:12px}}

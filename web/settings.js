@@ -1,4 +1,4 @@
-import {accents,schemes,layouts,serviceNames,icons,defaults,validatePatch} from './preference-model.js';
+import {premiumAccents,accents,schemes,layouts,serviceNames,icons,defaults,validatePatch} from './preference-model.js';
 import {appearance,avatar} from './personal.js';
 import {watchClock} from './chorvoq.js';
 
@@ -113,7 +113,7 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
     const name=[draft.first,draft.last].filter(Boolean).join(' ').trim()||'Mening profilim';
     $('wsName').textContent=name;
     avatar($('wsImage'),draft.photo,name);
-    $('wsSubtitle').textContent=signed?'Saytdagi profil':'Mehmon';
+    $('wsSubtitle').textContent=personal.premium.active?'✦ Premium':signed?'Saytdagi profil':'Mehmon';
     $('wsRemove').hidden=!draft.photo;
     $('wsChoose').textContent=draft.photo?'Rasmni almashtirish':'Rasm tanlash';
   }
@@ -143,6 +143,7 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
   }
   for(const [id,field,items] of [['wsScheme','scheme',schemes],['wsAccent','accent',accents],['wsLayout','layout',layouts]]){
     for(const [key,value] of Object.entries(items)){
+      if(field==='accent'&&premiumAccents.includes(key)&&!personal.premium.active)continue;
       const b=button('',()=>{draft[field]=key;notice();look();bar()});
       b.dataset.field=field;b.dataset.value=key;
       if(field==='accent'){
@@ -152,6 +153,7 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
         else b.append(document.createElement('i'));
         b.append(value);
       }
+      if(field==='accent'&&premiumAccents.includes(key))b.classList.add('ws-exclusive');
       $(id).append(b);
     }
   }

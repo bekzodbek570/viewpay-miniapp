@@ -28,12 +28,13 @@
     <form id="wfForm">
       <label id="wfAliasLabel">Lentadagi ismingiz yoki taxallusingiz<input id="wfAlias" type="text" minlength="2" maxlength="32" placeholder="Masalan, Bahor" autocomplete="off" required></label>
       <textarea id="wfText" rows="4" maxlength="1600" placeholder="Nima haqida yozmoqchisiz?" aria-label="Post matni"></textarea>
-      <div class="wf-preview" hidden id="wfPreview"><img id="wfImage" alt="Tanlangan surat"><button class="wf-round" type="button" id="wfClearImage" aria-label="Suratni olib tashlash">×</button></div>
+      <div class="wf-preview" hidden id="wfPreview"><div id="wfImages"></div><button class="wf-round" type="button" id="wfClearImage" aria-label="Tanlangan rasmlarni olib tashlash">×</button></div>
       <div class="wf-tools">
         <input id="wfFile" type="file" accept="image/*" hidden>
         <button id="wfPhoto" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 5"/></svg>Rasm qo‘shish</button>
         <small id="wfCount">0 / 1600</small>
       </div>
+      <small id="wfPhotoHint" hidden>Premium bilan 4 tagacha surat tanlang.</small>
       <p class="wf-public"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Post va lentadagi ismingizni hamma, jumladan mehmonlar ham ko‘radi.</span></p>
       <p id="wfError" class="wf-error" role="alert"></p>
       <button class="wf-primary" id="wfPublish" type="submit">E’lon qilish</button>

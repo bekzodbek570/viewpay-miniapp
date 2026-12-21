@@ -1,9 +1,9 @@
 import {prepareRegistration} from '../profile.js';
-import {validatePatch} from '../../web/preference-model.js';
+import {validatePatch,premiumAccents} from '../../web/preference-model.js';
 
 // This namespace belongs to the website only. Profile edits here must never
 // update members/, the Telegram profile, or the legacy public directory.
-export function createSitePreferences(open=prepareRegistration){
+export function createSitePreferences(open=prepareRegistration,membership=async()=>({active:false})){
   const writes=new Map();
   async function save(store,key,changes,active){
     const previous=writes.get(key)||Promise.resolve();
@@ -39,13 +39,17 @@ export function createSitePreferences(open=prepareRegistration){
     const key='website/preferences/'+viewer.id;
     try{
       const {store}=await open();
+      const premium=await membership(viewer.id).catch(()=>({active:false}));
+      if(action==='save'&&premiumAccents.includes(patch.accent)&&!premium.active)
+        return fail(403,'Bu rang uchun Premium kerak.');
       let settings;
       if(action==='save'){
         if(!(await store.get('members/'+viewer.id))?.birthDate)return fail(403,'Ro‘yxatdan o‘tishni yakunlang.');
         settings=await save(store,key,patch,req.siteActive);
       }else settings=await store.get(key)||{};
       if(!settings||!req.siteActive())return fail(401,'Saytga qayta kiring.');
-      return res.json({ok:true,settings});
+      if(!premium.active&&premiumAccents.includes(settings.accent))settings={...settings,accent:'gold'};
+      return res.json({ok:true,settings,premium});
     }catch{return fail(503,'Sozlamalar xizmati javob bermadi. Qayta urinib ko‘ring.')}
   };
 }

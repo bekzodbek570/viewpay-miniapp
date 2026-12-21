@@ -1,6 +1,7 @@
 import {services} from './catalog.js';
 import {validName} from './birth-date.js';
 
+export const premiumAccents=['aurora','sapphire','pearl'];
 export const accents={
   gold:['Oltin','#ffcf80','#935408'],
   sky:['Moviy','#81c4ff','#1262ab'],
@@ -8,6 +9,9 @@ export const accents={
   lilac:['Binafsha','#bdabff','#6540ba'],
   rose:['Pushti','#ff9fc4','#b12b67'],
   coral:['Marjon','#ffaa8b','#ab4325'],
+  aurora:['Qutb yog‘dusi','#b2f48d','#357017'],
+  sapphire:['Safir','#83ebff','#006582'],
+  pearl:['Atirgul oltini','#f2bfca','#9b395b'],
 };
 export const schemes={navy:'To‘q ko‘k',light:'Yorug‘',black:'Qora'};
 export const layouts={grid:'Katak',large:'Yirik',list:'Ro‘yxat'};
