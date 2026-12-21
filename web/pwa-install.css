@@ -1,0 +1,7 @@
+.vibe-install-link{display:inline-flex!important;align-items:center;gap:7px;padding:8px 12px!important;font-weight:650;color:#ffca70!important;border:1px solid #ffca7060!important;border-radius:12px;text-decoration:none}
+.vibe-install-link[hidden]{display:none!important}
+.w-home footer{flex-wrap:wrap}
+.vibe-install-dialog{width:min(calc(100% - 32px),420px);box-sizing:border-box;padding:24px;color:#f4f6fb;background:#121e32;border:1px solid #364865;border-radius:20px;font:16px/1.5 system-ui}
+.vibe-install-dialog::backdrop{background:#020812b8}
+.vibe-install-dialog h2{margin:0 0 12px}
+.vibe-install-dialog button{display:block;width:100%;margin-top:20px;padding:12px;background:#ffca70;color:#172135;font:inherit;font-weight:bold;border:0;border-radius:10px;cursor:pointer}

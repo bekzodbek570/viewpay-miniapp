@@ -24,6 +24,7 @@ for(const name of ['registration.js','registration.css','birth-date.js'])assets.
 for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp'])assets.add(name);
 for(const name of ['guide.js','school.js','practice.js','learning.css','learning-ui.js'])assets.add(name);
 for(const name of ['life.js','life.css','life-game.js','life-art.js','tv.js','tv.css'])assets.add(name);
+for(const name of ['vibego.webmanifest','pwa-192.png','pwa-512.png','pwa-install.js','pwa-install.css','pwa-sw.js'])assets.add(name);
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 function privatePage(res){
   res.set('Cache-Control','private, no-store');
@@ -80,7 +81,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const mini=original
     .replace('const VP_PREMIUM_BADGE=true;', 'const VP_PREMIUM_BADGE=false;')
     .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
-    .replace('<link rel="manifest" href="manifest.json">','')
+    .replace('<link rel="manifest" href="manifest.json">','<link rel="manifest" href="/web/vibego.webmanifest"><link rel="apple-touch-icon" href="/web/pwa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/web/pwa-install.css"><script defer src="/web/pwa-install.js"></script>')
     .replaceAll('href="icon-192.png"','href="/web/mark.svg"')
     .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>','<!--web:context-->')
     .replace('<body>',()=>'<body class="w-service">'+header+
@@ -113,6 +114,8 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     if(!assets.has(req.params.asset))return next();
     res.set('Cache-Control','no-cache');
     res.set('X-Content-Type-Options','nosniff');
+    if(req.params.asset==='pwa-sw.js')res.set('Service-Worker-Allowed','/sayt');
+    if(req.params.asset==='vibego.webmanifest')res.type('application/manifest+json');
     res.sendFile(fileURLToPath(new URL('web/'+req.params.asset,root)));
   });
   app.get('/sayt-kod',(_req,res)=>{
