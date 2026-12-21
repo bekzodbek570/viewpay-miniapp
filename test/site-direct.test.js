@@ -198,3 +198,26 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   assert.equal((await http(3,{...read,deviceId:c.id})).status,400);
   const downloaded=await (await http(2,read)).json();assert.deepEqual(new Uint8Array(await ba.readBytes(downloaded.file,'attachment/'+fileId+'/0')),raw);
 });
+
+test('Contact previews are encrypted and visible only to the same pair',async()=>{
+  const {open}=storage(),m=createMessages(open),[a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const [alice,bob,other]=await Promise.all([a,b,c].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  const keys=await channelKeys(a,b),receiver=await channelKeys(b,a),clear='Oxirgi shaxsiy xabar';
+  const item=await m.send(alice,bob,await keys.seal(clear));
+  const list=await m.contacts(bob,null,true);assert.equal(list.length,1);assert.equal(list[0].publicKey,a.publicKey);assert.deepEqual(list[0].last,item);assert.equal(await receiver.read(list[0].last),clear);
+  assert.ok(!JSON.stringify(list).includes(clear));assert.deepEqual(await m.contacts(other,null,true),[]);
+});
+test('Direct profile optional fields stay private unless the owner explicitly shares them',async()=>{
+  const {open}=storage(),m=createMessages(open),[a,b]=await Promise.all([generateDevice(),generateDevice()]);
+  const [alice,bob]=await Promise.all([a,b].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  const details={bio:'Salom!',handle:'bek_123',phone:'+998 1234567',birthday:'11.09',showPhone:false,showBirthday:false};
+  const updated=await m.updateProfile(alice,details);
+  assert.equal((await m.getProfile(alice)).phone,details.phone);
+  const hidden=await m.getProfile(bob,a.id);assert.equal(hidden.phone,'');assert.equal(hidden.birthday,'');assert.equal(hidden.bio,'Salom!');assert.equal(hidden.handle,'bek_123');
+  assert.ok(!JSON.stringify(publicCard(updated)).includes(details.phone));
+  await m.updateProfile(alice,{...details,showPhone:true,showBirthday:true});
+  const shared=await m.getProfile(bob,a.id);assert.equal(shared.phone,details.phone);assert.equal(shared.birthday,details.birthday);
+  assert.equal((await m.enroll({id:1},a.publicKey)).details.phone,details.phone);
+  await assert.rejects(()=>m.updateProfile(alice,{...details,birthday:'31.02'}),Notice);
+  await assert.rejects(()=>m.updateProfile({...alice,owner:'2'},details),Notice);
+});

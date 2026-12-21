@@ -88,8 +88,15 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       }
       return {avatar:saved.avatar||null};
     }
+    if(q.action==='profile'){if(q.to&&q.to!==me.id&&!c.peers.has(q.to))throw new Notice('Avval suhbatni oching.');return {profile:await messages.getProfile(me,q.to)};}
+    if(q.action==='profile-save'){
+      const saved=await messages.updateProfile(me,q.details);
+      for(const client of sockets(me.id))client.me=saved;
+      for(const group of online.values())for(const client of group)if(client.peers.has(me.id))client.peers.set(me.id,saved);
+      return {profile:await messages.getProfile(saved)};
+    }
     if(q.action==='contacts'){
-      const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner));
+      const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner),q.previews===true);
       return {people};
     }
     if(['open','send','older','ring'].includes(q.action)){

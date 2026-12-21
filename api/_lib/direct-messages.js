@@ -19,6 +19,19 @@ const pendingKey=key=>'pending/'+key.replaceAll('/','_');
 const validFileKey=key=>typeof key==='string'&&/^direct\/rooms\/[0-9A-HJKMNP-TV-Z]{16}\/[0-9A-HJKMNP-TV-Z]{16}\/files\/[0-9A-HJKMNP-TV-Z]{16}\/[0-9a-f-]{36}$/.test(key);
 
 export const publicCard=({id,name,publicKey,avatar})=>({...{id,name,publicKey},...(avatar?{avatar}:{})});
+function directProfile(p,own=false){
+  const data=p?.details||{};
+  return {id:p.id,name:p.name,avatar:p.avatar||null,bio:data.bio||'',handle:data.handle||'',phone:own||data.showPhone?data.phone||'':'',birthday:own||data.showBirthday?data.birthday||'':'',...(own?{showPhone:!!data.showPhone,showBirthday:!!data.showBirthday}:{})};
+}
+function profileDetails(input){
+  const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+  const bio=clean(input?.bio,160),handle=clean(input?.handle,32),phone=clean(input?.phone,25),birthday=clean(input?.birthday,5);
+  if(handle&&!/^[A-Za-z0-9_]{3,32}$/.test(handle))throw new Notice('Taxallus 3–32 ta lotin harfi, raqam yoki _ dan iborat bo‘lsin.');
+  if(phone&&!/^\+?[0-9 ()-]{5,25}$/.test(phone))throw new Notice('Telefon raqamini tekshiring.');
+  if(birthday&&!/^(0[1-9]|[12][0-9]|3[01])\.(0[1-9]|1[0-2])$/.test(birthday))throw new Notice('Tug‘ilgan kunni KK.OO shaklida kiriting.');
+  if(birthday){const [day,month]=birthday.split('.').map(Number);if(day>new Date(Date.UTC(2000,month,0)).getUTCDate())throw new Notice('Tug‘ilgan kunni tekshiring.');}
+  return {bio,handle,phone,birthday,showPhone:input?.showPhone===true,showBirthday:input?.showBirthday===true};
+}
 const validAvatar=avatar=>typeof avatar==='string'&&avatar.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(avatar);
 
 // Writes are serialized by file on the same instance that owns website sessions.
@@ -44,6 +57,7 @@ export function createMessages(open){
       const saved=await store.get(person(id));
       if(saved&&(saved.owner!==account.owner||saved.publicKey!==publicKey))throw new Notice('Bu qurilma kaliti boshqa hisobga tegishli.');
       if(saved?.avatar)account.avatar=saved.avatar;
+      if(saved?.details)account.details=saved.details;
       if(!saved||saved.name!==account.name){
         if(!await store.put(person(id),account,!!saved))throw new Notice('Qayta ulanib ko‘ring.');
       }
@@ -59,14 +73,20 @@ export function createMessages(open){
     if(target.owner===me.owner)throw new Notice('Boshqa foydalanuvchining Vibe ID sini kiriting.');
     return target;
   }
-  async function contacts(me,nameEmoji){
+  async function contacts(me,nameEmoji,previews=false){
     const {store}=await open();
     const list=await store.get(index(me.id))||[];
     // Never send internal member IDs or store a stale Premium badge on the device.
     const entries=[];
-    for(let i=0;i<list.length;i+=16)entries.push(...await Promise.all(list.slice(i,i+16).map(async({id,name,at,owner})=>{
+    for(let i=0;i<list.length;i+=16)entries.push(...await Promise.all(list.slice(i,i+16).map(async({id,name,at,owner},offset)=>{
       const [emoji,profile]=await Promise.all([nameEmoji?.(owner,id),store.get(person(id)).catch(()=>null)]);
-      return {id,name:profile?.name||name,at,...(emoji?{emoji}:{}),...(profile?.avatar?{avatar:profile.avatar}:{})};
+      const entry={id,name:profile?.name||name,at,...(emoji?{emoji}:{}),...(profile?.avatar?{avatar:profile.avatar}:{})};
+      // Only ciphertext belonging to the caller's own conversation is returned.
+      if(previews&&i+offset<30&&profile?.publicKey&&validCode(id)){
+        const latest=await store.get(room(me.id,id)+'/latest').catch(()=>null),last=latest?.items?.at(-1);
+        if(last&&packetOk(last)&&[me.id,id].includes(last.from)){entry.last=last;entry.publicKey=profile.publicKey;}
+      }
+      return entry;
     })));
     return entries;
   }
@@ -103,6 +123,19 @@ export function createMessages(open){
       await Promise.all([touch(store,me.id,other,packet.at),touch(store,other.id,me,packet.at)]);
       if(!await store.put(key+'/latest',page,true))throw new Error('storage error');
       return packet;
+    });
+  }
+  async function getProfile(me,to){
+    const {store}=await open();
+    if(to&&to!==me.id)return directProfile(await resolve(me,to));
+    const saved=await store.get(person(me.id));if(!saved||saved.owner!==me.owner)throw new Notice('Qayta ulaning.');
+    return directProfile(saved,true);
+  }
+  async function updateProfile(me,input){
+    const details=profileDetails(input),{store}=await open();
+    return change(person(me.id),async()=>{
+      const saved=await store.get(person(me.id));if(!saved||saved.owner!==me.owner)throw new Notice('Qayta ulaning.');
+      saved.details=details;if(!await store.put(person(me.id),saved,true))throw Error('storage error');return saved;
     });
   }
   async function updateAvatar(me,avatar){
@@ -192,5 +225,5 @@ export function createMessages(open){
     if(!packetOk(file,maxFileBox)||file.box.length!==boxLength(partBytes(meta.size,index)))throw new Notice('Faylni yuklab bo‘lmadi.');
     return {from,...file};
   }
-  return {enroll,resolve,contacts,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar};
+  return {enroll,resolve,contacts,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
 }

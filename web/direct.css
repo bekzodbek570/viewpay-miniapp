@@ -96,3 +96,78 @@ body.w-service #webAction.direct-page.active{
 #vdMyAvatar{width:45px;height:45px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe5a7,#f3b04f);color:#252338;font-weight:700}
 
 .vd-file-video{display:block;width:min(240px,100%);height:auto;max-height:300px;background:#0b1528;border-radius:12px;margin:6px 0}
+/* Vibe messenger: conversation list and profile are distinct responsive views. */
+body.w-service #webAction.direct-page.active{width:min(96%,1120px)!important;max-width:1120px!important;margin:12px auto 24px!important;display:grid;grid-template-columns: minmax(0,1fr);gap:10px;--vd-surface:#101d31;--vd-line:#30435e;--vd-accent:#78dfbf;--vd-text:#f2f7ff;--vd-muted:#a6bad6}
+#vdLobby,#vdThread,#vdProfilePage,#vdEmpty{min-width:0;background:var(--vd-surface);border:1px solid var(--vd-line);border-radius:22px;overflow:hidden}
+#vdLobby{display:flex;flex-direction:column;min-height:360px;height:calc(100dvh - var(--bar) - var(--sub) - 48px - env(safe-area-inset-bottom,0px));max-height:900px}
+#webAction.direct-page .vd-title{margin:0;padding:16px 14px 12px;gap:12px}
+#webAction.direct-page .vd-title .vd-icon{height:51px;min-height:51px;width:51px;border-radius:50%;padding:0;border:2px solid #78dfbf77;background:transparent}
+#vdMyAvatar{height:45px;width:45px;border-radius:50%}
+.vd-brand{min-width:0;flex:1}.vd-brand h1{font-size:clamp(17px,4.7vw,23px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#webAction.direct-page .vd-new{height:45px;min-height:45px;width:45px;padding:0;border-radius:50%;font-size:26px;background:#ffca76;color:#10243b;flex:none}
+.vd-search{display:flex;align-items:center;margin:0 12px 10px;padding:0 10px;background:#0a1424;border:1px solid #31445e;border-radius:30px;color:#90a4bf;gap:3px}
+.vd-search svg{width:20px;flex:none}
+#webAction.direct-page .vd-search input{border:0;background:transparent;padding:11px 6px;font-size:15px;box-shadow:none}
+.vd-filters{display:flex;gap:6px;padding:2px 12px 10px;border-bottom:1px solid #ffffff0f}
+#webAction.direct-page .vd-filters button{border-radius:20px;min-height:36px;font-size:13px;padding:7px 14px;background:#ffffff0b;color:var(--vd-muted)}
+#webAction.direct-page .vd-filters button[aria-pressed=true]{color:#87e8cb;background:#28545875}
+#vdUnreadCount{font-size:11px;background:#6be0c1;color:#10273a;padding:1px 5px;border-radius:12px}
+#vdFind{padding:10px 12px;background:#ffffff07;border-bottom:1px solid #ffffff12}
+#vdFind label{margin:0 0 7px;font-size:12px;color:#c3d6e5}
+#vdPeople{margin:0;flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:80px}
+#webAction.direct-page .vd-person{margin:0;display:grid;grid-template-columns:54px minmax(0,1fr) max-content;gap:10px;border-radius:0;padding:13px 10px 13px 13px;background:transparent;text-align:left;border-bottom:1px solid #ffffff0a;min-height:77px}
+#webAction.direct-page .vd-person:hover,#webAction.direct-page .vd-person.is-current{background:#23435b77}
+.vd-person .vd-letter{width:54px;height:54px;font-size:21px}
+.vd-person-info{min-width:0;display:block}.vd-person-info strong{font-size:15px;color:var(--vd-text);font-weight:730}.vd-person-info small{color:var(--vd-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin-top:5px}
+.vd-person-right{display:flex;align-self:start;flex-direction:column;align-items:flex-end;gap:7px;padding-top:3px;color:var(--vd-muted)}
+.vd-person-right time{font-size:10px}.vd-person-right b{font-size:12px;color:#79e3bc}
+.vd-list-empty{color:var(--vd-muted);text-align:center;padding:30px 16px;font-size:14px}
+.vd-nav{display:flex;border-top:1px solid #ffffff14;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));gap:8px;background:#17283f}
+#webAction.direct-page .vd-nav button{flex:1;background:none;display:flex;flex-direction:column;padding:7px;color:var(--vd-muted);font-size:12px;gap:4px}
+#webAction.direct-page .vd-nav button.is-active{color:#8ce4c5;background:#29495b66;border-radius:15px}.vd-nav svg{width:24px;height:24px}
+#vdEmpty{display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:25px;min-height:400px;color:var(--vd-muted)}
+.vd-empty-icon{display:grid;place-items:center;width:78px;height:78px;background:#284f5c;border-radius:25px;color:#8ce4c5}.vd-empty-icon svg{width:36px;height:36px}
+#vdThread{height:calc(100dvh - var(--bar) - var(--sub) - 48px - env(safe-area-inset-bottom,0px));min-height:300px;max-height:900px;background:radial-gradient(ellipse at 75% 0%,#1e4656,transparent 58%),linear-gradient(145deg,#142942,#111c30)}
+#webAction.direct-page #vdPeerProfile{min-width:0;flex:1;justify-content:flex-start;padding:0;background:transparent;border-radius:8px;gap:8px;text-align:left;overflow:hidden}
+#vdPeerProfile .vd-user{display:block;min-width:0;overflow:hidden;text-align:left}#vdPeerProfile .vd-user strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vdPeerAvatar{width:42px;height:42px;font-size:19px}
+#vdProfilePage{min-height:360px;max-height:900px;overflow-y:auto;overscroll-behavior:contain;padding-bottom:14px}
+.vd-profile-hero{position:relative;text-align:center;padding:52px 12px 20px;background:radial-gradient(ellipse at 50% 30%,#477b67 0,#23535a 45%,#132b40 100%);border-bottom:1px solid #ffffff28}
+#webAction.direct-page .vd-profile-back{position:absolute;top:10px;left:12px;width:42px;height:42px;padding:0;border-radius:50%;background:#0002}
+#vdProfileAvatar{width:104px;height:104px;font:700 40px/1 sans-serif;margin:0 auto 15px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffdfa0,#f1b458);color:#182b3c;border:3px solid #ffffff55}
+#webAction.direct-page #vdProfileName{margin:0 0 4px;color:#fff;text-align:center;font-size:clamp(22px,6vw,29px);line-height:1.2;overflow-wrap:anywhere}
+#webAction.direct-page #vdProfileStatus{color:#d1ede0;text-align:center;font-size:13px;margin:6px 0 15px}
+.vd-profile-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:18px}
+#webAction.direct-page .vd-profile-actions button{background:#ffffff16;border-radius:16px;flex-direction:column;min-width:0;gap:6px;font-size:11px;padding:11px 3px;color:#f9fff9;min-height:66px}
+.vd-profile-actions button svg{width:23px;height:23px}
+#vdOwnActions{display:flex;justify-content:center;gap:8px}
+#webAction.direct-page #vdOwnActions button{background:#ffffff20;font-size:13px}
+.vd-profile-card{margin:12px 12px 0;border-radius:17px;background:#1a2c43;border:1px solid #ffffff14;padding:6px 14px;text-align:left}
+#vdPeerDetails>div{padding:13px 0;border-bottom:1px solid #ffffff0c}#vdPeerDetails>div:last-child{border-bottom:0}
+#vdPeerDetails strong{display:block;font-size:16px;font-weight:550;white-space:pre-wrap;overflow-wrap:anywhere;color:#f5f8ff}#vdPeerDetails small,.vd-profile-card small{display:block;color:#a6bad6;font-size:12px;margin:4px 0}
+#vdOwnDetails{padding:12px}#vdProfileForm{display:flex;flex-direction:column;gap:7px;margin-top:15px}#vdProfileForm label{font-size:13px;color:#d9e3f2}#webAction.direct-page #vdProfileForm textarea{width:100%;padding:11px 12px;border:1px solid #354d6b;border-radius:14px;background:#091425;color:white;font:16px var(--face);resize:vertical;min-height:76px}
+#vdProfileForm .vd-check{display:flex;align-items:center;gap:6px;margin:0 0 5px}#webAction.direct-page #vdProfileForm input[type=checkbox]{width:17px;height:17px;padding:0;flex:none;accent-color:#69dcb9}
+.vd-shared-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px 0;border-bottom:1px solid #ffffff0f}
+#webAction.direct-page .vd-shared-tabs button{min-height:34px;padding:5px 3px;font-size:13px;border-radius:18px;background:transparent;color:var(--vd-muted)}#webAction.direct-page .vd-shared-tabs button[aria-pressed=true]{background:#28545875;color:#8ce4c5}
+#vdSharedItems{padding:12px 0;color:var(--vd-muted);font-size:13px;overflow-wrap:anywhere}
+#webAction.direct-page .vd-shared-item{display:block;width:100%;text-align:left;background:#ffffff0a;color:#ecf5ff;padding:11px 8px;border-radius:9px;font-size:13px;margin:5px 0;text-decoration:none;overflow-wrap:anywhere}
+#webAction.direct-page #vdSharedOlder{width:100%;font-size:12px;background:#ffffff10;margin-bottom:8px}
+.vd-highlight{outline:2px solid #ffcf80;outline-offset:2px}
+@media(min-width:850px){body.w-service #webAction.direct-page.active{grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:10px}#vdLobby{grid-column:1;grid-row:1}#vdThread,#vdProfilePage,#vdEmpty{grid-column:2;grid-row:1}#webAction.direct-page[data-view=lobby] #vdEmpty{display:flex}#vdProfilePage{height:calc(100dvh - var(--bar) - var(--sub) - 48px - env(safe-area-inset-bottom,0px))}.vd-profile-hero{padding-top:45px}}
+@media(max-width:849px){body.w-service #webAction.direct-page.active{width:100%!important;margin:0 auto!important;gap:0}#webAction.direct-page[data-view=thread] #vdLobby,#webAction.direct-page[data-view=profile] #vdLobby{display:none}#vdLobby,#vdThread,#vdProfilePage{border-radius:0;border-left:0;border-right:0}#vdLobby,#vdThread{height:calc(100dvh - var(--bar) - var(--sub) - 12px - env(safe-area-inset-bottom,0px));max-height:none}#vdProfilePage{max-height:none;min-height:calc(100dvh - var(--bar) - var(--sub) - 12px)}#vdHistory{padding-bottom:10px}}
+@media(max-width:340px){.vd-brand h1{font-size:16px!important}.vd-title{gap:7px}#webAction.direct-page .vd-person{grid-template-columns:48px minmax(0,1fr) max-content;padding-left:9px;gap:8px}.vd-person .vd-letter{width:48px;height:48px}#webAction.direct-page .vd-profile-actions button{font-size:10px}}
+/* Respect the existing VibeGo light theme without changing the saved setting. */
+body[data-scheme=light].w-service #webAction.direct-page.active{--vd-surface:#fff;--vd-line:#e4e9ef;--vd-text:#16212f;--vd-muted:#77818e;--vd-accent:#289ed7;color:#17283c}
+body[data-scheme=light] #webAction.direct-page #vdLobby{box-shadow:0 6px 25px #23364a0c}
+body[data-scheme=light] #webAction.direct-page .vd-title h1{color:#279bd9}
+body[data-scheme=light] #webAction.direct-page #vdStatus{color:#389b69}
+body[data-scheme=light] #webAction.direct-page .vd-new{background:#229bda;color:white}
+body[data-scheme=light] #webAction.direct-page .vd-search{background:#f1f3f5;border-color:#e9edf0;color:#7a8490}
+body[data-scheme=light] #webAction.direct-page .vd-search input{color:#1b2634}
+body[data-scheme=light] #webAction.direct-page .vd-filters button{background:#f1f5f8;color:#606a75}body[data-scheme=light] #webAction.direct-page .vd-filters button[aria-pressed=true]{background:#e2f1ff;color:#168bd1}
+body[data-scheme=light] #webAction.direct-page .vd-person{border-bottom-color:#eef1f4}body[data-scheme=light] #webAction.direct-page .vd-person.is-current,body[data-scheme=light] #webAction.direct-page .vd-person:hover{background:#eef6ff}
+body[data-scheme=light] #webAction.direct-page .vd-nav{background:white;border-top-color:#e6e9ed}body[data-scheme=light] #webAction.direct-page .vd-nav button.is-active{background:#e2f1ff;color:#168bd1}
+body[data-scheme=light] #webAction.direct-page #vdProfilePage{background:#eff1f4}body[data-scheme=light] #webAction.direct-page .vd-profile-card{background:white;border-color:#e3e7ed;color:#172536}
+body[data-scheme=light] #vdPeerDetails strong{color:#172536}body[data-scheme=light] #vdPeerDetails small,body[data-scheme=light] .vd-profile-card small{color:#7b8795}
+body[data-scheme=light] #webAction.direct-page .vd-shared-item{background:#f3f6f9;color:#233b50}body[data-scheme=light] #webAction.direct-page .vd-shared-tabs button[aria-pressed=true]{background:#e2f1ff;color:#168bd1}
+body[data-scheme=light] #vdProfileForm label{color:#34445a}
