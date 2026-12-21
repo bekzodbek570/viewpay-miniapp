@@ -64,7 +64,7 @@ export function openService(id,user,signIn){
   }
   function enter(){
     if((selected?.[5]||id==='admin'||id==='profile')&&!user){
-      panel(title,'Botdagi profilingiz orqali saytga kiring.','Kirish',()=>signIn());
+      panel(title,'VibeGo hisobingiz orqali kiring. Telegram majburiy emas.','Kirish',()=>signIn());
       signIn();return;
     }
     if(['admin','profile'].includes(id)&&!window.isAdmin()){

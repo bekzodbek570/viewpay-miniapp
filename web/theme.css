@@ -293,3 +293,13 @@ body:is(.w-service,.w-bot) #translator button.secondary{background:#1b3050!impor
  body:is(.w-service,.w-bot) #music .panel,body:is(.w-service,.w-bot) #translator .panel,body:is(.w-service,.w-bot) #games .panel{padding:14px!important}
  body:is(.w-service,.w-bot) #music .music-language-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
 }
+
+.w-dialog .w-auth-secondary{display:block;width:100%;margin:8px 0;padding:12px;border:1px solid #536a85;border-radius:12px;background:#1d304b;color:#e5f1ff;font-weight:650;text-align:center}
+.w-dialog .w-auth-secondary:disabled,.w-dialog #wPasskeyNew:disabled{opacity:.5;cursor:default}
+#wTelegramLogin{border-top:1px solid #ffffff24;margin-top:18px;padding-top:12px}
+#wTelegramLogin summary{cursor:pointer;color:#9ddbff;font-size:14px;font-weight:650;padding:8px 0}
+#wTelegramLogin p{font-size:13px;margin:6px 0}
+#wPasskeyInfo{display:block;margin:9px 0;font-size:12px;line-height:1.5}
+
+#wEmailForm label{display:block;color:#e3eaf4;font-size:13px;margin:8px 0 4px}
+#wEmailForm input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #536a85;border-radius:12px;background:#091423;color:white;font:16px var(--face)}

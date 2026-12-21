@@ -104,7 +104,7 @@ export function makeLife({storage=connect,token=secret,clock=Date.now,generate=s
     if(req.method!=='POST')return fail(405,'POST kerak.');
     const {action,initData,move}=req.body||{};
     if(!['load','move','city','story'].includes(action))return fail(400,'Amal topilmadi.');
-    const t=token(),u=initData&&verifyTelegramInitData(initData,t);
+    const t=token(),u=req.siteActive?.()?req.siteViewer:initData&&verifyTelegramInitData(initData,t);
     if(!u&&(initData||action==='move'||action==='load'))return fail(401,'Saytga qayta kiring yoki botdan oching.');
     const key=u?digest(t,'player/'+u.id).slice(0,24):null;
     const zone=key?parts[parseInt(key[0],16)%parts.length]:null;

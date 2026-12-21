@@ -79,7 +79,7 @@ export function makeSchool({storage=activeStore(),explain=aiExplain,clock=Date.n
     const {action,initData,date,grade,subject,round=0,answers,index,pick}=req.body||{};
     if(!['submit','board','explain'].includes(action))return fail(400,'Amal topilmadi.');
     const secret=token();
-    const account=initData&&verifyTelegramInitData(initData,secret);
+    const account=req.siteActive?.()?req.siteViewer:initData&&verifyTelegramInitData(initData,secret);
     if((action!=='board'||initData)&&!account)return fail(401,'Saytga qayta kiring yoki botni qayta oching.');
     const now=clock(),day=dayKey(now),week=weekKey(day);
     const key=account?createHmac('sha256',secret).update('school/'+week+'/'+account.id).digest('hex').slice(0,16):null;

@@ -77,6 +77,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "POST kerak" });
   }
 
+  if(req.siteViewer?.id&&req.siteActive?.()){
+    const user=req.siteViewer;
+    return res.json({telegram_id:user.id,username:user.username||null,balance_uzs:null,referrals_count:0,referral_earnings:0,admin:false,standalone:true});
+  }
+
   if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_KEY) {
     console.error("Server environment sozlamalari yetishmaydi");
     return res.status(500).json({

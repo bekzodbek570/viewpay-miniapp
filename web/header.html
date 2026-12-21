@@ -22,14 +22,19 @@
   <button type="button" class="w-close" aria-label="Yopish">×</button>
   <div id="wIn">
     <h2 id="wAuthTitle">VibeGo.uz saytiga kirish</h2>
-    <p>Botdagi profilingizdan foydalaning. Telegramda «Start»ni, so‘ng «Sayt uchun kod olish»ni bosing.</p>
+    <p>Telegram shart emas. Xavfsiz VibeGo hisobini telefoningiz orqali yarating.</p>
+    <button id="wPasskeyNew" type="button" class="w-primary">🔐 Yangi VibeGo hisobini yaratish</button>
+    <button id="wPasskeyLogin" type="button" class="w-auth-secondary">Kirish kaliti bilan kirish</button>
+    <div id="wExternal" hidden><button class="w-auth-secondary" id="wGoogle" type="button" hidden>Google bilan kirish</button><form id="wEmailForm" hidden><label for="wEmail">Elektron pochta</label><input id="wEmail" type="email" maxlength="254" required autocomplete="email" placeholder="email@example.com"><button class="w-auth-secondary" type="submit">Kirish havolasini yuborish</button></form></div>
+    <small id="wPasskeyInfo">Qurilmangiz barmoq izi, Face ID yoki PIN bilan tasdiqlaydi. Kalit telefoningizda saqlanadi.</small>
+    <details id="wTelegramLogin"><summary>Telegramdagi eski hisobim orqali kirish</summary><p>Eski profil va suhbatlaringiz saqlanadi. Kirgach, profilingizdan tez kirishni yoqing.</p>
     <a class="w-telegram" href="https://t.me/ViewPayUz_Bot?start=website" target="_blank" rel="noopener noreferrer">Botdan kod olish ↗</a>
     <form id="wLoginForm">
       <label for="wCode">Botda berilgan 12 belgili kod</label>
       <input id="wCode" placeholder="AB12 CD34 EF56" required autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24">
       <small>Faqat VibeGo.uz kodi kerak. Telegram yoki SMS orqali kelgan maxfiy kodni kiritmang.</small>
       <button class="w-primary" type="submit">Kirish</button>
-    </form>
+    </form></details>
   </div>
   <div id="wMe" hidden>
     <i id="wMeAvatar" class="ws-face" hidden aria-hidden="true"></i>
@@ -37,6 +42,7 @@
     <div class="w-balance"><span>Balans</span><strong id="wMoney">…</strong></div>
     <a class="w-primary" id="wWallet" href="/sayt/premium">Premium va V Coin</a>
     <a class="w-primary" href="/sayt/settings">Sozlamalar</a>
+    <button class="w-auth-secondary" id="wPasskeyLink" type="button">🔐 Tez kirish kalitini qo‘shish</button>
     <a id="wAdmin" class="w-primary" hidden href="/sayt/admin">Admin paneli</a>
     <button id="wLogout" type="button">Profildan chiqish</button>
   </div>

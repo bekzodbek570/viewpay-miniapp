@@ -2,6 +2,7 @@ import {siteProfile,personalMenu} from './personal.js';
 import {mountDirectory} from './directory.js';
 import {openService} from './services.js';
 import {registration} from './registration.js';
+import {usePasskey,passkeySupported} from './passkey.js';
 const $=id=>document.getElementById(id);
 const {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
@@ -46,6 +47,11 @@ async function signIn(next=''){
   $('wStatus').textContent='';
   $('wMe').hidden=!signed;
   $('wIn').hidden=!!signed;
+  const externalOptions=$('wExternal');
+  if(externalOptions&&!externalOptions.hidden){
+    if(signed){$('wPasskeyLink').after(externalOptions);$('wGoogle').textContent='Google hisobini bog‘lash';$('wEmailForm').querySelector('button').textContent='Emailni bog‘lash';}
+    else {$('wPasskeyLogin').after(externalOptions);$('wGoogle').textContent='Google bilan kirish';$('wEmailForm').querySelector('button').textContent='Kirish havolasini yuborish';}
+  }
   login.setAttribute('aria-labelledby',signed?'wName':'wAuthTitle');
   login.showModal();
   if(!signed)return;
@@ -84,6 +90,49 @@ login.onclick=e=>{if(e.target===login){
   const r=login.getBoundingClientRect();
   if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)login.close();
 }};
+function resumeLogin(result){
+  sessionChannel?.postMessage('login');
+  if(id==='settings'&&result.account)window.dispatchEvent(new CustomEvent('site-settings-login',{detail:result.account.initDataUnsafe.user.id}));
+  if(destination){
+    const target=new URL('/sayt/'+destination,location.origin);
+    if(location.pathname===target.pathname&&location.search===target.search)location.reload();
+    else location.assign(target);
+  }else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
+    account=result.account;signed=account.initDataUnsafe.user;
+    personal=siteProfile(account,post);attachExports(personal.load());login.close();window.enterWebProfile(account);
+    window.toast('Profilga kirdingiz. Davom etishingiz mumkin.');
+  }else location.reload();
+}
+async function passkey(register,link=false){
+  const buttons=['wPasskeyNew','wPasskeyLogin','wPasskeyLink'].map($);
+  buttons.forEach(b=>b.disabled=true);$('wStatus').textContent='Qurilmadagi tasdiqlashni yakunlang…';
+  try{
+    const result=await usePasskey(post,{register,key:link?account?.initData:undefined});
+    if(result.linked){$('wStatus').textContent='Kirish kaliti saqlandi. Endi Telegram kodisiz kirishingiz mumkin.';return;}
+    resumeLogin(result);
+  }catch(error){$('wStatus').textContent=error.message}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('wPasskeyNew').onclick=()=>passkey(true);
+$('wPasskeyLogin').onclick=()=>passkey(false);
+$('wPasskeyLink').onclick=()=>passkey(true,true);
+const providers=window.VIBE_WEB.providers||{};
+$('wExternal').hidden=!providers.email&&!providers.google;$('wGoogle').hidden=!providers.google;$('wEmailForm').hidden=!providers.email;
+async function external(provider){
+  const b=provider==='google'?$('wGoogle'):$('wEmailForm').querySelector('button');b.disabled=true;$('wStatus').textContent='Ulanmoqda…';
+  try{const result=await post('/api/site/auth-'+provider,{email:provider==='email'?$('wEmail').value.trim():undefined,destination:destination?'/sayt/'+destination:location.pathname+location.hash,key:signed?account.initData:undefined});
+    if(result.url){location.assign(result.url);return}
+    if(result.sent)$('wStatus').textContent='Emailga kirish havolasi yuborildi. Uni shu brauzerda oching.';
+  }catch(e){$('wStatus').textContent=e.message}finally{b.disabled=false}
+}
+$('wGoogle').onclick=()=>external('google');$('wEmailForm').onsubmit=e=>{e.preventDefault();external('email')};
+if(new URLSearchParams(location.search).get('vibe_auth')==='failed'){
+  history.replaceState(null,'',location.pathname+location.hash);signIn();$('wStatus').textContent='Kirish tasdiqlanmadi. Qayta urinib ko‘ring.';
+}
+if(!passkeySupported()){
+  for(const id of ['wPasskeyNew','wPasskeyLogin','wPasskeyLink'])$(id).disabled=true;
+  $('wPasskeyInfo').textContent='Qurilmangizda kirish kaliti ishlamadi. Zamonaviy Chrome yoki Safari orqali urinib ko‘ring.';
+}
 $('wLoginForm').onsubmit=async e=>{
   e.preventDefault();
   const code=$('wCode').value.replace(/[\s-]/g,'').trim();
@@ -95,25 +144,7 @@ $('wLoginForm').onsubmit=async e=>{
   $('wStatus').textContent='Tekshirilmoqda…';
   try{
     const result=await post('/api/site/login',{code});
-    sessionChannel?.postMessage('login');
-    if(id==='settings'&&result.account){
-      window.dispatchEvent(new CustomEvent('site-settings-login',{detail:result.account.initDataUnsafe.user.id}));
-    }
-    $('wCode').value='';
-    if(destination){
-      const target=new URL('/sayt/'+destination,location.origin);
-      // A fragment-only navigation would leave the old anonymous page running.
-      if(location.pathname===target.pathname&&location.search===target.search){
-        history.replaceState(null,'',target);location.reload();
-      }else location.assign(target);
-    }
-    else if(['talaba','translator','ai','school'].includes(id)&&result.account&&window.enterWebProfile){
-      account=result.account;signed=account.initDataUnsafe.user;
-      personal=siteProfile(account,post);attachExports(personal.load());
-      login.close();b.disabled=false;
-      window.enterWebProfile(account);
-      window.toast('Profilga kirdingiz. Davom etishingiz mumkin.');
-    }else location.reload();
+    $('wCode').value='';resumeLogin(result);b.disabled=false;
   }catch(error){$('wStatus').textContent=error.message;b.disabled=false}
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

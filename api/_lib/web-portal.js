@@ -16,7 +16,7 @@ const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium']);
-const assets=new Set(['catalog.js','directory.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
+const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
@@ -110,6 +110,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
+  app.get('/api/site/auth-callback',(req,res,next)=>login.authCallback(req,res).catch(next));
   app.get('/web/:asset',(req,res,next)=>{
     if(!assets.has(req.params.asset))return next();
     res.set('Cache-Control','no-cache');
@@ -132,7 +133,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     const id=req.params.id||'';
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');
     const account=login.account(req);
-    const code='<script>window.VIBE_WEB='+json({account,id})+';</script>';
+    const code='<script>window.VIBE_WEB='+json({account,id,providers:login.providers()})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
     let html=(id==='premium'?premium:id==='feed'?feed:id==='settings'?settings:id?mini:home).replace('<!--web:context-->',()=>code);

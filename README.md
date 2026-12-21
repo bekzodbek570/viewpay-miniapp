@@ -255,3 +255,16 @@ olinadi. Birinchi murojaatda Supabase Storage ichida yopiq
 `vibe-life-private` bo‘limi yaratiladi. Ma’lumotlar 8 ta faylga taqsimlanadi,
 har bir fayl hajmi 2 MiB bilan cheklangan. Bir nechta nusxaga o‘tishdan
 oldin saqlashni tranzaksiyali bazaga ko‘chiring.
+
+
+### VibeGo website independent login
+
+The website supports discoverable WebAuthn passkeys independently of Telegram. New users can create an account with their device's PIN/biometric verification; existing Telegram users can first sign in using the existing bot code and add a passkey from their profile, retaining their account ID. Passkeys do not give the app a fingerprint, face image or PIN. The relying party is `vibego.uz` (HTTPS). Telegram-only features remain separately authenticated; site messaging, profile, feed, preferences, wallet, school and life use the authenticated website account.
+
+Optional Google and email magic-link login are wired through Supabase Auth using server-side PKCE, but the options are hidden until configured:
+
+- In Supabase Auth URL Configuration allow `https://vibego.uz/api/site/auth-callback` (and `https://www.vibego.uz/api/site/auth-callback` if that host is used).
+- For Google: enable Google in Supabase Auth Providers, using the project's Google OAuth client credentials and the Supabase callback URL provided by the dashboard.
+- For email: enable email provider and configure SMTP for real users, retaining the magic-link template. Links must open in the same browser that requested them.
+- Set the public `SUPABASE_AUTH_ANON_KEY` (or `SUPABASE_ANON_KEY` / `SUPABASE_PUBLISHABLE_KEY`) in the Railway service. Never expose a Supabase service-role/secret key in the browser or repository. Set `VIBE_AUTH_GOOGLE_ENABLED=true` and/or `VIBE_AUTH_EMAIL_ENABLED=true` only after the respective provider is configured.
+- Verify both a new account and linking from an existing signed-in account before announcing provider availability.
