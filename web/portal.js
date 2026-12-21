@@ -266,9 +266,16 @@ function mountUnified(){
   const refresh=mountHome();
   const supported=key=>key===''||fastRoutes.includes(key);
   const serverCheck=signed?(async()=>{
-    await window.loadUser();
-    if(!$('webTop'))return false;
-    await window.vbInitRegistration();
+    if(account.standalone){
+      // These two independent requests use the same verified website
+      // account. Never block profile verification behind legacy wallet data.
+      await Promise.all([window.loadUser(),window.vbInitRegistration()]);
+    }else{
+      // Telegram-linked sessions retain the existing channel gate.
+      await window.loadUser();
+      if(!$('webTop'))return false;
+      await window.vbInitRegistration();
+    }
     personal.registered(window.vbGetProfile?.());
     return !!$('webTop');
   })():Promise.resolve(true);

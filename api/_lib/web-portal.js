@@ -46,17 +46,35 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   ]));
   const versionImages=css=>css.replace(/\/web\/([a-z0-9-]+\.webp)(?=['"])/g,(url,name)=>imageHashes.has(name)?url+'?v='+imageHashes.get(name):url);
   const cssFiles=new Map([...assets].filter(name=>name.endsWith('.css')).map(name=>[name,versionImages(read('web/'+name))]));
-  const earlyModules=['personal','registration','passkey','name-emoji','preference-model','birth-date','chorvoq'];
-  const earlyPreloads=earlyModules.map(file=>'<link rel="modulepreload" href="/web/'+file+'.js">').join('');
-  const preloads=['portal','catalog','services','directory',...earlyModules].map(file=>
-    '<link rel="modulepreload" href="/web/'+file+'.js">').join('');
   const original=read('index.html');
+  // Website-only public code. The exact build URL lets installed PWAs and
+  // browsers keep the runtime between launches. Never include request data.
+  const staticCode=new Map([...assets].filter(name=>name.endsWith('.js')&&name!=='pwa-sw.js').map(name=>[name,read('web/'+name)]));
+  const largeScripts=[...original.matchAll(/<script>([\s\S]*?)<\/script>/g)].filter(m=>m[1].length>5000);
+  largeScripts.forEach((m,i)=>staticCode.set('runtime-'+i+'.js',m[1]));
+  const build=createHash('sha256').update(JSON.stringify([...staticCode])).update(JSON.stringify([...cssFiles])).update(original).update(read('talaba/style.css')).update(read('api/_lib/web-portal.js')).digest('hex').slice(0,20);
+  const staticUrl=name=>'/web/v/'+build+'/'+name;
+  for(const [name,source] of staticCode){
+    staticCode.set(name,source.replace(/import\((['"])(?:\/web\/)([a-z0-9-]+\.js)\1\)/g,(m,q,file)=>staticCode.has(file)?'import('+q+staticUrl(file)+q+')':m));
+  }
+  const staticGzip=new Map([...staticCode].map(([name,source])=>[name,gzipSync(source,{level:6})]));
+  const staticStyles=new Map(),styleGzip=new Map();
+  const earlyModules=['personal','registration','passkey','name-emoji','preference-model','birth-date','chorvoq'];
+  const earlyPreloads=earlyModules.map(file=>'<link rel="modulepreload" href="'+staticUrl(file+'.js')+'">').join('');
+  const preloads=['portal','catalog','services','directory',...earlyModules].map(file=>
+    '<link rel="modulepreload" href="'+staticUrl(file+'.js')+'">').join('')+
+    largeScripts.map((_,i)=>'<link rel="preload" href="'+staticUrl('runtime-'+i+'.js')+'" as="script">').join('');
+  const versionWebsite=html=>html.replace(/((?:src|href)=")\/web\/([a-z0-9-]+\.js)"/g,(m,prefix,name)=>staticCode.has(name)?prefix+staticUrl(name)+'"':m)
+    // All styles here are public and have explicit same-origin absolute asset URLs.
+    .replace(/<link rel="stylesheet" href="\/web\/([a-z0-9-]+\.css)">/g,(m,name)=>cssFiles.has(name)?'<style data-site-css="'+name+'">'+cssFiles.get(name)+'</style>':m);
   // Keep the original Mini App unchanged. On the website, gather the
   // legacy styles that were placed after the body into the same head.
   const closingHead=original.indexOf('</head>');
   const lateStyles=[];
   const early=original.slice(0,closingHead),tail=original.slice(closingHead).replace(/<style id="(?:viewpay-region-scroll-fix|viewpay-fixed-card-inner-scroll-v2|viewpay-complete-wizard-layout|vibe-serials-design|serials-single-back-fix|fixed-header-and-serial-back-fix)">[\s\S]*?<\/style>/g,css=>{lateStyles.push(css);return ''});
-  const siteSource=early+lateStyles.join('\n')+tail;
+  let siteSource=early+lateStyles.join('\n')+tail;
+  largeScripts.forEach((m,i)=>{siteSource=siteSource.replace(m[0],()=>'<script src="'+staticUrl('runtime-'+i+'.js')+'"></script>')});
+  siteSource=siteSource.replace('<link rel="stylesheet" href="/talaba/style.css">',()=>'<style data-site-css="student">'+read('talaba/style.css')+'</style>');
   const siteStyles=['theme.css','personal.css'].map(name=>'<style id="site-'+name+'">'+cssFiles.get(name)+'</style>').join('');
   function sendPage(req,res,html,publicKey){
     res.type('html').vary('Accept-Encoding');
@@ -118,6 +136,22 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   // is kept mounted when a service is opened and restored on return.
   const homeMarkup=read('web/home.html').split('<!--web:directory-->')[1].split('<script type="module" src="/web/portal.js">')[0];
   const unified=mini.replace('<div id="wSub">','<section id="wHomeSurface" class="page" hidden>'+directoryPreview(directory)+homeMarkup+'</section><div id="wSub">');
+  // Concatenate the complete, ordered website cascade into a single
+  // render-blocking public file per document family. It must load in the
+  // head (never after the body), so a slow network cannot flash raw icons.
+  function bundleStyles(template,name){
+    const html=versionWebsite(template),end=html.indexOf('</head>'),parts=[];
+    const head=html.slice(0,end).replace(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g,(_,css)=>{parts.push(css);return ''});
+    const css=parts.join('\n');
+    if(staticStyles.has(name)&&staticStyles.get(name)!==css)throw Error('Website stylesheet mismatch');
+    staticStyles.set(name,css);styleGzip.set(name,gzipSync(css,{level:6}));
+    return head+'<link rel="stylesheet" href="'+staticUrl(name)+'" data-vibe-style>'+html.slice(end);
+  }
+  const websiteTemplates={
+    unified:bundleStyles(unified,'app.css'),mini:bundleStyles(mini,'app.css'),
+    premium:bundleStyles(premium,'premium-bundle.css'),feed:bundleStyles(feed,'feed-bundle.css'),
+    settings:bundleStyles(settings,'settings-bundle.css')
+  };
   app.get(['/','/bot'],(req,res)=>{
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
@@ -140,6 +174,15 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
   app.get('/api/site/auth-callback',(req,res,next)=>login.authCallback(req,res).catch(next));
+  app.get('/web/v/:version/:asset',(req,res)=>{
+    const {version,asset}=req.params;
+    if(version!==build||!staticCode.has(asset)&&!staticStyles.has(asset))return res.status(404).end();
+    const css=staticStyles.has(asset),source=css?staticStyles.get(asset):staticCode.get(asset),zip=css?styleGzip.get(asset):staticGzip.get(asset);
+    res.type(css?'css':'application/javascript').set('Cache-Control','public, max-age=31536000, immutable')
+      .set('X-Content-Type-Options','nosniff').vary('Accept-Encoding');
+    if(req.acceptsEncodings('gzip','identity')==='gzip')res.set('Content-Encoding','gzip').send(zip);
+    else res.send(source);
+  });
   app.get('/web/:asset',(req,res,next)=>{
     if(!assets.has(req.params.asset))return next();
     const asset=req.params.asset,version=imageHashes.get(asset);
@@ -170,7 +213,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     const code='<script>window.VIBE_WEB='+json({account,id,shell:unifiedRoute,providers:login.providers()})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
-    let html=(unifiedRoute?unified:id==='premium'?premium:id==='feed'?feed:id==='settings'?settings:mini).replace('<!--web:context-->',()=>code);
+    let html=websiteTemplates[unifiedRoute?'unified':['premium','feed','settings'].includes(id)?id:'mini'].replace('<!--web:context-->',()=>code);
     if(!id){
       html=html.replace('<title>VibeGo.uz</title>','<title>VibeGo.uz — Hammasi bir joyda!</title>')
         .replace('class="w-service"','class="w-service w-home"')

@@ -331,8 +331,9 @@ test('Telegram and the website share one directory while preserving native launc
     for(const id of ['wHero','wScene','wTimeDialog','wShortcuts','wEditDialog','wQuery']){
       assert.ok(entry.includes('id="'+id+'"'));
     }
-    assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
-    if(entry===website){assert.ok(entry.indexOf('<style id="site-theme.css">')<entry.indexOf('</head>'));assert.ok(entry.indexOf('<style id="site-personal.css">')<entry.indexOf('</head>'));assert.match(entry,/id="wHomeSurface" class="page active"/);}
+    if(entry===website)assert.match(entry,/rel="modulepreload" href="\/web\/v\/[a-f0-9]{20}\/directory.js"/);
+    else assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
+    if(entry===website){assert.match(entry.slice(0,entry.indexOf('</head>')),/<link rel="stylesheet" href="\/web\/v\/[a-f0-9]{20}\/app.css" data-vibe-style>/);assert.match(entry,/id="wHomeSurface" class="page active"/);}
     else assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
   }
@@ -408,7 +409,7 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(Number(response.headers.get('content-length'))<170000);
     const html=await response.text();
     assert.ok(html.includes('class="page active" id="'+id+'"'));
-    assert.ok(html.includes('rel="modulepreload" href="/web/services.js"'));
+    assert.match(html,/rel="modulepreload" href="\/web\/v\/[a-f0-9]{20}\/services.js"/);
     assert.ok(!html.includes('src="https://telegram.org/js/telegram-web-app.js"'));
     assert.ok(!html.includes('src="/web/bot.js"'));
     assert.ok(!html.includes('id="botDirectory"'));
@@ -419,13 +420,26 @@ test('Telegram and the website share one directory while preserving native launc
     assert.match(html,/"shell":true/);
     assert.ok(html.includes('id="wHomeSurface"'));
     const head=html.slice(0,html.indexOf('</head>'));
-    assert.match(head,/<style id="site-theme.css">/);
-    assert.match(head,/<style id="site-personal.css">/);
+    assert.match(head,/<link rel="stylesheet" href="\/web\/v\/[a-f0-9]{20}\/app.css" data-vibe-style>/);
     assert.ok(!html.slice(html.indexOf('<body')).includes('<style id="site-theme.css">'));
   }
   for(const id of ['call','feed','premium','settings']){
     const html=await (await get('/sayt/'+id)).text();
     assert.match(html,/"shell":false/);
   }
+  // The standalone cold start receives only markup and styles. The shared
+  // public runtime is versioned, compressed and cacheable independent of
+  // identity; old/made-up build URLs cannot be served with current bytes.
+  const runtime=website.match(/<script src="(\/web\/v\/[a-f0-9]{20}\/runtime-0.js)"><\/script>/)?.[1];
+  assert.ok(runtime);
+  const runtimeRes=await get(runtime);
+  assert.match(runtimeRes.headers.get('cache-control'),/public, max-age=31536000, immutable/);
+  assert.equal(runtimeRes.headers.get('content-encoding'),'gzip');
+  assert.match(await runtimeRes.text(),/let tg=window.VIBE_WEB/);
+  const badVersion=runtime.replace(/\/v\/[a-f0-9]{20}\//,'/v/00000000000000000000/');
+  assert.equal((await get(badVersion)).status,404);
+  assert.ok(Number((await get('/sayt')).headers.get('content-length'))<45000);
+  const style=website.match(/<link rel="stylesheet" href="(\/web\/v\/[a-f0-9]{20}\/app.css)" data-vibe-style>/)?.[1];
+  const styleRes=await get(style);assert.match(styleRes.headers.get('cache-control'),/public, max-age=31536000, immutable/);assert.match(styleRes.headers.get('content-type'),/text\/css/);assert.match(await styleRes.text(),/#webTop/);
   assert.equal((await get('/sayt/missing')).status,404);
 });

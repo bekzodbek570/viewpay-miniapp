@@ -32,3 +32,16 @@ test('Worker never handles API requests or non-site pages',()=>{
   assert.equal(check('/sayt','GET','cors'),null);
   assert.ok(check('/sayt','GET','navigate'));
 });
+test('PWA navigation uses the already-started network request, never caches a signed page',async()=>{
+  const handlers={};let fetched=0,enabled=0,claimed=0;
+  runInNewContext(String(read('web/pwa-sw.js')),{self:{location:{origin:'https://vibego.uz'},registration:{navigationPreload:{enable:async()=>enabled++}},clients:{claim:async()=>claimed++},addEventListener:(name,fn)=>handlers[name]=fn},URL,fetch:async()=>{fetched++;return 'network'},Response});
+  let activated;
+  handlers.activate({waitUntil:p=>activated=p});await activated;
+  assert.equal(enabled,1);assert.equal(claimed,1);
+  function navigation(preloadResponse){let answer;handlers.fetch({request:{url:'https://vibego.uz/sayt',method:'GET',mode:'navigate'},preloadResponse,respondWith:p=>answer=p});return answer}
+  assert.equal(await navigation(Promise.resolve('preloaded')), 'preloaded');
+  assert.equal(fetched,0);
+  assert.equal(await navigation(Promise.resolve(undefined)), 'network');
+  assert.equal(await navigation(Promise.reject(Error('unsupported'))), 'network');
+  assert.equal(fetched,2);
+});
