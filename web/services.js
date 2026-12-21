@@ -39,9 +39,13 @@ export function openService(id,user,signIn){
         }
       }catch{}
     }
-    const local={call:window.vqOpenDialog,settings:window.nsOpen,rank:window.vpOpenLeaderboard};
-    if(Object.hasOwn(local,id)){
-      panel(title,selected[2],id==='call'?'Suhbatni boshlash':'Ochish',local[id]);
+    const local={settings:window.nsOpen,rank:window.vpOpenLeaderboard};
+    if(id==='call'){
+      sharedGo('webAction');
+      servicePage.classList.add('direct-page');
+      window.dispatchEvent(new CustomEvent('vibe-direct-ready',{detail:servicePage}));
+    }else if(Object.hasOwn(local,id)){
+      panel(title,selected[2],'Ochish',local[id]);
       local[id]();
     }else if(id==='stories'){
       sharedGo('webAction');
@@ -93,7 +97,10 @@ export function openService(id,user,signIn){
     window.loadUser().finally(async()=>{
       if(!$('webTop'))return;
       if(id!=='policy')await window.vbInitRegistration();
-      if($('webTop'))enter();
+      if($('webTop')){
+        if(!['call','policy'].includes(id))window.dispatchEvent(new Event('vibe-direct-ready'));
+        enter();
+      }
     });
   }else enter();
   document.body.classList.add('w-ready');

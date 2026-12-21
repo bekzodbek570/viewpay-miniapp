@@ -19,9 +19,9 @@ function mountBot(){
   const onHome=()=>home.classList.contains('active');
   let view='',previousScroll=0;
   const navigate=mountDirectory({
-    userId:app?.initDataUnsafe?.user?.id,
+    userId:app?.initDataUnsafe?.user?.id,bot:true,
     makeControl(key){
-      // Keep native button handlers, including the settings, call and rank dialogs.
+      // Keep native button handlers, including the settings and rank dialogs.
       let button=controls.get(key);
       if(!button){
         button=document.createElement('button');
@@ -112,7 +112,7 @@ function mountBot(){
   });
   // Returning from a service keeps the current category, query and scroll offset.
   home.addEventListener('click',e=>{
-    if(e.target.closest('.w-open')&&!e.target.closest('[data-service="call"],[data-service="settings"],[data-service="rank"]')){
+    if(e.target.closest('.w-open')&&!e.target.closest('[data-service="settings"],[data-service="rank"]')){
       previousScroll=window.scrollY;
       $('wQuery').blur();
     }

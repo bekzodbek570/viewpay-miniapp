@@ -120,7 +120,13 @@ export function createWebSessions({member,now=Date.now}){
       return res.status(403).json({error:'Sayt manzilini tekshiring.'});
     const s=session(req);
     if(!s||s.key!==marker)return res.status(401).json({code:'WEB_SESSION_EXPIRED',error:'Saytga qayta kiring.'});
-    req.body.initData=s.initData;
+    if(req.path==='/api/vibe-chat'){
+      req.siteViewer=s.user;
+      const sid=readCookie(req);
+      req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&
+        (cookie===null||readCookie({get:()=>cookie})===sid);
+      delete req.body.initData;
+    }else req.body.initData=s.initData;
     return next();
   }
   return {handle,account,middleware,close:()=>clearInterval(timer)};

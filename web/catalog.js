@@ -17,7 +17,7 @@ export const services=[
  ['weather','Ob-havo','Shaharlar bo‘yicha prognoz','Kundalik','aqua'],
  ['namoz','Namoz vaqtlari','Namoz jadvali va qibla','Kundalik','teal'],
  ['dating','Tanishuv','Yangi tanishuvlar · 18+','Muloqot','pink',true],
- ['call','Vibe Qo‘ng‘iroq','Ovozli va videoaloqa','Muloqot','green',true],
+ ['call','Vibe Qo‘ng‘iroq','Shaxsiy yozishma, ovozli va video qo‘ng‘iroq','Muloqot','green',true],
  ['usta','Vibe Usta','Ustalar va ish e’lonlari','Kundalik','orange'],
  ['rank','Reyting','Ballar va ishtirokchilar','Hordiq','amber'],
  ['serials','Seriallar','Mamlakatlar bo‘yicha','Media','purple'],
@@ -25,4 +25,5 @@ export const services=[
  ['reels','Reels','Qisqa videolar · 18+','Media','violet',true],
  ['settings','Sozlamalar','Profil va shaxsiy ma’lumotlar','Kundalik','muted',true],
 ];
+export const botServices=services.filter(([key])=>key!=='call');
 export const categories=['Barchasi','Ta’lim va AI','Media','Muloqot','Kundalik','Hordiq'];

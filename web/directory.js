@@ -1,5 +1,5 @@
 import {mountChorvoq} from './chorvoq.js';
-import {services,categories} from './catalog.js';
+import {services,botServices,categories} from './catalog.js';
 const $=id=>document.getElementById(id);
 const mark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 17l-6.5 4Z"/></svg>';
 
@@ -14,11 +14,15 @@ const positions={
   serials:[137,1400],stories:[388,1398],reels:[635,1396],settings:[887,1394],
 };
 const order=Object.keys(positions);
-const ordered=[...services].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+
 const lookup=new Map(services.map(service=>[service[0],service]));
 const defaults=['ai','talaba','tv','music'];
 const labels={dictionary:'Lug‘at',namoz:'Namoz',call:'Qo‘ng‘iroq',nearby:'Yaqinim',suhbat:'Suhbat',usta:'Usta'};
-export function shortcutsFor(keys){
+export function shortcutsFor(keys,bot=false){
+  if(bot&&Array.isArray(keys)&&keys.includes('call')){
+    const replacement=defaults.find(k=>!keys.includes(k));
+    keys=keys.map(k=>k==='call'?replacement:k);
+  }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
 function picture(key){
@@ -33,7 +37,7 @@ function button(label){
   b.textContent=label;
   return b;
 }
-function mountEditor(getQuick,apply){
+function mountEditor(ordered,getQuick,apply){
   const dialog=$('wEditDialog'),slots=$('wSlots'),options=$('wOptions');
   let draft,index=0;
   function refresh(){
@@ -75,14 +79,15 @@ function mountEditor(getQuick,apply){
 }
 // The menu uses real links on the website, and in-app controls in Telegram.
 // Only the website owns location.hash. Telegram keeps its launch parameters.
-export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterDraw}){
+export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onView,afterDraw}){
 
+  const ordered=[...(bot?botServices:services)].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   mountChorvoq($('wHero'),$('wToday'),$('wScene'),$('wTimeDialog'));
   const storageKey='vibe.quick.'+(userId||'guest');
   let quick=shortcutsFor();
-  try{quick=shortcutsFor(JSON.parse(localStorage.getItem(storageKey)))}catch{}
-  mountEditor(()=>quick,draft=>{
-    quick=shortcutsFor(draft);
+  try{quick=shortcutsFor(JSON.parse(localStorage.getItem(storageKey)),bot)}catch{}
+  mountEditor(ordered,()=>quick,draft=>{
+    quick=shortcutsFor(draft,bot);
     try{localStorage.setItem(storageKey,JSON.stringify(quick))}catch{}
     draw();
   });
@@ -100,7 +105,7 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
   let saved=new Set(),category=categories[0],onlySaved=false;
   try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
   const norm=s=>s.toLowerCase().replace(/['‘’ʻʼ\x60]/g,'').trim();
-  const keywords={ai:'deepseek gpt chatgpt sun’iy intellekt',videos:'kino film kinozal',music:'musiqa muzika qo‘shiq mp3',tv:'televizor televizion sport online tv',talaba:'universitet o‘qish mustaqil ish kurs test slayd',translator:'tarjima til',suhbat:'chat ovoz',call:'aloqa telefon',nearby:'masjid oshxona xarita',namoz:'azon masjid',books:'kitob o‘qish badiiy',stories:'story istorya',
+  const keywords={ai:'deepseek gpt chatgpt sun’iy intellekt',videos:'kino film kinozal',music:'musiqa muzika qo‘shiq mp3',tv:'televizor televizion sport online tv',talaba:'universitet o‘qish mustaqil ish kurs test slayd',translator:'tarjima til',suhbat:'chat ovoz',call:'aloqa telefon chat sms xabar video audio suhbat vibe id',nearby:'masjid oshxona xarita',namoz:'azon masjid',books:'kitob o‘qish badiiy',stories:'story istorya',
     dictionary:'ingliz tili english definition definitions dictionary vocabulary word meaning talaffuz so‘zlar iboralar ta’rif misollar tarjima o‘zbekcha inglizcha',
     life:'vibe city hayot shahar uy mashina biznes o‘yin kasb tanga bilim bahsi',
     guide:'yordamchi id karta pasport konsullik rossiya moskva migratsiya patent snils inn o‘zbekiston haydovchi guvohnoma nikoh tug‘ilganlik nafaqa pensiya soliq jarima my.gov.uz',
@@ -157,8 +162,9 @@ export function mountDirectory({userId,makeControl,shortcuts,reset,onView,afterD
     for(const item of filtered)grid.append(control(item));
     const empty=$('wEmpty');
     empty.hidden=!!filtered.length;
-    empty.querySelector('h3').textContent=onlySaved&&!saved.size?'Hali xizmat saqlanmadi':'Xizmat topilmadi';
-    empty.querySelector('p').textContent=onlySaved&&!saved.size?'Kerakli xizmatdagi xatcho‘p belgisini bosing.':'Boshqa so‘z yoki toifani tanlang.';
+    const noSaved=onlySaved&&!ordered.some(([id])=>saved.has(id));
+    empty.querySelector('h3').textContent=noSaved?'Hali xizmat saqlanmadi':'Xizmat topilmadi';
+    empty.querySelector('p').textContent=noSaved?'Kerakli xizmatdagi xatcho‘p belgisini bosing.':'Boshqa so‘z yoki toifani tanlang.';
     afterDraw?.();
   }
   function navigate(view='',scroll=true){

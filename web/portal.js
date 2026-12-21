@@ -49,6 +49,10 @@ async function signIn(next=''){
 async function signOut(){
   try{
     await post('/api/site/logout',{key:account.initData});
+    if('BroadcastChannel' in window){
+      const channel=new BroadcastChannel('vibe.session');
+      channel.postMessage('logout');channel.close();
+    }
     location.replace('/sayt');
   }catch(e){$('wStatus').textContent=e.message}
 }
@@ -87,10 +91,20 @@ $('wLoginForm').onsubmit=async e=>{
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 
+async function startDirect(page=null){
+  if(!account||!signed)return;
+  try{
+    const {openDirect}=await import('./direct.js');
+    await openDirect({account,page});
+  }catch{
+    if(page)page.textContent='Suhbat ochilmadi. Sahifani yangilab ko‘ring.';
+  }
+}
+window.addEventListener('vibe-direct-ready',e=>startDirect(e.detail||null));
 if(id){
   openService(id,signed,signIn);
 }else{
-  if(signed)registration({account:()=>account,auth:()=>account.initData}).start();
+  if(signed)registration({account:()=>account,auth:()=>account.initData}).start().then(()=>startDirect());
   const status=document.createElement('span');
   status.id='wNetwork';
   const connection=()=>{

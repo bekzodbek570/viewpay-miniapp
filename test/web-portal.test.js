@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { get as httpGet } from 'node:http';
 import { createWebSessions } from '../api/_lib/web-session.js';
-import { services } from '../web/catalog.js';
+import { services,botServices } from '../web/catalog.js';
 import { localDate, phaseAt } from '../web/chorvoq.js';
 import { shortcutsFor } from '../web/directory.js';
 import { telegramWebhookSecret } from '../api/telegram-webhook-owner.js';
@@ -35,7 +35,7 @@ function fixture(t,member=async()=>true){
   }
   function access(path,marker,cookie,origin='https://'+host){
     const req=request(path,{initData:marker},{cookie,origin}),res=response();
-    auth.middleware(req,res,()=>res.forwarded=req.body.initData);
+    auth.middleware(req,res,()=>{res.forwarded=req.body.initData;res.siteViewer=req.siteViewer;res.siteActive=req.siteActive});
     return res;
   }
   return {send,access,advance:n=>time+=n};
@@ -138,7 +138,15 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('ai-chat',key,cookie).forwarded,initData);
   assert.equal(access('life',key,cookie).forwarded,initData);
   assert.equal(access('me',initData,'').forwarded,initData);
+  const direct=access('vibe-chat',key,cookie);
+  assert.equal(direct.siteViewer.id,12345);
+  assert.equal(direct.forwarded,undefined);
+  assert.equal(direct.siteActive(cookie),true);
+  assert.equal(direct.siteActive('unrelated=123'),false);
+  assert.equal(access('vibe-chat',initData,cookie).siteViewer,undefined);
+  assert.equal(access('vibe-chat',key,'').code,401);
   assert.equal((await send('logout',{key},{cookie})).code,200);
+  assert.equal(direct.siteActive(),false);
   assert.equal(access('me',key,cookie).code,401);
 });
 test('Codes expire in two minutes and web sessions expire independently',async t=>{
@@ -254,7 +262,13 @@ test('Telegram and the website share one directory while preserving native launc
   assert.equal((await get('/web/bot.html')).status,404);
   const native=[...bot.matchAll(/data-bot-service="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(native.length,new Set(native).size);
-  assert.deepEqual(services.map(([key])=>key).filter(key=>!native.includes(key)),['videos','serials','stories','reels']);
+  assert.doesNotMatch(bot,/vqOpenDialog|Vibe Qo‘ng‘iroq|vqCall|call_incoming|vibe-chat|data-bot-service="call"/);
+  assert.equal(botServices.some(([id])=>id==='call'),false);
+  assert.equal(services.some(([id])=>id==='call'),true);
+  assert.equal((await get('/sayt/call')).status,200);
+  assert.deepEqual(shortcutsFor(['books','tv','call','ai'],true),['books','tv','talaba','ai']);
+  assert.deepEqual(shortcutsFor(['books','tv','call','ai']),['books','tv','call','ai']);
+  assert.deepEqual(botServices.map(([key])=>key).filter(key=>!native.includes(key)),['videos','serials','stories','reels']);
   const pages=Array.from(bot.matchAll(/<section [^>]+>/g),m=>m[0]).filter(tag=>tag.includes('class="page"'));
   for(const id of ['videos','serials','stories','reels']){
     assert.ok(pages.some(tag=>tag.includes('id="'+id+'"')),id);

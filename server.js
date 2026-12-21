@@ -1,4 +1,5 @@
 import express from "express";
+import { createSiteChat } from "./api/vibe-chat.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
 import { installPortal } from "./api/_lib/web-portal.js";
@@ -24,7 +25,7 @@ async function loadHandler(file) {
   }
 }
 const meHandler = await loadHandler("./api/me.js");
-const vibeChatHandler = await loadHandler("./api/vibe-chat.js");
+const siteChat = createSiteChat();
 const storiesHandler = await loadHandler("./api/stories.js");
 const telegramBotWebhook = await loadHandler("./api/webhook.js");
 const youtubeHandler = await loadHandler("./api/youtube.js");
@@ -53,6 +54,7 @@ const APP_URL =
     : "")).replace(/\/+$/, "");
 
 app.use("/api/site",express.json({limit:"18kb"}));
+app.use("/api/vibe-chat",express.json({limit:"16kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));
 app.use("/api/life",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));
@@ -243,6 +245,7 @@ app.post('/api/voice',(req,res)=>{
 function attachVoice(server){
  const hub=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
+  if(req.url==='/api/site-direct')return siteChat.upgrade(req,socket,head);
   if(req.url!=='/api/voice-stream')return socket.destroy();
   hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws));
  });
@@ -340,7 +343,7 @@ app.get("/web/hls.min.js", (_req, res) => {
 // ---- Mavjud endpointlaringiz ----
 app.post("/api/me", meHandler);
 // Vibe chat va qo‘ng‘iroq (api/vibe-chat.js to‘liq boshqaradi)
-app.post("/api/vibe-chat", vibeChatHandler);
+app.post("/api/vibe-chat", siteChat.connect);
 // Vibe Tanishuv: profil saqlash va boshqa tanishuv API amallari
 app.post("/api/dating", datingHandler);
 app.post("/api/stories", storiesHandler);
