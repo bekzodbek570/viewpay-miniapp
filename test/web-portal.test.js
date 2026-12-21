@@ -144,6 +144,13 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal(access('site-preferences',key,'').code,401);
   assert.equal(access('site-preferences',key,cookie,'https://example.org').code,403);
   assert.equal(access('site-preferences',initData,cookie).siteViewer,undefined);
+  const timeline=access('site-feed',key,cookie);
+  assert.equal(timeline.siteViewer.id,12345);
+  assert.equal(timeline.forwarded,undefined);
+  assert.equal(timeline.siteActive(),true);
+  assert.equal(access('site-feed',key,'').code,401);
+  assert.equal(access('site-feed',key,cookie,'https://example.org').code,403);
+  assert.equal(access('site-feed',initData,cookie).siteViewer,undefined);
   const direct=access('vibe-chat',key,cookie);
   assert.equal(direct.siteViewer.id,12345);
   assert.equal(direct.forwarded,undefined);
@@ -154,6 +161,7 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   assert.equal((await send('logout',{key},{cookie})).code,200);
   assert.equal(direct.siteActive(),false);
   assert.equal(prefs.siteActive(),false);
+  assert.equal(timeline.siteActive(),false);
   assert.equal(access('me',key,cookie).code,401);
 });
 test('Codes expire in two minutes and web sessions expire independently',async t=>{
@@ -255,6 +263,17 @@ test('Telegram and the website share one directory while preserving native launc
     assert.ok(entry.includes('rel="stylesheet" href="/web/theme.css"'));
     assert.ok(!entry.includes('<!--web:brand-->'));
   }
+  await t.test('Public feed is linked only in the website navigation',async()=>{
+    const feed=await (await get('/sayt/feed')).text();
+    assert.match(website,/href="\/sayt\/feed#new"/);
+    assert.match(website,/id="wFeed"/);
+    assert.match(feed,/id="wfPanel"/);
+    assert.match(feed,/id="wfEditor"/);
+    assert.doesNotMatch(feed,/telegram-web-app\.js|botDirectory|id="wGrid"/);
+    assert.doesNotMatch(bot,/wMobileNav|wfPanel|wFeed|feed\.(css|js)|sayt\/feed/);
+    for(const name of ['feed.js','feed.css'])assert.equal((await get('/web/'+name)).status,200);
+    assert.equal((await get('/web/feed.html')).status,404);
+  });
   await t.test('Website settings and photo controls are isolated from the Telegram Mini App',async()=>{
     const page=await (await get('/sayt/settings')).text();
     assert.match(page,/id="wsUpload"/);

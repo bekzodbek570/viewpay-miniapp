@@ -1,0 +1,60 @@
+<main id="wfPanel" class="w-wrap">
+  <div class="wf-title">
+    <a class="wf-round" href="/sayt" aria-label="Bosh sahifaga qaytish"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+    <h1>Lenta</h1>
+    <button id="wfRefresh" type="button" class="wf-round" aria-label="Yangilash"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-13v7h-7"/></svg></button>
+    <button id="wfNew" type="button" class="wf-primary"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Yangi post</button>
+  </div>
+  <div id="wfTabs" role="group" aria-label="Lenta bo‘limlari">
+    <button type="button" data-tab="latest" aria-pressed="true">Barchasi</button>
+    <button type="button" data-tab="mine" aria-pressed="false">Postlarim</button>
+    <button type="button" data-tab="reports" hidden aria-pressed="false">Shikoyatlar</button>
+  </div>
+  <div id="wfStatus" role="status">Postlar yuklanmoqda…</div>
+  <section id="wfList" aria-label="Postlar"></section>
+  <section id="wfEmpty" class="wf-box" hidden>
+    <div class="wf-cover" aria-hidden="true"><div class="wf-envelope">
+      <svg viewBox="0 0 24 24"><path d="M14 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/><path d="m9 12 9-9q1.5-1.5 3 0t0 3l-9 9-4 1Z"/></svg>
+    </div></div>
+    <h2 id="wfEmptyTitle"></h2><p id="wfEmptyHint"></p>
+    <button id="wfFirst" type="button" class="wf-primary">Post yozish</button>
+  </section>
+  <button id="wfMore" type="button" hidden>Yana ko‘rsatish</button>
+  <div id="wfNotice" role="status" hidden></div>
+
+  <dialog id="wfEditor" class="w-dialog wf-dialog" aria-labelledby="wfTitle">
+    <button type="button" class="w-close" aria-label="Yopish">×</button>
+    <h2 id="wfTitle">Yangi post</h2>
+    <form id="wfForm">
+      <label id="wfAliasLabel">Lentadagi ismingiz yoki taxallusingiz<input id="wfAlias" type="text" minlength="2" maxlength="32" placeholder="Masalan, Bahor" autocomplete="off" required></label>
+      <textarea id="wfText" rows="4" maxlength="1600" placeholder="Nima haqida yozmoqchisiz?" aria-label="Post matni"></textarea>
+      <div class="wf-preview" hidden id="wfPreview"><img id="wfImage" alt="Tanlangan surat"><button class="wf-round" type="button" id="wfClearImage" aria-label="Suratni olib tashlash">×</button></div>
+      <div class="wf-tools">
+        <input id="wfFile" type="file" accept="image/*" hidden>
+        <button id="wfPhoto" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 5"/></svg>Rasm qo‘shish</button>
+        <small id="wfCount">0 / 1600</small>
+      </div>
+      <p class="wf-public"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>Post va lentadagi ismingizni hamma, jumladan mehmonlar ham ko‘radi.</span></p>
+      <p id="wfError" class="wf-error" role="alert"></p>
+      <button class="wf-primary" id="wfPublish" type="submit">E’lon qilish</button>
+    </form>
+  </dialog>
+  <dialog id="wfThread" class="w-dialog wf-dialog" aria-labelledby="wfThreadTitle">
+    <button type="button" class="w-close" aria-label="Yopish">×</button>
+    <h2 id="wfThreadTitle">Izohlar</h2>
+    <div id="wfComments"></div>
+    <form id="wfReply" hidden>
+      <label>Lentadagi ismingiz yoki taxallusingiz<input id="wfReplyName" type="text" minlength="2" maxlength="32" placeholder="Ism yoki taxallus" autocomplete="off" required></label>
+      <div><textarea id="wfReplyText" rows="2" required maxlength="400" aria-label="Izoh matni" placeholder="Izoh yozing…"></textarea>
+        <button id="wfReplySend" type="submit" class="wf-primary" aria-label="Izohni yuborish"><svg viewBox="0 0 24 24"><path d="m4 4 17 8-17 8 3-8Zm3 8h14"/></svg></button>
+      </div>
+      <small>Izoh va ismingiz hammaga ko‘rinadi.</small>
+    </form>
+    <button type="button" class="wf-primary" id="wfReplyLogin">Izoh yozish uchun kirish</button>
+    <p class="wf-error" id="wfReplyError" role="alert"></p>
+  </dialog>
+  <dialog id="wfActions" class="w-dialog wf-dialog" aria-labelledby="wfActionsTitle">
+    <button type="button" class="w-close" aria-label="Yopish">×</button>
+    <h2 id="wfActionsTitle">Post</h2><div id="wfChoices"></div>
+  </dialog>
+</main>

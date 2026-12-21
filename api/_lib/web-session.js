@@ -5,7 +5,7 @@ import { verifyTelegramInitData } from '../telegram-auth.js';
 // and a separate request token. Neither can authenticate requests on its own.
 const cookie = '__Host-vibe_web';
 const ttl = 12 * 60 * 60 * 1000;
-const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat','site-preferences',
+const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed',
   'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
 function fromSite(req) {
@@ -120,7 +120,7 @@ export function createWebSessions({member,now=Date.now}){
       return res.status(403).json({error:'Sayt manzilini tekshiring.'});
     const s=session(req);
     if(!s||s.key!==marker)return res.status(401).json({code:'WEB_SESSION_EXPIRED',error:'Saytga qayta kiring.'});
-    if(req.path==='/api/vibe-chat'||req.path==='/api/site-preferences'){
+    if(['/api/vibe-chat','/api/site-preferences','/api/site-feed'].includes(req.path)){
       req.siteViewer=s.user;
       const sid=readCookie(req);
       req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&

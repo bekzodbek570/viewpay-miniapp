@@ -100,3 +100,30 @@ body.w-home[data-layout=list] .w-pin svg{width:19px;height:19px}
   #wNetwork{font-size:0;gap:0}
   #wNetwork::before{width:8px;height:8px}
 }
+
+/* Website-only mobile navigation, outside the shared Mini App directory. */
+#wMobileNav{display:none}
+@media(min-width:741px) and (max-width:1090px){
+  #webTop .w-line{gap:16px}
+  #webTop .w-links{gap:14px}
+  #webTop .w-links a{font-size:13px}
+  #webTop .w-actions{gap:13px}
+  #webTop .w-tg{display:none}
+  #webTop #wLogin.ws-signed #wLabel{max-width:72px}
+}
+@media(max-width:740px){
+  body.w-home:not(.w-customize){--nav-height:calc(65px + env(safe-area-inset-bottom,0px));padding-bottom:var(--nav-height)}
+  .w-home:not(.w-customize) #wMobileNav{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+    position:fixed;inset:auto 0 0;z-index:85;height:var(--nav-height);
+    padding:3px 4px calc(3px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--ws-line,#263650);background:var(--site-bg,#0a101d)
+  }
+  #wMobileNav a{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+    color:var(--ws-sub,#afbdd3);font:560 clamp(10px,2.7vw,12px)/1.2 var(--face);height:54px;white-space:nowrap;letter-spacing:-.02em}
+  #wMobileNav a[aria-current]{color:var(--gold)}
+  #wMobileNav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #wMobileNav #wNavPost{width:45px;height:42px;border-radius:15px;justify-self:center;background:var(--gold);color:var(--ws-on,#11192b)}
+  #wMobileNav #wNavPost svg{width:26px;height:26px;stroke-width:2.2}
+  body.w-home:not(.w-customize) .vd-toast{bottom:calc(var(--nav-height) + 10px)}
+}

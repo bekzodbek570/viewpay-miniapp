@@ -53,6 +53,7 @@ const APP_URL =
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
     : "")).replace(/\/+$/, "");
 
+app.use("/api/site-feed",express.json({limit:"360kb"}));
 app.use("/api/site",express.json({limit:"18kb"}));
 app.use("/api/vibe-chat",express.json({limit:"16kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));

@@ -122,14 +122,20 @@ async function startDirect(page=null){
   }
 }
 window.addEventListener('vibe-direct-ready',e=>startDirect(e.detail||null));
-if(id&&id!=='settings'){
+if(id&&!['settings','feed'].includes(id)){
   window.addEventListener('vibe-direct-ready',()=>personal.registered(window.vbGetProfile?.()));
   openService(id,signed,signIn);
 }else{
   const signup=registration({account:()=>account,auth:()=>account.initData,onChange:p=>personal.registered(p)});
   const ready=signed?signup.start():Promise.resolve();
   if(signed)ready.then(()=>startDirect());
-  if(id==='settings'){
+  if(id==='feed'){
+    $('wFeed').setAttribute('aria-current','page');
+    $('wNavFeed').setAttribute('aria-current','page');
+    Promise.all([profileReady,ready,import('./feed.js')]).then(([, ,page])=>
+      page.mountFeed({account,signIn,post})
+    ).catch(()=>{$('wfStatus').hidden=false;$('wfStatus').textContent='Lenta ochilmadi. Sahifani yangilang.'});
+  }else if(id==='settings'){
     $('wSettings').setAttribute('aria-current','page');
     if(signed)post('/api/me',{initData:account.initData}).then(me=>{
       if(me.admin)for(const link of document.querySelectorAll('.ws-admin'))link.hidden=false;
@@ -140,6 +146,7 @@ if(id&&id!=='settings'){
   }else profileReady.then(()=>mountHome());
 }
 function mountHome(){
+  $('wNavHome').setAttribute('aria-current','page');
   const status=document.createElement('span');
   status.id='wNetwork';
   const connection=()=>{
