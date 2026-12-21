@@ -443,3 +443,26 @@ test('Telegram and the website share one directory while preserving native launc
   const styleRes=await get(style);assert.match(styleRes.headers.get('cache-control'),/public, max-age=31536000, immutable/);assert.match(styleRes.headers.get('content-type'),/text\/css/);assert.match(await styleRes.text(),/#webTop/);
   assert.equal((await get('/sayt/missing')).status,404);
 });
+
+test('Private connection preview is protected by the real website session and Russian address',async t=>{
+  const {default:express}=await import('express'),{installPortal}=await import('../api/_lib/web-portal.js');
+  const {send,store}=fixture(t);
+  const admin=await send('login',{code:(await send('code',{initData:signed(8728511614)})).value.code});
+  const normal=await send('login',{code:(await send('code',{initData:signed(12345)})).value.code});
+  const app=express();installPortal(app,{openSessions:async()=>({store})});
+  const srv=app.listen(0,'127.0.0.1');t.after(()=>srv.close());
+  await new Promise(resolve=>srv.once('listening',resolve));
+  async function check(cookie,ip){
+    const headers={'x-real-ip':ip};
+    if(cookie)headers.cookie=cookie.split(';')[0];
+    const response=await fetch('http://127.0.0.1:'+srv.address().port+'/api/site-connection-region',{headers});
+    assert.match(response.headers.get('cache-control'),/private, no-store/);
+    const data=await response.json();assert.deepEqual(Object.keys(data),['allowed']);
+    return data.allowed;
+  }
+  assert.equal(await check(admin.cookie,'77.88.8.8'),true);
+  assert.equal(await check(admin.cookie,'8.8.8.8'),false);
+  assert.equal(await check(admin.cookie,'213.230.64.1'),false);
+  assert.equal(await check(normal.cookie,'77.88.8.8'),false);
+  assert.equal(await check('','77.88.8.8'),false);
+});

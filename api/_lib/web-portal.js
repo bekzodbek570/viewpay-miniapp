@@ -10,6 +10,7 @@ import { createPremiumExport } from './site-premium-files.js';
 import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
+import { personalConnectionAvailable } from './personal-connection.js';
 import { services,fastRoutes } from '../../web/catalog.js';
 import { directoryPreview } from '../../web/directory.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
@@ -20,7 +21,7 @@ const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium']);
 const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
-for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css'])assets.add(name);
+for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
 for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp','chorvoq-mobile.webp','menu-icons-mobile.webp'])assets.add(name);
@@ -173,6 +174,12 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
+  app.get('/api/site-connection-region',async(req,res)=>{
+    privatePage(res);
+    let account;
+    try{account=await login.account(req)}catch{}
+    res.json({allowed:await personalConnectionAvailable(req,account)});
+  });
   app.get('/api/site/auth-callback',(req,res,next)=>login.authCallback(req,res).catch(next));
   app.get('/web/v/:version/:asset',(req,res)=>{
     const {version,asset}=req.params;

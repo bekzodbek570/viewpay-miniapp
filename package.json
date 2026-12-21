@@ -14,6 +14,7 @@
     "dejavu-fonts-ttf": "2.37.3",
     "docx": "9.5.1",
     "express": "^4.21.2",
+    "geoip-country": "5.0.202612190236",
     "hls.js": "1.7.5",
     "pdfjs-dist": "4.10.38",
     "pdfkit": "0.17.2",

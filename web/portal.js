@@ -282,6 +282,10 @@ function mountUnified(){
   const ready=Promise.all([profileReady,serverCheck]).then(([,ok])=>{
     if(!ok)return false;
     admitted=true;document.body.classList.add('w-ready');refresh();main.inert=false;
+    // Private preview only; not even an additional request for other visitors.
+    if(String(signed?.id)==='8728511614'){
+      import('./personal-connection.js').then(m=>m.mountPersonalConnection({anchor:$('wDaily'),account})).catch(()=>{});
+    }
     if(signed)startDirect();
     return true;
   });
