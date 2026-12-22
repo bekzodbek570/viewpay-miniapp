@@ -182,6 +182,104 @@ test("creates a constrained code-change PR for admin approval", async () => {
   }
 });
 
+async function withCodeProposal(proposal, run, sources = {
+  "api/ai.js": "const label = 'old';\n",
+  "api/online.js": "const status = 'online';\n",
+}) {
+  const savedFetch = globalThis.fetch;
+  const savedEnv = {
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+  };
+  const writes = [];
+  process.env.GITHUB_TOKEN = "test-github-token";
+  process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    const method = options.method || "GET";
+    let result = {};
+    if (url.hostname === "api.deepseek.com") {
+      const prompt = JSON.parse(options.body).messages.at(-1).content;
+      const content = prompt.includes("Classify the admin's latest message")
+        ? JSON.stringify({ kind: "code", answer: "Tayyor", paths: Object.keys(sources) })
+        : typeof proposal === "string" ? proposal : JSON.stringify(proposal);
+      result = { choices: [{ message: { content } }] };
+    } else {
+      if (method !== "GET") writes.push({ path: url.pathname, method, body: JSON.parse(options.body) });
+      const sourcePath = Object.keys(sources).find((path) => url.pathname.endsWith(`/contents/${path}`));
+      if (sourcePath) {
+        result = { encoding: "base64", content: Buffer.from(sources[sourcePath]).toString("base64"), sha: "sha" };
+      } else if (url.pathname.endsWith("/git/ref/heads/main")) {
+        result = { object: { sha: "base-sha" } };
+      } else if (url.pathname.endsWith("/pulls") && method === "POST") {
+        result = { number: 123, html_url: "https://github.com/example/example/pull/123" };
+      }
+    }
+    return new Response(JSON.stringify(result), { status: 200 });
+  };
+  try {
+    await run(() => createOrUpdateDesignDraft({
+      adminId: "8728511614",
+      request: "Update the label",
+    }), writes);
+  } finally {
+    globalThis.fetch = savedFetch;
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+test("accepts a change to only one of several selected files", async () => {
+  await withCodeProposal({
+    changes: [{ path: "api/ai.js", edits: [{ find: "'old'", replace: "'new'" }] }],
+  }, async (create, writes) => {
+    const draft = await create();
+    assert.deepEqual(draft.files, ["api/ai.js"]);
+    const fileWrites = writes.filter(({ method }) => method === "PUT");
+    assert.equal(fileWrites.length, 1);
+    assert.match(fileWrites[0].path, /\/contents\/api\/ai\.js$/);
+    assert.equal(Buffer.from(fileWrites[0].body.content, "base64").toString(), "const label = 'new';\n");
+  });
+});
+
+test("rejects malformed or unsafe proposals before creating a branch", async () => {
+  const valid = { path: "api/ai.js", edits: [{ find: "'old'", replace: "'new'" }] };
+  const invalid = [
+    "not-json",
+    null,
+    [],
+    {},
+    { changes: [] },
+    { changes: [null] },
+    { changes: [{ ...valid, path: "api/ai-chat.js" }] },
+    { changes: [valid, valid] },
+    { changes: [{ ...valid, edits: [null] }] },
+    { changes: [{ ...valid, edits: [{ find: "'missing'", replace: "x" }] }] },
+    { changes: [{ ...valid, edits: [{ find: "'old'", replace: "'old'" }] }] },
+  ];
+  for (const proposal of invalid) {
+    await withCodeProposal(proposal, async (create, writes) => {
+      await assert.rejects(create(), (error) => {
+        assert.ok(error instanceof Error);
+        assert.doesNotMatch(error.message, /Cannot read|is not iterable|TypeError/);
+        return true;
+      });
+      assert.deepEqual(writes, []);
+    });
+  }
+});
+
+test("rejects overlapping occurrences of a patch find string", async () => {
+  await withCodeProposal({
+    changes: [{ path: "api/ai.js", edits: [{ find: "aa", replace: "b" }] }],
+  }, async (create, writes) => {
+    await assert.rejects(create(), /patch mos kelmadi yoki bir nechta/);
+    assert.deepEqual(writes, []);
+  }, { "api/ai.js": "aaa" });
+});
+
 test("supports a large Mini App source file in a code-change PR", async () => {
   const savedFetch = globalThis.fetch;
   const savedEnv = {
