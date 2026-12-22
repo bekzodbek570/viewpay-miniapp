@@ -316,3 +316,29 @@ body.w-service.w-call #webTop #wSettings,body.w-service.w-call #webTop #wBurger{
 body.w-service #wHomeSurface.page.active{max-width:none!important;padding:0!important;margin:0!important;width:auto!important}
 body.w-service.w-home #wSub{display:none!important}
 body.w-service #wHomeSurface[hidden]{display:none!important}
+
+/* Private admin safety panel, compact cards for a phone. */
+.w-mod-tabs,.w-mod-controls,.w-mod-search{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.w-mod-tabs>button{flex:1}
+.w-mod-tabs>button[aria-pressed=true]{background:#e2af62;color:#241a0d;border-color:#e2af62}
+.w-mod-search input{flex:1;min-width:140px;padding:12px;color:#eaf4ff;background:#152239;border:1px solid #536984;border-radius:12px}
+.w-mod-body{min-width:0}
+.w-mod-explain{color:#bac9d9;font-size:13px;line-height:1.55}
+.w-mod-rows{display:grid;gap:12px}
+.w-mod-card{min-width:0;border:1px solid #3b5068;border-radius:18px;background:#132238;padding:14px;color:#f2f7ff;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.w-mod-card h3{margin:0;font:700 17px/1.35 var(--face)}
+.w-mod-card small{color:#abc0d6}
+.w-mod-top,.w-mod-field{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.w-mod-field{font-size:13px}
+.w-mod-field span{color:#b4c6de}
+.w-mod-field strong{text-align:right}
+.w-mod-details{display:grid;gap:8px}
+.w-mod-badge{flex-shrink:0;color:#7ce6b8;background:#173f34;padding:5px 9px;border-radius:30px;font-size:12px}
+.w-mod-badge[data-blocked=true]{color:#ffb1b8;background:#5a2732}
+.w-mod-signals{display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:12px;background:#1a2e45;color:#d9e8fb;font-size:13px}
+.w-mod-signals b{color:#ffcf80}
+.w-mod-danger{background:#562738!important;border-color:#c25b70!important;color:#ffe1e7!important}
+.w-mod-dialog select{display:block;width:100%;margin:8px 0 12px;border:1px solid #677b94;background:#162439;color:#fff;padding:12px;border-radius:12px}
+.w-mod-dialog button{width:100%;margin:6px 0}
+
+.w-mod-card[data-flagged=true]{border:2px solid #e08b44}.w-mod-badge[data-flagged=true][data-blocked=false]{background:#623b23;color:#ffddaa}

@@ -11,6 +11,7 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
+import { createSiteModeration } from './site-moderation.js';
 import { personalConnectionAvailable } from './personal-connection.js';
 import { services,fastRoutes } from '../../web/catalog.js';
 import { directoryPreview } from '../../web/directory.js';
@@ -20,7 +21,7 @@ const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium','invite','registrations']);
-const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','firebase-google.js','firebase-sdk.js']);
+const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js','direct-ring.js'])assets.add(name);
@@ -37,7 +38,8 @@ function privatePage(res){
   res.set('X-Frame-Options','DENY');
 }
 export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences,openSessions=prepareRegistration}={}){
-  const login=createWebSessions({member:canEnterSite,openSessions});
+  const moderation=createSiteModeration({open:openSessions});
+  const login=createWebSessions({member:canEnterSite,openSessions,moderation});
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
   const compressed=new Map();
@@ -171,6 +173,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-premium',wallets.handler);
   app.post('/api/site-premium-file',createPremiumExport(wallets.active));
   app.post('/api/site-referrals',createReferralHandler(openPreferences||prepareRegistration));
+  app.post('/api/site-moderation',moderation.handler);
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);
@@ -218,7 +221,9 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     let account;try{account=await login.account(req)}catch{
       return res.status(503).type('html').send('<meta charset="utf-8"><h2>VibeGo.uz · Ulanish vaqtincha ishlamayapti</h2><p>Hisobingizdan chiqilmadi. <a href="">Qayta urinib ko‘ring</a>.</p>');
     }
+    if(req.vibeBlocked)return res.status(403).type('html').send('<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><h2>VibeGo · Hisob bloklangan</h2><p>Administrator bilan bog‘laning.</p>');
     const isOwner=String(account?.initDataUnsafe?.user?.id)==='8728511614';
+    if(id==='registrations')res.set('X-Robots-Tag','noindex');
     if(id==='registrations'&&!isOwner)return res.status(403).type('html').send('<meta charset="utf-8"><p>Bu sahifa faqat administrator uchun.</p><a href="/sayt">Bosh sahifa</a>');
     const unifiedRoute=!id||fastRoutes.includes(id);
     const code='<script>window.VIBE_WEB='+json({account,id,shell:unifiedRoute,providers:login.providers()})+';</script>';

@@ -67,6 +67,19 @@ export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit =
       const {error}=await (await files()).remove(paths.map(path=>path+".json"));
       if(error&&!missing(error))throw error;
     },
+    async moderationNetworkList(offset=0,limit=100,expiredFirst=false){
+      if(!Number.isSafeInteger(offset)||offset<0||offset>10025||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid pagination');
+      const bucket=await files(),{data,error}=await bucket.list('moderation/ip-blocks',{offset,limit,sortBy:{column:'updated_at',order:expiredFirst?'asc':'desc'}});
+      if(error)throw error;
+      return (data||[]).map(x=>({name:x.name,updatedAt:x.updated_at||x.created_at||null}));
+    },
+    async moderationList(offset=0,limit=25,expiredFirst=false,blocked=false){
+      if(!Number.isSafeInteger(offset)||offset<0||offset>10025||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid pagination');
+      const dir=blocked?'moderation/blocked':'moderation/activity',bucket=await files();
+      const {data,error}=await bucket.list(dir,{offset,limit,sortBy:{column:'updated_at',order:expiredFirst?'asc':'desc'}});
+      if(error)throw error;
+      return (data||[]).map(x=>({name:x.name,updatedAt:x.updated_at||x.created_at||null}));
+    },
     async referralList(dir,offset=0,limit=100,sort='name'){
       if(!/^(?:members|referrals\/joins(?:\/(?:[0-9]{5,15}|vibe_[a-f0-9]{32}))?)$/.test(dir))throw Error('Invalid referral namespace');
       if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid pagination');

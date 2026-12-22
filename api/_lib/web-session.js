@@ -13,7 +13,7 @@ const flowCookie='__Host-vibe_passkey';
 const oauthCookie='__Host-vibe_oauth';
 const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
-const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-referrals']);
+const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-referrals','site-moderation']);
 const independent=new Set(['profile','me','school','life']);
 export const sessionTTL = 30 * 24 * 60 * 60 * 1000;
 const sessionPath=id=>'website/sessions/'+createHash('sha256').update('vibe-session-id:'+id).digest('hex');
@@ -33,7 +33,7 @@ function unseal(id,record){
 }
 const telegramValid=(session,now)=>session.initData&&Number(new URLSearchParams(session.initData).get('auth_date'))*1000+86400000>now&&verifyTelegramInitData(session.initData)?.id===session.user.id;
 const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed','site-premium','site-premium-file',
-  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life','site-referrals']);
+  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life','site-referrals','site-moderation']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
 function fromSite(req) {
   const host = req.get('host');
@@ -52,8 +52,19 @@ function safeUser(u){
   }
   return user;
 }
-export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions})}){
+export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null}){
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
+  const blockedMessage='Hisobingiz administrator tomonidan bloklangan.';
+  const blocked=(req,id,fresh=false)=>moderation?Promise.all([moderation.isBlocked(String(id),{fresh}),moderation.isIpBlocked?.(req,String(id),{fresh})||false]).then(values=>values.some(Boolean)):Promise.resolve(false);
+  function seen(req,user,provider,res=null){
+    if(!moderation)return;
+    try{Promise.resolve(moderation.observe(req,user,provider)).catch(()=>{})}catch{}
+    if(res&&!req.vibeRateWatch&&typeof res.once==='function'){
+      req.vibeRateWatch=true;
+      res.once('finish',()=>{if(res.statusCode===429)try{Promise.resolve(moderation.observe(req,user,provider,{rateLimited:true})).catch(()=>{})}catch{}});
+    }
+  }
+  moderation?.setOnBlock?.(id=>{for(const [key,value] of sessions){if(String(value.user?.id)===String(id))sessions.delete(key)}});
   let cleanedAt=0;
   function cleanExpired(store){
     const t=now();
@@ -110,7 +121,11 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   function publicAccount(s){
     return s?{initData:s.key,initDataUnsafe:{user:s.user},...(telegramValid(s,now())?{}:{standalone:true})}:null;
   }
-  async function account(req){return publicAccount(await session(req))}
+  async function account(req){
+    const s=await session(req);if(!s)return null;
+    if(await blocked(req,s.user.id)){req.vibeBlocked=true;return null}
+    seen(req,s.user,s.provider||'website');return publicAccount(s);
+  }
   function setCookie(res,id,seconds){
     res.setHeader('Set-Cookie',cookie+'='+id+'; Path=/; Max-Age='+seconds+
       '; Secure; HttpOnly; SameSite=Lax');
@@ -122,6 +137,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     sessions.delete(id);revoked.set(id,{until:now()+sessionTTL});
   }
   async function establish(req,res,link,destination=null,binding=null){
+    if(await blocked(req,link.user.id,true)){
+      if(destination)return res.status(403).type('html').send('<meta charset="utf-8"><h2>Hisob bloklangan</h2><p>Administrator bilan bog‘laning.</p>');
+      return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage});
+    }
     const id=randomBytes(32).toString('base64url'),key='site:'+randomBytes(24).toString('base64url');
     const value={user:link.user,provider:link.provider||(link.initData?'telegram':'passkey'),initData:link.initData||null,until:now()+sessionTTL,key};
     const {store}=await openSessions();
@@ -132,7 +151,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       for(const old of previous)await revoke(old);
     }catch(error){await store.remove(sessionPath(id));throw error}
     if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
-    sessions.set(id,value);setCookie(res,id,sessionTTL/1000);
+    sessions.set(id,value);setCookie(res,id,sessionTTL/1000);seen(req,value.user,value.provider);
     return destination?res.redirect(303,destination):res.json({ok:true,account:publicAccount(value)});
   }
   async function handle(req,res){
@@ -140,6 +159,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     const fail=(status,error)=>res.status(status).json({error});
     if(!fromSite(req))return fail(403,'Saytni qayta oching.');
     const {action}=req.params;
+    if(moderation&&action!=='logout'&&readCookie(req)){
+      try{const active=await session(req);if(active&&await blocked(req,active.user.id))return fail(403,blockedMessage);}
+      catch{return fail(503,'Kirish xizmati vaqtincha ishlamayapti.')}
+    }
     const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
     if(action==='auth-firebase'){
       if(!passkeyOrigin(req)||req.get('host')!=='vibego.uz')return fail(403,'VibeGo.uz manzilidan kiring.');
@@ -196,6 +219,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const params=new URLSearchParams(initData);
       const auth=Number(params.get('auth_date'))*1000;
       if(!user||Math.abs(now()-auth)>180000)return fail(401,'Botdagi kirish tugmasini qayta bosing.');
+      try{if(await blocked(req,user.id))return fail(403,blockedMessage)}catch{return fail(503,'Kirish xizmati vaqtincha ishlamayapti.')}
       const fingerprint=user.id+'-'+auth;
       if(!limit('issue:'+user.id,5)||!limit('issueIp:'+ip,100)||codes.size>=2000||issued.size>=6000)
         return fail(429,'Bir daqiqadan so‘ng qayta urinib ko‘ring.');
@@ -248,12 +272,25 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   }
   async function middleware(req,res,next){
     const marker=req.body?.initData;
-    if(typeof marker!=='string'||!marker.startsWith('site:'))return next();
+    if(typeof marker!=='string'||!marker.startsWith('site:')){
+      if(moderation&&req.method==='POST'&&allowed.has(req.path.slice(5))&&typeof marker==='string'&&marker.length<=12288){
+        const user=verifyTelegramInitData(marker);
+        if(user){
+          try{if(await blocked(req,user.id))return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage});}
+          catch{return res.status(503).json({error:'Kirish xizmati vaqtincha ishlamayapti.'})}
+          seen(req,user,'telegram',res);
+        }
+      }
+      return next();
+    }
     res.set('Cache-Control','private, no-store');
     if(req.method!=='POST'||!allowed.has(req.path.slice(5))||!fromSite(req))
       return res.status(403).json({error:'Sayt manzilini tekshiring.'});
     let s;try{s=await session(req)}catch{return res.status(503).json({error:'Kirish xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring.'})}
     if(!s||s.key!==marker)return res.status(401).json({code:'WEB_SESSION_EXPIRED',error:'Saytga qayta kiring.'});
+    try{if(await blocked(req,s.user.id)){sessions.delete(readCookie(req));return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage})}}
+    catch{return res.status(503).json({error:'Kirish xizmati vaqtincha ishlamayapti.'})}
+    seen(req,s.user,s.provider||'website',res);
     const endpoint=req.path.slice(5);
     req.siteAuthProvider=s.provider||(s.initData?'telegram':'website');
     const linked=telegramValid(s,now());
@@ -261,7 +298,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(siteOnly.has(endpoint)||(!linked&&independent.has(endpoint))){
       req.siteViewer=s.user;
       const sid=readCookie(req);
-      req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&
+      req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id))&&
         (cookie===null||readCookie({get:()=>cookie})===sid);
       delete req.body.initData;
     }else req.body.initData=s.initData;

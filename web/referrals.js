@@ -4,7 +4,7 @@ const count=n=>new Intl.NumberFormat('uz-UZ').format(n);
 const date=value=>{const time=Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('uz-UZ',{dateStyle:'medium',timeStyle:'short'}).format(time):'Sana saqlanmagan'};
 const source={google:'Google',email:'Email',passkey:'Kirish kaliti',website:'Sayt',telegram:'Telegram'};
 const prizes=[300000,200000,100000];
-export function mountReferralPage(page,account,admin=false){
+function mountReferralReport(page,account,admin=false){
   page.replaceChildren();
   const heading=node('h1',admin?'Admin paneli · Ro‘yxat va takliflar':'Do‘stlarni taklif qiling');
   const status=node('p','Yuklanmoqda…','w-ref-status');status.setAttribute('role','status');
@@ -62,4 +62,25 @@ export function mountReferralPage(page,account,admin=false){
     finally{loading=false;refresh.disabled=false}
   }
   refresh.onclick=load;load();
+}
+
+export function mountReferralPage(page,account,admin=false){
+  if(!admin)return mountReferralReport(page,account,false);
+  page.replaceChildren();
+  const heading=node('h1','VibeGo · Admin paneli'), tabs=node('div',null,'w-mod-tabs'), body=node('div',null,'w-mod-body');
+  const safety=node('button','Foydalanuvchilar va spam','w-ref-button'), ranking=node('button','Takliflar reytingi','w-ref-button');
+  for(const b of [safety,ranking])b.type='button';
+  tabs.append(safety,ranking);page.append(heading,tabs,body);
+  let generation=0;
+  async function show(which){
+    const current=++generation;
+    safety.setAttribute('aria-pressed',String(which==='safety'));
+    ranking.setAttribute('aria-pressed',String(which==='ranking'));
+    body.replaceChildren();
+    if(which==='ranking'){mountReferralReport(body,account,true);return;}
+    body.append(node('p','Yuklanmoqda…'));
+    try{const m=await import('./moderation.js');if(current===generation)m.mountModerationPanel(body,account)}
+    catch{if(current===generation)body.textContent='Xavfsizlik paneli ochilmadi. Sahifani yangilang.'}
+  }
+  safety.onclick=()=>show('safety');ranking.onclick=()=>show('ranking');show('safety');
 }
