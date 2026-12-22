@@ -40,3 +40,25 @@ test('TURN outage leaves STUN and encrypted fallback available',async()=>{
  const get=createTurnIceProvider({env:{VIBE_TURN_ENABLED:'true',VIBE_TURN_KEY_ID:'fakekey9876543210',VIBE_TURN_KEY_SECRET:'fakesecret123456789'},fetcher:async()=>{throw Error('network')}});
  assert.deepEqual(await get(),[]);
 });
+test('Turnix verifies no-overage free plan, issues short-lived credentials and hides API token',async()=>{
+ const token='turnixFakeToken0123456789',env={VIBE_TURN_ENABLED:'true',VIBE_TURN_PROVIDER:'turnix',TURNIX_API_TOKEN:token};
+ const seen=[]; let now=1700000000000,plan='FREE';
+ const get=createTurnIceProvider({env,now:()=>now,fetcher:async(url,opts)=>{
+  seen.push(url);assert.equal(opts.headers.Authorization,'Bearer '+token);
+  if(url.endsWith('/usage/current'))return Response.json({current_plan:plan,is_overage_available:false,limit_before_avarage_gb:10,current_period_usage_gb:0});
+  assert.equal(url,'https://turnix.io/api/v1/credentials/ice');assert.equal(JSON.parse(opts.body).ttl,3600);
+  assert.equal(opts.headers['X-TURN-CLIENT-IP'],undefined);
+  return Response.json({iceServers:[{urls:['stun:stun.turnix.io:3478']},{urls:['turn:eu-central.turnix.io:3478?transport=udp','turns:eu-central.turnix.io:443?transport=tcp','turn:evil.example:3478'],username:'temp-user',credential:'temp-password',token}]});
+ }});
+ const result=await get();
+ assert.equal(result.length,2);assert.equal(result[1].urls.length,2);assert.ok(!JSON.stringify(result).includes(token));
+ assert.equal(seen.length,2);await get();assert.equal(seen.length,3);
+ now+=61000;plan='PAID';assert.deepEqual(await get(),[]);assert.equal(seen.length,4);
+});
+test('Turnix quota exhausted or provider fails returns no relay',async()=>{
+ const env={VIBE_TURN_ENABLED:'true',VIBE_TURN_PROVIDER:'turnix',TURNIX_API_TOKEN:'turnixFakeToken012345'};
+ const get=createTurnIceProvider({env,fetcher:async()=>Response.json({current_plan:'FREE',is_overage_available:false,limit_before_avarage_gb:10,current_period_usage_gb:10})});
+ assert.deepEqual(await get(),[]);
+ const unavailable=createTurnIceProvider({env,fetcher:async(url)=>url.endsWith('usage/current')?Response.json({current_plan:'FREE',is_overage_available:false,limit_before_avarage_gb:10,current_period_usage_gb:0}):new Response('',{status:429})});
+ assert.deepEqual(await unavailable(),[]);
+});

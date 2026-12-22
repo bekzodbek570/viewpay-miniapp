@@ -36,6 +36,16 @@ Litsenziya `/api/dictionary?license=wordnet` orqali ochiladi.
 Qidiruv uchun API kaliti kerak emas. Saqlangan so‘zlar shu qurilmadagi
 brauzer yoki Telegram xotirasida qoladi. Talaffuz qurilma ovozidan foydalanadi.
 
+## VibeGo qo‘ng‘iroqlari — zaxira TURN
+
+`VIBE_TURN_ENABLED=true`, `VIBE_TURN_PROVIDER=turnix` va server-only
+`TURNIX_API_TOKEN` qiymati zaxira TURN ulanishini faollashtiradi.
+Turnix faqat FREE, 10 GB gacha va ortiqcha to‘lovsiz tarifda ishlatiladi;
+tarif o‘zgarsa yoki limit tugasa, WebRTC STUN va mavjud shifrlangan
+zaxira yo‘li saqlanadi. Maxfiy token brauzerga va GitHub’ga yuborilmaydi.
+Tashqi xizmatga foydalanuvchi ismi, emaili, chat identifikatori va IP
+manzili API so‘rovida yuborilmaydi. Media WebRTC bilan shifrlangan.
+
 ## Railway sozlamalari
 
 Kino, multfilm, seriallar va YouTube qidiruvi uchun Railway service variables ichida
