@@ -75,10 +75,10 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
     finally{cleaning=false}
   }
   const timer=setInterval(()=>void cleanup(),hour);timer.unref?.();
-  function observe(req,user,provider,{rateLimited=false}={}){
+  function observe(req,user,provider,{rateLimited=false,surface=null}={}){
     const id=idOf(user?.id),t=now();
     if(!isMemberId(id)||activityWrites.size>=500)return;
-    const ip=edgeIp(req),slot=sampled.get(id)||{};
+    const ip=edgeIp(req),slot=sampled.get(id+':'+(surface||'other'))||{};
     const windowStart=Number.isFinite(slot.windowStart)&&t-slot.windowStart<60000?slot.windowStart:t;
     const requests=windowStart===slot.windowStart?(slot.requests||0)+(rateLimited?0:1):(rateLimited?0:1);
     const burst=!rateLimited&&requests===120;
@@ -91,7 +91,7 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
     }
     const key=rateLimited?'rate':burst?'burst':'normal';
     const due=!Number.isFinite(slot[key])||t-slot[key]>=(rateLimited?15000:burst?60000:300000)||(shared>=3&&!(slot.shared>=3))||(!!ip&&ip!==slot.ip);
-    limit(sampled,id,{...slot,windowStart,requests,shared,ip,[key]:due?t:slot[key]});
+    limit(sampled,id+':'+(surface||'other'),{...slot,windowStart,requests,shared,ip,[key]:due?t:slot[key]});
     if(!due)return;
     void queue(activityWrites,id,async()=>{
       const {store}=await open(),prior=await store.get(prefix+id);
@@ -103,7 +103,9 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
       const isChange=Boolean(previous&&country&&previous!==country);
       const russiaSeenAt=country==='RU'?t:Math.max(Number(prior?.russiaSeenAt)||0,prior?.country==='RU'?Date.parse(prior.lastSeen)||0:0);
       if(russiaSeenAt>t-ttl)limit(regionCache,id,{checkedUntil:t+30000,exemptUntil:russiaSeenAt+ttl});
-      await store.put(prefix+id,{ip,country,lastKnownCountry:country||previous||null,russiaSeenAt:russiaSeenAt>t-ttl?russiaSeenAt:null,
+      const fullName=name(user,'first_name','last_name');
+      const websiteObservation=surface==='website'?{ip,country,name:fullName,lastSeen:iso(t)}:(Date.parse(prior?.websiteObservation?.lastSeen)>t-ttl?prior.websiteObservation:null);
+      await store.put(prefix+id,{ip,country,surface,websiteObservation,lastKnownCountry:country||previous||null,russiaSeenAt:russiaSeenAt>t-ttl?russiaSeenAt:null,
         changeAt:isChange?t:prior?.changeAt>t-hour?prior.changeAt:null,
         changeFrom:isChange?previous:prior?.changeAt>t-hour?prior.changeFrom:null,
         changeTo:isChange?country:prior?.changeAt>t-hour?prior.changeTo:null,

@@ -1,4 +1,6 @@
 import { TELEGRAM_WEBHOOK_URL, telegramWebhookSecret } from "./telegram-webhook-owner.js";
+import {prepareRegistration} from './profile.js';
+import {botNameKey} from './_lib/admin-users.js';
 import { createClient } from "@supabase/supabase-js";
 import {
   closeCodeDraft,
@@ -842,6 +844,15 @@ export default async function handler(req, res) {
         return res.status(200).send("OK");
       }
       const isAdmin = String(m.from?.id || "") === ADMIN_ID;
+      if(m.chat.type==='private'&&m.from?.id&&db){
+        const id=String(m.from.id),name=[m.from.first_name,m.from.last_name].filter(Boolean).join(' ').slice(0,120),username=String(m.from.username||'').slice(0,64);
+        void (async()=>{
+          const {error}=await db.from('vibe_bot_users').upsert({telegram_id:id,chat_id:m.chat.id,updated_at:new Date().toISOString()},{onConflict:'telegram_id'});
+          if(error)return;
+          const {store}=await prepareRegistration();
+          await store.put(botNameKey(id),{name,username},true);
+        })().catch(()=>{});
+      }
 
       if (m.chat.type === "private" && /^\/start(?:@\w+)?\s+website$/i.test(m.text.trim())) {
         await send(m.chat.id, `VibeGo saytiga kirish uchun tugmani bosing. Kodni faqat ${APP_URL}/sayt sahifasida kiriting. Uni hech kimga bermang.`, {
@@ -926,25 +937,6 @@ export default async function handler(req, res) {
         }
 
         if (m.chat.type === "private") {
-          try {
-            const { error } = await db
-              .from("vibe_bot_users")
-              .upsert(
-                {
-                  telegram_id: String(m.from.id),
-                  chat_id: m.chat.id,
-                  updated_at: new Date().toISOString(),
-                },
-                { onConflict: "telegram_id" }
-              );
-
-            if (error) {
-              console.error("Vibe bot user error:", error);
-            }
-          } catch (e) {
-            console.error("Vibe save exception:", e);
-          }
-
           try {
             const { error } = await db
               .from("youtube_subscribers")

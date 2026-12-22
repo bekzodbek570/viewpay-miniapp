@@ -205,6 +205,54 @@ async function filmsPage(target,token){
    target.append(row);
  }
 }
+async function usersPage(target,token){
+ heading(target,'Foydalanuvchilar','Sayt va Telegram bo‘yicha hisoblar. Bitta hisob ikki manbada uchrasa, umumiy hisobga bir marta kiradi.');
+ const stats=el('div'),form=el('form'), filters=el('select'),id=el('input'),go=el('button','Qidirish'), list=el('div'), msg=el('p');
+ const labels={all:'Barcha hisoblar',website:'Sayt: profil tugallangan',telegram:'Telegram: profil tugallangan',unknown:'Profil manbasi noma’lum',starts:'Botga /start berganlar',legacy:'Telegram arxivi'};
+ for(const [key,label] of Object.entries(labels)){const opt=el('option',label);opt.value=key;filters.append(opt);}
+ filters.setAttribute('aria-label','Manba');
+ id.placeholder='Hisob ID';id.maxLength=37;id.setAttribute('aria-label','Hisob ID');
+ go.type='submit';form.append(filters,id,go);msg.setAttribute('role','status');
+ target.append(stats,form,msg,list);
+ const fmt=x=>x?format(x):'Qayd etilmagan';
+ let request=0;
+ async function read(offset=0){
+   const current=++request;
+   msg.textContent='Yuklanmoqda…';
+   try{
+     const data=await send('/admin-app/api/users','list',{offset,filter:filters.value,id:id.value.trim()});
+     if(token!==run||current!==request)return;
+     const c=data.counts||{};
+     const totals=[
+       ['Noyob hisoblar',c.accounts],['Tugallangan profillar',c.completed],
+       ['Saytda ro‘yxatdan o‘tgan',c.website],['Telegram Mini App’da ro‘yxatdan o‘tgan',c.telegram],
+       ['Manbasi noma’lum eski profillar',c.unknown],['Botga /start bergan noyob hisoblar',c.starts],
+       ['Profilni tugatgan va botga ham kirgan',c.overlap],['Telegram arxividagi hisoblar',c.legacy]
+     ];
+     stats.replaceChildren(...totals.map(([key,n])=>el('p',key+': '+(n??'Manba mavjud emas'))));
+     if(data.partial)stats.append(el('p','Hisob qisman: ayrim manbalar olinmadi yoki 2 500 yozuvlik tekshiruv chegarasi bor.'));
+     stats.append(el('small','/start bosish ro‘yxatdan o‘tish degani emas. IP faqat saytda oxirgi 30 kunda qayd etilganda ko‘rinadi.'));
+     list.replaceChildren();msg.textContent=data.items.length?'':'Hisob topilmadi.';
+     for(const row of data.items){
+       const card=el('article',undefined,'item');
+       const source={website:'Sayt',telegram:'Telegram Mini App',unknown:'Manba noma’lum'}[row.source];
+       card.append(el('h3',row.name||(row.username?'@'+row.username:'Ism qayd etilmagan')),el('p','Hisob ID: '+row.id));
+       if(row.name&&row.username)card.append(el('p','Telegram: @'+row.username));
+       if(row.completed)card.append(el('p','Ro‘yxatdan o‘tish: '+(source||'Manba noma’lum')+' · '+fmt(row.registeredAt)));
+       else card.append(el('p','VibeGo profili tugallangani qayd etilmagan.'));
+       if(row.botStart)card.append(el('p','Botdagi so‘nggi /start: '+fmt(row.botLast)));
+       if(row.legacy)card.append(el('p','Telegram arxivi: '+fmt(row.legacyDate)));
+       card.append(el('p',row.ip?'Saytda qayd etilgan IP: '+row.ip+(row.country?' · '+row.country+' (taxminiy)':''):'IP: '+(row.botStart?'Telegram bot IP bermaydi; saytda qayd etilmagan.':'Saytda qayd etilmagan.')));
+       if(row.lastSeen)card.append(el('p','Saytdagi oxirgi faollik: '+fmt(row.lastSeen)));
+       list.append(card);
+     }
+     if(offset)list.append(button('← Oldingi',()=>read(Math.max(0,offset-25))));
+     if(data.next!==null)list.append(button('Keyingi →',()=>read(data.next)));
+   }catch(e){if(token===run&&current===request)msg.textContent=e.message;}
+ }
+ form.onsubmit=e=>{e.preventDefault();void read();};filters.onchange=()=>read();
+ await read();
+}
 async function premiumPage(target,token){
   heading(target,'Premium va V Coin','Saytdagi amaldagi Premium tariflari. O‘zgarish foydalanuvchilarga ko‘rinadi.');
   const {plans,revision}=await send('/admin-app/api/premium','plans');if(token!==run)return;
@@ -252,6 +300,7 @@ async function show(tab){
     else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true,{endpoint:'/admin-app/api/referrals'});}
     else if(tab==='stories')await storyPage(content,token);
     else if(tab==='dating')await datingPage(content,token);
+    else if(tab==='users')await usersPage(content,token);
     else if(tab==='films')await filmsPage(content,token);
     else if(tab==='premium')await premiumPage(content,token);
     if(token===run)status('');

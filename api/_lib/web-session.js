@@ -56,12 +56,12 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
   const blockedMessage='Hisobingiz administrator tomonidan bloklangan.';
   const blocked=(req,id,fresh=false)=>moderation?Promise.all([moderation.isBlocked(String(id),{fresh}),moderation.isIpBlocked?.(req,String(id),{fresh})||false]).then(values=>values.some(Boolean)):Promise.resolve(false);
-  function seen(req,user,provider,res=null){
+  function seen(req,user,provider,res=null,surface='website'){
     if(!moderation)return;
-    try{Promise.resolve(moderation.observe(req,user,provider)).catch(()=>{})}catch{}
+    try{Promise.resolve(moderation.observe(req,user,provider,{surface})).catch(()=>{})}catch{}
     if(res&&!req.vibeRateWatch&&typeof res.once==='function'){
       req.vibeRateWatch=true;
-      res.once('finish',()=>{if(res.statusCode===429)try{Promise.resolve(moderation.observe(req,user,provider,{rateLimited:true})).catch(()=>{})}catch{}});
+      res.once('finish',()=>{if(res.statusCode===429)try{Promise.resolve(moderation.observe(req,user,provider,{rateLimited:true,surface})).catch(()=>{})}catch{}});
     }
   }
   moderation?.setOnBlock?.(id=>{for(const [key,value] of sessions){if(String(value.user?.id)===String(id))sessions.delete(key)}});
@@ -278,7 +278,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
         if(user){
           try{if(await blocked(req,user.id))return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage});}
           catch{return res.status(503).json({error:'Kirish xizmati vaqtincha ishlamayapti.'})}
-          seen(req,user,'telegram',res);
+          seen(req,user,'telegram',res,'telegram');
         }
       }
       return next();

@@ -1,5 +1,6 @@
 // Registration records are private and separate from the legacy public list.
 import { randomUUID } from 'node:crypto';
+import {markRegistrationChannel} from './_lib/admin-users.js';
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import { createChannelStore } from './_lib/channel-store.js';
@@ -59,7 +60,19 @@ function source(){
             if(error&&!isMissingTable(error))throw error;
           }
         };
-        return current={store,legacy,directFiles};
+        const adminUsers={
+          async botStarts(offset,limit){
+            const {data,error}=await db.from('vibe_bot_users').select('telegram_id,updated_at').order('telegram_id',{ascending:true}).range(offset,offset+limit-1);
+            if(error)throw error;
+            return data||[];
+          },
+          async telegramUsers(offset,limit){
+            const {data,error}=await db.from('users').select('telegram_id,username,created_at').order('telegram_id',{ascending:true}).range(offset,offset+limit-1);
+            if(error)throw error;
+            return data||[];
+          }
+        };
+        return current={store,legacy,directFiles,adminUsers};
       }catch(e){console.warn('[Profil] Private storage unavailable',e?.name,e?.status??'',e?.code??'',/native WebSocket not found/.test(e?.message||'')?'Node runtime lacks native WebSocket':'')}
     }
     throw new Error('Private registration storage unavailable');
@@ -103,6 +116,7 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
         if(existing)await removeReferralMarker(store,id,existing);
         if(!standalone)await legacy.remove(id);
         await store.remove(key);
+        if(['website','telegram'].includes(saved?.registeredVia))await store.remove('admin-users/registration-'+saved.registeredVia+'/'+id).catch(()=>{});
         return res.json({ok:true});
       }
       const saved=await store.get(key);
@@ -126,11 +140,13 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       const photo_url=Object.hasOwn(body,'photo_url')?picture(body.photo_url):saved?.photo_url||null;
       const claim=saved?null:await claimRegistration(store,id,req.siteAuthProvider?body.referral:null,now);
       const source=saved?.source||(standalone?(req.siteAuthProvider||'website'):'telegram');
-      const record={first:first.trim(),last:last.trim(),birthDate,photo_url,source,
+      const registeredVia=saved?saved.registeredVia:(req.siteAuthProvider?'website':'telegram');
+      const record={first:first.trim(),last:last.trim(),birthDate,photo_url,source,...(registeredVia?{registeredVia}:{}),
         ...(saved?.registeredAt?{registeredAt:saved.registeredAt}:claim?.registeredAt?{registeredAt:claim.registeredAt}:{}),
         ...(saved?.referrer?{referrer:saved.referrer}:claim?.referrer?{referrer:claim.referrer}:{})};
       if(!await store.put(key,record,!!saved))return fail(409,'Profil o‘zgardi. Ilovani qayta oching.');
       await ensureReferralMarker(store,id,record);
+      if(registeredVia)await markRegistrationChannel(store,id,record).catch(()=>{});
       // A failure in the old listing must not undo the private registration.
       if(!standalone)await legacy.save(id,pickPublic(record)).catch(()=>console.warn('[Profil] Public directory update unavailable'));
       return owner(record);

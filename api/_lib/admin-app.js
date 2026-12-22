@@ -56,6 +56,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
     ['moderation',new Set(['list','lookup','block','unblock','network-list','network-block','network-unblock','russia-exempt','russia-unexempt']),legacy.moderation],
     ['referrals',new Set(['admin']),legacy.referrals],
     ['films',new Set(['list','create','edit','prepare-upload','finish-upload','part-url','complete-multipart','cancel-upload','publish','hide','remove']),legacy.films],
+    ['users',new Set(['list']),legacy.users],
     ['premium',new Set(['plans','prices']),legacy.premium]
   ]){
     if(!handler)continue;

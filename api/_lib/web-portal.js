@@ -11,6 +11,7 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
+import { createAdminUsers } from './admin-users.js';
 import { createFilms } from './site-films.js';
 import { installAdminApp } from './admin-app.js';
 import { createSiteModeration } from './site-moderation.js';
@@ -181,7 +182,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-moderation',moderation.handler);
   const films=createFilms({open:openSessions});
   app.get(['/api/site-films','/api/site-films/:id'],films.openPublic);
-  installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage}});
+  installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage,users:createAdminUsers({open:openSessions})}});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);
