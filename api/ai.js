@@ -1,3 +1,4 @@
+import {allowAI,tooMany} from './_lib/request-security.js';
 import { DEEPSEEK_CHAT_MODEL, deepseekChat } from "./deepseek.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
 
@@ -6,9 +7,11 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    if (!verifyTelegramInitData(req.body?.initData)) {
+    const account=verifyTelegramInitData(req.body?.initData);
+    if (!account) {
       return res.status(401).json({ error: "Telegram orqali tasdiqlanmagan." });
     }
+    if(!allowAI(account.id))return tooMany(res);
     const messages = req.body?.messages;
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 12) {
       return res.status(400).json({ error: "AI uchun xabarlar noto‘g‘ri." });

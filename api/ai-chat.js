@@ -1,3 +1,4 @@
+import {allowAI,tooMany} from './_lib/request-security.js';
 import {
   DEEPSEEK_CHAT_MODEL,
   deepseekChat,
@@ -68,9 +69,11 @@ export default async function handler(req, res) {
     }
     if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
     const body = req.body || {};
-    if (!verifyTelegramInitData(body.initData)) {
+    const account=verifyTelegramInitData(body.initData);
+    if (!account) {
       return json(res, 401, { error: "Telegram orqali tasdiqlanmagan." });
     }
+    if(!allowAI(account.id))return tooMany(res);
     if (typeof body.message !== "string" || body.message.length > 12000) {
       return json(res, 400, { error: "Xabar juda uzun yoki noto‘g‘ri." });
     }

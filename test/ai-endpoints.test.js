@@ -6,10 +6,11 @@ import aiChatHandler from "../api/ai-chat.js";
 
 const BOT_TOKEN = "endpoint-test-bot-token";
 
-function initData() {
+let testAccount=12344;
+function initData(id=++testAccount) {
   const params = new URLSearchParams({
     auth_date: String(Math.floor(Date.now() / 1000)),
-    user: JSON.stringify({ id: 12345, first_name: "Test" }),
+    user: JSON.stringify({ id, first_name: "Test" }),
   });
   const dataCheckString = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -311,4 +312,21 @@ test("Experiential quota, verification, key and transport errors stop without pa
     assert.doesNotMatch(JSON.stringify(result.body), /local-experiential-test/);
   }
   assert.equal(calls, failures.length);
+});
+
+test('AI repeated requests from the same verified account are stopped before provider calls',async t=>{
+  const savedFetch=globalThis.fetch, savedToken=process.env.TELEGRAM_BOT_TOKEN, savedKey=process.env.DEEPSEEK_API_KEY;
+  t.after(()=>{globalThis.fetch=savedFetch;for(const [k,v] of [['TELEGRAM_BOT_TOKEN',savedToken],['DEEPSEEK_API_KEY',savedKey]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  process.env.TELEGRAM_BOT_TOKEN=BOT_TOKEN;process.env.DEEPSEEK_API_KEY='test-limit-key';
+  let count=0;globalThis.fetch=async()=>{ count++;return Response.json({choices:[{message:{content:'ok'}}]}); };
+  const id=90000001;
+  for(let i=0;i<16;i++){
+    const res=response();
+    await aiHandler({method:'POST',body:{initData:initData(id),messages:[{role:'user',content:'test'}]}},res);
+    assert.equal(res.code,i===15?429:200);
+  }
+  assert.equal(count,15);
+  const other=response();
+  await aiHandler({method:'POST',body:{initData:initData(id+1),messages:[{role:'user',content:'test'}]}},other);
+  assert.equal(other.code,200);assert.equal(count,16);
 });

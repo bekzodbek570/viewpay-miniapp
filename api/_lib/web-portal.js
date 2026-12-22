@@ -42,6 +42,7 @@ function privatePage(res){
   res.set('Referrer-Policy','same-origin');
   res.set('X-Content-Type-Options','nosniff');
   res.set('X-Frame-Options','DENY');
+  res.set('Content-Security-Policy',"object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
 }
 export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences,openSessions=prepareRegistration}={}){
   const moderation=createSiteModeration({open:openSessions});

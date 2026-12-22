@@ -1,3 +1,4 @@
+import {allowVideo,tooMany} from './_lib/request-security.js';
 import { createKinoCatalog, isCategory, seriesKeys } from './_lib/kino-catalog.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from './telegram-webhook-owner.js';
 
@@ -56,8 +57,8 @@ export default async function handler(req, res) {
     });
   }
 
-  const query = String(body.query || '').trim();
-  if (!query) return res.status(400).json({ error: 'Qidiruv so‘zini kiriting.' });
+  const query = typeof body.query==='string'?body.query.trim():'';
+  if (!query || query.length>180) return res.status(400).json({ error: 'Qidiruv so‘zini kiriting.' });
 
   const maxResults = Math.min(50, Math.max(1, Math.trunc(Number(body.maxResults)) || 24));
   const allowedOrders = new Set(['relevance', 'date', 'viewCount', 'rating', 'title']);
@@ -68,8 +69,8 @@ export default async function handler(req, res) {
     type: 'video',
     q: query,
     maxResults: String(maxResults),
-    regionCode: String(body.regionCode || 'UZ'),
-    relevanceLanguage: String(body.relevanceLanguage || 'uz'),
+    regionCode: /^[A-Z]{2}$/.test(body.regionCode||'')?body.regionCode:'UZ',
+    relevanceLanguage: /^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(body.relevanceLanguage||'')?body.relevanceLanguage:'uz',
     order,
     safeSearch: 'moderate',
     key: apiKey
@@ -82,11 +83,12 @@ export default async function handler(req, res) {
     params.set('pageToken', body.pageToken);
   }
 
+  if(!allowVideo(req))return tooMany(res);
   try {
     const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params.toString(), { signal: AbortSignal.timeout(9000) });
     const data = await response.json();
     if (!response.ok) {
-      const message = data?.error?.message || 'YouTube Data API so‘rovi bajarilmadi.';
+      const message = 'YouTube qidiruvi hozir ishlamayapti. Keyinroq qayta urinib ko‘ring.';
       return res.status(response.status >= 500 ? 502 : response.status).json({ error: message });
     }
     return res.status(200).json({ items: Array.isArray(data.items) ? data.items : [], nextPageToken: data.nextPageToken || '' });

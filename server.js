@@ -1,4 +1,5 @@
 import express from "express";
+import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
 import { createSiteChat } from "./api/vibe-chat.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
@@ -39,6 +40,8 @@ const mediaPromoBannerHandler = await loadHandler("./api/media-promo-banner.js")
 const datingHandler = await loadHandler("./api/dating.js");
 
 const app = express();
+app.disable("x-powered-by");
+app.use(baselineHeaders);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -52,6 +55,9 @@ const APP_URL =
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
     : "")).replace(/\/+$/, "");
 
+app.use("/api/youtube",express.json({limit:"16kb"}),express.urlencoded({extended:false,limit:"16kb"}));
+app.use("/api/ai-chat",express.json({limit:"12mb"}),express.urlencoded({extended:false,limit:"12mb"}));
+app.use("/api/ai",express.json({limit:"850kb"}),express.urlencoded({extended:false,limit:"850kb"}));
 app.use("/api/nearby-places",express.json({limit:"1kb"}));
 app.use("/api/site-support",express.json({limit:"8kb"}));
 app.use("/api/site-service-open",express.json({limit:"1kb"}));
@@ -523,6 +529,7 @@ function startDaily(){
 }
 
 app.use((req, res) => res.status(404).json({ error: "Topilmadi" }));
+app.use(safeErrors);
 const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   console.log("VibeGo.uz server running on port " + PORT + " (Node " + process.versions.node + ")");
