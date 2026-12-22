@@ -48,3 +48,31 @@ test('Stopping a waiting call before browser permits audio prevents a late ring'
  x.tones.start('incoming');x.tones.stop();x.ctx.state='running';resume();await Promise.resolve();
  assert.equal(x.plays.length,0);
 });
+
+test('Message sound is distinct and short, and cannot interrupt ringing calls',()=>{
+ const s=toneSamples('message',10000);
+ assert.equal(s.length,7200);assert.ok(s.some(v=>Math.abs(v)>.12));
+ const x=make();x.tones.unlock();x.tones.start('incoming');
+ x.tones.start('message');assert.equal(x.plays.length,1);x.tones.stop();
+ x.tones.start('message');assert.equal(x.plays.length,2);assert.equal(x.source().loop,false);x.tones.stop();
+});
+test('Sound settings independently persist and respect silent incoming calls',async()=>{
+ const x=make();
+ x.tones.setPreference('calls',false);
+ x.tones.start('incoming');assert.equal(x.plays.length,0);x.tones.stop();
+ x.tones.start('outgoing');assert.deepEqual(x.plays,['builtin']);x.tones.stop();
+ x.tones.setPreference('messages',false);x.tones.start('message');assert.equal(x.plays.length,1);
+ x.tones.start('message-preview');assert.equal(x.plays.length,2);x.tones.stop();
+ assert.deepEqual(x.tones.preferences(),{calls:false,messages:false});
+});
+test('Custom message soundtrack is separate from ringtone and resets independently',async()=>{
+ const x=make(),writes=[];
+ const y=createCallTones('scope',{contextFactory:()=>x.ctx,read:async()=>null,write:async()=>{},readMessage:async()=>null,writeMessage:async data=>writes.push(data)});
+ const file={name:'message.mp3',type:'audio/mpeg',size:50,arrayBuffer:async()=>new ArrayBuffer(50)};
+ await y.setMessageFile(file);
+ assert.equal(y.selectedMessage(),'message.mp3');assert.equal(y.selected(),'');
+ assert.equal(writes[0].file,file);
+ y.unlock();y.start('message');assert.deepEqual(x.plays,['custom']);assert.equal(x.source().loop,false);y.stop();
+ y.start('incoming');assert.deepEqual(x.plays,['custom','builtin']);y.stop();
+ await y.resetMessage();assert.equal(y.selectedMessage(),'');assert.equal(writes.at(-1),null);
+});

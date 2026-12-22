@@ -34,6 +34,55 @@ async function profilePicture(file){
     throw Error('Rasmni kichraytirib bo‘lmadi.');
   }finally{URL.revokeObjectURL(url)}
 }
+const chatThemes=['auto','night','ocean','forest','violet','sand'];
+const chatSizes=[14,16,19,22];
+const validWallpaper=value=>typeof value==='string'&&value.length<=360000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
+async function chatWallpaper(file){
+  if(!file?.type.startsWith('image/')||!file.size||file.size>12*1024*1024)throw Error('12 MB gacha rasm tanlang.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    if(!img.width||!img.height)throw Error('Rasmni ochib bo‘lmadi.');
+    const ratio=Math.min(1,960/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#19263d';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    for(const quality of [.8,.65,.5,.35]){const data=canvas.toDataURL('image/jpeg',quality);if(validWallpaper(data))return data}
+    throw Error('Rasmni kichraytirib bo‘lmadi.');
+  }finally{URL.revokeObjectURL(url)}
+}
+function mountChatAppearance(root,scope,history){
+  if(!root||!history)return;
+  const key='vibe.direct.appearance.'+scope;
+  let prefs={theme:'auto',textSize:16,wallpaper:''};
+  try{const x=JSON.parse(localStorage.getItem(key)||'{}');
+    if(chatThemes.includes(x.theme))prefs.theme=x.theme;
+    if(chatSizes.includes(x.textSize))prefs.textSize=x.textSize;
+    if(validWallpaper(x.wallpaper))prefs.wallpaper=x.wallpaper;
+  }catch{}
+  root.innerHTML='<h3>Chat ko‘rinishi</h3><div class="vd-sound-section"><label for="vdChatTheme">Chat foni</label><select id="vdChatTheme"><option value="auto">Avtomatik</option><option value="night">Tun</option><option value="ocean">Dengiz</option><option value="forest">Tabiat</option><option value="violet">Binafsha</option><option value="sand">Qum rang</option></select>'+
+    '<div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdWallpaperChoose">Telefonimdan rasm</button><button type="button" class="vd-action" id="vdWallpaperReset">Rasmni olib tashlash</button></div><input id="vdWallpaperFile" type="file" accept="image/*" hidden>'+
+    '<label for="vdChatSize">Xabar yozuvi kattaligi</label><select id="vdChatSize"><option value="14">Kichik</option><option value="16">Standart</option><option value="19">Katta</option><option value="22">Juda katta</option></select>'+
+    '<div id="vdChatPreview" class="vd-appearance-preview" aria-label="Chat namunasi"><span class="vd-bubble">Salom! 👋</span><span class="vd-bubble mine">VibeGo’ga xush kelibsiz!</span></div><p id="vdAppearanceStatus" role="status"></p><small>Faqat o‘zingizning qurilmangizda ko‘rinadi. Rasm serverga yuklanmaydi.</small></div>';
+  const get=id=>root.querySelector('#'+id),preview=get('vdChatPreview');
+  function paint(){
+    for(const node of [history,preview]){
+      node.dataset.chatTheme=prefs.theme;node.style.setProperty('--vd-chat-text',prefs.textSize+'px');
+      node.dataset.chatWallpaper=String(!!prefs.wallpaper);
+      if(prefs.wallpaper)node.style.setProperty('--vd-wallpaper','url("'+prefs.wallpaper+'")');else node.style.removeProperty('--vd-wallpaper');
+    }
+    get('vdChatTheme').value=prefs.theme;get('vdChatSize').value=String(prefs.textSize);get('vdWallpaperReset').disabled=!prefs.wallpaper;
+  }
+  function save(changes){
+    try{const next={...prefs,...changes};localStorage.setItem(key,JSON.stringify(next));prefs=next;get('vdAppearanceStatus').textContent='Saqlandi.'}
+    catch{get('vdAppearanceStatus').textContent='Xotirada joy yetarli emas. Sozlama saqlanmadi.'}
+    paint();
+  }
+  get('vdChatTheme').onchange=()=>{const theme=get('vdChatTheme').value;if(chatThemes.includes(theme))save({theme,wallpaper:''})};
+  get('vdChatSize').onchange=()=>{const size=Number(get('vdChatSize').value);if(chatSizes.includes(size))save({textSize:size})};
+  const file=get('vdWallpaperFile');get('vdWallpaperChoose').onclick=()=>file.click();get('vdWallpaperReset').onclick=()=>save({wallpaper:''});
+  file.onchange=async()=>{if(!file.files[0])return;try{get('vdAppearanceStatus').textContent='Rasm tayyorlanmoqda…';const wallpaper=await chatWallpaper(file.files[0]);save({wallpaper})}catch(e){get('vdAppearanceStatus').textContent=e.message}finally{file.value=''}};
+  paint();
+}
 const typed=(kind,data)=>prefix+JSON.stringify({kind,...data});
 function unpack(text){try{return text.startsWith(prefix)?JSON.parse(text.slice(prefix.length)):null}catch{return null}}
 const arrow=svg('<path d="M20 12H4m7-7-7 7 7 7"/>');
@@ -43,7 +92,7 @@ function layout(page){
     '<div class="vd-search">'+svg('<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>')+'<input id="vdSearch" placeholder="Chatlarni qidirish" aria-label="Chatlarni qidirish" autocomplete="off"></div>'+
     '<div class="vd-filters" aria-label="Chat toifalari"><button id="vdAll" type="button" aria-pressed="true">Barchasi</button><button id="vdUnread" type="button" aria-pressed="false">O‘qilmagan <b id="vdUnreadCount" hidden>0</b></button></div>'+
     '<form id="vdFind" hidden><label for="vdWho">Vibe ID orqali yangi suhbat</label><div class="vd-row"><input id="vdWho" aria-label="Suhbatdoshning Vibe ID raqami yoki havolasi" autocomplete="off" autocapitalize="characters" maxlength="160" placeholder="Vibe ID yoki havola"><button class="vd-primary" id="vdOpen" disabled>Ochish</button></div><button type="button" class="vd-list-retry" id="vdRecoverChats">Eski chatlarni tiklash</button></form>'+
-    '<div id="vdPeople" aria-label="Suhbatlar"></div><nav class="vd-nav"><button type="button" id="vdNavChats" class="is-active">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdNavProfile">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></aside>'+
+    '<div id="vdPeople" aria-label="Suhbatlar"></div><nav class="vd-nav"><button type="button" id="vdNavChats" class="is-active">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdNavProfile">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button><button type="button" id="vdNavSounds" aria-label="Bildirishnomalar va ovozlar"><span aria-hidden="true" style="font-size:23px;line-height:24px">⚙</span><span>Sozlamalar</span></button></nav></aside>'+
     '<div id="vdEmpty"><div class="vd-empty-icon">'+phone+'</div><h2>Suhbatni tanlang</h2><p>Shaxsiy yozishmalar, ovozli va video qo‘ng‘iroqlar.</p></div>'+
     '<div id="vdThread" hidden><div class="vd-row vd-header"><button id="vdBack" class="vd-small" aria-label="Suhbatlarga qaytish">'+arrow+'</button>'+
     '<button type="button" id="vdPeerProfile" aria-label="Suhbatdosh profilini ochish"><span id="vdPeerAvatar" class="vd-letter vd-avatar">V</span><span class="vd-user"><strong id="vdName"></strong><small id="vdOnline"></small></span></button>'+
@@ -55,7 +104,7 @@ function layout(page){
     '<section id="vdProfilePage" hidden><div id="vdProfileScroll"><div class="vd-profile-hero"><button id="vdProfileBack" type="button" class="vd-profile-back" aria-label="Orqaga">'+arrow+'</button><div id="vdProfileAvatar" class="vd-letter vd-avatar">V</div><h2 id="vdProfileName"></h2><p id="vdProfileStatus"></p><div id="vdPeerActions" class="vd-profile-actions"><button id="vdProfileChat" type="button">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chat</span></button><button id="vdProfileMute" type="button">'+svg('<path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9m-8 12a2 2 0 0 0 4 0"/>')+'<span>Bildirishnoma</span></button><button id="vdProfileVoice" type="button">'+phone+'<span>Qo‘ng‘iroq</span></button><button id="vdProfileVideo" type="button">'+camera+'<span>Video</span></button></div><div id="vdOwnActions" hidden><button id="vdPhoto" type="button" disabled>Rasm qo‘yish</button><button id="vdRemovePhoto" type="button" hidden>Rasmni olib tashlash</button><input id="vdPhotoFile" type="file" accept="image/*" hidden></div></div>'+
     '<div id="vdPeerDetails" class="vd-profile-card"><div><strong id="vdProfileId"></strong><small>Vibe ID</small></div><div id="vdBioRow" hidden><strong id="vdProfileBio"></strong><small>O‘zi haqida</small></div><div id="vdHandleRow" hidden><strong id="vdProfileHandle"></strong><small>Taxallus</small></div><div id="vdPhoneRow" hidden><strong id="vdProfilePhone"></strong><small>Telefon</small></div><div id="vdBirthdayRow" hidden><strong id="vdProfileBirthday"></strong><small>Tug‘ilgan kuni</small></div></div>'+
     '<div id="vdOwnDetails" hidden class="vd-profile-card"><div><span class="vd-label">Mening Vibe ID raqamim</span><button type="button" id="vdCopy" aria-label="Vibe ID ni nusxalash" disabled><b id="vdMine">…</b>'+copyIcon+'</button><button id="vdInvite" class="vd-action" disabled>Taklif havolasini nusxalash</button></div><form id="vdProfileForm"><label for="vdBio">O‘zim haqida</label><textarea id="vdBio" maxlength="160" placeholder="O‘zingiz haqingizda qisqacha"></textarea><label for="vdHandle">Taxallus (ixtiyoriy)</label><input id="vdHandle" maxlength="32" placeholder="Taxallus" autocomplete="off"><label for="vdPhone">Telefon (ixtiyoriy)</label><input id="vdPhone" type="tel" maxlength="25" placeholder="+998 …"><label class="vd-check"><input id="vdShowPhone" type="checkbox"> Suhbatdoshlarga telefonni ko‘rsatish</label><label for="vdBirthday">Tug‘ilgan kun (KK.OO, ixtiyoriy)</label><input id="vdBirthday" maxlength="5" placeholder="11.09" inputmode="decimal"><label class="vd-check"><input id="vdShowBirthday" type="checkbox"> Tug‘ilgan kunni ko‘rsatish</label><button id="vdSaveProfile" class="vd-primary" type="submit">Saqlash</button><small>O‘zingiz qo‘shgan ma’lumotlar Vibe ID orqali siz bilan suhbat ochgan foydalanuvchilarga ko‘rinadi. Telefon va sana faqat ruxsat bersangiz ko‘rinadi.</small></form></div>'+
-    '<div id="vdRingSettings" class="vd-profile-card" hidden></div><div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
+    '<div id="vdRingSettings" class="vd-profile-card" hidden></div><div id="vdAppearanceSettings" class="vd-profile-card" hidden></div><div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
 }
 async function copy(text,notice){
   try{await navigator.clipboard.writeText(text);notice('Nusxalandi.')}
@@ -139,7 +188,7 @@ export async function openDirect({account,page}){
   async function profile(mode){
     if(mode==='peer'&&!selected)return;
     const turn=++profileTurn,target=mode==='own'?device.id:selected.id;profileMode=mode;sharedTab='media';
-    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';$('vdRingSettings').hidden=$('vdProfileNav').hidden=mode==='peer';
+    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';$('vdRingSettings').hidden=$('vdAppearanceSettings').hidden=$('vdProfileNav').hidden=mode==='peer';
     if(mode==='own'){paintProfile({id:device.id,name:myName,avatar:myAvatar});for(const input of $('vdProfileForm').elements)input.disabled=true;}else {paintProfile(selected);$('vdProfileMute').querySelector('span').textContent=isMuted(target)?'Yoqish':'Ovoz';}
     for(const b of $('vdShared').querySelectorAll('[data-shared]'))b.setAttribute('aria-pressed',String(b.dataset.shared===sharedTab));
     setView('profile');availability();sharedList();
@@ -160,7 +209,7 @@ export async function openDirect({account,page}){
   const rtc=calls(request,notice,device,packet=>{
     if(online&&ws.readyState===1&&ws.bufferedAmount<64000)ws.send(packet);
   });
-  if(page)mountRingtoneSettings($('vdRingSettings'),rtc.tones);
+  if(page){mountRingtoneSettings($('vdRingSettings'),rtc.tones);mountChatAppearance($('vdAppearanceSettings'),device.id,$('vdHistory'));}
   async function fileRequest(action,data){
     const r=await fetch('/api/vibe-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:account.initData,action,deviceId:device.id,...data})});
     const result=await r.json();if(!r.ok)throw Error(result.error||'Fayl xizmatida xatolik.');return result;
@@ -322,6 +371,7 @@ export async function openDirect({account,page}){
     $('vdNewChat').onclick=()=>{$('vdFind').hidden=!$('vdFind').hidden;if(!$('vdFind').hidden)$('vdWho').focus()};
     $('vdHome').onclick=()=>location.assign('/sayt');
     $('vdOwnProfile').onclick=$('vdNavProfile').onclick=()=>profile('own');$('vdNavChats').onclick=$('vdProfileNavChats').onclick=lobby;$('vdProfileNavOwn').onclick=()=>{$('vdProfileScroll').scrollTo({top:0,behavior:'smooth'})};
+    $('vdNavSounds').onclick=()=>{profile('own');requestAnimationFrame(()=>$('vdRingSettings').scrollIntoView({block:'start',behavior:'smooth'}))};
     $('vdPeerProfile').onclick=()=>profile('peer');$('vdProfileBack').onclick=backProfile;
     $('vdProfileChat').onclick=backProfile;
     $('vdProfileVoice').onclick=()=>rtc.start(selected,'audio');$('vdProfileVideo').onclick=()=>rtc.start(selected,'video');
@@ -421,6 +471,7 @@ export async function openDirect({account,page}){
     }else if(q.event==='message'){
       const id=q.peer.id,unread=!(id===current&&view==='thread')&&q.packet.from!==device.id;
       contacts.set(id,{...contacts.get(id),...q.peer,at:Math.max(contacts.get(id)?.at||0,q.packet.at),unread});people();updatePreview(q.peer,q.packet);if(id===current&&view==='thread')readMark(id,q.packet.at);
+      if(q.packet.from!==device.id&&!isMuted(id)&&rtc.tones.preferences().messages)rtc.tones.start('message');
       if(id===current){
         if(selected.avatar!==q.peer.avatar){selected.avatar=q.peer.avatar;availability()}
         if(selected.emoji!==q.peer.emoji){
@@ -429,7 +480,9 @@ export async function openDirect({account,page}){
         }
         await render([q.packet]);
       }
-      else if(unread&&!isMuted(id))notice('Yangi shaxsiy xabar',q.peer);
+      else if(unread&&!isMuted(id)&&rtc.tones.preferences().messages){
+        notice('Yangi shaxsiy xabar',q.peer);
+      }
     }else if(q.event==='avatar'&&page){
       if(q.id===device.id)setMyPhoto(q.avatar);
       if(contacts.has(q.id)){contacts.get(q.id).avatar=q.avatar;people()}
@@ -451,6 +504,7 @@ export async function openDirect({account,page}){
     stopped=true;clearTimeout(retry);version++;selected=null;keys=null;current='';
     contacts.clear();packets.clear();historyEntries=[];profileTurn++;profileMode='';tip.hidden=true;
     if(page){
+      $('vdHistory').style.removeProperty('--vd-wallpaper');$('vdHistory').dataset.chatWallpaper='false';
       $('vdMine').textContent='—';$('vdName').textContent='';avatarView($('vdMyAvatar'),null);avatarView($('vdPeerAvatar'),null);$('vdRemovePhoto').hidden=true;$('vdPhotoFile').value='';
       $('vdWho').value='';$('vdText').value='';$('vdStickers').hidden=true;$('vdFile').value='';fileTarget=null;
       $('vdMessages').replaceChildren();$('vdPeople').replaceChildren();
