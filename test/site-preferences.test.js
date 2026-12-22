@@ -66,7 +66,7 @@ test('Concurrent website edits preserve unrelated fields and changes on another 
 });
 
 
-test('Samarqand is the default website scheme; previous schemes remain valid',()=>{
+test('The default website scheme key remains stable; previous schemes remain valid',()=>{
   assert.equal(defaults().scheme,'samarqand');
   for(const scheme of ['samarqand','navy','light','black'])assert.equal(validatePatch({scheme}),true);
 });

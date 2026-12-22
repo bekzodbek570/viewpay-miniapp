@@ -59,3 +59,13 @@ test('home story ring and its thumbnail have explicit equal dimensions',()=>{
  assert.match(css,/#wHomeStories \.story-ring\{position:relative;display:block;box-sizing:border-box;flex:none;width:52px;height:52px;min-width:52px;min-height:52px;aspect-ratio:1/);
  assert.match(css,/#wHomeStories \.story-ring :is\(img,\.story-initial\)\{position:absolute;inset:3px;box-sizing:border-box;width:calc\(100% - 6px\);height:calc\(100% - 6px\)/);
 });
+
+test('default website background is an abstract gradient without photo download',()=>{
+ const css=readFileSync(new URL('../web/personal.css',import.meta.url),'utf8');
+ const model=readFileSync(new URL('../web/preference-model.js',import.meta.url),'utf8');
+ assert.match(css,/Premium abstract: no photo download/);
+ assert.match(css,/radial-gradient\(ellipse at 95% 16%,#9fb5d0ba/);
+ assert.doesNotMatch(css,/url\(['"]\/web\/samarqand\.webp/);
+ assert.match(model,/samarqand:'Sokin premium'/);
+ assert.match(css,/#wHomeSurface \.w-card/);
+});

@@ -13,7 +13,7 @@ export const accents={
   sapphire:['Safir','#83ebff','#006582'],
   pearl:['Atirgul oltini','#f2bfca','#9b395b'],
 };
-export const schemes={samarqand:'Samarqand',navy:'To‘q ko‘k',light:'Yorug‘',black:'Qora'};
+export const schemes={samarqand:'Sokin premium',navy:'To‘q ko‘k',light:'Yorug‘',black:'Qora'};
 export const layouts={grid:'Katak',large:'Yirik',list:'Ro‘yxat'};
 export const serviceNames=new Map(websiteServices.map(([key,name])=>[key,name]));
 // The order of the icons in the existing website sprite.

@@ -168,7 +168,7 @@ body.w-home .w-personal-connection{
 .w-connection-dialog button{width:100%}
 
 
-/* Samarqand: warm, readable directory. This is the website only; existing
+/* Sokin premium: warm, readable abstract directory. Keep the saved scheme key; existing
    dark themes, Telegram and service-page styles are unchanged. */
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
   --site-bg:#fcf8f1;--ws-fg:#142b45;--ws-sub:#405570;--ws-surface:#fffdf9;
@@ -177,7 +177,14 @@ body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-sc
   --edge:var(--ws-line);color:var(--ws-fg);color-scheme:light;
 }
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
-  background:linear-gradient(112deg,rgba(255,230,210,.67) 0%,rgba(246,219,218,.26) 52%,rgba(255,223,181,.10) 100%),url('/web/samarqand.webp') center center / cover no-repeat fixed,var(--site-bg)!important;
+  /* Premium abstract: no photo download, gentle diagonal light and muted color fields. */
+  background:
+    radial-gradient(ellipse at 9% 9%,#fffdf4e6 0%,#fffdf400 48%),
+    radial-gradient(ellipse at 95% 16%,#9fb5d0ba 0%,#9fb5d000 55%),
+    radial-gradient(ellipse at 4% 68%,#d1bccbb5 0%,#d1bccb00 57%),
+    radial-gradient(ellipse at 99% 83%,#9db9b3aa 0%,#9db9b300 55%),
+    linear-gradient(132deg,#f3e5d7 0%,#e0e5ef 42%,#e8e1d7 70%,#cad9df 100%)!important;
+  background-attachment:fixed!important;
 }
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wHomeSurface{background:transparent!important}
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #webTop{
@@ -216,7 +223,7 @@ body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-sc
   body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick){padding-top:12px}
   body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wEdit{padding:5px 9px}
 }
-#wsScheme [data-value=samarqand] i{background:linear-gradient(140deg,#fbd5b9,#be9fc8 45%,#52a0ac)}
+#wsScheme [data-value=samarqand] i{background:linear-gradient(140deg,#f3e5d7,#9fb5d0 45%,#9db9b3)}
 
 /* Buxoro at dusk for inner website services, with a readable dark glass
    overlay. Leave the Samarqand homepage, Telegram and private calls intact. */
