@@ -33,7 +33,7 @@ export function validatePatch(patch){
   const fields={
     first:validName,last:v=>v===''||validName(v),photo:validPhoto,
     scheme:choice(schemes),accent:choice(accents),layout:choice(layouts),hero:v=>typeof v==='boolean',
-    quick:validQuick,order:v=>isList(v)&&(v.length===serviceNames.size||(v.length===serviceNames.size-websiteOnlyServices.length&&websiteOnlyServices.every(s=>!v.includes(s[0])))),hidden:isList,saved:isList,
+    quick:validQuick,order:v=>isList(v)&&(v.length===serviceNames.size||(v.length===serviceNames.size-1&&!v.includes('ramadan'))||(v.length===serviceNames.size-websiteOnlyServices.length&&websiteOnlyServices.every(s=>!v.includes(s[0])))),hidden:isList,saved:isList,
   };
   return Object.entries(patch).every(([key,v])=>Object.hasOwn(fields,key)&&fields[key](v));
 }

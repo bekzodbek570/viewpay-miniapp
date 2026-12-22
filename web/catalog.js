@@ -30,6 +30,7 @@ export const websiteOnlyServices=[
  ['support','Adminga yozish','Yordam, shikoyat va javoblar','Muloqot','teal',true],
  ['premium','Premium','Kunlik topshiriqlar va V Coin','Kundalik','amber'],
  ['invite','Do‘stlarni taklif qilish','Shaxsiy havola va takliflar soni','Muloqot','pink'],
+ ['ramadan','Ramazon taqvimi','Saharlik va iftor · viloyatlar va davlatlar','Kundalik','teal'],
 ];
 export const websiteServices=[...websiteOnlyServices,...services];
 export const botServices=services.filter(([key])=>key!=='call');

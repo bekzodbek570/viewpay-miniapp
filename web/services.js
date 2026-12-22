@@ -41,7 +41,11 @@ export function openService(id,user,signIn,router=null){
       }catch{}
     }
     const local={rank:window.vpOpenLeaderboard};
-    if(id==='ads'){
+    if(id==='ramadan'){
+      sharedGo('webAction');servicePage.classList.add('ramadan-page');
+      servicePage.textContent='Ramazon taqvimi yuklanmoqda…';
+      import('./ramadan.js').then(m=>m.mountRamadan(servicePage)).catch(()=>{servicePage.textContent='Taqvim ochilmadi. Sahifani yangilang.'});
+    }else if(id==='ads'){
       sharedGo('webAction'); servicePage.classList.add('w-referral-page');
       servicePage.textContent='Reklamalar yuklanmoqda…';
       import('./ads.js').then(m=>m.mountAds(servicePage,window.VIBE_WEB.account,signIn,{isCurrent:()=>window.VIBE_WEB.id==='ads'&&servicePage.isConnected})).catch(()=>{servicePage.textContent='Reklama ochilmadi. Sahifani yangilang.'});
