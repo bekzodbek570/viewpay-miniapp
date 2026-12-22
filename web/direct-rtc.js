@@ -55,6 +55,36 @@ export async function rotateVideoTrack(call,capture,isCurrent=()=>!call.closed){
   }
 }
 
+// Prefer clear speech, limit video to an efficient mobile-friendly size,
+// and let the browser's built-in congestion control adapt the actual bitrate.
+export const callMediaConstraints=kind=>({
+  audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1}},
+  video:kind==='video'?{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}:false
+});
+export async function tuneCallSenders(pc){
+  if(!pc?.getSenders)return;
+  for(const sender of pc.getSenders()){
+    if(!sender.track||!sender.getParameters||!sender.setParameters)continue;
+    try{
+      const p=sender.getParameters();
+      if(!p.encodings?.length)continue;
+      if(sender.track.kind==='video'){
+        p.degradationPreference='maintain-framerate';
+        p.encodings=p.encodings.map(e=>({...e,maxBitrate:Math.min(e.maxBitrate||1200000,1200000),maxFramerate:Math.min(e.maxFramerate||30,30)}));
+      }else if(sender.track.kind==='audio')p.encodings=p.encodings.map(e=>({...e,maxBitrate:Math.min(e.maxBitrate||48000,48000)}));
+      else continue;
+      await sender.setParameters(p);
+    }catch{/* Unsupported browser parameters must not interrupt a call. */}
+  }
+}
+// A new ICE generation can arrive before its SDP. Never let a stale
+// candidate from the previous network make an otherwise healthy call fail.
+export function candidateMatchesDescription(candidate,description){
+  if(!description)return false;
+  const ufrag=candidate?.usernameFragment;
+  if(!ufrag)return true;
+  return String(description.sdp||'').split(/\r?\n/).some(line=>line==='a=ice-ufrag:'+ufrag);
+}
 // The server forwards signalling between the two connected website sessions.
 // Media capture starts only after a click on a call or accept button.
 export function calls(request,notice,device,send){
@@ -108,7 +138,7 @@ export function calls(request,notice,device,send){
   }
   function stop(message,tell=true){
     const c=active;if(!c)return;
-    tones.stop();active=null;c.closed=true;clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);
+    tones.stop();active=null;c.closed=true;clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.recoverTimer);
     c.relay?.stop();c.context?.close().catch(()=>{});
     if(tell&&c.id)request('end',{id:c.id}).catch(()=>{});
     c.stream?.getTracks().forEach(t=>t.stop());
@@ -158,7 +188,7 @@ export function calls(request,notice,device,send){
       c.context=new AudioContext();
       c.context.resume().catch(()=>{});
     }catch{}
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:c.kind==='video'?{facingMode:'user'}:false});
+    const stream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(c.kind));
     if(active!==c){stream.getTracks().forEach(t=>t.stop());return false}
     c.stream=stream;c.facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode||'user';
     if(c.kind==='video'){el('Local').srcObject=stream;dialog.classList.add('vd-has-local');el('Local').play().catch(()=>{})}
@@ -169,11 +199,13 @@ export function calls(request,notice,device,send){
     pc.onconnectionstatechange=()=>{
       if(active!==c||c.relaying)return;
       if(pc.connectionState==='connected'){
-        tones.stop();clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);status('Ulandi');
-      }else if(pc.connectionState==='failed')switchPath(c);
-      else if(pc.connectionState==='disconnected'){
+        tones.stop();clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.recoverTimer);
+        c.everConnected=true;c.recovering=false;status('Ulandi');void tuneCallSenders(pc);
+      }else if(pc.connectionState==='failed'){
+        if(c.everConnected)recover(c);else switchPath(c);
+      }else if(pc.connectionState==='disconnected'){
         status('Aloqa tiklanmoqda…');clearTimeout(c.disconnected);
-        c.disconnected=setTimeout(()=>switchPath(c),6000);
+        c.disconnected=setTimeout(()=>c.everConnected?recover(c):switchPath(c),1700);
       }
     };
     pc.ontrack=event=>{
@@ -190,6 +222,40 @@ export function calls(request,notice,device,send){
     stream.getTracks().forEach(t=>pc.addTrack(t,stream));
     return true;
   }
+  async function configureIce(c){
+    if(c.iceSetup)return c.iceSetup;
+    c.iceSetup=(async()=>{
+      try{
+        const {iceServers}=await request('ice-config',{id:c.id});
+        if(active!==c||c.relaying||!c.pc||!Array.isArray(iceServers)||!iceServers.length)return;
+        const config=c.pc.getConfiguration();
+        c.pc.setConfiguration({...config,iceServers:[...config.iceServers,...iceServers]});
+        c.turnReady=iceServers.some(row=>[row.urls].flat().some(url=>typeof url==='string'&&/^turns?:/.test(url)));
+      }catch{/* Older servers/browsers and unconfigured TURN still use the existing path. */}
+    })();
+    return c.iceSetup;
+  }
+  async function restartOffer(c){
+    if(c!==active||c.relaying||!c.initiator||!c.pc||c.offerInFlight)return;
+    const pc=c.pc;
+    if(pc.signalingState!=='stable')return;
+    c.offerInFlight=true;
+    try{
+      const offer=await pc.createOffer({iceRestart:true});
+      if(active!==c||c.relaying)return;
+      await pc.setLocalDescription(offer);
+      if(active===c&&!c.relaying)emit(c,pc.localDescription.toJSON());
+    }catch{if(active===c&&!c.relaying)switchPath(c)}
+    finally{c.offerInFlight=false;}
+  }
+  function recover(c){
+    if(c!==active||c.relaying||c.recovering)return;
+    c.recovering=true;status('Aloqa tiklanmoqda…');
+    clearTimeout(c.fallback);clearTimeout(c.recoverTimer);
+    c.recoverTimer=setTimeout(()=>{if(active===c&&c.recovering)switchPath(c)},9000);
+    if(c.initiator)void restartOffer(c);
+    else request('restart-ice',{id:c.id}).catch(()=>{if(active===c)switchPath(c)});
+  }
   function switchPath(c){
     if(c!==active||c.relaying||c.requested)return;
     c.requested=true;
@@ -197,7 +263,7 @@ export function calls(request,notice,device,send){
   }
   async function activateRelay(c){
     if(c.relaying)return;
-    tones.stop();c.relaying=true;clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.timer);
+    tones.stop();c.relaying=true;clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.timer);clearTimeout(c.recoverTimer);
     status('Aloqa tiklanmoqda…');
     c.timer=setTimeout(()=>{if(active===c)stop('Aloqa o‘rnatilmadi.')},16000);
     c.pc?.close();el('Play').hidden=true;dialog.classList.remove('vd-has-remote');
@@ -211,8 +277,9 @@ export function calls(request,notice,device,send){
     });
     if(c!==active)c.relay?.stop();
   }
-  function guard(c){
-    c.fallback=setTimeout(()=>switchPath(c),6500);
+  function guard(c,waitingForOffer=false){
+    clearTimeout(c.fallback);
+    c.fallback=setTimeout(()=>switchPath(c),waitingForOffer||c.turnReady?12000:6500);
     clearTimeout(c.timer);
     c.timer=setTimeout(()=>{if(active===c)stop('Ulanish vaqti tugadi.')},32000);
   }
@@ -225,7 +292,7 @@ export function calls(request,notice,device,send){
     if(active)return;
     if(!peer.online)return notice('Suhbatdosh saytda emas. Xabar qoldirishingiz mumkin.');
     tones.stopPreview();tones.unlock();
-    const c=active={peer,kind,ice:[]};paint(c,false);
+    const c=active={peer,kind,ice:[],initiator:true};paint(c,false);
     try{
       if(!await prepare(c))return;
       const {id}=await request('ring',{to:peer.id,kind});
@@ -239,13 +306,13 @@ export function calls(request,notice,device,send){
     tones.stop();paint(c,false);
     try{
       if(!await prepare(c))return;
-      status('Ulanmoqda…');guard(c);await request('accept',{id:c.id});
+      status('Ulanmoqda…');guard(c,true);await request('accept',{id:c.id});
     }catch(e){failed(c,e)}
   };
   async function incoming(event){
     if(event.event==='ring'){
       if(active)return;
-      active={...event,ice:[]};paint(active,true);
+      active={...event,ice:[],initiator:false};paint(active,true);
       status(event.kind==='video'?'Kiruvchi videoqo‘ng‘iroq':'Kiruvchi ovozli qo‘ng‘iroq');
       tones.start('incoming');
       return;
@@ -262,17 +329,27 @@ export function calls(request,notice,device,send){
       if(c.relaying)return;
       if(!pc){switchPath(c);return}
       if(event.event==='accepted'){
-        status('Ulanmoqda…');guard(c);
+        status('Ulanmoqda…');await configureIce(c);
+        if(c!==active||c.relaying)return;guard(c);
         await pc.setLocalDescription(await pc.createOffer());emit(c,pc.localDescription.toJSON());
+      }else if(event.event==='ice-restart'&&c.initiator&&c.everConnected){
+        if(!c.recovering)recover(c);else if(!c.offerInFlight)void restartOffer(c);
       }else if(event.event==='signal'){
         const s=event.signal;
         if(s.type==='ice'){
-          if(pc.remoteDescription)await pc.addIceCandidate(s.candidate);
-          else c.ice.push(s.candidate);
+          if(!c.remotePending&&candidateMatchesDescription(s.candidate,pc.remoteDescription)){
+            try{await pc.addIceCandidate(s.candidate)}catch{/* a late candidate is nonfatal */}
+          }else if(c.ice.length<128)c.ice.push(s.candidate);
           return;
         }
-        await pc.setRemoteDescription(s);
-        for(const candidate of c.ice.splice(0))await pc.addIceCandidate(candidate);
+        c.remotePending=true;
+        try{
+          if(s.type==='offer'){await configureIce(c);if(c!==active||c.relaying)return;if(!c.everConnected)guard(c);}
+          await pc.setRemoteDescription(s);
+        }finally{c.remotePending=false;}
+        for(const candidate of c.ice.splice(0)){
+          if(candidateMatchesDescription(candidate,pc.remoteDescription))try{await pc.addIceCandidate(candidate)}catch{}
+        }
         if(s.type==='offer'){
           await pc.setLocalDescription(await pc.createAnswer());emit(c,pc.localDescription.toJSON());
         }

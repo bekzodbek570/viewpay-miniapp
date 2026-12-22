@@ -367,3 +367,9 @@ body[data-scheme=light] #webAction.direct-page #vdProfilePage[data-profile-mode=
 body[data-scheme=light] #webAction.direct-page #vdChatSearchToggle,body[data-scheme=light] #webAction.direct-page #vdNewContactPanel header button{background:#edf0f3;color:#202936}
 @media(max-width:350px){#webAction.direct-page .vd-title #vdChatSearchToggle,#webAction.direct-page .vd-title #vdNewChat{width:38px;min-width:38px;height:38px}.vd-title .vd-brand h1{font-size:16px!important}}
 
+#vdVoiceDraft{padding:8px 11px;gap:6px;flex-wrap:wrap;border-top:1px solid #ffffff13;background:#0b1528aa}
+#vdVoiceDraft[hidden]{display:none}
+#vdVoiceDraft #vdRecordStatus{width:100%;font-size:12px}
+#vdVoiceDraft audio{display:block;width:100%;max-width:100%;height:44px}
+#vdVoiceDraft audio[hidden]{display:none}
+#webAction.direct-page .vd-file-video:is(audio){height:44px}

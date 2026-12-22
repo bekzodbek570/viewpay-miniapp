@@ -3,6 +3,7 @@ import {WebSocketServer} from 'ws';
 import {prepareRegistration} from './profile.js';
 import {createMessages,Notice,publicCard} from './_lib/direct-messages.js';
 import {createDirectPermissions} from './_lib/direct-permissions.js';
+import {createTurnIceProvider} from './_lib/call-turn.js';
 
 const emit=(client,data)=>{
   if(client?.ws.readyState===1&&client.active())client.ws.send(JSON.stringify(data));
@@ -11,7 +12,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
-export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null}={}){
+export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider()}={}){
   const messages=createMessages(open),permissions=createDirectPermissions(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
@@ -174,6 +175,22 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     const participant=c===call.caller||c===call.callee;
     if(q.action==='end'&&(participant||(!call.callee&&call.peer.id===me.id))){
       finish(call,!participant?'declined':'ended');return {};
+    }
+    if(q.action==='ice-config'&&participant&&call.callee){
+      // A call can request one credential set per authenticated participant.
+      // No TURN API keys or secrets are ever returned, only short-lived credentials.
+      call.iceConfig??=new Map();
+      if(!call.iceConfig.has(c.me.id))call.iceConfig.set(c.me.id,Promise.resolve().then(()=>turnIce()).catch(()=>[]));
+      const iceServers=await call.iceConfig.get(c.me.id);
+      if(calls.get(me.owner)!==call||!c.active())throw new Notice('Qo‘ng‘iroq tugagan.');
+      return {iceServers};
+    }
+    if(q.action==='restart-ice'&&c===call.callee&&call.caller&&call.callee&&!call.relay){
+      if(!call.lastRestart||Date.now()-call.lastRestart>8000){
+        call.lastRestart=Date.now();
+        emit(call.caller,{event:'ice-restart',id:call.id});
+      }
+      return {};
     }
     if(q.action==='relay'&&participant&&call.callee){
       if(!call.relay){

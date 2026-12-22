@@ -187,7 +187,8 @@ test('Profile photos are per Vibe device, survive re-enrollment, show to contact
 
 test('Website-session HTTP uploads and realtime chat deliver a file and reject a foreign session',async t=>{
   const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
-  const chat=createSiteChat({open:storage().open});
+  let turnCalls=0;
+  const chat=createSiteChat({open:storage().open,turnIce:async()=>{turnCalls++;return [{urls:['turn:turn.cloudflare.com:3478'],username:'temporary',credential:'ephemeral'}]}});
   const server=createServer(async(req,res)=>{
     const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
     const cookie=req.headers.cookie,id=Number(cookie?.split('=')[1]);
@@ -229,6 +230,28 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   reopened.ws.send(JSON.stringify({seq:204,action:'contact-requests'}));assert.equal((await reopened.next(q=>q.seq===204)).result.requests[0].id,a.id);
   alice.ws.send(JSON.stringify({seq:205,action:'contact-accept',to:b.id}));assert.ok((await alice.next(q=>q.seq===205)).error);
   bob.ws.send(JSON.stringify({seq:206,action:'contact-accept',to:a.id}));assert.equal((await bob.next(q=>q.seq===206)).result.state,'allowed');
+  // A managed relay credential is only issued to participants of an
+  // accepted call; duplicate requests reuse the same short-lived credential.
+  alice.ws.send(JSON.stringify({seq:301,action:'ring',to:b.id,kind:'video'}));
+  const callId=(await alice.next(q=>q.seq===301)).result.id;
+  assert.ok(callId);await bob.next(q=>q.event==='ring'&&q.id===callId);
+  alice.ws.send(JSON.stringify({seq:302,action:'ice-config',id:callId}));
+  assert.ok((await alice.next(q=>q.seq===302)).error);
+  assert.equal(turnCalls,0);
+  bob.ws.send(JSON.stringify({seq:303,action:'accept',id:callId}));
+  assert.ok((await bob.next(q=>q.seq===303)).result);
+  await alice.next(q=>q.event==='accepted'&&q.id===callId);
+  other.ws.send(JSON.stringify({seq:304,action:'ice-config',id:callId}));assert.ok((await other.next(q=>q.seq===304)).error);
+  for(const [client,seq] of [[alice,305],[alice,306],[bob,307]]){
+    client.ws.send(JSON.stringify({seq,action:'ice-config',id:callId}));
+    assert.equal((await client.next(q=>q.seq===seq)).result.iceServers[0].username,'temporary');
+  }
+  assert.equal(turnCalls,2);
+  bob.ws.send(JSON.stringify({seq:308,action:'restart-ice',id:callId}));
+  await alice.next(q=>q.event==='ice-restart'&&q.id===callId);
+  assert.ok((await bob.next(q=>q.seq===308)).result);
+  alice.ws.send(JSON.stringify({seq:309,action:'end',id:callId}));
+  await alice.next(q=>q.event==='ended'&&q.id===callId);await alice.next(q=>q.seq===309);
   const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));assert.equal(await ba.read((await bob.next(q=>q.event==='message')).packet),sticker);
   const raw=new Uint8Array(500000).fill(42),fileId=randomUUID(),file=await ab.sealBytes(raw,'attachment/'+fileId+'/0'),packet=await ab.seal('file:'+fileId);
   const request={action:'file-start',deviceId:a.id,to:b.id,packet,size:raw.length};
