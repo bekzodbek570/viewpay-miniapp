@@ -141,7 +141,7 @@ function difficultJob(job,r){
   const rooms=n*m*2-4;
   const rows=[
     [
-      numeric('Xona '+n+' × '+m+' m. Har qutida 1,5 m² plitka bor. 12% zahira bilan kamida nechta butun quti buyurtma qilasiz?',Math.ceil(n*m*1.12/1.5),1,'Yuza 1,12 ga ko‘paytiriladi, quti maydoniga bo‘linadi va yuqoriga yaxlitlanadi.'),
+      numeric('Xona '+n+' × '+m+' m. Har qutida 1,5 m² plitka bor. 12% zahira bilan kamida nechta butun quti buyurtma qilasiz?',Math.ceil(n*m*112/150),1,'Yuza 1,12 ga ko‘paytiriladi, quti maydoniga bo‘linadi va yuqoriga yaxlitlanadi.'),
       numeric('2 ta devorning har biri '+n+' × '+m+' m. 4 m² eshik-deraza ayriladi. Ikki qatlam bo‘yoq har litri 5 m² bo‘yasa, kamida necha butun litr kerak?',Math.ceil(rooms*2/5),1,'Avval sof yuza, keyin qatlamlar soni va sarf hisoblanadi.',' litr'),
       numeric('Uzunligi '+n+' m, eni '+m+' m, qalinligi 0,15 m beton pol uchun 5% zaxira bilan necha litr beton kerak?',n*m*150*105/100,75,'m³ ni litrga aylantirish: 1 m³ = 1000 l.',' l'),
       numeric('1:50 masshtabdagi rejada xona '+n+' sm × '+m+' sm. Haqiqiy polning yuzi necha dm²?',n*m*25,25,'1 sm = 0,5 m = 5 dm.',' dm²'),
@@ -177,7 +177,7 @@ function difficultJob(job,r){
       numeric('120 litr suvning 15% i bug‘landi, qolganining 1/3 qismi sarflandi. Qancha litr qoldi?',68,6,'120×0,85×2/3=68.',' l'),
       numeric('Hosil '+n*100+' kg edi. Birinchi yilda 20% oshib, ikkinchi yilda 10% kamaydi. Ikkinchi yil hosili?',n*108,10,'1,2 ×0,9=1,08.',' kg'),
       numeric('1,5 m uzunlik, 2 m kenglik, 0,4 m chuqur gulzorga necha litr tuproq kerak?',1200,100,'1,5×2×0,4=1,2 m³ =1200 l.',' l'),
-      numeric('4 qatorning har biriga '+n+' ta, 3 qatorning har biriga '+m+' ta ko‘chat kerak. 10% zaxira bilan kamida nechta?',Math.ceil((4*n+3*m)*1.1),1,'Jami ko‘chat ×1,1, butun songa yuqoriga yaxlitlanadi.'),
+      numeric('4 qatorning har biriga '+n+' ta, 3 qatorning har biriga '+m+' ta ko‘chat kerak. 10% zaxira bilan kamida nechta?',Math.ceil((4*n+3*m)*11/10),1,'Jami ko‘chat ×1,1, butun songa yuqoriga yaxlitlanadi.'),
       numeric('Bir bog‘ga '+base+' tanga ajratilgan. 3/8 qismi suv tizimiga va qolganining 2/5 qismi ko‘chatga. Qoldiq?',base*375/1000,base/20,'Qolgan ulush 5/8 ×3/5=3/8.',' tanga')
     ],
     [
@@ -222,7 +222,7 @@ const advancedRead=[
 function challengingCity(r){
   const n=5+r(6),m=4+r(5);
   return [
-    numeric('Mahallada '+n+' ta makonning har biriga '+m+' tadan chiroq rejalashtirilgan. 15% zaxira bilan kamida nechta chiroq xarid qilinadi?',Math.ceil(n*m*1.15),1,'Jami son 1,15 ga ko‘paytirilib yuqoriga yaxlitlanadi.'),
+    numeric('Mahallada '+n+' ta makonning har biriga '+m+' tadan chiroq rejalashtirilgan. 15% zaxira bilan kamida nechta chiroq xarid qilinadi?',Math.ceil(n*m*115/100),1,'Jami son 1,15 ga ko‘paytirilib yuqoriga yaxlitlanadi.'),
     numeric('3000 tanga shahardagi 3 loyiha uchun 2:3:5 nisbatda ajratiladi. Ikkinchi loyiha ulushi?',900,150,'10 ulushdan 3 tasi.',' tanga'),
     numeric('Aholi 1200 dan 1500 ga o‘sdi. Xizmat punktlari soni 6 dan 8 ga oshdi. Avvalgi har punktga to‘g‘ri kelgan aholi 200 edi. Yangi o‘rtacha?',187.5,12.5,'1500/8=187,5.'),
     ['Qaysi chora yo‘l qurilishida eng adolatli qarorni beradi?','Xarajat, xavfsizlik va aholi ehtiyojini birga baholash','Faqat eng arzon variant','Faqat bitta kishining istagi','Ko‘p mezonli qaror turli tomonlarni hisobga oladi.'],
@@ -297,9 +297,9 @@ const expertNatureMore=[
  ['Bog‘da 800 ta hasharot bor. Dastlab 50% ortdi, keyin o‘sha yangi sonning 1/3 qismi ko‘chdi. So‘ng qolganlarning 15% i kamaydi. Yakuniy son?',680,700,720,'800×1,5×2/3×0,85=680.'],
  ['A hudud 30 gektarda 2,4 t/ga, B hudud 50 gektarda 3,2 t/ga beradi. B hosilining 10% i yo‘qolsa, jami qolgan hosilning gektariga o‘rtachasi?','2,7 t','2,8 t','2,9 t','(30×2,4+50×3,2×0,9)/80=2,7.']
 ];
-export const quizVersion='expert-v2';
+export const quizVersion='expert-v3';
 export function challenges(p,id){
-  const r=mix(p.day+id+quizVersion),select=(rows,count)=>sorted(rows,r).slice(0,count).map(row=>quiz(r,...row));
+  const r=mix(p.day+id+'expert-v2'),select=(rows,count)=>sorted(rows,r).slice(0,count).map(row=>quiz(r,...row));
   const keep=(rows,indices)=>indices.map(i=>rows[i]);
   const mixed=(fresh,prior,n)=>[...select(fresh,n-1),...select(prior,1)];
   const math=()=>keep(difficultMath(r),[0,1,2,3,4,6,7,11]);

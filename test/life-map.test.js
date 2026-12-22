@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {play,cityName,normalizeCityName,today,RuleError} from '../web/life-game.js';
+import {play,cityName,normalizeCityName,today,RuleError,challenges,dayKey} from '../web/life-game.js';
 import {cityAtlas,cityDistricts} from '../web/life-art.js';
 
 const day='2026-12-22', start={type:'start',face:0,city:0,job:0,name:0};
@@ -34,4 +34,18 @@ test('Six connected map districts have distinct positions; personal buildings an
     assert.match(a.innerHTML,/vl-cityTrafficD/);
     assert.match(a.innerHTML,/vl-cityWalkC/);
   }finally{delete globalThis.document;}
+});
+
+test('Whole-number reserve calculations do not round an exact integer upward',()=>{
+  let found=0;
+  for(let i=0;i<366;i++){
+    const date=dayKey(Date.UTC(2026,0,i+1));
+    const player={...play(null,{...start,job:4},{day:date}),day:date};
+    for(const id of ['work','job4'])for(const q of challenges(player,id)){
+      const m=q.prompt.match(/^4 qatorning har biriga (\d+) ta, 3 qatorning har biriga (\d+) ta/);
+      if(!m)continue;
+      found++;assert.equal(Number(q.choices[q.correct]),Math.ceil((4*Number(m[1])+3*Number(m[2]))*11/10));
+    }
+  }
+  assert.ok(found>0);
 });

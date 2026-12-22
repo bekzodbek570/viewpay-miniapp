@@ -217,16 +217,17 @@ export function createApp(root,auth){
       const pin=button('pin',actions[district.id],icon(district.icon),labels[district.id]);
       pin.style.left=district.x+'%';pin.style.top=district.y+'%';canvas.append(pin);
     }
-    let zoom=1,selected='homes';
+    let zoom=0,selected='';
     const zoomLabel=el('span','mapZoomLabel','100%');
+    viewport.dataset.overview='true';canvas.style.width='100%';
     const width=()=>Math.max(1,viewport.clientWidth);
-    const scaleWidth=()=>zoom===0?width():Math.max(width(),Math.round(1000*zoom));
+    const scaleWidth=()=>zoom===0?width():Math.max(width(),Math.round(width()*zoom));
     function setZoom(value,center=null){
       const original=canvas.offsetWidth||scaleWidth();
       const xx=center?center.x/100:(viewport.scrollLeft+width()/2)/original;
       const yy=center?center.y/100:(viewport.scrollTop+viewport.clientHeight/2)/(canvas.offsetHeight||original*1020/1440);
-      zoom=value;viewport.dataset.overview=String(zoom===0);canvas.style.width=zoom===0?'100%':scaleWidth()+'px';
-      zoomLabel.textContent=zoom===0?'Umumiy':Math.round(zoom*100)+'%';
+      zoom=value;viewport.dataset.overview=String(zoom===0);canvas.style.width=zoom===0?'100%':Math.round(zoom*100)+'%';
+      zoomLabel.textContent=zoom===0?'100%':Math.round(zoom*100)+'%';
       viewport.scrollLeft=xx*canvas.offsetWidth-width()/2;
       viewport.scrollTop=yy*canvas.offsetHeight-viewport.clientHeight/2;
     }
@@ -234,20 +235,20 @@ export function createApp(root,auth){
     function choose(d){
       selected=d.id;
       for(const b of districts.children)b.setAttribute('aria-pressed',String(b.dataset.district===selected));
-      setZoom(zoom===0?1:zoom,d);
+      setZoom(zoom===0?2:Math.max(zoom,1.5),d);
     }
     for(const d of cityDistricts){
       const b=button('district',()=>choose(d),icon(d.icon),d.name);b.dataset.district=d.id;
       b.setAttribute('aria-pressed',String(d.id===selected));districts.append(b);
     }
-    const overview=button('mapControl',()=>setZoom(0),'Butun shahar');
-    const closer=button('mapControl',()=>setZoom(zoom===0?1:Math.min(1.7,zoom+.25)),'+');
+    const overview=button('mapControl',()=>{selected='';for(const b of districts.children)b.setAttribute('aria-pressed','false');setZoom(0)},'Butun shahar');
+    const closer=button('mapControl',()=>setZoom(zoom===0?1.25:Math.min(3,zoom+.25)),'+');
     closer.setAttribute('aria-label','Xaritani yaqinlashtirish');
-    const farther=button('mapControl',()=>setZoom(zoom<=.75?0:zoom-.25),'−');
+    const farther=button('mapControl',()=>setZoom(zoom<=1.25?0:zoom-.25),'−');
     farther.setAttribute('aria-label','Xaritani uzoqlashtirish');
     const header=box('mapHeading',box('text',el('strong','',cityName(p)),detail(alias+' shahri · '+p.assets.length+' ta mulk · '+p.trees+' ta ko‘chat')),button('renameCity',renameCity,'Nomini o‘zgartirish'),el('span','liveBadge','● Jonli'));
     view.append(header,viewport,box('mapControls',overview,farther,zoomLabel,closer),districts,detail('Xaritani barmoq bilan suring. Binolar ustidagi tugmalarni bosib hududga kiring.'));
-    requestAnimationFrame(()=>{if(view.isConnected)choose(cityDistricts[0]);});
+    requestAnimationFrame(()=>{if(view.isConnected)setZoom(0);});
     return view;
   }
   function home(info=''){

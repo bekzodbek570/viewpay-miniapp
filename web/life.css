@@ -186,7 +186,7 @@ body:has(#life.page.active)::before{background:none!important}
 #life .vl-mapHeading,#life .vl-mapControls{display:flex;align-items:center;gap:8px;justify-content:space-between}
 #life .vl-mapHeading .vl-text strong{font-size:clamp(18px,5vw,24px)}
 #life .vl-liveBadge{font-size:12px;color:#93f0c2;white-space:nowrap;padding:5px 9px;border:1px solid #398a7a;border-radius:20px;background:#143d39}
-#life .vl-cityViewport{height:clamp(330px,52dvh,520px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;border:1px solid #6bbaa5;border-radius:16px;background:#397d80;position:relative;scrollbar-width:thin;scrollbar-color:#b4d7b6 #32657c}
+#life .vl-cityViewport{height:auto;max-height:clamp(330px,52dvh,520px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;border:1px solid #6bbaa5;border-radius:16px;background:#397d80;position:relative;scrollbar-width:thin;scrollbar-color:#b4d7b6 #32657c}
 #life .vl-cityViewport:focus-visible{outline:2px solid #ffdc90;outline-offset:3px}
 #life .vl-cityCanvas{position:relative;width:1000px;height:auto;min-width:100%;aspect-ratio:1440/1020;flex-shrink:0;isolation:isolate}
 #life .vl-atlasScene{width:100%;height:auto;display:block}
