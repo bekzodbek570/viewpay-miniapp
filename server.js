@@ -52,6 +52,7 @@ const APP_URL =
     ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
     : "")).replace(/\/+$/, "");
 
+app.use("/api/nearby-places",express.json({limit:"1kb"}));
 app.use("/api/site-support",express.json({limit:"8kb"}));
 app.use("/api/site-service-open",express.json({limit:"1kb"}));
 app.use("/api/site-moderation",express.json({limit:"6kb"}));

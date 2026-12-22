@@ -13,7 +13,7 @@ export const services=[
  ['tv','Onlayn TV','Jonli telekanallar','Media','aqua'],
  ['books','Kitoblar','Elektron kutubxona','Ta’lim va AI','amber'],
  ['games','O‘yinlar','Mantiq va tezkor hisob','Hordiq','green'],
- ['nearby','Vibe Yaqinim','Yaqin joylar xaritasi','Kundalik','blue'],
+ ['nearby','Vibe Yaqinim','Joylar ro‘yxati, manzil va koordinatalar','Kundalik','blue'],
  ['weather','Ob-havo','Shaharlar bo‘yicha prognoz','Kundalik','aqua'],
  ['namoz','Namoz vaqtlari','Namoz jadvali va qibla','Kundalik','teal'],
  ['dating','Tanishuv','Yangi tanishuvlar · 18+','Muloqot','pink',true],

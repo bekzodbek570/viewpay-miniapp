@@ -11,6 +11,7 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
+import { createNearbyPlaces,nearbyCities } from './nearby-places.js';
 import { createSiteOperations } from './site-operations.js';
 import { createSiteSupport } from './site-support.js';
 import { createAdminUsers } from './admin-users.js';
@@ -26,7 +27,7 @@ const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium','invite','registrations']);
-const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js','films.js','support.js']);
+const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js','films.js','support.js','nearby-places.js']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js','direct-ring.js'])assets.add(name);
@@ -55,7 +56,49 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   ]));
   const versionImages=css=>css.replace(/\/web\/([a-z0-9-]+\.webp)(?=['"])/g,(url,name)=>imageHashes.has(name)?url+'?v='+imageHashes.get(name):url);
   const cssFiles=new Map([...assets].filter(name=>name.endsWith('.css')).map(name=>[name,versionImages(read('web/'+name))]));
-  const original=read('index.html');
+  const cities=Object.entries(nearbyCities), options=rows=>rows.map(([id,c])=>'<option value="'+c.label+'" data-city="'+id+'">'+c.label+'</option>').join('');
+  const cityOptions='<option value="" selected>Shaharni tanlang</option><optgroup label="Rossiya">'+options(cities.slice(0,5))+'</optgroup><optgroup label="O‘zbekiston">'+options(cities.slice(5))+'</optgroup>';
+  const placeCategories=[
+    ['food','🍲','O‘zbek oshxonalari'],['hair','💈','O‘zbek sartaroshlari'],['mosque','🕌','Masjid va namozxonalar'],
+    ['halal','🛒','Halol do‘konlar'],['doctor','🩺','O‘zbek tilida gaplashadigan shifokorlar'],['car','🔧','Avtoservislar']
+  ];
+  const nearbyMarkup='<label for="nearPlace">Shahar</label><div class="nearControls"><select id="nearPlace" onchange="nearReset()">'+cityOptions+'</select><button id="nearGPS" type="button" onclick="nearLocate()">◎ Yaqinimda</button></div>'+
+    '<p id="nearNote" role="status">Shahar va xizmatni tanlang. Joylar manzil va koordinatalar bilan chiqadi.</p>'+
+    placeCategories.map(([id,icon,label])=>'<button type="button" class="nearRow" data-category="'+id+'" onclick="nearSearch(this)" aria-expanded="false"><i>'+icon+'</i>'+label+'<b>⌄</b></button>').join('')+
+    '<div id="nearMap" hidden><div class="nearHead"><strong id="nearTitle"></strong><button type="button" aria-label="Ro‘yxatni yopish" onclick="nearCloseMap(true)">✕</button></div><div id="nearFrame"></div><div id="nearMapFoot"><span id="nearStatus" role="status"></span><button type="button" onclick="nearSearch(nearActive)">Yangilash</button></div></div>';
+  const nearbyLogic=`
+function nearLocate(){
+ nearCloseMap();
+ const seq=++nearRequest;
+ const fail=()=>{if(seq===nearRequest){nearCoords='';nearEl('Note').textContent='Joylashuv olinmadi. Shaharni tanlab davom eting.'}};
+ if(!navigator.geolocation)return fail();
+ if(!confirm('Yaqin joylarni izlash uchun taxminiy joylashuv (taxminan 2 km katak) qidiruvga yuboriladi. Aniq GPS va joylashuv tarixi yuborilmaydi. Davom etasizmi?'))return;
+ nearEl('Note').textContent='Joylashuv aniqlanmoqda…';
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+   if(seq!==nearRequest)return;
+   nearCoords={lat:Math.round(coords.latitude*50)/50,lon:Math.round(coords.longitude*50)/50};
+   nearEl('Place').value='';
+   nearEl('Note').textContent='Taxminiy joy tayyor. Qidirish uchun xizmatni tanlang.';
+ },fail,{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+}
+function nearSearch(button){
+ if(!button||!button.dataset.category)return;
+ nearCloseMap();nearEl('Panel').hidden=true;nearActive=button;
+ const seq=++nearRequest, map=nearEl('Map'), status=nearEl('Status');
+ button.setAttribute('aria-expanded','true');
+ nearEl('Title').textContent=button.textContent.replace('⌄','').trim();
+ status.textContent='Joylar qidirilmoqda…';map.hidden=false;map.scrollIntoView({block:'start'});
+ const city=nearEl('Place').selectedOptions[0]?.dataset.city;
+ import('/web/nearby-places.js').then(m=>m.loadNearby({city,category:button.dataset.category,grid:nearCoords||null,frame:nearEl('Frame'),status,isCurrent:()=>seq===nearRequest&&nearActive===button})).catch(()=>{
+   if(seq===nearRequest&&nearActive===button)status.textContent='Joylar yuklanmadi. Yangilashni bosing.';
+ });
+}
+`;
+  const original=read('index.html')
+    .replace(/(<section class="page" id="nearby">\s*<h2>Vibe Yaqinim<\/h2>)[\s\S]*?(?=<button class="nearRow" onclick="nearPeople\(\)">)/,(_,head)=>head+nearbyMarkup)
+    .replace(/function nearLocate\(\)\{[\s\S]*?(?=function nearPeople\(\)\{)/,nearbyLogic)
+    .replace("if(match)nearEl('City').value=match.value;", "if(match)nearEl('City').value=match.value;else if(!nearEl('Place').value){nearEl('City').selectedIndex=-1;nearEl('List').textContent='Shaharni tanlang.';return;}")
+    .replace('Xizmatni tanlang. Xarita shu yerda ochiladi.','Shahar va xizmatni tanlang. Joylar manzil va koordinatalar bilan chiqadi.');
   // Website-only public code. The exact build URL lets installed PWAs and
   // browsers keep the runtime between launches. Never include request data.
   const staticCode=new Map([...assets].filter(name=>name.endsWith('.js')&&name!=='pwa-sw.js').map(name=>[name,read('web/'+name)]));
@@ -177,6 +220,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const operations=createSiteOperations({open:openSessions}), support=createSiteSupport({open:openSessions});
   app.use((req,res,next)=>login.middleware(req,res,next).catch(next));
   app.use(operations.routeGuard);
+  app.post('/api/nearby-places',createNearbyPlaces());
   app.post('/api/site-service-open',(req,res,next)=>operations.openEvent(req,res,login).catch(next));
   app.post('/api/site-support',support.site);
   const wallets=createWebsitePremium({open:openPremium});
