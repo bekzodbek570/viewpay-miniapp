@@ -206,6 +206,12 @@ function nearSearch(button){
     premium:bundleStyles(premium,'premium-bundle.css'),feed:bundleStyles(feed,'feed-bundle.css'),
     settings:bundleStyles(settings,'settings-bundle.css')
   };
+  // Public SEO endpoints; no sessions, private routes or account data.
+  const canonicalHome='https://vibego.uz/sayt';
+  app.get('/robots.txt',(_req,res)=>res.type('text/plain').set('Cache-Control','public, max-age=3600')
+    .send('User-agent: *\nDisallow: /api/\nSitemap: https://vibego.uz/sitemap.xml\n'));
+  app.get('/sitemap.xml',(_req,res)=>res.type('application/xml').set('Cache-Control','public, max-age=3600')
+    .send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+canonicalHome+'</loc></url></urlset>\n'));
   app.get(['/','/bot'],(req,res)=>{
     res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     res.set('Pragma','no-cache');
@@ -213,6 +219,7 @@ function nearSearch(button){
     // A request already on the website domain goes straight to the site.
     // Keep /bot and the original Telegram launch address independent of DNS.
     if(req.path==='/'&&websiteHost(req.hostname))return res.redirect(302,'/sayt');
+    res.set('X-Robots-Tag','noindex');
     if(req.path==='/bot'&&req.query.section==='school')return sendPage(req,res,school,'school-mini');
     if(req.path==='/bot'&&req.query.section==='life')return sendPage(req,res,life,'life-mini');
     sendPage(req,res,telegram,'bot');
@@ -267,6 +274,7 @@ function nearSearch(button){
   app.get('/sayt-kod',(_req,res)=>{
     res.set('Cache-Control','no-store');
     res.set('Referrer-Policy','no-referrer');
+    res.set('X-Robots-Tag','noindex, nofollow');
     res.sendFile(fileURLToPath(new URL('web/code.html',root)));
   });
   app.get(['/sayt','/sayt/:id'],async(req,res,next)=>{
@@ -276,6 +284,9 @@ function nearSearch(button){
     if(host&&host!==TELEGRAM_WEBHOOK_DOMAIN&&!websiteHost(host)&&req.hostname===host)
       return res.redirect(302,'https://'+TELEGRAM_WEBHOOK_DOMAIN+req.path);
     const id=req.params.id||'';
+    // Only the canonical public directory is submitted: secondary routes share
+    // the same application shell and may require authentication.
+    if(id||!websiteHost(req.hostname))res.set('X-Robots-Tag','noindex');
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');
     if(id&&await operations.disabled(id))return res.status(503).type('html').send('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><h2>Bu xizmat vaqtincha o‘chirilgan.</h2><a href="/sayt">Bosh sahifaga qaytish</a>');
     let account;try{account=await login.account(req)}catch{
@@ -300,7 +311,13 @@ function nearSearch(button){
     if(id==='life')html=html.replace('</head>', ['life.js','life-game.js','life-art.js'].map(file=>
       '<link rel="modulepreload" href="'+staticUrl(file)+'">').join('')+'</head>');
     if(!id){
-      html=html.replace('<title>VibeGo.uz</title>','<title>VibeGo.uz — Hammasi bir joyda!</title>')
+      const description='VibeGo.uz — o‘zbek tilidagi xizmatlar, ta’lim, Vibe Life o‘yini, muloqot va yaqin joylarni qidirish. VibeGo ilovasini telefoningizga o‘rnating.';
+      const seo='<link rel="canonical" href="'+canonicalHome+'"><meta name="description" content="'+description+'">'+
+        '<meta property="og:type" content="website"><meta property="og:site_name" content="VibeGo">'+
+        '<meta property="og:title" content="VibeGo.uz — Hammasi bir joyda!"><meta property="og:description" content="'+description+'">'+
+        '<meta property="og:url" content="'+canonicalHome+'"><meta property="og:image" content="https://vibego.uz/web/pwa-512.png">'+
+        '<script type="application/ld+json">'+json({'@context':'https://schema.org','@type':'WebSite',name:'VibeGo',alternateName:'VibeGo.uz',url:'https://vibego.uz/'})+'</script>';
+      html=html.replace('<title>VibeGo.uz</title>','<title>VibeGo.uz — Hammasi bir joyda!</title>'+seo)
         .replace('class="w-service"','class="w-service w-home"')
         .replace('class="page active" id="home"','class="page" id="home"')
         .replace('id="wHomeSurface" class="page" hidden','id="wHomeSurface" class="page active"');
