@@ -5,6 +5,7 @@ import {registration,captureReferral} from './registration.js';
 captureReferral();
 import {usePasskey,passkeySupported} from './passkey.js';
 import {fastRoutes} from './catalog.js';
+import {mountHomeStories} from './home-stories.js';
 const $=id=>document.getElementById(id);
 let {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
@@ -233,7 +234,6 @@ if(window.VIBE_WEB.shell){
       page.mountFeed({account,signIn,post,premium:personal.premium.active})
     ).catch(()=>{$('wfStatus').hidden=false;$('wfStatus').textContent='Lenta ochilmadi. Sahifani yangilang.'});
   }else if(id==='settings'){
-    $('wSettings').setAttribute('aria-current','page');
     if(signed)post('/api/me',{initData:account.initData}).then(me=>{
       if(me.admin)for(const link of document.querySelectorAll('.ws-admin'))link.hidden=false;
     }).catch(()=>{});
@@ -300,6 +300,7 @@ function mountUnified(){
   const surface=$('wHomeSurface'),main=surface.querySelector('main'),baseGo=window.go;
   let admitted=false,turn=0;
   const refresh=mountHome();
+  const refreshStories=mountHomeStories($('wHomeStories'),{signed,profile:personal});
     // Vibe Life is popular. Warm its small modules and the current player's save
     // while the home view finishes its normal profile checks; don't block other services.
   if(!id){
@@ -334,6 +335,7 @@ function mountUnified(){
   const ready=Promise.all([profileReady,serverCheck]).then(([,ok])=>{
     if(!ok)return false;
     admitted=true;document.body.classList.add('w-ready');refresh();main.inert=false;
+    if(!id)void refreshStories();
     // Private preview only; not even an additional request for other visitors.
     if(String(signed?.id)==='8728511614'){
       import('./personal-connection.js').then(m=>m.mountPersonalConnection({anchor:$('wHero'),account})).catch(()=>{});
@@ -360,7 +362,7 @@ function mountUnified(){
       document.title='VibeGo.uz — Hammasi bir joyda!';
       window.go=next=>next==='home'?show(''):supported(next)?show(next):location.assign(path(next));
       window.dispatchEvent(new Event('hashchange'));
-      if(admitted){main.inert=false;return}
+      if(admitted){main.inert=false;void refreshStories();return}
     }
     function enter(){
       if(generation!==turn||!$('webTop'))return;

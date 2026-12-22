@@ -43,7 +43,7 @@ export function directoryPreview(template){
     const [,title,,,hue]=lookup.get(key);
     return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
   };
-  return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
+  return template.replace('<main class="w-wrap">','<main class="w-wrap" inert><section id="wHomeStories" aria-label="Hikoyalar"><div class="w-home-story-fallback"><a class="story-bubble" href="/sayt/stories?compose=1"><span class="story-my-wrap"><span class="story-ring"><span class="story-initial">+</span></span></span><small>Mening hikoyam</small></a><a class="w-story-more" href="/sayt/stories">Hikoyalar ›</a></div></section>')
     .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>Hammasi <em>bir joyda!</em></h1>')
     .replace('class="w-hero" id="wHero"','class="w-hero w-no-search" id="wHero"')
     .replace(/<form class="w-search"[^>]*>[\s\S]*?<\/form>/,'')

@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {shortcutsFor,directoryPreview} from '../web/directory.js';
 import {websiteServices,botServices} from '../web/catalog.js';
-test('site header retains settings link, home directory removes duplicate and displays unique slogan',()=>{
+test('site header has no gear, bottom profile stays and home shows unique slogan',()=>{
  const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8'),header=readFileSync(new URL('../web/header.html',import.meta.url),'utf8');
  const html=directoryPreview(directory);
  assert.ok(html.includes('<h1>Hammasi <em>bir joyda!</em></h1>'));
  assert.doesNotMatch(html,/<b>Sozlamalar<\/b>/);
- assert.match(header,/id="wSettings" href="\/sayt\/settings"/);
+ assert.doesNotMatch(header,/id="wSettings"/);
+ const home=readFileSync(new URL('../web/home.html',import.meta.url),'utf8');
+ assert.match(home,/href="\/sayt\/settings#profile"[^>]*>[\s\S]*?Profil<\/a>/);
  assert.ok(websiteServices.some(s=>s[0]==='settings'));assert.ok(botServices.some(s=>s[0]==='settings'));
  assert.ok(directory.includes('Bugun nima'));
 });
@@ -39,4 +41,15 @@ test('original colorful service artwork remains and only tile surfaces are frost
  assert.match(css,/#wHomeSurface \.w-card/);
  assert.match(css,/#wHomeSurface \.w-fast \.w-pic/);
  assert.match(css,/backdrop-filter:blur\(5px\)/);
+});
+
+test('home stories are immediately below the brand and ahead of Chorvoq',()=>{
+ const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
+ const html=directoryPreview(directory);
+ assert.ok(html.indexOf('id="wHomeStories"')<html.indexOf('id="wHero"'));
+ assert.match(html,/href="\/sayt\/stories\?compose=1"/);
+ assert.match(html,/Mening hikoyam/);
+ assert.doesNotMatch(directory,/id="wHomeStories"/);
+ const portal=readFileSync(new URL('../web/portal.js',import.meta.url),'utf8');
+ assert.match(portal,/mountHomeStories\(\$\('wHomeStories'\)/);
 });

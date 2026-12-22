@@ -366,7 +366,8 @@ test('Telegram and the website share one directory while preserving native launc
     assert.match(page,/id="wsUpload"/);
     assert.match(page,/id="wsAccent"/);
     assert.match(page,/id="wsOrder"/);
-    assert.match(website,/id="wSettings" href="\/sayt\/settings"/);
+    assert.doesNotMatch(website,/id="wSettings"/);
+    assert.match(website,/href="\/sayt\/settings#profile"/);
     assert.doesNotMatch(page,/telegram-web-app\.js|id="botDirectory"/);
     assert.doesNotMatch(bot,/wSettings|wsUpload|wsOrder|personal\.(css|js)|settings\.css/);
     for(const name of ['preference-model.js','personal.css','personal.js','settings.js','settings.css']){

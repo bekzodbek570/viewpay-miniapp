@@ -88,7 +88,6 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
   const keys=['first','last','photo',...Object.keys(defaults())];
   const changes=()=>Object.fromEntries(keys.filter(k=>JSON.stringify(saved[k])!==JSON.stringify(draft[k])).map(k=>[k,draft[k]]));
   const dirty=()=>!!Object.keys(changes()).length;
-  $('wSettings').href='#'+initialTab;
   function notice(text='',bad=false){
     status.hidden=!text;status.textContent=text;status.classList.toggle('ws-bad',bad);
   }
