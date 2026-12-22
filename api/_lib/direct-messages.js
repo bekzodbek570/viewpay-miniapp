@@ -154,14 +154,39 @@ export function createMessages(open){
     const page=await store.get(key+'/'+(part??'latest'))||{part:0,items:[]};
     return {items:page.items,older:page.part>0?page.part-1:null};
   }
+  // A read receipt contains only the server-validated position of a peer's
+  // encrypted message. It is stored under the authenticated conversation pair.
+  const receiptKey=(me,other)=>room(me.id,other.id)+'/read/'+me.id;
+  const publicReceipt=row=>row&&Number.isSafeInteger(row.at)&&nonceOk(row.nonce)?{at:row.at,nonce:row.nonce}:null;
+  async function readReceipts(me,other){
+    const {store}=await open();
+    const [mine,peer]=await Promise.all([store.get(receiptKey(me,other)),store.get(receiptKey(other,me))]);
+    return {myRead:publicReceipt(mine),peerRead:publicReceipt(peer)};
+  }
+  async function markRead(me,other,nonce,part){
+    if(!nonceOk(nonce)||(part!=null&&(!Number.isSafeInteger(part)||part<0)))throw new Notice('Xabar topilmadi.');
+    const {store}=await open(),key=room(me.id,other.id),receipt=receiptKey(me,other);
+    // Never trust a client-supplied timestamp or receipt for its own message.
+    return change(key,async()=>{
+      const latest=await store.get(key+'/latest');if(!latest)throw new Notice('Xabar topilmadi.');
+      const pages=part==null?[latest,...(latest.part>0?[await store.get(key+'/'+(latest.part-1))]:[])]:[part===latest.part?latest:await store.get(key+'/'+part)];
+      let position;
+      for(const page of pages){if(!page||!Array.isArray(page.items))continue;const i=page.items.findIndex(p=>p.from===other.id&&p.nonce===nonce&&Number.isSafeInteger(p.at));if(i>=0){position={part:page.part,index:i,nonce,at:page.items[i].at};break}}
+      if(!position)throw new Notice('Xabar topilmadi.');
+      const old=await store.get(receipt);
+      if(old&&(old.part>position.part||old.part===position.part&&old.index>=position.index))return {receipt:publicReceipt(old),changed:false};
+      if(!await store.put(receipt,position,true))throw Error('Read receipt save failed');
+      return {receipt:publicReceipt(position),changed:true};
+    });
+  }
   async function send(me,other,input){
     const {nonce,iv,box}=input||{};
     if(!packetOk(input))throw new Notice('Shifrlangan xabar noto‘g‘ri.');
     const {store}=await open();
     const key=room(me.id,other.id);
     return change(key,async()=>{
-      const packet={from:me.id,nonce,iv,box,at:Date.now()};
       let page=await store.get(key+'/latest')||{part:0,items:[]};
+      const packet={from:me.id,nonce,iv,box,at:Math.max(Date.now(),(page.items.at(-1)?.at||0)+1)};
       const previous=page.items.find(x=>x.from===me.id&&x.nonce===nonce);
       if(previous)return previous;
       if(page.items.length>=pageSize){
@@ -310,6 +335,6 @@ export function createMessages(open){
     if(!packetOk(file,maxFileBox)||file.box.length!==boxLength(partBytes(meta.size,index)))throw new Notice('Faylni yuklab bo‘lmadi.');
     return {from,...file};
   }
-  return {enroll,resolve,findHandle,contacts,remember,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
+  return {enroll,resolve,findHandle,contacts,remember,history,readReceipts,markRead,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
 }
 

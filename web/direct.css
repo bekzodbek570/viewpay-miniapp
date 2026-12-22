@@ -394,3 +394,68 @@ body[data-scheme=light] #webAction.direct-page #vdChatSearchToggle,body[data-sch
 #vdRingSettings .vd-tone-volume{display:block;font-size:14px;margin:12px 0}
 #vdRingSettings .vd-tone-volume span{float:right;font-weight:650}
 #vdRingSettings .vd-tone-volume input{display:block;width:100%;margin:12px 0;accent-color:#248ed7}
+
+/* Compact, single-row messenger composer. Preserve VibeGo's own palette. */
+#webAction.direct-page .vd-compose-row{display:flex;align-items:center;gap:7px;padding:7px 9px;min-height:60px;flex:none;border:0;background:#0b1528b5;box-sizing:border-box;min-width:0}
+#webAction.direct-page .vd-compose-row[hidden]{display:none!important}
+#webAction.direct-page .vd-compose-pill{display:flex;align-items:center;min-width:0;flex:1;gap:0;min-height:46px;padding:0 2px;background:#1a2c43;border:1px solid #3a526f;border-radius:26px;box-shadow:0 2px 6px #0001}
+#webAction.direct-page .vd-compose-pill #vdText{flex:1;min-width:0;width:0;min-height:44px;background:transparent;border:0;border-radius:0;padding:7px 2px;font:400 16px/1.35 var(--face);color:#f3f8ff;box-shadow:none}
+#webAction.direct-page .vd-compose-pill #vdText:focus{outline:none}
+#webAction.direct-page .vd-compose-pill:focus-within{border-color:#ffcf80}
+#webAction.direct-page .vd-compose-row .vd-compose-muted{flex:none;width:40px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#aabed6}
+#webAction.direct-page .vd-compose-row .vd-compose-muted svg{width:24px;height:24px}
+#webAction.direct-page .vd-compose-row .vd-compose-action{flex:none;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe09b,#ffbd68);color:#18263c;box-shadow:0 2px 6px #0002}
+#webAction.direct-page .vd-compose-row .vd-compose-action svg{width:24px;height:24px}
+#webAction.direct-page #vdVoiceStop:not(:disabled){background:#de505c;color:#fff}
+#webAction.direct-page #vdRecordInfo{display:flex;flex:1;min-width:0;align-items:center;gap:7px;padding-right:8px;font-size:12px;color:#d9e7f7}
+#webAction.direct-page #vdRecordStatus{width:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#vdRecordDot{flex:none;background:#ff6374;border-radius:50%;width:9px;height:9px}
+#vdRecordTime{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650;color:#ff8790}
+#webAction.direct-page #vdVoicePreview{flex:1;min-width:0;width:0;height:40px;margin:0 3px 0 0;border-radius:22px}
+body[data-scheme=light] #webAction.direct-page .vd-compose-row{background:#e8eef2df}
+body[data-scheme=light] #webAction.direct-page .vd-compose-pill{background:#fff;border-color:#dbe4ec}
+body[data-scheme=light] #webAction.direct-page .vd-compose-pill #vdText{color:#17212b}
+body[data-scheme=light] #webAction.direct-page .vd-compose-pill #vdText::placeholder{color:#8492a1}
+body[data-scheme=light] #webAction.direct-page .vd-compose-row .vd-compose-muted{color:#63788e}
+body[data-scheme=light] #webAction.direct-page .vd-compose-row .vd-compose-action{background:#248ed7;color:white}
+body[data-scheme=light] #webAction.direct-page #vdRecordInfo{color:#47596a}
+body[data-scheme=light] #webAction.direct-page #vdRecordTime{color:#d24458}
+@media(max-width:350px){#webAction.direct-page .vd-compose-row{gap:5px;padding-inline:6px}#webAction.direct-page .vd-compose-row .vd-compose-muted{width:38px}}
+.vd-bubble.mine time .vd-receipt{display:inline-block;font-size:13px;font-weight:700;letter-spacing:-.11em;vertical-align:-1px;padding-left:2px;color:#c1d9e7}
+.vd-bubble.mine time .vd-receipt[data-read=true]{color:#8cf0d4}
+body[data-scheme=light] .vd-bubble.mine time .vd-receipt[data-read=true]{color:#a7ffd9}
+/* VibeGo voice call: a true portrait call screen, not a chat overlay card.
+   Kept separate from chat composer styles and video framing. */
+#vdCall[data-kind=audio] .vd-call-body{
+  background:radial-gradient(ellipse at 87% 2%,#19b3ba66,transparent 58%),linear-gradient(155deg,#2086bd 0%,#285cae 43%,#4b379c 83%,#553c92 100%);
+}
+#vdCall[data-kind=audio] .vd-call-info{
+  margin-top:calc(18dvh + env(safe-area-inset-top)/2);
+  width:min(94%,560px);padding-inline:20px;text-shadow:0 2px 6px #101b5666;
+}
+#vdCall[data-kind=audio] .vd-face{
+  width:clamp(120px,38vw,180px);height:clamp(120px,38vw,180px);
+  margin:0 auto 28px;font-size:clamp(44px,13vw,68px);
+  box-shadow:0 0 0 9px #ffffff18,0 0 0 19px #ffffff11;
+}
+#vdCall[data-kind=audio] h2{color:#fff;font-size:clamp(27px,7vw,39px);font-weight:550;line-height:1.16;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.02em}
+#vdCall[data-kind=audio] #vdState{margin:13px 0 4px;color:#fff;font-size:clamp(15px,4.2vw,20px)}
+#vdCall #vdDuration{margin:4px 0 12px;color:#f8fbff;font-size:clamp(15px,4vw,20px);font-variant-numeric:tabular-nums;letter-spacing:.025em}
+#vdCall #vdOutputNotice{margin:6px auto;padding:6px 12px;border-radius:12px;background:#10204790;color:#fff;font:13px/1.35 var(--face)}
+#vdCall[data-kind=audio] #vdResize{background:transparent;top:calc(16px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+#vdCall[data-kind=audio] .vd-call-controls{width:min(100%,520px);justify-content:space-evenly;gap:8px;padding:12px max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom))}
+#vdCall[data-kind=audio] .vd-call-control{flex:0 1 auto;min-width:0;max-width:100px;gap:9px}
+#vdCall[data-kind=audio] .vd-call-control i{width:clamp(54px,16vw,76px);height:clamp(54px,16vw,76px);background:#fff;color:#3c53aa}
+#vdCall[data-kind=audio] .vd-call-control[aria-pressed=true] i{background:#ffffff33;color:#fff}
+#vdCall[data-kind=audio] #vdHang i{background:#ed3050;color:white}
+#vdCall[data-kind=audio] #vdPick i{background:#1eb77e;color:white}
+#vdCall[data-kind=audio] .vd-call-control span{font-size:clamp(11px,3vw,14px);line-height:1.25;color:#fff;text-shadow:none}
+#vdCall[data-kind=audio].vd-compact .vd-call-info{margin-top:54px}
+#vdCall[data-kind=audio].vd-compact .vd-face{width:92px;height:92px;margin-bottom:24px;font-size:36px;box-shadow:0 0 0 8px #ffffff19}
+#vdCall[data-kind=audio].vd-compact h2{font-size:24px}
+#vdCall[data-kind=audio].vd-compact .vd-call-controls{padding-bottom:12px}
+#vdCall[data-kind=audio]:is([data-phase=requesting],[data-phase=ringing],[data-phase=incoming]) .vd-face{animation:vd-call-pulse 1.8s ease-in-out infinite}
+@keyframes vd-call-pulse{0%,100%{box-shadow:0 0 0 9px #ffffff18,0 0 0 19px #ffffff11}50%{box-shadow:0 0 0 13px #ffffff24,0 0 0 27px #ffffff0a}}
+@media(prefers-reduced-motion:reduce){#vdCall[data-kind=audio] .vd-face{animation:none!important}}
+@media(max-height:650px){#vdCall[data-kind=audio] .vd-call-info{margin-top:calc(11dvh + env(safe-area-inset-top)/2)}#vdCall[data-kind=audio] .vd-face{width:clamp(88px,27vw,122px);height:clamp(88px,27vw,122px);margin-bottom:20px}}
+@media(orientation:landscape) and (max-height:520px){#vdCall[data-kind=audio] .vd-call-info{margin-top:5dvh}#vdCall[data-kind=audio] .vd-face{width:64px;height:64px;margin-bottom:12px;font-size:24px;animation:none}#vdCall[data-kind=audio] h2{font-size:24px}#vdCall[data-kind=audio] .vd-call-controls{padding-bottom:8px}#vdCall[data-kind=audio] .vd-call-control i{width:48px;height:48px}}

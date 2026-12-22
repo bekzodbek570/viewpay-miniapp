@@ -157,7 +157,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner),q.previews===true,q.recover===true);
       return {people};
     }
-    if(['open','send','older','ring'].includes(q.action)){
+    if(['open','send','older','ring','read-receipt'].includes(q.action)){
       let peer=c.peers.get(q.to);
       if(!peer||q.action==='open'||q.action==='ring'){
         if(c.peers.size>=500)c.peers.clear();
@@ -167,10 +167,15 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(q.action==='open'){
         c.watching=peer.id;
         const [data,profile,permission]=await Promise.all([messages.history(me,peer),card(peer),permissions.state(me,peer),messages.remember(me,peer)]);
-        return {...data,peer:profile,permission};
+        return {...data,peer:profile,permission,...(permission==='allowed'?await messages.readReceipts(me,peer).catch(()=>({myRead:null,peerRead:null})):{})};
       }
       if(q.action==='older')return messages.history(me,peer,q.part);
       await permissions.requireAllowed(me,peer);
+      if(q.action==='read-receipt'){
+        const result=await messages.markRead(me,peer,q.nonce,q.part);
+        if(result.changed)broadcast(peer.id,{event:'read-receipt',peer:me.id,receipt:result.receipt});
+        return {receipt:result.receipt};
+      }
       if(q.action==='send'){
         const [packet,sender,recipient]=await Promise.all([messages.send(me,peer,q.packet),card(me),card(peer)]);
         broadcast(peer.id,{event:'message',packet,peer:sender});

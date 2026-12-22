@@ -12,6 +12,10 @@ const camera=svg('<rect x="2" y="5" width="13.5" height="14" rx="3"/><path d="m1
 const lock=svg('<rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/>');
 const copyIcon=svg('<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v9a2 2 0 0 0 2 2h1"/>');
 const sendIcon=svg('<path d="M3 3 22 12 3 21l3-9zm3 9h15"/>');
+const micIcon=svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/>');
+const smileIcon=svg('<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0M9 9h.01M15 9h.01"/>');
+const stopIcon=svg('<rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" stroke="none"/>');
+const cancelIcon=svg('<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>');
 const paperclip=svg('<path d="M21 11 11 21a6 6 0 0 1-8-8L14 2a4 4 0 0 1 6 6L9 19a2 2 0 0 1-3-3L16 6"/>');
 const stickers=['😀','😂','😍','🥰','👍','❤️','🔥','👏','🎉','😎','🙏','👋','🤔','😢','💪','🤩'];
 const prefix='\u0000VibeGo:';
@@ -93,6 +97,18 @@ const settingIcons={"account":"<circle cx=\"12\" cy=\"7\" r=\"4\"/><path d=\"M4 
 const settingsRow=(target,icon,title,sub='')=>'<button type="button" class="vd-setting-row" data-settings="'+target+'"><span class="vd-setting-icon">'+svg(settingIcons[icon])+'</span><span class="vd-setting-label">'+title+(sub?'<small>'+sub+'</small>':'')+'</span><span class="vd-setting-arrow" aria-hidden="true">›</span></button>';
 const ownSettingsSections=['vdSettingsMenu','vdOwnDetails','vdPrivacySettings','vdRingSettings','vdAppearanceSettings','vdDevicesSettings','vdContactsSettings','vdMessagesSettings','vdPowerSettings','vdMediaSettings','vdFoldersSettings','vdLanguageSettings','vdAboutSettings'];
 const sectionTitles={vdSettingsMenu:'Sozlamalar',vdOwnDetails:'Hisob',vdPrivacySettings:'Xavfsizlik va maxfiylik',vdRingSettings:'Bildirishnomalar va ovoz',vdAppearanceSettings:'Dizayn',vdDevicesSettings:'Qurilmalar',vdContactsSettings:'Kontaktlar',vdMessagesSettings:'Xabarlar',vdPowerSettings:'Batareyani tejash',vdMediaSettings:'Ma’lumotlar va xotira',vdFoldersSettings:'Chat papkalari',vdLanguageSettings:'Ilova tili',vdAboutSettings:'Ilova haqida'};
+// Only one primary action and one composer row are visible at a time.
+const receiptCovers=(receipt,at,nonce)=>!!receipt&&Number.isSafeInteger(receipt.at)&&(receipt.at>at||receipt.at===at&&receipt.nonce===nonce);
+function recordingClock(ms){const seconds=Math.max(0,Math.floor(ms/1000));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
+function paintComposer(draft,disabled){
+  const recording=draft?.recorder?.state==='recording',preview=!!draft?.file,hasText=!!$('vdText').value.trim();
+  $('vdWrite').hidden=!!draft;$('vdVoiceDraft').hidden=!draft;
+  $('vdRecord').hidden=hasText;$('vdSend').hidden=!hasText;
+  for(const id of ['vdSend','vdAttach','vdSticker','vdText','vdRecord'])$(id).disabled=disabled||!!draft;
+  $('vdVoiceStop').hidden=preview;$('vdVoiceStop').disabled=disabled||!recording;
+  $('vdVoiceSend').hidden=!preview;$('vdVoiceSend').disabled=disabled;
+  $('vdRecordInfo').hidden=preview;$('vdRecordDot').hidden=!recording;$('vdRecordTime').hidden=!recording;
+}
 function layout(page){
   page.dataset.view='lobby';
   page.innerHTML='<aside id="vdLobby"><div class="vd-title"><button type="button" id="vdHome" aria-label="VibeGo bosh sahifasiga qaytish" title="Bosh sahifa">'+arrow+'</button><button type="button" class="vd-icon" id="vdOwnProfile" aria-label="Mening profilim" hidden><span id="vdMyAvatar" class="vd-letter vd-avatar">V</span></button><div class="vd-brand"><h1>Chatlar</h1><p id="vdStatus" role="status">Ulanmoqda…</p></div><button id="vdChatSearchToggle" type="button" class="vd-search-toggle" aria-label="Chatlarni qidirish" aria-expanded="false">'+searchIcon+'</button><button id="vdNewChat" type="button" class="vd-new" aria-label="Yangi suhbat">＋</button></div>'+
@@ -110,7 +126,9 @@ function layout(page){
     '<button id="vdVideo" class="vd-small" aria-label="Videoqo‘ng‘iroq">'+camera+'</button></div>'+
     '<section id="vdPermission" class="vd-permission" hidden><strong id="vdPermissionText"></strong><div><button type="button" class="vd-action" id="vdContactInvite" hidden>Ruxsat so‘rash</button><button type="button" class="vd-action" id="vdContactAccept" hidden>Qabul qilish</button><button type="button" class="vd-action" id="vdContactDeny" hidden>Rad etish</button></div></section><div class="vd-badge">'+lock+'<span>Shifrlangan suhbat</span></div>'+
     '<div id="vdHistory"><button id="vdOlder" hidden>Oldingi xabarlar</button><div id="vdMessages" role="log" aria-live="polite"></div></div>'+
-    '<div id="vdStickers" hidden aria-label="Stikerlar"></div><div id="vdVoiceDraft" class="vd-row" hidden><span id="vdRecordStatus"></span><audio id="vdVoicePreview" controls preload="metadata" hidden></audio><button type="button" class="vd-small" id="vdVoiceCancel">Bekor</button><button type="button" class="vd-primary" id="vdVoiceSend" hidden>Yuborish</button></div><form id="vdWrite" class="vd-row"><button type="button" class="vd-small" id="vdAttach" aria-label="Fayl yuborish" title="Fayl yuborish (200 MB gacha)">'+paperclip+'</button><button type="button" class="vd-small" id="vdSticker" aria-label="Stiker yuborish" title="Stikerlar">😊</button><button type="button" class="vd-small" id="vdRecord" aria-label="Ovozli xabar yozish" title="Ovozli xabar yozish">🎙</button><input id="vdFile" type="file" hidden><input id="vdText" aria-label="Xabar" maxlength="4000" placeholder="Xabar yozing…" autocomplete="off"><button id="vdSend" class="vd-primary" aria-label="Yuborish">'+sendIcon+'</button></form></div>'+
+    '<div id="vdStickers" hidden aria-label="Stikerlar"></div>'+
+    '<div id="vdVoiceDraft" class="vd-compose-row" hidden><div class="vd-compose-pill"><button type="button" class="vd-compose-muted" id="vdVoiceCancel" aria-label="Ovoz yozishni bekor qilish" title="Bekor qilish">'+cancelIcon+'</button><div id="vdRecordInfo"><span id="vdRecordDot" hidden aria-hidden="true"></span><span id="vdRecordTime" hidden>0:00</span><span id="vdRecordStatus" role="status">Mikrofon…</span></div><audio id="vdVoicePreview" controls preload="metadata" hidden></audio></div><button type="button" class="vd-compose-action" id="vdVoiceStop" aria-label="Ovoz yozishni to‘xtatish" title="To‘xtatish" disabled>'+stopIcon+'</button><button type="button" class="vd-compose-action" id="vdVoiceSend" aria-label="Ovozli xabarni yuborish" title="Yuborish" hidden>'+sendIcon+'</button></div>'+
+    '<form id="vdWrite" class="vd-compose-row"><div class="vd-compose-pill"><button type="button" class="vd-compose-muted" id="vdSticker" aria-label="Stiker yuborish" title="Stikerlar">'+smileIcon+'</button><input id="vdText" aria-label="Xabar" maxlength="4000" placeholder="Xabar yozing…" autocomplete="off"><button type="button" class="vd-compose-muted" id="vdAttach" aria-label="Fayl yuborish" title="Fayl yuborish (200 MB gacha)">'+paperclip+'</button></div><input id="vdFile" type="file" hidden><button type="button" class="vd-compose-action" id="vdRecord" aria-label="Ovozli xabar yozish" title="Ovozli xabar yozish">'+micIcon+'</button><button type="submit" id="vdSend" class="vd-compose-action" aria-label="Yuborish" hidden>'+sendIcon+'</button></form></div>'+
     '<section id="vdProfilePage" hidden><div id="vdProfileScroll"><div id="vdSettingsHeader" hidden class="vd-settings-header"><button type="button" id="vdSettingsBack" aria-label="Orqaga">'+arrow+'</button><strong id="vdSettingsTitle">Sozlamalar</strong><button type="button" id="vdSettingsEdit" aria-label="Profilni tahrirlash">'+svg(settingIcons.pencil)+'</button></div><div id="vdProfileHero" class="vd-profile-hero"><button id="vdProfileBack" type="button" class="vd-profile-back" aria-label="Orqaga">'+arrow+'</button><div id="vdProfileAvatar" class="vd-letter vd-avatar">V</div><h2 id="vdProfileName"></h2><p id="vdProfileStatus"></p><div id="vdPeerActions" class="vd-profile-actions"><button id="vdProfileChat" type="button">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chat</span></button><button id="vdProfileMute" type="button">'+svg('<path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9m-8 12a2 2 0 0 0 4 0"/>')+'<span>Bildirishnoma</span></button><button id="vdProfileVoice" type="button">'+phone+'<span>Qo‘ng‘iroq</span></button><button id="vdProfileVideo" type="button">'+camera+'<span>Video</span></button></div><div id="vdOwnActions" hidden><button id="vdPhoto" type="button" disabled>Rasm qo‘yish</button><button id="vdRemovePhoto" type="button" hidden>Rasmni olib tashlash</button><input id="vdPhotoFile" type="file" accept="image/*" hidden></div></div>'+
     '<div id="vdPeerDetails" class="vd-profile-card"><button id="vdContactRevoke" type="button" class="vd-action" hidden>Suhbat ruxsatini bekor qilish</button><div><strong id="vdProfileId"></strong><small>Vibe ID</small></div><div id="vdBioRow" hidden><strong id="vdProfileBio"></strong><small>O‘zi haqida</small></div><div id="vdHandleRow" hidden><strong id="vdProfileHandle"></strong><small>Taxallus</small></div><div id="vdPhoneRow" hidden><strong id="vdProfilePhone"></strong><small>Telefon</small></div><div id="vdBirthdayRow" hidden><strong id="vdProfileBirthday"></strong><small>Tug‘ilgan kuni</small></div></div>'+
     '<div id="vdOwnDetails" hidden class="vd-profile-card"><div><span class="vd-label">Mening Vibe ID raqamim</span><button type="button" id="vdCopy" aria-label="Vibe ID ni nusxalash" disabled><b id="vdMine">…</b>'+copyIcon+'</button><button id="vdInvite" class="vd-action" disabled>Taklif havolasini nusxalash</button></div><form id="vdProfileForm"><label for="vdBio">O‘zim haqida</label><textarea id="vdBio" maxlength="160" placeholder="O‘zingiz haqingizda qisqacha"></textarea><label for="vdHandle">Taxallus (@username, ixtiyoriy; qidiruv uchun yagona)</label><input id="vdHandle" maxlength="32" placeholder="Taxallus" autocomplete="off"><label for="vdPhone">Telefon (ixtiyoriy)</label><input id="vdPhone" type="tel" maxlength="25" placeholder="+998 …"><label class="vd-check"><input id="vdShowPhone" type="checkbox"> Suhbatdoshlarga telefonni ko‘rsatish</label><label for="vdBirthday">Tug‘ilgan kun (KK.OO, ixtiyoriy)</label><input id="vdBirthday" maxlength="5" placeholder="11.09" inputmode="decimal"><label class="vd-check"><input id="vdShowBirthday" type="checkbox"> Tug‘ilgan kunni ko‘rsatish</label><button id="vdSaveProfile" class="vd-primary" type="submit">Saqlash</button><a class="vd-action" href="/sayt/settings#profile">Ism va familiyani tahrirlash</a><small>O‘zingiz qo‘shgan ma’lumotlar Vibe ID orqali siz bilan suhbat ochgan foydalanuvchilarga ko‘rinadi. Telefon va sana faqat ruxsat bersangiz ko‘rinadi.</small></form></div>'+
@@ -153,6 +171,7 @@ export async function openDirect({account,page}){
   let ws,online=false,seq=0,retry,stopped=false,delay=900;
   const pending=new Map(),contacts=new Map();
   let selected,permission='none',version=0,older=null,keys,packets=new Map(),current='',sending=false,fileTarget=null,myAvatar=null,myName='V';
+  let myReceipt=null,peerReceipt=null,receiptTimer,receiptInFlight=null;
   let view='lobby',profileMode='',ownSection='vdSettingsMenu',profileTurn=0,sharedTab='media',historyEntries=[],onlyUnread=false,onlyFavorites=false,listState='loading',refreshing=false;
   const localKey='vibe.direct.preferences.'+device.id;
   let userPrefs={allowCalls:true,allowRequests:true,previews:true,lowData:false,favorites:[]},prefsReady=false;
@@ -208,7 +227,7 @@ export async function openDirect({account,page}){
     window.visualViewport?.addEventListener('resize',fitProfile);
     window.visualViewport?.addEventListener('scroll',fitProfile);
   }
-  function setView(next){if(!page)return;if(next!=='thread')cancelVoice();view=next;controls();if(next==='thread'&&current&&contacts.has(current)){const row=contacts.get(current);row.unread=false;readMark(current,row.at)}page.dataset.view=next;$('vdThread').hidden=next!=='thread';$('vdProfilePage').hidden=next!=='profile';$('vdLobby').hidden=false;if(next==='profile'){ $('vdProfileScroll').scrollTop=0;requestAnimationFrame(fitProfile); }people();}
+  function setView(next){if(!page)return;if(next!=='thread')cancelVoice();view=next;controls();if(next==='thread'&&current&&contacts.has(current)){const row=contacts.get(current);row.unread=false;readMark(current,row.at)}page.dataset.view=next;$('vdThread').hidden=next!=='thread';$('vdProfilePage').hidden=next!=='profile';$('vdLobby').hidden=false;if(next==='profile'){ $('vdProfileScroll').scrollTop=0;requestAnimationFrame(fitProfile); }if(next==='thread')queueReadReceipt();people();}
   function setMyPhoto(avatar){myAvatar=avatar;if(!page)return;avatarView($('vdMyAvatar'),avatar,myName[0]||'V');$('vdRemovePhoto').hidden=!avatar;$('vdPhoto').textContent=avatar?'Almashtirish':'Rasm qo‘yish';if(profileMode==='own')avatarView($('vdProfileAvatar'),avatar,myName[0]||'V')}
   const timeFor=at=>Number.isFinite(at)?new Date(at).toLocaleDateString('uz-UZ')===new Date().toLocaleDateString('uz-UZ')?new Date(at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}):new Date(at).toLocaleDateString('uz-UZ',{day:'numeric',month:'short'}):'';
   const previewText=clear=>{const x=unpack(clear);return x?.kind==='file'?'📎 '+String(x.name||'Fayl'):x?.kind==='sticker'?String(x.value||'')+' Stiker':clear.replace(/\s+/g,' ').slice(0,100)};
@@ -299,22 +318,20 @@ export async function openDirect({account,page}){
   function cancelVoice(){
     if(!voiceDraft)return;
     const draft=voiceDraft;voiceDraft=null;
-    clearTimeout(draft.timer);
+    clearTimeout(draft.timer);clearInterval(draft.clock);
     if(draft.recorder?.state==='recording')draft.recorder.stop();
     draft.stream?.getTracks().forEach(track=>track.stop());
     if(draft.url)URL.revokeObjectURL(draft.url);
     draft.parts=[];
     if(page){
       const audio=$('vdVoicePreview');audio.pause();audio.removeAttribute('src');audio.load();audio.hidden=true;
-      $('vdVoiceDraft').hidden=true;$('vdVoiceSend').hidden=true;$('vdRecord').setAttribute('aria-label','Ovozli xabar yozish');
+      $('vdRecordTime').textContent='0:00';paintComposer(null,!online||sending||!selected||permission!=='allowed');
     }
   }
   function controls(){if(page){
     const disabled=!online||sending||!selected||permission!=='allowed';
     if(disabled&&voiceDraft)cancelVoice();
-    for(const id of ['vdSend','vdAttach','vdSticker','vdText'])$(id).disabled=disabled||!!voiceDraft;
-    $('vdRecord').disabled=disabled||!!voiceDraft&&voiceDraft.recorder?.state!=='recording';
-    $('vdVoiceSend').disabled=disabled;
+    paintComposer(voiceDraft,disabled);
     paintPermission();
   }}
   function paintPermission(){
@@ -442,7 +459,29 @@ export async function openDirect({account,page}){
       b.append(letter,info,right);b.onclick=()=>show(peer.id);list.append(b);
     }
   }
-  async function render(items,reset=false,prepend=false){
+  function paintReadReceipts(){if(!page)return;for(const badge of $('vdMessages').querySelectorAll('[data-receipt-nonce]')){
+    const read=receiptCovers(peerReceipt,Number(badge.dataset.receiptAt),badge.dataset.receiptNonce);
+    badge.textContent=read?'✓✓':'✓';badge.dataset.read=String(read);badge.title=read?'O‘qildi':'Yuborildi';badge.setAttribute('aria-label',badge.title);
+  }}
+  function queueReadReceipt(){
+    if(!page)return;
+    clearTimeout(receiptTimer);const turn=version;
+    receiptTimer=setTimeout(async()=>{
+      if(turn!==version||receiptInFlight||!online||view!=='thread'||document.visibilityState!=='visible'||permission!=='allowed'||!selected||stopped)return;
+      const viewport=$('vdHistory').getBoundingClientRect();
+      const candidates=[...$('vdMessages').querySelectorAll('[data-read-nonce]')].filter(node=>{
+        const rect=node.getBoundingClientRect();return node.dataset.readPeer===current&&rect.height>0&&rect.bottom>viewport.top&&rect.top<viewport.bottom&&!receiptCovers(myReceipt,Number(node.dataset.readAt),node.dataset.readNonce);
+      });
+      const target=candidates.reduce((newest,node)=>!newest||Number(node.dataset.readAt)>=Number(newest.dataset.readAt)?node:newest,null);
+      if(!target)return;
+      const token={turn};receiptInFlight=token;
+      const payload={to:current,nonce:target.dataset.readNonce};if(target.dataset.readPart!=null)payload.part=Number(target.dataset.readPart);
+      let confirmed=false;try{const result=await request('read-receipt',payload);if(turn===version&&result.receipt){myReceipt=result.receipt;confirmed=receiptCovers(myReceipt,Number(target.dataset.readAt),target.dataset.readNonce);}}
+      catch{/* Never show or assume a receipt without server acknowledgement. */}
+      finally{if(receiptInFlight===token){receiptInFlight=null;if(confirmed)queueReadReceipt();}}
+    },160);
+  }
+  async function render(items,reset=false,prepend=false,part=null){
     if(!page||!keys||!selected)return;
     const session=version,secret=keys;
     const html=document.createDocumentFragment(),list=$('vdMessages'),scroll=$('vdHistory');
@@ -457,6 +496,7 @@ export async function openDirect({account,page}){
       try{
         const clear=await secret.read(item),content=unpack(clear);
         if(session!==version)return;
+        if(item.from!==device.id){bubble.dataset.readNonce=item.nonce;bubble.dataset.readPeer=selected.id;bubble.dataset.readAt=String(item.at);if(Number.isSafeInteger(part))bubble.dataset.readPart=String(part);}
         const links=content?[]:[...new Set((clear.match(/https?:\/\/[^\s<>"']+/g)||[]).filter(v=>v.length<=2048).slice(0,10))];historyEntries.push({ref,at:item.at,content,links});
         const contact=contacts.get(selected.id);if(contact&&(!contact.previewAt||contact.previewAt<=item.at)){contact.preview=(item.from===device.id?'Siz: ':'')+previewText(clear);contact.previewAt=item.at;contact.at=Math.max(contact.at||0,item.at);if(view==='thread'){contact.unread=false;readMark(contact.id,item.at);}}
         if(content?.kind==='sticker'&&stickers.includes(content.value)){
@@ -503,12 +543,13 @@ export async function openDirect({account,page}){
         }else bubble.textContent=clear;
       }catch{bubble.textContent='Xabarni ochib bo‘lmadi.'}
       const time=document.createElement('time');time.textContent=new Date(item.at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});
+      if(item.from===device.id){const badge=document.createElement('span');badge.className='vd-receipt';badge.dataset.receiptNonce=item.nonce;badge.dataset.receiptAt=String(item.at);time.append(' ',badge);}
       bubble.append(time);html.append(bubble);
     }
     if(session!==version)return;
     if(prepend){list.prepend(html);scroll.scrollTop+=scroll.scrollHeight-before}
     else{list.append(html);scroll.scrollTop=scroll.scrollHeight}
-    $('vdOlder').hidden=older===null;people();if(view==='profile')sharedList();
+    $('vdOlder').hidden=older===null;paintReadReceipts();queueReadReceipt();people();if(view==='profile')sharedList();
   }
   function lobby(){
     cancelVoice();newContacts(false);version++;profileTurn++;profileMode='';selected=null;permission='none';keys=null;current='';historyEntries=[];
@@ -519,7 +560,7 @@ export async function openDirect({account,page}){
     const id=parseCode(input);
     if(!validCode(id))return notice('Vibe ID yoki taklif havolasini tekshiring.');
     if(id===device.id)return notice('O‘zingizning ID raqamingizni kiritdingiz.');
-    cancelVoice();const turn=++version;
+    cancelVoice();clearTimeout(receiptTimer);receiptInFlight=null;const turn=++version;
     $('vdOpen').disabled=true;
     try{
       const data=await request('open',{to:id});
@@ -527,12 +568,12 @@ export async function openDirect({account,page}){
       const secret=await channelKeys(device,data.peer);
       if(turn!==version)return;
       if(current!==id){$('vdText').value='';$('vdStickers').hidden=true;fileTarget=null;}
-      current=id;selected=data.peer;permission=data.permission||'none';keys=secret;older=data.older;
+      current=id;selected=data.peer;permission=data.permission||'none';keys=secret;older=data.older;myReceipt=data.myRead||null;peerReceipt=data.peerRead||null;
       showName($('vdName'),selected.name,selected.emoji);$('vdName').title=pretty(id);availability();
       newContacts(false);profileMode='';profileTurn++;setView('thread');
       history.replaceState(null,'',location.pathname+location.search+'#'+id);
       contacts.set(id,{...contacts.get(id),...data.peer,at:contacts.get(id)?.at||data.items.at(-1)?.at||Date.now(),unread:false,avatar:data.peer.avatar||null});readMark(id,contacts.get(id).at);people();
-      await render(data.items,true);
+      await render(data.items,true,false,data.older==null?0:data.older+1);
     }catch(error){notice(error.message)}
     finally{$('vdOpen').disabled=!online}
   }
@@ -618,7 +659,7 @@ export async function openDirect({account,page}){
       const turn=version;$('vdOlder').disabled=true;
       try{
         const data=await request('older',{to:current,part:older});
-        if(turn===version){older=data.older;await render(data.items,false,true)}
+        if(turn===version){older=data.older;await render(data.items,false,true,data.older==null?0:data.older+1)}
       }catch(e){notice(e.message)}finally{$('vdOlder').disabled=false}
     };
     async function sendContent(text,file=null){
@@ -666,14 +707,15 @@ export async function openDirect({account,page}){
       notice('Fayl yuborilmoqda…');
       if(await sendContent(null,file))notice('Fayl yuborildi.');
     };
+    $('vdHistory').addEventListener('scroll',queueReadReceipt,{passive:true});
+    document.addEventListener('visibilitychange',queueReadReceipt);
+    $('vdText').oninput=()=>paintComposer(voiceDraft,!online||sending||!selected||permission!=='allowed');
+    $('vdVoiceStop').onclick=()=>{if(voiceDraft?.recorder?.state==='recording'){voiceDraft.recorder.stop();$('vdRecordStatus').textContent='Tayyorlanmoqda…';controls()}};
     $('vdRecord').onclick=async()=>{
-      if(voiceDraft?.recorder?.state==='recording'){
-        voiceDraft.recorder.stop();return;
-      }
       if(voiceDraft||!online||sending||permission!=='allowed'||!selected)return;
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return notice('Bu brauzer ovoz yozishni qo‘llamaydi.');
       const draft=voiceDraft={turn:version,to:current,parts:[],bytes:0};
-      $('vdVoiceDraft').hidden=false;$('vdRecordStatus').textContent='Mikrofonga ruxsat so‘ralmoqda…';controls();
+      $('vdStickers').hidden=true;$('vdRecordStatus').textContent='Mikrofonga ruxsat…';controls();
       try{
         const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1}}});
         if(voiceDraft!==draft||draft.turn!==version||permission!=='allowed'){
@@ -691,7 +733,7 @@ export async function openDirect({account,page}){
         };
         recorder.onerror=()=>{if(voiceDraft===draft){cancelVoice();controls();notice('Ovozni yozib bo‘lmadi.')}};
         recorder.onstop=()=>{
-          clearTimeout(draft.timer);stream.getTracks().forEach(track=>track.stop());
+          clearTimeout(draft.timer);clearInterval(draft.clock);stream.getTracks().forEach(track=>track.stop());
           if(voiceDraft!==draft||draft.turn!==version)return;
           const type=(recorder.mimeType||draft.parts[0]?.type||'').split(';')[0];
           if(!draft.parts.length||!audioTypes.has(type)){cancelVoice();controls();return notice('Ovozli xabarni saqlab bo‘lmadi.')}
@@ -700,12 +742,13 @@ export async function openDirect({account,page}){
           draft.parts=[];
           draft.url=URL.createObjectURL(draft.file);
           const preview=$('vdVoicePreview');preview.src=draft.url;preview.hidden=false;
-          $('vdRecordStatus').textContent='Ovozni tekshiring';$('vdVoiceSend').hidden=false;controls();
+          $('vdRecordStatus').textContent='Ovozni tekshiring';controls();
         };
         recorder.start(1000);
         draft.timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},300000);
-        $('vdRecordStatus').textContent='Ovoz yozilmoqda · to‘xtatish uchun mikrofonni bosing';
-        $('vdRecord').setAttribute('aria-label','Ovoz yozishni to‘xtatish');controls();
+        const startedAt=Date.now();$('vdRecordTime').textContent='0:00';
+        draft.clock=setInterval(()=>{if(voiceDraft===draft)$('vdRecordTime').textContent=recordingClock(Date.now()-startedAt)},250);
+        $('vdRecordStatus').textContent='Ovoz yozilmoqda';controls();
       }catch{if(voiceDraft===draft){cancelVoice();controls();notice('Mikrofonga ruxsat bering yoki qayta urinib ko‘ring.')}}
     };
     $('vdVoiceCancel').onclick=()=>{cancelVoice();controls()};
@@ -718,7 +761,7 @@ export async function openDirect({account,page}){
     $('vdWrite').onsubmit=async event=>{
       event.preventDefault();
       const input=$('vdText'),text=input.value.trim(),turn=version;
-      if(await sendContent(text)&&turn===version&&input.value.trim()===text)input.value='';
+      if(await sendContent(text)&&turn===version&&input.value.trim()===text){input.value='';controls()}
     };
     window.addEventListener('hashchange',()=>{if(location.hash==='#settings')profile('own','vdSettingsMenu');else if(location.hash)show(location.hash);else lobby()});
   }
@@ -746,6 +789,8 @@ export async function openDirect({account,page}){
       if(page){refreshRequests();if(current===q.peer?.id)show(current);}
     }else if(q.event==='contact-change'){
       if(page){refreshRequests();if(current&&current===q.peer?.id)show(current);}
+    }else if(q.event==='read-receipt'&&page){
+      if(q.peer===current&&q.receipt&&(!peerReceipt||q.receipt.at>=peerReceipt.at)){peerReceipt=q.receipt;paintReadReceipts();}
     }else if(q.event==='message'){
       const id=q.peer.id,unread=!(id===current&&view==='thread')&&q.packet.from!==device.id;
       contacts.set(id,{...contacts.get(id),...q.peer,at:Math.max(contacts.get(id)?.at||0,q.packet.at),unread});people();updatePreview(q.peer,q.packet);if(id===current&&view==='thread')readMark(id,q.packet.at);
@@ -774,7 +819,7 @@ export async function openDirect({account,page}){
     clearTimeout(retry);retry=setTimeout(connect,delay);delay=Math.min(30000,delay*2);
   }
   function disconnect(){
-    online=false;cancelVoice();
+    online=false;clearTimeout(receiptTimer);receiptInFlight=null;cancelVoice();
     for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Aloqa uzildi.'))}
     pending.clear();rtc.disconnect();status('Qayta ulanmoqda…');
   }
@@ -823,6 +868,7 @@ export async function openDirect({account,page}){
   // The website toolbar owns the session channel, including on pages with no chat.
   function leave(){
     clearPrivateView();disconnect();ws?.close();
+    clearTimeout(receiptTimer);document.removeEventListener('visibilitychange',queueReadReceipt);if(page&&$('vdHistory'))$('vdHistory').removeEventListener('scroll',queueReadReceipt);
     window.removeEventListener('resize',fitProfile);
     window.visualViewport?.removeEventListener('resize',fitProfile);
     window.visualViewport?.removeEventListener('scroll',fitProfile);

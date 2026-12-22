@@ -81,6 +81,22 @@ test('A participant sees their own pair only. A third party gets no history or i
   assert.deepEqual((await m.contacts(bob)).map(x=>x.id),[alice.id]);
   assert.ok(!JSON.stringify([...data]).includes(secret));
 });
+test('Read receipts mark only a real message from the other member, persist, and never move backward',async()=>{
+  const {open}=storage(),m=createMessages(open);
+  const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const [alice,bob,other]=await Promise.all([a,b,c].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  const ab=await channelKeys(a,b),ba=await channelKeys(b,a);
+  const first=await m.send(alice,bob,await ab.seal('first')),second=await m.send(alice,bob,await ab.seal('second')),own=await m.send(bob,alice,await ba.seal('own'));
+  assert.deepEqual(await m.readReceipts(alice,bob),{myRead:null,peerRead:null});
+  await assert.rejects(()=>m.markRead(bob,alice,own.nonce),Notice);
+  await assert.rejects(()=>m.markRead(other,alice,first.nonce),Notice);
+  await assert.rejects(()=>m.markRead(bob,alice,randomUUID()),Notice);
+  const receipt={nonce:second.nonce,at:second.at};
+  assert.deepEqual(await m.markRead(bob,alice,second.nonce),{changed:true,receipt});
+  assert.deepEqual(await m.markRead(bob,alice,first.nonce),{changed:false,receipt});
+  assert.deepEqual(await createMessages(open).readReceipts(alice,bob),{myRead:null,peerRead:receipt});
+  assert.deepEqual(await m.readReceipts(other,alice),{myRead:null,peerRead:null});
+});
 test('Legacy room search handles either sorted device position and filters unrelated folders',async()=>{
   const a='0000000000000001',b='0000000000000002',c='0000000000000003',d='0000000000000004';
   const dirs={'direct/rooms':[a,b,c,'malformed'],['direct/rooms/'+a]:[b,c],['direct/rooms/'+b]:[c,d],['direct/rooms/'+c]:[d]};
@@ -265,7 +281,13 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   assert.ok((await bob.next(q=>q.seq===308)).result);
   alice.ws.send(JSON.stringify({seq:309,action:'end',id:callId}));
   await alice.next(q=>q.event==='ended'&&q.id===callId);await alice.next(q=>q.seq===309);
-  const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));assert.equal(await ba.read((await bob.next(q=>q.event==='message')).packet),sticker);
+  const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));const received=(await bob.next(q=>q.event==='message')).packet;assert.equal(await ba.read(received),sticker);
+  other.ws.send(JSON.stringify({seq:501,action:'read-receipt',to:a.id,nonce:received.nonce}));assert.ok((await other.next(q=>q.seq===501)).error);
+  alice.ws.send(JSON.stringify({seq:502,action:'open',to:b.id}));assert.equal((await alice.next(q=>q.seq===502)).result.peerRead,null);
+  alice.ws.send(JSON.stringify({seq:503,action:'read-receipt',to:b.id,nonce:received.nonce}));assert.ok((await alice.next(q=>q.seq===503)).error);
+  bob.ws.send(JSON.stringify({seq:504,action:'read-receipt',to:a.id,nonce:received.nonce,at:1234567890}));const actualReceipt={nonce:received.nonce,at:received.at};assert.deepEqual((await bob.next(q=>q.seq===504)).result.receipt,actualReceipt);assert.deepEqual((await alice.next(q=>q.event==='read-receipt')).receipt,actualReceipt);
+  alice.ws.send(JSON.stringify({seq:505,action:'open',to:b.id}));assert.deepEqual((await alice.next(q=>q.seq===505)).result.peerRead,actualReceipt);
+
   const raw=new Uint8Array(500000).fill(42),fileId=randomUUID(),file=await ab.sealBytes(raw,'attachment/'+fileId+'/0'),packet=await ab.seal('file:'+fileId);
   const request={action:'file-start',deviceId:a.id,to:b.id,packet,size:raw.length};
   assert.equal((await http(3,request)).status,403);
