@@ -64,3 +64,9 @@ test('Concurrent website edits preserve unrelated fields and changes on another 
   assert.deepEqual(orderFor(['music','missing','music','call']).slice(0,2),['music','call']);
   assert.equal(orderFor([]).length,serviceNames.size);
 });
+
+
+test('Samarqand is the default website scheme; previous schemes remain valid',()=>{
+  assert.equal(defaults().scheme,'samarqand');
+  for(const scheme of ['samarqand','navy','light','black'])assert.equal(validatePatch({scheme}),true);
+});

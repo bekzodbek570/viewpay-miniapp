@@ -166,3 +166,61 @@ body.w-home .w-personal-connection{
 .w-connection-dialog input{width:100%;border:1px solid var(--ws-line,#344c70);border-radius:10px;padding:12px;background:var(--ws-soft,#152137);color:var(--ws-fg,#f3f6fc);font:inherit}
 .w-connection-dialog p{font-size:13px;line-height:1.55}
 .w-connection-dialog button{width:100%}
+
+
+/* Samarqand: warm, readable directory. This is the website only; existing
+   dark themes, Telegram and service-page styles are unchanged. */
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
+  --site-bg:#fcf8f1;--ws-fg:#142b45;--ws-sub:#405570;--ws-surface:#fffdf9;
+  --ws-soft:#f7f0e9;--ws-line:#d8cabd;--ws-accent:var(--ws-ink,#935408);
+  --ws-on:#332009;--ws-danger:#a52c3c;--gold:var(--ws-accent);--fine:var(--ws-sub);
+  --edge:var(--ws-line);color:var(--ws-fg);color-scheme:light;
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
+  background:linear-gradient(112deg,rgba(255,230,210,.67) 0%,rgba(246,219,218,.26) 52%,rgba(255,223,181,.10) 100%),url('/web/samarqand.webp') center center / cover no-repeat fixed,var(--site-bg)!important;
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wHomeSurface{background:transparent!important}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #webTop{
+  color:var(--ws-fg);background:#fcf8f1;border-bottom:1px solid #e8dccb;backdrop-filter:none
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #webTop :is(.w-links a:not([aria-current]),.w-tg){color:#405570}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #webTop #wLogin:not(.ws-signed),
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wMobileNav #wNavPost{
+  background:linear-gradient(145deg,#ffe5a7,#ffc56e);color:#4b2e09;border:1px solid #f4bc62
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wNetwork{color:#087354}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wNetwork.offline{color:#9e3f17}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) :is(.w-quick-head h2,.w-title h2,.w-open){color:#142b45}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) :is(#wEdit,#wSavedInline){
+  border-radius:14px;background:#fffaf2e8;border:1px solid #fff9f0;padding:6px 12px;color:#623b16
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wTabs button{background:#fffaf0db;color:#24374f;border:1px solid #fff8f1}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wTabs button[aria-pressed=true]{background:linear-gradient(145deg,#ffe59d,#ffc76b);border-color:#f7bd61;color:#432a10}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-card{
+  border:1px solid #ffffffce;background:#fffaf2e4;box-shadow:0 6px 18px #563f3020
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-card .w-pin:not([aria-pressed=true]){color:#52657e}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-pic i{filter:drop-shadow(0 3px 4px #62472d45)}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-fast .w-pic{
+  background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 65%,white),color-mix(in srgb,var(--tone) 86%,#552d56));
+  box-shadow:inset 0 1px 3px #ffffff94,inset 0 0 0 1px #ffffff75,0 6px 12px #69503e42
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-fast b{text-shadow:0 1px 5px #fff8ee}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer{color:#405570;border-color:#fff8ee;background:#fffaf1d9;border-radius:12px;padding-inline:12px}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer a:hover{color:#623b16}
+/* Keep the original search and Chorvoq time picker usable without crowding
+   the approved quick-access-first layout. */
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick){
+  display:flex;flex-direction:column
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick) #wHero{order:3;margin-top:22px}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick) .w-quick-head{margin-top:4px}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-hero h1{color:#fff}
+@media(max-width:740px){
+  body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
+    background-position:65% top;background-size:cover;background-attachment:fixed
+  }
+  body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick){padding-top:12px}
+  body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wEdit{padding:5px 9px}
+}
+#wsScheme [data-value=samarqand] i{background:linear-gradient(140deg,#fbd5b9,#be9fc8 45%,#52a0ac)}

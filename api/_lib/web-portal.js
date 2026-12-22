@@ -24,7 +24,7 @@ for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-file
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
-for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp','chorvoq-mobile.webp','menu-icons-mobile.webp'])assets.add(name);
+for(const name of ['chorvoq.js','chorvoq.webp','menu-icons.webp','chorvoq-mobile.webp','menu-icons-mobile.webp','samarqand.webp'])assets.add(name);
 for(const name of ['guide.js','school.js','practice.js','learning.css','learning-ui.js'])assets.add(name);
 for(const name of ['life.js','life.css','life-game.js','life-art.js','tv.js','tv.css'])assets.add(name);
 for(const name of ['vibego.webmanifest','pwa-192.png','pwa-512.png','pwa-install.js','pwa-install.css','pwa-sw.js'])assets.add(name);

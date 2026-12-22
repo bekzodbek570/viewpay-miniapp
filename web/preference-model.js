@@ -13,13 +13,13 @@ export const accents={
   sapphire:['Safir','#83ebff','#006582'],
   pearl:['Atirgul oltini','#f2bfca','#9b395b'],
 };
-export const schemes={navy:'To‘q ko‘k',light:'Yorug‘',black:'Qora'};
+export const schemes={samarqand:'Samarqand',navy:'To‘q ko‘k',light:'Yorug‘',black:'Qora'};
 export const layouts={grid:'Katak',large:'Yirik',list:'Ro‘yxat'};
 export const serviceNames=new Map(services.map(([key,name])=>[key,name]));
 // The order of the icons in the existing website sprite.
 export const icons='ai talaba tv music life videos translator dictionary school books weather namoz games guide suhbat nearby dating call usta rank serials stories reels settings'.split(' ');
 export const orderFor=list=>[...new Set([...(Array.isArray(list)?list:[]),...icons,...serviceNames.keys()])].filter(key=>serviceNames.has(key));
-export const defaults=()=>({scheme:'navy',accent:'gold',layout:'grid',hero:true,order:orderFor([]),hidden:[],quick:['ai','talaba','tv','music']});
+export const defaults=()=>({scheme:'samarqand',accent:'gold',layout:'grid',hero:true,order:orderFor([]),hidden:[],quick:['ai','talaba','tv','music']});
 export const isList=v=>Array.isArray(v)&&v.length<=serviceNames.size&&new Set(v).size===v.length&&v.every(key=>serviceNames.has(key));
 export const validQuick=v=>isList(v)&&v.length===4;
 export const validPhoto=s=>s===null||(typeof s==='string'&&s.length<175000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s));
