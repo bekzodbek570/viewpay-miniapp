@@ -253,6 +253,42 @@ async function usersPage(target,token){
  form.onsubmit=e=>{e.preventDefault();void read();};filters.onchange=()=>read();
  await read();
 }
+async function servicesPage(target,token){
+ heading(target,'Xizmatlar','Bu sozlamalar faqat VibeGo saytiga ta’sir qiladi. Telegram botidagi bo‘limlar o‘zgarmaydi.');
+ const {items}=await send('/admin-app/api/service-controls','list');
+ if(run!==token)return;
+ for(const svc of items){
+   const item=el('article',undefined,'item');
+   const label=el('h3',svc.label);
+   const detail=el('small',svc.enabled?'Yoqilgan':'Vaqtincha o‘chirilgan');
+   const message=el('p');message.setAttribute('role','status');
+   const change=button(svc.enabled?'O‘chirish':'Yoqish',async()=>{
+     if(change.disabled)return;
+     const enabled=!svc.enabled;
+     if(!enabled&&!confirm(svc.label+' saytda vaqtincha o‘chirilsinmi?'))return;
+     change.disabled=true;
+     try{
+       const reply=await send('/admin-app/api/service-controls','set',{id:svc.id,enabled});
+       if(token!==run)return;
+       const next=reply.items.find(x=>x.id===svc.id);
+       if(!next)throw Error('Yangi holat tasdiqlanmadi.');
+       svc.enabled=next.enabled;
+       detail.textContent=svc.enabled?'Yoqilgan':'Vaqtincha o‘chirilgan';
+       change.textContent=svc.enabled?'O‘chirish':'Yoqish';
+       message.textContent='Saqlandi.';
+     }catch(e){if(token===run)message.textContent=e.message;}finally{change.disabled=false;}
+   });
+   item.append(label,actions(detail,change),message);target.append(item);
+ }
+}
+async function statsPage(target,token){
+ heading(target,'Bugungi faollik','Soatlar Toshkent vaqti bilan. Statistika faqat hisoblash yoqilgandan keyingi sayt tashriflarini qamrab oladi.');
+ const data=await send('/admin-app/api/stats','today');if(token!==run)return;
+ target.append(el('p',data.date),el('p','Sahifa ochilishlari: '+data.opens),el('p','Faol ro‘yxatdan o‘tgan noyob hisoblar: '+(data.active===null?'Qayd etilmagan':data.active+(data.activeAtLeast?'+':''))));
+ if(!data.firstAt)target.append(el('p','Bugun hali kuzatilgan faollik yo‘q.'));
+ const list=el('ul');for(const svc of data.items)list.append(el('li',svc.label+': '+svc.opens));target.append(list);
+ target.append(button('Yangilash',()=>show('stats')));
+}
 async function premiumPage(target,token){
   heading(target,'Premium va V Coin','Saytdagi amaldagi Premium tariflari. O‘zgarish foydalanuvchilarga ko‘rinadi.');
   const {plans,revision}=await send('/admin-app/api/premium','plans');if(token!==run)return;
@@ -300,6 +336,9 @@ async function show(tab){
     else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true,{endpoint:'/admin-app/api/referrals'});}
     else if(tab==='stories')await storyPage(content,token);
     else if(tab==='dating')await datingPage(content,token);
+    else if(tab==='stats')await statsPage(content,token);
+    else if(tab==='services')await servicesPage(content,token);
+    else if(tab==='support'){const m=await import('/web/support.js');if(token===run)await m.mountSupport(content,account,()=>{},{admin:true,isCurrent:()=>token===run,call:(action,extra)=>send('/admin-app/api/support',action,extra)});}
     else if(tab==='users')await usersPage(content,token);
     else if(tab==='films')await filmsPage(content,token);
     else if(tab==='premium')await premiumPage(content,token);

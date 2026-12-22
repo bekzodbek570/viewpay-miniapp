@@ -13,7 +13,7 @@ const flowCookie='__Host-vibe_passkey';
 const oauthCookie='__Host-vibe_oauth';
 const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
-const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-referrals','site-moderation']);
+const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
 const independent=new Set(['profile','me','school','life']);
 export const sessionTTL = 30 * 24 * 60 * 60 * 1000;
 const sessionPath=id=>'website/sessions/'+createHash('sha256').update('vibe-session-id:'+id).digest('hex');
@@ -33,7 +33,7 @@ function unseal(id,record){
 }
 const telegramValid=(session,now)=>session.initData&&Number(new URLSearchParams(session.initData).get('auth_date'))*1000+86400000>now&&verifyTelegramInitData(session.initData)?.id===session.user.id;
 const allowed = new Set(['me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed','site-premium','site-premium-file',
-  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life','site-referrals','site-moderation']);
+  'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life','site-referrals','site-moderation','site-support']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
 function fromSite(req) {
   const host = req.get('host');

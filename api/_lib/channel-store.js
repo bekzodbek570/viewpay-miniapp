@@ -80,8 +80,15 @@ export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit =
       if(error)throw error;
       return (data||[]).map(x=>({name:x.name,updatedAt:x.updated_at||x.created_at||null}));
     },
+    async supportList(prefix,offset,limit){
+      if((prefix!==''&&!/^[a-f0-9]{32}-$/.test(prefix))||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>20)throw Error('Invalid support pagination');
+      const bucket=await files();
+      const {data,error}=await bucket.list('website/support/tickets',{...(prefix?{search:prefix}:{}),offset,limit,sortBy:{column:'created_at',order:'desc'}});
+      if(error)throw error;
+      return (data||[]).map(x=>x.name).filter(name=>/^[a-f0-9]{32}-[a-f0-9]{32}\.json$/.test(name)&&name.startsWith(prefix)).map(name=>name.slice(0,-5));
+    },
     async referralList(dir,offset=0,limit=100,sort='name'){
-      if(!/^(?:members|referrals\/joins(?:\/(?:[0-9]{5,15}|vibe_[a-f0-9]{32}))?)$/.test(dir))throw Error('Invalid referral namespace');
+      if(!/^(?:members|admin-users\/registration-(?:website|telegram)|website\/service-stats|referrals\/joins(?:\/(?:[0-9]{5,15}|vibe_[a-f0-9]{32}))?)$/.test(dir))throw Error('Invalid referral namespace');
       if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid pagination');
       const bucket=await files();
       const {data,error}=await bucket.list(dir,{limit,offset,sortBy:{column:sort==='created_at'?'created_at':'name',order:sort==='created_at'?'desc':'asc'}});

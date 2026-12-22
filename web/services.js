@@ -1,4 +1,4 @@
-import {services} from './catalog.js';
+import {websiteServices as services} from './catalog.js';
 
 // These are the same service handlers that the bot menu uses. A web page
 // owns the address bar, header and account controls instead of the Mini App.
@@ -41,7 +41,11 @@ export function openService(id,user,signIn,router=null){
       }catch{}
     }
     const local={rank:window.vpOpenLeaderboard};
-    if(id==='call'){
+    if(id==='support'){
+      sharedGo('webAction'); servicePage.classList.add('w-referral-page');
+      servicePage.textContent='Murojaatlar yuklanmoqda…';
+      import('./support.js').then(m=>m.mountSupport(servicePage,window.VIBE_WEB.account,signIn)).catch(()=>{servicePage.textContent='Murojaatlar ochilmadi. Sahifani yangilang.'});
+    }else if(id==='call'){
       sharedGo('webAction');
       servicePage.classList.add('direct-page');
       window.dispatchEvent(new CustomEvent('vibe-direct-ready',{detail:servicePage}));
@@ -99,8 +103,19 @@ export function openService(id,user,signIn,router=null){
     }
     sharedGo(key);
   };
+  async function available(){
+    if(!selected)return enter();
+    try{
+      const r=await fetch('/api/site-service-open',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({id}),signal:AbortSignal.timeout(1600)});
+      if(r.ok&&(await r.json()).enabled===false){
+        if(window.VIBE_WEB.id===id)panel(title,'Bu xizmat saytda vaqtincha o‘chirilgan.','Bosh sahifa',home);
+        return;
+      }
+    }catch{}
+    if(window.VIBE_WEB.id===id)enter();
+  }
   if(router){
-    enter();
+    void available();
   }else if(user){
     // Public, static views can appear while the server checks the current
     // account. Never enable their controls or call the service before that.
@@ -108,16 +123,16 @@ export function openService(id,user,signIn,router=null){
     const preview=standalone&&['videos','translator'].includes(id)?$(id):null;
     if(preview){preview.inert=true;preview.classList.add('active')}
     // These website views do not use the legacy Telegram wallet.
-    const load=standalone&&['call','videos','translator','invite','registrations'].includes(id)?Promise.resolve():window.loadUser();
+    const load=standalone&&['call','videos','translator','invite','registrations','support'].includes(id)?Promise.resolve():window.loadUser();
     load.finally(async()=>{
       if(!$('webTop'))return;
-      if(id!=='policy')await window.vbInitRegistration();
+      if(!['policy','support'].includes(id))await window.vbInitRegistration();
       if($('webTop')){
         if(!['call','policy'].includes(id))window.dispatchEvent(new Event('vibe-direct-ready'));
         if(preview)preview.inert=false;
-        enter();
+        void available();
       }
     });
-  }else enter();
+  }else void available();
   document.body.classList.add('w-ready');
 }

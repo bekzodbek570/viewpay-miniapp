@@ -56,6 +56,9 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
     ['moderation',new Set(['list','lookup','block','unblock','network-list','network-block','network-unblock','russia-exempt','russia-unexempt']),legacy.moderation],
     ['referrals',new Set(['admin']),legacy.referrals],
     ['films',new Set(['list','create','edit','prepare-upload','finish-upload','part-url','complete-multipart','cancel-upload','publish','hide','remove']),legacy.films],
+    ['service-controls',new Set(['list','set']),legacy.serviceControls],
+    ['stats',new Set(['today']),legacy.stats],
+    ['support',new Set(['list','get','read','reply','resolve','reopen']),legacy.support],
     ['users',new Set(['list']),legacy.users],
     ['premium',new Set(['plans','prices']),legacy.premium]
   ]){
@@ -69,6 +72,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
       if(name==='stories'&&body.action==='upload'&&!/^image\/(?:jpeg|png|webp)$|^video\/(?:mp4|webm)$/.test(body.mime_type||''))return denied(res,400,'Rasm yoki video turini tekshiring.');
       // This value comes exclusively from a server-verified owner session.
       req.vibeAdminAppUser={id:owner};
+      if(name==='support')req.siteSupportAdmin=true;
       req.siteViewer={id:owner};
       req.siteActive=()=>true;
       delete body.initData;

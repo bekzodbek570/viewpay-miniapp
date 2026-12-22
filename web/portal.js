@@ -352,6 +352,7 @@ function mountUnified(){
     document.body.classList.toggle('w-home',!key);
     $('wSub').hidden=!key;
     if(!key){
+      void fetch('/api/site-service-open',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',keepalive:true,body:'{"id":"home"}'}).catch(()=>{});
       surface.hidden=false;baseGo('wHomeSurface');
       document.title='VibeGo.uz — Hammasi bir joyda!';
       window.go=next=>next==='home'?show(''):supported(next)?show(next):location.assign(path(next));

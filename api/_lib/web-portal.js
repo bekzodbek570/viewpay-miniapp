@@ -11,12 +11,14 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
+import { createSiteOperations } from './site-operations.js';
+import { createSiteSupport } from './site-support.js';
 import { createAdminUsers } from './admin-users.js';
 import { createFilms } from './site-films.js';
 import { installAdminApp } from './admin-app.js';
 import { createSiteModeration } from './site-moderation.js';
 import { personalConnectionAvailable } from './personal-connection.js';
-import { services,fastRoutes } from '../../web/catalog.js';
+import { websiteServices as services,fastRoutes } from '../../web/catalog.js';
 import { directoryPreview } from '../../web/directory.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 
@@ -24,7 +26,7 @@ const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium','invite','registrations']);
-const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js','films.js']);
+const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js','films.js','support.js']);
 for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js','direct-ring.js'])assets.add(name);
@@ -172,7 +174,11 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     if(req.path==='/bot'&&req.query.section==='life')return sendPage(req,res,life,'life-mini');
     sendPage(req,res,telegram,'bot');
   });
+  const operations=createSiteOperations({open:openSessions}), support=createSiteSupport({open:openSessions});
   app.use((req,res,next)=>login.middleware(req,res,next).catch(next));
+  app.use(operations.routeGuard);
+  app.post('/api/site-service-open',(req,res,next)=>operations.openEvent(req,res,login).catch(next));
+  app.post('/api/site-support',support.site);
   const wallets=createWebsitePremium({open:openPremium});
   const nameEmoji=createNameEmoji(openPreferences||prepareRegistration,wallets.membership);
   app.post('/api/site-premium',wallets.handler);
@@ -182,7 +188,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-moderation',moderation.handler);
   const films=createFilms({open:openSessions});
   app.get(['/api/site-films','/api/site-films/:id'],films.openPublic);
-  installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage,users:createAdminUsers({open:openSessions})}});
+  installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage,users:createAdminUsers({open:openSessions}),serviceControls:operations.manager,stats:operations.stats,support:support.admin}});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);
@@ -227,6 +233,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
       return res.redirect(302,'https://'+TELEGRAM_WEBHOOK_DOMAIN+req.path);
     const id=req.params.id||'';
     if(id&&!ids.has(id))return res.status(404).send('<a href="/sayt">Bosh sahifaga qaytish</a>');
+    if(id&&await operations.disabled(id))return res.status(503).type('html').send('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><h2>Bu xizmat vaqtincha o‘chirilgan.</h2><a href="/sayt">Bosh sahifaga qaytish</a>');
     let account;try{account=await login.account(req)}catch{
       return res.status(503).type('html').send('<meta charset="utf-8"><h2>VibeGo.uz · Ulanish vaqtincha ishlamayapti</h2><p>Hisobingizdan chiqilmadi. <a href="">Qayta urinib ko‘ring</a>.</p>');
     }

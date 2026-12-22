@@ -27,6 +27,7 @@ export function shortcutsFor(keys,bot=false){
 }
 function picture(key){
   const [x,y]=positions[key]||[];
+  if(key==='support')return '<span class="w-pic" aria-hidden="true">💬</span>';
   if(!x)return '<span class="w-pic"><svg viewBox="0 0 40 40"><use href="/web/symbols.svg#'+key+'"/></svg></span>';
   const position=(x-117)*100/(1024-234)+'% '+(y-117)*100/(1536-234)+'%';
   return '<span class="w-pic" aria-hidden="true"><i style="background-position:'+position+'"></i></span>';
