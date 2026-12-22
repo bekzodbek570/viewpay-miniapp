@@ -44,7 +44,7 @@ export function directoryPreview(template){
     return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
   };
   return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
-    .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>VibeGo<em>.uz</em></h1>')
+    .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>Hammasi <em>bir joyda!</em></h1>')
     .replace('id="wShortcuts"></div>','id="wShortcuts">'+defaults.map(k=>card(k,true)).join('')+'</div>')
     .replace('id="wGrid" aria-live="polite"></div>','id="wGrid" aria-live="polite">'+order.filter(k=>listed(k)&&!defaults.includes(k)).map(k=>card(k,false)).join('')+'</div>');
 }
