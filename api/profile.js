@@ -93,8 +93,9 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
     const fail=(status,error)=>res.status(status).json({error});
     try{
       if(req.method==='GET'){
-        const {legacy}=await open();
-        return res.json({ok:true,items:(await legacy.list()).map(pickPublic)});
+        // No bulk identity directory is exposed anonymously. People can choose
+        // a Vibe taxallus and approve contact requests in the private chat UI.
+        return fail(403,'Foydalanuvchilar ro‘yxati maxfiy.');
       }
       if(req.method!=='POST')return fail(405,'Noto‘g‘ri so‘rov.');
       const body=req.body||{};
@@ -116,7 +117,7 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
         if(existing)await removeReferralMarker(store,id,existing);
         if(!standalone)await legacy.remove(id);
         await store.remove(key);
-        if(['website','telegram'].includes(saved?.registeredVia))await store.remove('admin-users/registration-'+saved.registeredVia+'/'+id).catch(()=>{});
+        if(['website','telegram'].includes(existing?.registeredVia))await store.remove('admin-users/registration-'+existing.registeredVia+'/'+id).catch(()=>{});
         return res.json({ok:true});
       }
       const saved=await store.get(key);

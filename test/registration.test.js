@@ -72,11 +72,12 @@ test('A legacy registration can add just the date, return on another device, and
     assert.doesNotMatch(JSON.stringify(result.data),/2000|birthDate|age"|tg_id/i);
   }
 });
-test('Public profile responses allowlist names and photos even if the old table has extra fields',async()=>{
+test('Anonymous bulk directory access returns no names, photos or private fields',async()=>{
   const {send,directory}=service();
   directory.set(1,{...form,age:26,tg_id:'1',birth_year:2000,photo_url:null});
   const result=await send({},'','GET');
-  assert.deepEqual(result.data,{ok:true,items:[{first:form.first,last:form.last,photo_url:null}]});
+  assert.equal(result.code,403);
+  assert.doesNotMatch(JSON.stringify(result.data),/Akmal|O‘ktamov|2000|photo_url/);
 });
 test('Profile changes preserve the date and photo, corrections are private, removal is account-scoped',async()=>{
   const {send,records,directory}=service();
@@ -91,7 +92,7 @@ test('Profile changes preserve the date and photo, corrections are private, remo
   assert.equal(updated.data.first,'Aziz');
   assert.equal(updated.data.photo,'https://example.org/b.jpg');
   assert.equal(records.get('members/1').birthDate,'1999-02-12');
-  await send({action:'remove',id:2});
+  assert.equal((await send({action:'remove',id:2})).code,200);
   assert.equal(records.has('members/1'),false);
   assert.equal(directory.has(1),false);
   assert.equal(records.has('members/2'),true);
