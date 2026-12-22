@@ -1,5 +1,6 @@
 const iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
-const captureOptions={audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1}},video:{facingMode:{ideal:'user'},width:{ideal:360,max:640},height:{ideal:640,max:640},aspectRatio:{ideal:9/16},frameRate:{ideal:12,max:15}}};
+// Let the camera supply its natural framing; requesting a forced 9:16 capture can crop a landscape sensor.
+export const liveCaptureOptions={audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1}},video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:640},resizeMode:{ideal:'none'},frameRate:{ideal:12,max:15}}};
 function gather(pc,ms=6500){
   if(pc.iceGatheringState==='complete')return Promise.resolve();
   return new Promise(resolve=>{
@@ -208,7 +209,7 @@ export function mountLive(target,account,signIn){
     if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){err('Bu brauzer kamerali jonli efirni qo‘llamaydi. Chrome yoki Safari’da oching.');return;}
     pending=true;render();err('Kamera va mikrofon ruxsatini kutmoqda…');
     try{
-      const stream=await navigator.mediaDevices.getUserMedia(captureOptions);
+      const stream=await navigator.mediaDevices.getUserMedia(liveCaptureOptions);
       if(dead||!pending||!ready){stream.getTracks().forEach(t=>t.stop());return;}
       camera=stream;video.srcObject=camera;video.muted=true;video.hidden=false;video.play().catch(()=>{});render();
       camera.getTracks().forEach(t=>{t.onended=()=>{if(hosting){send({action:'end'});stopAll();render()}};});

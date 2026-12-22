@@ -140,3 +140,13 @@ test('LIVE social: bounded comment history, safe name/text limits, old room IDs 
   late.send({action:'watch',id});await late.take('watching');const snapshot=await late.take('social');
   assert.equal(snapshot.comments.length,40);assert.equal(snapshot.comments[0].text,'Izoh 1');assert.equal(snapshot.comments.at(-1).text,'Izoh 40');
 });
+
+test('LIVE preserves natural camera framing and fits the entire frame on mobile',async()=>{
+ const {liveCaptureOptions}=await import('../web/live.js');
+ assert.equal(liveCaptureOptions.video.aspectRatio,undefined);
+ assert.equal(liveCaptureOptions.video.resizeMode.ideal,'none');
+ const {readFileSync}=await import('node:fs');
+ const css=readFileSync(new URL('../web/live.css',import.meta.url),'utf8');
+ assert.match(css,/#webAction \.live-stage video\.live-video\{[^}]*object-fit:contain!important[^}]*object-position:center!important/);
+ assert.doesNotMatch(css,/\.live-video\{[^}]*object-fit:cover/);
+});
