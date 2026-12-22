@@ -65,7 +65,7 @@ export function mountPremium({account,signIn,post,personal}){
     $('wpUntil').textContent=!account?'Obuna uchun V Coin ishlating.':wallet.active?'Amal qiladi · '+date(wallet.until):
       wallet.until?'Obuna tugagan · '+date(wallet.until):'Bepul hisob';
     $('wpDaily').hidden=$('wpTray').hidden=$('wpLog').hidden=!account;
-    $('wpAdmin').hidden=$('wpManage').hidden=!wallet.admin;
+    $('wpAdmin').hidden=$('wpManage').hidden=true;
     $('wpShortcuts').hidden=!wallet.active;
     if(account){
       personal.entitlement({premium:{active:wallet.active,until:wallet.until}});
@@ -78,15 +78,6 @@ export function mountPremium({account,signIn,post,personal}){
         history.append(item);
       }
       if(!wallet.history.length)history.append(el('p','Hamyonda hali amallar yo‘q.'));
-    }
-    if(wallet.admin){
-      const fields=$('wpRates');fields.replaceChildren();
-      for(const p of wallet.plans){
-        const label=el('label',duration(p.months)),input=el('input','');
-        input.type='number';input.inputMode='numeric';input.max='100000000';input.min='1';
-        input.required=true;input.value=p.price||'';label.append(input);fields.append(label);
-      }
-      if(location.hash==='#admin')expand('wpManage');
     }
     displayPrices();
   }

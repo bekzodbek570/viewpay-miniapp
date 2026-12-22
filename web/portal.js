@@ -19,6 +19,7 @@ fetch('/api/public-bot').then(r=>r.ok?r.json():null).then(bot=>{
 }).catch(()=>{});
 const drawer=$('wDrawer');
 let destination='';
+const adminLogin=new URLSearchParams(location.search).get('admin_app')==='1';
 async function post(path,data){
   const bodyText=JSON.stringify(data);
   const controller=new AbortController();
@@ -64,7 +65,7 @@ async function signIn(next=''){
   try{
     const profile=await post('/api/me',{initData:account.initData});
     $('wMoney').textContent=Number.isFinite(profile.balance_uzs)?new Intl.NumberFormat('uz-UZ').format(profile.balance_uzs)+' so‘m':'—';
-    $('wAdmin').hidden=!profile.admin;
+
   }catch(e){$('wMoney').textContent='—';$('wStatus').textContent=e.message}
 }
 const sessionChannel='BroadcastChannel' in window?new BroadcastChannel('vibe.session'):null;
@@ -185,6 +186,7 @@ $('wLoginForm').onsubmit=async e=>{
     $('wCode').value='';resumeLogin(result);b.disabled=false;
   }catch(error){$('wStatus').textContent=error.message;b.disabled=false}
 };
+if(adminLogin&&!signed&&!login.open)signIn();
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 

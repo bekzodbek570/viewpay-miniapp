@@ -4,7 +4,7 @@ const count=n=>new Intl.NumberFormat('uz-UZ').format(n);
 const date=value=>{const time=Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('uz-UZ',{dateStyle:'medium',timeStyle:'short'}).format(time):'Sana saqlanmagan'};
 const source={google:'Google',email:'Email',passkey:'Kirish kaliti',website:'Sayt',telegram:'Telegram'};
 const prizes=[300000,200000,100000];
-function mountReferralReport(page,account,admin=false){
+export function mountReferralReport(page,account,admin=false){
   page.replaceChildren();
   const heading=node('h1',admin?'Admin paneli · Ro‘yxat va takliflar':'Do‘stlarni taklif qiling');
   const status=node('p','Yuklanmoqda…','w-ref-status');status.setAttribute('role','status');

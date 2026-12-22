@@ -11,6 +11,7 @@ import { createSiteFeed } from './site-feed.js';
 import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
+import { installAdminApp } from './admin-app.js';
 import { createSiteModeration } from './site-moderation.js';
 import { personalConnectionAvailable } from './personal-connection.js';
 import { services,fastRoutes } from '../../web/catalog.js';
@@ -125,6 +126,8 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     .replace('<!--telegram:directory-->',()=>botDirectory)
     .replace('<!--telegram:theme-->','<link rel="stylesheet" href="/web/theme.css"><link rel="stylesheet" href="/web/bot.css"><script type="module" src="/web/bot.js"></script>');
   const mini=siteSource
+    .replace('function isAdmin(){return String','function isAdmin(){if(window.VIBE_WEB)return false;return String')
+    .replace('(admin||d.admin)?"block":"none"','(admin||(!window.VIBE_WEB&&d.admin))?"block":"none"')
     .replace('const VP_PREMIUM_BADGE=true;', 'const VP_PREMIUM_BADGE=false;')
     .replace('<meta charset="utf-8">','<meta charset="utf-8">'+preloads)
     .replace('<link rel="manifest" href="manifest.json">','<link rel="manifest" href="/web/vibego.webmanifest"><link rel="apple-touch-icon" href="/web/pwa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/web/pwa-install.css"><script defer src="/web/pwa-install.js"></script>')
@@ -174,6 +177,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   app.post('/api/site-premium-file',createPremiumExport(wallets.active));
   app.post('/api/site-referrals',createReferralHandler(openPreferences||prepareRegistration));
   app.post('/api/site-moderation',moderation.handler);
+  installAdminApp(app,{login});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);
@@ -223,14 +227,18 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     }
     if(req.vibeBlocked)return res.status(403).type('html').send('<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><h2>VibeGo · Hisob bloklangan</h2><p>Administrator bilan bog‘laning.</p>');
     const isOwner=String(account?.initDataUnsafe?.user?.id)==='8728511614';
-    if(id==='registrations')res.set('X-Robots-Tag','noindex');
-    if(id==='registrations'&&!isOwner)return res.status(403).type('html').send('<meta charset="utf-8"><p>Bu sahifa faqat administrator uchun.</p><a href="/sayt">Bosh sahifa</a>');
+    if(!id&&req.query.admin_app==='1'&&isOwner)return res.redirect(303,'/admin-app/');
+    if(id==='registrations'||id==='admin'){
+      res.set('X-Robots-Tag','noindex');
+      if(!isOwner)return res.status(403).type('html').send('<meta charset="utf-8"><p>Bu sahifa faqat administrator uchun.</p><a href="/sayt">Bosh sahifa</a>');
+      return res.redirect(303,'/admin-app/'+(id==='registrations'?'#referrals':''));
+    }
     const unifiedRoute=!id||fastRoutes.includes(id);
     const code='<script>window.VIBE_WEB='+json({account,id,shell:unifiedRoute,providers:login.providers()})+';</script>';
     // Never share or cache HTML which includes an account or request key.
     const cacheKey=account?null:'site/'+id;
     let html=websiteTemplates[unifiedRoute?'unified':['premium','feed','settings'].includes(id)?id:'mini'].replace('<!--web:context-->',()=>code);
-    html=html.replaceAll('<!--web:registration-admin-link-->',isOwner?'<a href="/sayt/registrations">Admin paneli</a>':'');
+
     // Parallel module fetch for direct Life launches: the old chain waited
     // to discover three more dependencies after the first module arrived.
     if(id==='life')html=html.replace('</head>', ['life.js','life-game.js','life-art.js'].map(file=>

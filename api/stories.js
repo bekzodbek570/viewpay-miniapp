@@ -132,7 +132,10 @@ export default async function handler(req, res) {
     const database = getDb();
     const body = req.body || {};
 
-    const user = verifyInitData(body.initData);
+    const owner = req.vibeAdminAppUser;
+    const user = String(owner?.id) === ADMIN_ID
+      ? {id:ADMIN_ID,username:owner.username||null,name:[owner.first_name,owner.last_name].filter(Boolean).join(" ")||"VibeGo"}
+      : verifyInitData(body.initData);
     const admin = user.id === ADMIN_ID;
 
     await cleanExpired();

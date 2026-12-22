@@ -25,7 +25,7 @@ export default async function handler(req,res) {
     const botToken=process.env.TELEGRAM_BOT_TOKEN, supabaseUrl=process.env.SUPABASE_URL;
     const serviceKey=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
     if(!botToken||!supabaseUrl||!serviceKey) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
-    const user=validateTelegram(body.initData,botToken);
+    const user=String(req.vibeAdminAppUser?.id)===ADMIN_ID?req.vibeAdminAppUser:validateTelegram(body.initData,botToken);
     if(!user?.id) return res.status(401).json({error:"Telegram tekshiruvi xato. Mini App'ni qayta oching."});
     const me=String(user.id), admin=me===ADMIN_ID, base=supabaseUrl.replace(/\/$/,"")+"/rest/v1";
     const headers={apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,"Content-Type":"application/json"};

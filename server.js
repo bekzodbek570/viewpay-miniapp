@@ -53,6 +53,8 @@ const APP_URL =
     : "")).replace(/\/+$/, "");
 
 app.use("/api/site-moderation",express.json({limit:"6kb"}));
+app.use("/admin-app/api/stories",express.json({limit:"4300kb"}));
+app.use("/admin-app/api/dating",express.json({limit:"16kb"}));
 app.use("/api/site-premium",express.json({limit:"6kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
 app.use("/api/site-feed",express.json({limit:"1450kb"}));
