@@ -212,6 +212,102 @@ async function filmsPage(target,token){
    target.append(row);
  }
 }
+const coinFormat=value=>new Intl.NumberFormat('uz-UZ',{maximumFractionDigits:0}).format(value);
+const giftMember=id=>typeof id==='string'&&/^(?:[0-9]{5,15}|vibe_[a-f0-9]{32})$/.test(id);
+function appendCoinGift(target,recipient,token){
+ if(!recipient?.completed||!giftMember(recipient.id))return;
+ const box=el('details',undefined,'form'),summary=el('summary','V Coin sovg‘a berish'),form=el('form');
+ box.append(summary,el('p',(recipient.name||recipient.username||'Foydalanuvchi')+' · '+recipient.id,'meta'),form);
+ const value=field(form,'V Coin miqdori','input','number');value.required=true;value.min='1';value.max=String(Number.MAX_SAFE_INTEGER);value.step='1';value.inputMode='numeric';value.placeholder='Masalan: 500';
+ const sendGift=el('button','V Coin berish','gold');sendGift.type='submit';
+ const note=el('p','','note');note.setAttribute('role','status');note.hidden=true;form.append(sendGift,note);target.append(box);
+ const key='vibe.admin.pending-gift.v1:'+recipient.id;
+ const tell=text=>{note.hidden=false;note.textContent=text;};
+ function read(){
+   const raw=localStorage.getItem(key);if(!raw)return null;const p=JSON.parse(raw);
+   if(!p||p.recipient!==recipient.id||!Number.isSafeInteger(p.amount)||p.amount<=0||typeof p.nonce!=='string'||!/^[a-f0-9]{32,64}$/.test(p.nonce))throw Error('Oldingi sovg‘a ID sini tekshirib bo‘lmadi.');
+   return p;
+ }
+ function showPending(p){
+   value.disabled=!!p;sendGift.textContent=p?'Oldingi amalni tekshirish':'V Coin berish';
+   if(p){value.value=String(p.amount);box.open=true;tell('Oldingi '+coinFormat(p.amount)+' V Coin so‘rovi saqlangan. Qayta berish emas, aynan shu amalni tekshirish mumkin.');}
+ }
+ try{showPending(read());}catch(e){sendGift.disabled=true;tell(e.message||'Sovg‘a amali saqlanmayapti.');}
+ form.onsubmit=async e=>{
+   e.preventDefault();if(sendGift.disabled||token!==run)return;sendGift.disabled=true;
+   try{
+     let pending=read();
+     if(!pending){
+       const raw=value.value.trim(),amount=Number(raw);
+       if(!/^\d{1,16}$/.test(raw)||!Number.isSafeInteger(amount)||amount<=0)throw Error('Musbat butun V Coin miqdorini kiriting.');
+       if(!confirm((recipient.name||recipient.username||'Foydalanuvchi')+' (ID: '+recipient.id+') ga '+coinFormat(amount)+' V Coin sovg‘a qilinsinmi?'))return;
+       pending={recipient:recipient.id,amount,nonce:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')};
+       // Save the request before transmitting it, so a connection loss or
+       // refresh does not generate another mint for the same confirmation.
+       localStorage.setItem(key,JSON.stringify(pending));
+     }else if(!confirm('Oldingi '+coinFormat(pending.amount)+' V Coin amalini tekshirish va zarur bo‘lsa yakunlashni tasdiqlaysizmi?'))return;
+     showPending(pending);tell('V Coin amali tekshirilmoqda…');
+     const reply=await send('/admin-app/api/premium','gift',pending),receipt=reply.gift;
+     if(!receipt||receipt.giftId!==pending.nonce||receipt.recipient!==recipient.id||receipt.amount!==pending.amount||!Number.isSafeInteger(receipt.balanceAfter))throw Error('Sovg‘a natijasi tasdiqlanmadi. Shu amalni qayta tekshiring.');
+     const saved=read();if(saved?.nonce===pending.nonce)localStorage.removeItem(key);
+     if(token!==run)return;
+     showPending(null);value.value='';
+     tell((reply.replayed?'Oldingi sovg‘a tasdiqlandi: ':'Sovg‘a berildi: ')+coinFormat(receipt.amount)+' V Coin · '+new Date(receipt.at).toLocaleString('uz-UZ')+' · Berilgandan keyingi balans: '+coinFormat(receipt.balanceAfter)+' V Coin · Amal ID: '+receipt.giftId);
+     status('V Coin sovg‘asi tasdiqlandi.');
+     window.dispatchEvent(new Event('vibe-admin-gift-updated'));
+   }catch(error){
+     if(token!==run)return;
+     let pending=null;try{pending=read()}catch{}
+     if(pending)showPending(pending);
+     tell((error.message||'V Coin amali bajarilmadi.')+(pending?' Shu amalni qayta tekshiring, yangi sovg‘a ochmang.':''));
+   }finally{if(token===run)sendGift.disabled=false;}
+ };
+}
+function coinGiftHistory(target,token){
+ const section=el('section'),items=el('div'),note=el('p','','meta');
+ heading(section,'V Coin sovg‘a tarixi','Barcha yuborilgan va tasdiqlanishi kutilayotgan sovg‘alar.');
+ const refresh=button('Tarixni yangilash',()=>page(0));section.append(refresh,note,items);target.append(section);
+ let seq=0;
+ async function page(offset){
+   const request=++seq;note.textContent='Yuklanmoqda…';
+   try{
+     const data=await send('/admin-app/api/premium','gift_history',{offset});if(token!==run||request!==seq)return;
+     items.replaceChildren();note.textContent=data.items?.length?'':'Hali V Coin sovg‘asi yo‘q.';
+     for(const row of data.items||[]){
+       const record=el('article');record.append(el('h3',row.name||'Foydalanuvchi'),el('p','Hisob ID: '+row.recipient),el('p',coinFormat(row.amount)+' V Coin'),el('small',new Date(row.at).toLocaleString('uz-UZ')+' · '+(row.status==='issued'?'Berildi':'Yakunlanishi tasdiqlanmagan')),el('p','Amal ID: '+row.giftId,'meta'));
+       if(row.status==='issued')record.append(el('small','Berilgandan keyingi balans: '+coinFormat(row.balanceAfter)+' V Coin'));
+       else record.append(control('Shu amalni tekshirish',async n=>{
+         if(!confirm((row.name||row.recipient)+' uchun oldingi '+coinFormat(row.amount)+' V Coin amalini tekshirish va zarur bo‘lsa yakunlashni tasdiqlaysizmi?'))return;
+         const result=await send('/admin-app/api/premium','gift',{recipient:row.recipient,amount:row.amount,nonce:row.giftId});
+         if(result.gift?.giftId!==row.giftId||result.gift.recipient!==row.recipient||result.gift.amount!==row.amount)throw Error('Amal natijasi tasdiqlanmadi.');
+         try{const key='vibe.admin.pending-gift.v1:'+row.recipient,pending=JSON.parse(localStorage.getItem(key)||'null');if(pending?.nonce===row.giftId)localStorage.removeItem(key);}catch{}
+         if(n===run){await page(offset);status('V Coin amali tasdiqlandi.');}
+       }));
+       items.append(record);
+     }
+     if(offset)items.append(button('← Oldingi',()=>page(Math.max(0,offset-20))));
+     if(data.next!==null)items.append(button('Keyingi →',()=>page(data.next)));
+   }catch(error){if(token===run&&request===seq)note.textContent=error.message||'Sovg‘a tarixi yuklanmadi.';}
+ }
+ const onGift=()=>{if(token===run&&section.isConnected)void page(0);else window.removeEventListener('vibe-admin-gift-updated',onGift)};
+ window.addEventListener('vibe-admin-gift-updated',onGift);
+ void page(0);
+}
+function chooseCoinGift(target,token){
+ const section=el('article');section.append(el('h3','V Coin sovg‘alari'),el('strong','V Coin: ∞ (cheksiz)'),el('p','Admin istalgan ro‘yxatdan o‘tgan hisobga musbat butun V Coin miqdorini bera oladi. Bu Premium obunasini olib qo‘ymaydi.','meta'));
+ const form=el('form'),id=field(form,'Qabul qiluvchi VibeGo hisob ID si');id.maxLength=37;id.placeholder='Hisob ID';id.required=true;
+ const choose=el('button','Hisobni tekshirish');choose.type='submit';form.append(choose);const output=el('div');section.append(form,button('Foydalanuvchilar ro‘yxatidan tanlash',()=>show('users')),output);
+ let selected=0;form.onsubmit=async e=>{
+   e.preventDefault();if(choose.disabled)return;const seq=++selected,input=id.value.trim();output.replaceChildren();choose.disabled=true;
+   try{
+     if(!giftMember(input))throw Error('To‘g‘ri VibeGo hisob ID sini kiriting.');
+     const d=await send('/admin-app/api/users','list',{id:input,filter:'all',offset:0});if(seq!==selected||token!==run)return;
+     const row=d.items?.find(x=>x.id===input&&x.completed);if(!row)throw Error('Tugallangan profil topilmadi.');
+     appendCoinGift(output,row,token);if(output.firstChild)output.firstChild.open=true;
+   }catch(error){if(seq===selected&&token===run)output.textContent=error.message;}finally{if(seq===selected&&token===run)choose.disabled=false;}
+ };
+ target.append(section);
+}
 async function usersPage(target,token){
  heading(target,'Foydalanuvchilar','Sayt va Telegram bo‘yicha hisoblar. Bitta hisob ikki manbada uchrasa, umumiy hisobga bir marta kiradi.');
  const stats=el('div'),form=el('form'), filters=el('select'),id=el('input'),go=el('button','Qidirish'), list=el('div'), msg=el('p');
@@ -251,6 +347,7 @@ async function usersPage(target,token){
        if(row.legacy)card.append(el('p','Telegram arxivi: '+fmt(row.legacyDate)));
        card.append(el('p',row.ip?'Saytda qayd etilgan IP: '+row.ip+(row.country?' · '+row.country+' (taxminiy)':''):'IP: '+(row.botStart?'Telegram bot IP bermaydi; saytda qayd etilmagan.':'Saytda qayd etilmagan.')));
        if(row.lastSeen)card.append(el('p','Saytdagi oxirgi faollik: '+fmt(row.lastSeen)));
+       if(row.completed)appendCoinGift(card,row,token);
        list.append(card);
      }
      if(offset)list.append(button('← Oldingi',()=>read(Math.max(0,offset-25))));
@@ -298,6 +395,8 @@ async function statsPage(target,token){
 }
 async function premiumPage(target,token){
   heading(target,'Premium va V Coin','Saytdagi amaldagi Premium tariflari. O‘zgarish foydalanuvchilarga ko‘rinadi.');
+  chooseCoinGift(target,token);
+  coinGiftHistory(target,token);
   const {plans,revision}=await send('/admin-app/api/premium','plans');if(token!==run)return;
   if(!Array.isArray(plans)||!plans.length)throw Error('Tariflar topilmadi.');
   const form=el('form'),inputs=plans.map(p=>{const f=field(form,p.months+' oy · V Coin','input','number');f.min='1';f.max='100000000';f.step='1';f.required=true;f.value=p.price;return f;});

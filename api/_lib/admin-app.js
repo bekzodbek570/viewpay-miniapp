@@ -61,7 +61,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
     ['ads',new Set(['list','create','stop','reject']),legacy.ads],
     ['support',new Set(['list','get','read','reply','resolve','reopen']),legacy.support],
     ['users',new Set(['list']),legacy.users],
-    ['premium',new Set(['plans','prices']),legacy.premium]
+    ['premium',new Set(['plans','prices','gift','gift_history']),legacy.premium]
   ]){
     if(!handler)continue;
     app.post('/admin-app/api/'+name,async(req,res,next)=>{

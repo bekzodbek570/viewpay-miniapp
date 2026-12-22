@@ -76,7 +76,7 @@ export function mountPremium({account,signIn,post,personal}){
       renderTasks();
       const history=$('wpEvents');history.replaceChildren();
       for(const row of wallet.history){
-        const label=row.type==='premium'?'Premium · '+duration(row.months):wallet.tasks.find(t=>t.id===row.task)?.title||'Kunlik topshiriq';
+        const label=row.type==='gift'?'V Coin sovg‘asi · VibeGo':row.type==='premium'?'Premium · '+duration(row.months):wallet.tasks.find(t=>t.id===row.task)?.title||'Kunlik topshiriq';
         const item=line(label,(row.delta>0?'+':'−')+amount(Math.abs(row.delta)));
         item.firstChild.append(el('small',date(row.at)));
         history.append(item);

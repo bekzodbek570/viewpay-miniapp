@@ -1,6 +1,7 @@
 import {createHash,randomBytes,randomInt} from 'node:crypto';
 import {prepareRegistration} from '../profile.js';
 import {questions} from '../../web/practice.js';
+import {isMemberId} from './site-referrals.js';
 
 const root='website/vcoin/';
 export const periods=[1,3,6,12,24];
@@ -20,7 +21,10 @@ function apply(row,event){
   if(event.type==='task'){
     next.done=[...(row.day===event.day?row.done:[]),event.task];next.day=event.day;
   }
-  next.history=[{...event,balance:next.balance},...row.history].slice(0,20);
+  // Gift audit identifiers remain in immutable server ledger events, not in
+  // the recipient's public wallet response.
+  const visible=event.type==='gift'?{version:event.version,type:'gift',at:event.at,delta:event.delta}:event;
+  next.history=[{...visible,balance:next.balance},...row.history].slice(0,20);
   return next;
 }
 const fresh=()=>({version:0,balance:0,until:0,history:[]});
@@ -125,6 +129,106 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     remember(id,updated.until);
     return updated;
   }
+  // A gift is a separately authorized mint, not a transfer out of an
+  // administrator's wallet. The request ID is immutable across recipients.
+  // The account event is committed create-only, just like purchase debits.
+  // The immutable request remembers the first possible version so a lost
+  // response can recover its receipt even after the visible history rolls off.
+  const giftRequest=nonce=>root+'gift-requests/'+nonce;
+  const giftReceiptKey=nonce=>root+'gift-receipts/'+nonce;
+  const giftReceipt=(claim,event)=>({giftId:claim.giftId,recipient:claim.recipient,amount:claim.amount,at:event.at,issuedBy:claim.issuedBy,version:event.version,balanceAfter:event.balanceAfter});
+  function sameGift(claim,recipient,value,issuer){
+    return claim?.recipient===recipient&&claim.amount===value&&claim.issuedBy===issuer;
+  }
+  async function findGift(store,claim,row){
+    const first=claim.firstVersion,last=row.version;
+    check(Number.isSafeInteger(first)&&first>0&&first<=last+1,503,stale);
+    // Normally the receipt is already present; this path is only reached
+    // after an interrupted receipt write. Never issue again if a very old
+    // request cannot be searched within the safe recovery budget.
+    check(last-first<1000,503,'Oldingi V Coin amali tekshiruvni talab qiladi. Qayta bermang.');
+    const base=root+'accounts/'+claim.recipient+'/events/';
+    for(let version=first;version<=last;version++){
+      const event=await store.get(base+version);
+      check(event?.version===version,503,stale);
+      if(event.type==='gift'&&event.giftId===claim.giftId){
+        check(event.recipient===claim.recipient&&event.issuedBy===claim.issuedBy&&event.delta===claim.amount,503,stale);
+        return event;
+      }
+    }
+    return null;
+  }
+  async function saveGiftReceipt(store,claim,event){
+    const key=giftReceiptKey(claim.giftId),receipt=giftReceipt(claim,event);
+    const saved=await store.put(key,receipt,false);
+    if(!saved){
+      const existing=await store.get(key);
+      check(existing&&existing.giftId===receipt.giftId&&sameGift(existing,receipt.recipient,receipt.amount,receipt.issuedBy)&&existing.version===receipt.version&&existing.balanceAfter===receipt.balanceAfter,503,stale);
+      return existing;
+    }
+    return receipt;
+  }
+  async function gift(store,q,who,valid){
+    const recipient=q.recipient,delta=q.amount,nonce=q.nonce;
+    check(isMemberId(recipient)&&Number.isSafeInteger(delta)&&delta>0&&typeof nonce==='string'&&/^[a-f0-9]{32,64}$/.test(nonce),400,'Foydalanuvchi ID, to‘liq musbat V Coin soni va amal ID sini tekshiring.');
+    return lock(recipient,async()=>{
+      check(valid(),401,'Admin ilovasiga qayta kiring.');
+      let row=await state(store,recipient),claim=await store.get(giftRequest(nonce));
+      if(!claim){
+        check((await store.get('members/'+recipient))?.birthDate,404,'Tugallangan profil topilmadi.');
+        check(Number.isSafeInteger(row.balance+delta),409,'V Coin balansi xavfsiz son chegarasidan oshadi.');
+        const candidate={giftId:nonce,recipient,amount:delta,issuedBy:who,at:now(),firstVersion:row.version+1};
+        check(Number.isSafeInteger(candidate.firstVersion),409,stale);
+        check(valid(),401,'Admin ilovasiga qayta kiring.');
+        if(await store.put(giftRequest(nonce),candidate,false))claim=candidate;
+        else claim=await store.get(giftRequest(nonce));
+      }
+      check(claim?.giftId===nonce&&sameGift(claim,recipient,delta,who),409,'Bu amal ID si boshqa V Coin sovg‘asi uchun band.');
+      let receipt=await store.get(giftReceiptKey(nonce));
+      if(receipt){
+        check(receipt.giftId===nonce&&sameGift(receipt,recipient,delta,who)&&Number.isSafeInteger(receipt.version)&&Number.isSafeInteger(receipt.balanceAfter),503,stale);
+        return {gift:receipt,replayed:true};
+      }
+      // A concurrent app instance may have credited this request after our
+      // initial state read. Refresh the immutable event tip before scanning.
+      row=await state(store,recipient);
+      let event=await findGift(store,claim,row);
+      if(event)return {gift:await saveGiftReceipt(store,claim,event),replayed:true};
+      check((await store.get('members/'+recipient))?.birthDate,404,'Tugallangan profil topilmadi.');
+      check(Number.isSafeInteger(row.balance+delta),409,'V Coin balansi xavfsiz son chegarasidan oshadi.');
+      check(valid(),401,'Admin ilovasiga qayta kiring.');
+      const change={type:'gift',at:claim.at,delta,giftId:nonce,recipient,issuedBy:who,balanceAfter:row.balance+delta};
+      try{await commit(store,recipient,row,change,valid)}catch(error){
+        // A competing purchase/reward or retry can claim this wallet version.
+        // Return a known receipt if it was this exact gift; never attempt a
+        // second debit or credit until the caller retries the same nonce.
+        if(error instanceof WalletError&&error.code===409){
+          row=await state(store,recipient);event=await findGift(store,claim,row);
+          if(event)return {gift:await saveGiftReceipt(store,claim,event),replayed:true};
+        }
+        throw error;
+      }
+      event={...change,version:row.version+1};
+      receipt=await saveGiftReceipt(store,claim,event);
+      return {gift:receipt,replayed:false};
+    });
+  }
+  async function giftHistory(store,q){
+    const offset=q.offset??0,size=20;
+    check(Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000,400,'Sahifa noto‘g‘ri.');
+    const refs=await store.referralList('website/vcoin/gift-requests',offset,size+1,'created_at');
+    const rows=await Promise.all(refs.slice(0,size).map(async ref=>{
+      const nonce=String(ref?.name||'').replace(/\.json$/,'');
+      if(!/^[a-f0-9]{32,64}$/.test(nonce))return null;
+      const claim=await store.get(giftRequest(nonce));
+      if(!claim||claim.giftId!==nonce||!isMemberId(claim.recipient)||!Number.isSafeInteger(claim.amount)||claim.amount<=0||!Number.isFinite(claim.at))return null;
+      const [receipt,member]=await Promise.all([store.get(giftReceiptKey(nonce)),store.get('members/'+claim.recipient)]);
+      const issued=receipt?.giftId===nonce&&sameGift(receipt,claim.recipient,claim.amount,claim.issuedBy)&&Number.isSafeInteger(receipt.version)&&Number.isSafeInteger(receipt.balanceAfter);
+      const name=[member?.first,member?.last].filter(x=>typeof x==='string').map(x=>x.trim().slice(0,80)).join(' ');
+      return {giftId:nonce,recipient:claim.recipient,name:name||null,amount:claim.amount,at:claim.at,status:issued?'issued':'pending',...(issued?{balanceAfter:receipt.balanceAfter}:{})};
+    }));
+    return {items:rows.filter(Boolean),offset,next:refs.length>size?offset+size:null};
+  }
   async function action(store,q,who,valid){
     const admin=who===adminId;
     if(q.action==='plans')return forSale(await plan(store));
@@ -183,8 +287,10 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     const q=req.body||{};
     try{
       check(q.action==='plans'||who,401,'Avval saytga kiring.');
+      const adminApp=()=>valid()&&who===String(adminId)&&String(req.vibeAdminAppUser?.id)===String(adminId);
+      if(['gift','gift_history'].includes(q.action))check(adminApp(),403,'V Coin faqat administrator ilovasidan boshqariladi.');
       const {store}=await open();
-      const result=await action(store,q,who,valid);
+      const result=q.action==='gift'?await gift(store,q,who,adminApp):q.action==='gift_history'?await giftHistory(store,q):await action(store,q,who,valid);
       check(!who||valid(),401,stale);
       return res.json({ok:true,...result});
     }catch(error){
