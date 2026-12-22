@@ -25,6 +25,11 @@ export const services=[
  ['reels','Reels','Qisqa videolar · 18+','Media','violet',true],
  ['settings','Sozlamalar','Profil va shaxsiy ma’lumotlar','Kundalik','muted',true],
 ];
+export const websiteOnlyServices=[
+ ['premium','Premium','Kunlik topshiriqlar va V Coin','Kundalik','amber'],
+ ['invite','Do‘stlarni taklif qilish','Shaxsiy havola va takliflar soni','Muloqot','pink'],
+];
+export const websiteServices=[...websiteOnlyServices,...services];
 export const botServices=services.filter(([key])=>key!=='call');
 export const categories=['Barchasi','Ta’lim va AI','Media','Muloqot','Kundalik','Hordiq'];
 

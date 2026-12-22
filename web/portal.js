@@ -248,14 +248,6 @@ if(window.VIBE_WEB.shell){
   }
 }
 function mountHome(){
-  const entry=document.createElement('a');
-  entry.id='wDaily';entry.href='/sayt/premium';
-  const label=document.createElement('strong');label.textContent='✦ Premium';
-  const task=document.createElement('span');task.textContent='Kunlik topshiriqlar · V Coin →';
-  entry.append(label,task);$('wHero').after(entry);
-  const invite=document.createElement('a');invite.id='wInvite';invite.href='/sayt/invite';invite.className='w-invite-entry';
-  const gift=document.createElement('strong');gift.textContent='🎁 Do‘stlarni taklif qiling';
-  const detail=document.createElement('span');detail.textContent='Shaxsiy havola va takliflar soni →';invite.append(gift,detail);entry.after(invite);
   $('wNavHome').setAttribute('aria-current','page');
   const status=document.createElement('span');
   status.id='wNetwork';
@@ -340,7 +332,7 @@ function mountUnified(){
     admitted=true;document.body.classList.add('w-ready');refresh();main.inert=false;
     // Private preview only; not even an additional request for other visitors.
     if(String(signed?.id)==='8728511614'){
-      import('./personal-connection.js').then(m=>m.mountPersonalConnection({anchor:$('wDaily'),account})).catch(()=>{});
+      import('./personal-connection.js').then(m=>m.mountPersonalConnection({anchor:$('wHero'),account})).catch(()=>{});
     }
     if(signed)startDirect();
     return true;

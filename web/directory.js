@@ -1,5 +1,5 @@
 import {mountChorvoq} from './chorvoq.js';
-import {services,botServices,categories} from './catalog.js';
+import {websiteServices,websiteOnlyServices,botServices,categories} from './catalog.js';
 const $=id=>document.getElementById(id);
 const mark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 17l-6.5 4Z"/></svg>';
 
@@ -13,15 +13,15 @@ const positions={
   dating:[141,1148],call:[389,1145],usta:[635,1143],rank:[889,1144],
   serials:[137,1400],stories:[388,1398],reels:[635,1396],settings:[887,1394],
 };
-const order=Object.keys(positions);
+const order=[...websiteOnlyServices.map(s=>s[0]),...Object.keys(positions)];
 
-const lookup=new Map(services.map(service=>[service[0],service]));
+const lookup=new Map(websiteServices.map(service=>[service[0],service]));
 const defaults=['ai','talaba','tv','music'];
-const labels={dictionary:'Lug‘at',namoz:'Namoz',call:'Qo‘ng‘iroq',nearby:'Yaqinim',suhbat:'Suhbat',usta:'Usta'};
+const labels={invite:'Do‘st taklif qilish',dictionary:'Lug‘at',namoz:'Namoz',call:'Qo‘ng‘iroq',nearby:'Yaqinim',suhbat:'Suhbat',usta:'Usta'};
 export function shortcutsFor(keys,bot=false){
-  if(bot&&Array.isArray(keys)&&keys.includes('call')){
-    const replacement=defaults.find(k=>!keys.includes(k));
-    keys=keys.map(k=>k==='call'?replacement:k);
+  if(bot&&Array.isArray(keys)){
+    const allowed=new Set(botServices.map(s=>s[0])),used=new Set(keys.filter(k=>allowed.has(k)));
+    keys=keys.map(k=>{if(allowed.has(k))return k;const replacement=defaults.find(v=>!used.has(v));used.add(replacement);return replacement});
   }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
@@ -92,7 +92,7 @@ function mountEditor(ordered,getQuick,apply){
 // Only the website owns location.hash. Telegram keeps its launch parameters.
 export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onView,afterDraw}){
 
-  const ordered=[...(bot?botServices:services)].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+  const ordered=[...(bot?botServices:websiteServices)].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   mountChorvoq($('wHero'),$('wToday'),$('wScene'),$('wTimeDialog'));
   const storageKey='vibe.quick.'+(userId||'guest');
   let quick=shortcutsFor();

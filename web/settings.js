@@ -21,7 +21,7 @@ const button=(text,action)=>{
 function icon(key){
   const node=document.createElement('i');node.className='ws-icon';node.setAttribute('aria-hidden','true');
   const i=icons.indexOf(key);
-  if(i<0){node.innerHTML='<svg><use href="/web/symbols.svg#'+key+'"/></svg>';return node}
+  if(i<0){node.style.backgroundImage='none';node.innerHTML='<svg><use href="/web/symbols.svg#'+key+'"/></svg>';return node}
   const x=[135,387,642,884][i%4],y=[158,412,659,900,1148,1400][Math.floor(i/4)];
   node.style.backgroundPosition=((x-117)*100/790)+'% '+((y-117)*100/1302)+'%';
   return node;
