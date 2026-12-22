@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createWebsitePremium,addMonths} from '../api/_lib/site-premium.js';
 import {questions} from '../web/practice.js';
 import {createSitePreferences} from '../api/_lib/site-preferences.js';
@@ -11,7 +12,7 @@ const day=86400000;
 const initial=Date.parse('2026-01-31T12:15:00+05:00');
 const ledger='website/vcoin/accounts/111/';
 const buyer={months:1,price:300,revision:0,version:0};
-function fixture(balance=0){
+function fixture(balance=0,ownerEmail=()=>undefined){
   let time=initial;
   const records=new Map([user,other,admin].map(id=>['members/'+id,{birthDate:'2000-01-01',first:'Private'}]));
   if(balance)records.set(ledger+'state',{version:0,balance,until:0,history:[]});
@@ -25,7 +26,7 @@ function fixture(balance=0){
     async remove(k){records.delete(k)}
   };
   const open=async()=>({store});
-  const create=()=>createWebsitePremium({open,adminId:admin,now:()=>time,pick:()=>0});
+  const create=()=>createWebsitePremium({open,adminId:admin,now:()=>time,pick:()=>0,ownerEmail});
   const service=create();
   async function send(id,action,fields={},expected=200,handler=service.handler,live=true){
     const req={siteViewer:id?{id}:null,siteActive:()=>live,body:{action,...fields}};
@@ -159,3 +160,23 @@ test('Premium colors, badge, photo limit and document exports use active server 
   await send(user,'file',{source:'ai',format:'pdf',text:'Hi'},403,files);
   assert.equal((await send(null,'list',{},200,feed)).posts[0].premium,false);
 });
+
+ test('Complimentary owner Premium is server-verified only, never debits the wallet, and leaves normal plans alone',async()=>{
+  const email='owner@example.invalid',googleOwner='vibe_'+'a'.repeat(32),otherGoogle='vibe_'+'b'.repeat(32);
+  const {send,service,records,advance}=fixture(500,()=>email);
+  const hash=v=>createHash('sha256').update(v).digest('hex');
+  for(const id of [googleOwner,otherGoogle])records.set('members/'+id,{birthDate:'2000-01-01'});
+  records.set('direct/admin-owner/'+hash(googleOwner),{emailHash:hash(email)});
+  records.set('direct/admin-owner/'+hash(otherGoogle),{emailHash:hash('wrong@example.invalid')});
+  for(const id of [admin,googleOwner]){
+    assert.deepEqual(await service.membership(id),{active:true,until:0,ownerPremium:true});
+    const wallet=await send(id,'account');assert.equal(wallet.active,true);assert.equal(wallet.ownerPremium,true);assert.equal(wallet.balance,0);
+    await send(id,'buy',buyer,409);assert.equal((await send(id,'account')).balance,0);
+  }
+  const spoof=await send(user,'account',{id:googleOwner,ownerPremium:true,admin:true});
+  assert.equal(spoof.active,false);assert.equal(spoof.ownerPremium,undefined);assert.equal(spoof.balance,500);
+  assert.equal((await send(otherGoogle,'account')).active,false);
+  assert.equal((await send(user,'buy',buyer)).active,true);
+  advance(365*86400000);assert.equal(await service.active(admin),true);assert.equal(await service.active(googleOwner),true);assert.equal(await service.active(user),false);
+  records.delete('direct/admin-owner/'+hash(googleOwner));assert.equal(await service.active(googleOwner),false);
+ });

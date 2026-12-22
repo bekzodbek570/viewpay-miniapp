@@ -1,4 +1,4 @@
-import {randomBytes,randomInt} from 'node:crypto';
+import {createHash,randomBytes,randomInt} from 'node:crypto';
 import {prepareRegistration} from '../profile.js';
 import {questions} from '../../web/practice.js';
 
@@ -24,6 +24,7 @@ function apply(row,event){
   return next;
 }
 const fresh=()=>({version:0,balance:0,until:0,history:[]});
+const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const amount=v=>Number.isSafeInteger(v)&&v>0&&v<=100000000;
 const stale='Ma’lumot yangilandi. Hamyonni qayta oching.';
 class WalletError extends Error{
@@ -40,7 +41,7 @@ export function addMonths(time,months){
   local.setUTCDate(Math.min(day,end.getUTCDate()));
   return local.getTime()-shift;
 }
-export function createWebsitePremium({open=prepareRegistration,adminId='8728511614',now=Date.now,prices=defaultPrices,pick=randomInt}={}){
+export function createWebsitePremium({open=prepareRegistration,adminId='8728511614',now=Date.now,prices=defaultPrices,pick=randomInt,ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL}={}){
   const serial=new Map(),badges=new Map(),tickets=new Map();
   async function lock(id,work){
     const previous=serial.get(id)||Promise.resolve();
@@ -58,12 +59,20 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     if(badges.size>=500)badges.delete(badges.keys().next().value);
     badges.set(String(id),{until,expires:now()+30000});
   }
+  async function ownerEntitlement(store,id){
+    if(String(id)===String(adminId))return true;
+    const expected=String(ownerEmail()||'').trim().toLowerCase();
+    if(!expected)return false;
+    const marker=await store.get('direct/admin-owner/'+hash(id));
+    return marker?.emailHash===hash(expected);
+  }
   async function membership(id){
     if(!id)return {active:false,until:0};
+    const {store}=await open();
+    if(await ownerEntitlement(store,id))return {active:true,until:0,ownerPremium:true};
     const cached=badges.get(String(id));
     let until=cached?.until||0;
     if(!cached||cached.expires<=now()){
-      const {store}=await open();
       until=(await store.get(root+'accounts/'+id+'/state'))?.until||0;
       remember(id,until);
     }
@@ -133,6 +142,8 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
         return forSale(changed);
       });
     }
+    const ownerPremium=await ownerEntitlement(store,who);
+    if(q.action==='buy')check(!ownerPremium,409,'Sizga egasi sifatida bepul Premium berilgan.');
     return lock(who,async()=>{
       let row=await state(store,who),offer;
       const at=now(),day=dayOf(at);
@@ -162,7 +173,7 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
           row=await commit(store,who,row,{type:'premium',at,months:q.months,delta:-price,until},valid);
         });
       }else offer=await plan(store);
-      return {...row,tasks:available(row,day),active:row.until>now(),admin,...forSale(offer)};
+      return {...row,tasks:available(row,day),active:ownerPremium||row.until>now(),...(ownerPremium?{ownerPremium:true}:{}),admin,...forSale(offer)};
     });
   }
   async function handler(req,res){

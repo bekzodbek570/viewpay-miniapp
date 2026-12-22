@@ -45,7 +45,11 @@ export function mountPremium({account,signIn,post,personal}){
     const action=$('wpBuy'),detail=$('wpDetail');
     const enough=plan.price&&wallet.balance>=plan.price;
     action.disabled=!!account&&!enough;
-    if(!account){
+    if(wallet.ownerPremium){
+      action.disabled=true;
+      detail.textContent='VibeGo egasi uchun muddat cheklovisiz, bepul Premium faol.';
+      action.textContent='Premium faol ✓';
+    }else if(!account){
       detail.textContent='Balans va obuna muddatini ko‘rish uchun saytga kiring.';
       action.textContent='Saytga kirish';
     }else if(!plan.price){
@@ -62,7 +66,7 @@ export function mountPremium({account,signIn,post,personal}){
     $('wpLoad').hidden=true;$('wpContent').hidden=false;
     $('wpBadge').textContent=wallet.active?'✦ Premium faol':'V Coin hamyoni';
     $('wpBalance').textContent=account?amount(wallet.balance):'VibeGo Premium';
-    $('wpUntil').textContent=!account?'Obuna uchun V Coin ishlating.':wallet.active?'Amal qiladi · '+date(wallet.until):
+    $('wpUntil').textContent=!account?'Obuna uchun V Coin ishlating.':wallet.ownerPremium?'Egasi uchun bepul · muddatsiz':wallet.active?'Amal qiladi · '+date(wallet.until):
       wallet.until?'Obuna tugagan · '+date(wallet.until):'Bepul hisob';
     $('wpDaily').hidden=$('wpTray').hidden=$('wpLog').hidden=!account;
     $('wpAdmin').hidden=$('wpManage').hidden=true;
@@ -118,7 +122,7 @@ export function mountPremium({account,signIn,post,personal}){
   $('wpBuy').onclick=()=>{
     if(!account)return signIn('premium');
     const entry=wallet.plans.find(p=>p.months===chosen);
-    if(pending||!entry.price||entry.price>wallet.balance)return;
+    if(pending||wallet.ownerPremium||!entry.price||entry.price>wallet.balance)return;
     const args={months:chosen,price:entry.price,version:wallet.version,revision:wallet.revision};
     const lines=[line('Muddat',duration(chosen)),line('Sarflanadi',amount(entry.price)),line('Qoladi',amount(wallet.balance-entry.price))];
     if(wallet.active)lines.push(el('p','Muddat faol obunangiz tugaydigan kundan uzayadi.'));
