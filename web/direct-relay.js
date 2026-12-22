@@ -2,7 +2,7 @@ import {mediaKeys} from './direct-keys.js';
 
 // When a network cannot negotiate a direct WebRTC connection, keep the same
 // approved stream. Only encrypted audio and small video frames leave this tab.
-export async function relay({device,call,send,el,connected,error}){
+export async function relay({device,call,send,el,connected,error,videoReady=()=>{}}){
   const {stream,context,peer,id,kind}=call;
   if(!context?.audioWorklet)throw Error('Bu brauzerda ovoz ulanmayapti.');
   const [keys]=await Promise.all([mediaKeys(device,peer,id),context.audioWorklet.addModule('/web/direct-audio.js')]);
@@ -21,8 +21,8 @@ export async function relay({device,call,send,el,connected,error}){
   source.connect(encoder);encoder.connect(context.destination);
   if(context.state!=='running'){
     el('Play').hidden=false;
-    el('Play').onclick=()=>context.resume().then(()=>{el('Play').hidden=false});
-    context.resume().then(()=>{el('Play').hidden=false}).catch(()=>{});
+    el('Play').onclick=()=>context.resume().then(()=>{el('Play').hidden=true}).catch(()=>{});
+    context.resume().then(()=>{el('Play').hidden=true}).catch(()=>{});
   }
   if(kind==='video'){
     const local=el('Local'),canvas=document.createElement('canvas'),pen=canvas.getContext('2d');
@@ -64,7 +64,7 @@ export async function relay({device,call,send,el,connected,error}){
         try{
           if(!done&&image.width<=320&&image.height<=320){
             screen.width=image.width;screen.height=image.height;
-            screen.getContext('2d').drawImage(image,0,0);
+            screen.getContext('2d').drawImage(image,0,0);videoReady();
           }
         }finally{image.close()}
       }finally{drawing=false}
