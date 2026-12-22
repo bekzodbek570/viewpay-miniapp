@@ -15,6 +15,17 @@ const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
 const independent=new Set(['profile','me','school','life','dating']);
+// Android bearer sessions are separate from browser cookies. No admin or
+// destructive account-management endpoints are exposed to the native client.
+const nativeAllowed=new Set(['me','profile','site-preferences','site-feed','stories','site-premium']);
+const nativeToken=req=>(req.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+function fromNative(req){
+  const host=req.get('host')||'';
+  return req.method==='POST'&&req.is('application/json')&&
+    (host==='vibego.uz'||host==='www.vibego.uz'||local(host))&&
+    !req.get('origin')&&!req.get('cookie');
+}
+
 export const sessionTTL = 30 * 24 * 60 * 60 * 1000;
 const sessionPath=id=>'website/sessions/'+createHash('sha256').update('vibe-session-id:'+id).digest('hex');
 const sessionKey=id=>createHash('sha256').update('vibe-session-encryption:'+id).digest();
@@ -53,6 +64,7 @@ function safeUser(u){
   return user;
 }
 export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null}){
+  const pairs=new Map();
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
   const blockedMessage='Hisobingiz administrator tomonidan bloklangan.';
   const blocked=(req,id,fresh=false)=>moderation?Promise.all([moderation.isBlocked(String(id),{fresh}),moderation.isIpBlocked?.(req,String(id),{fresh})||false]).then(values=>values.some(Boolean)):Promise.resolve(false);
@@ -76,7 +88,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   }
   function prune(){
     const t=now();passkeys.prune?.();providers.prune?.();
-    for(const entries of [codes,sessions,limits,issued,revoked]){
+    for(const entries of [codes,pairs,sessions,limits,issued,revoked]){
       for(const [key,v] of entries) if(v.until<=t) entries.delete(key);
     }
   }
@@ -117,7 +129,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
     sessions.set(id,value);return value;
   }
-  const session=req=>lookup(readCookie(req));
+  const session=async req=>{const s=await lookup(readCookie(req));return s?.native?null:s};
   function publicAccount(s){
     return s?{initData:s.key,initDataUnsafe:{user:s.user},...(telegramValid(s,now())?{}:{standalone:true})}:null;
   }
@@ -212,6 +224,16 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
         return res.json(data);
       }catch{return fail(503,'Kirish kalitini ochib bo‘lmadi. Qayta urinib ko‘ring.')}
     }
+    if(action==='native-pair'){
+      const sid=readCookie(req),active=await session(req);
+      if(!active||active.key!==req.body?.key)return fail(403,'Avval sayt profilingizga kiring.');
+      if(await blocked(req,active.user.id,true))return fail(403,blockedMessage);
+      if(!limit('native-pair:'+active.user.id,5,300000)||pairs.size>=2000)return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
+      for(const [code,row] of pairs)if(row.owner===String(active.user.id))pairs.delete(code);
+      const code=randomBytes(8).toString('hex').toUpperCase();
+      pairs.set(code,{sid,owner:String(active.user.id),until:now()+120000});
+      return res.json({code,seconds:120});
+    }
     if(action==='code'){
       const {initData}=req.body||{};
       if(typeof initData!=='string'||initData.length>12288)return fail(401,'Botdan qayta oching.');
@@ -270,7 +292,65 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       return await establish(req,res,{user:result.user,provider:old?.provider||result.provider||'google',initData:old?.initData||null},result.destination,result.binding);
     }catch{return res.redirect(303,'/sayt?vibe_auth=failed')}
   }
+  async function nativeHandle(req,res){
+    res.set('Cache-Control','private, no-store');
+    const fail=(status,error)=>res.status(status).json({error});
+    if(!fromNative(req))return fail(403,'Ilova manzilini tekshiring.');
+    const {action}=req.params;
+    if(action==='login'){
+      const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
+      if(!limit('native-login:'+ip,15)||!limit('native-login-all',300))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
+      const code=typeof req.body?.code==='string'?req.body.code.replace(/[\\s-]/g,'').toUpperCase():'';
+      if(!/^[A-F0-9]{16}$/.test(code))return fail(401,'Ulash kodi xato yoki muddati tugagan.');
+      const pair=pairs.get(code);
+      if(!pair||pair.until<=now())return fail(401,'Ulash kodi xato yoki muddati tugagan.');
+      // Consume before the first asynchronous operation to prevent replay.
+      pairs.delete(code);
+      const active=await lookup(pair.sid);
+      if(!active||active.native||String(active.user.id)!==pair.owner||await blocked(req,active.user.id,true))
+        return fail(401,'Ulash kodi xato yoki muddati tugagan.');
+      const id=randomBytes(32).toString('base64url'),key='site:'+randomBytes(24).toString('base64url');
+      const value={user:active.user,provider:active.provider,initData:active.initData||null,until:now()+sessionTTL,key,native:true};
+      const {store}=await openSessions();cleanExpired(store);
+      if(!await store.put(sessionPath(id),seal(id,value),false))throw Error('Native session conflict');
+      if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
+      sessions.set(id,value);seen(req,value.user,value.provider||'website',res,'website');
+      return res.json({ok:true,token:id,user:value.user});
+    }
+    const token=nativeToken(req),active=await lookup(token);
+    if(!active?.native||await blocked(req,active.user.id))return fail(401,'Ilovani qayta ulang.');
+    if(action==='logout'){await revoke(token);return res.json({ok:true});}
+    if(action==='account')return res.json({ok:true,user:active.user});
+    return res.sendStatus(404);
+  }
   async function middleware(req,res,next){
+    // Native endpoints authenticate themselves; no browser-cookie fallback.
+    if(req.path.startsWith('/api/native/'))return next();
+    const token=nativeToken(req);
+    if(token){
+      res.set('Cache-Control','private, no-store');
+      const endpoint=req.path.slice(5);
+      if(!fromNative(req)||!nativeAllowed.has(endpoint)||!req.body||typeof req.body!=='object'||Array.isArray(req.body))
+        return res.status(403).json({error:'Bu amal Android ilovasida ruxsat etilmagan.'});
+      const s=await lookup(token);
+      if(!s?.native)return res.status(401).json({code:'NATIVE_SESSION_EXPIRED',error:'Ilovani qayta ulang.'});
+      if(await blocked(req,s.user.id)){sessions.delete(token);return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage});}
+      seen(req,s.user,s.provider||'website',res,'website');
+      req.siteAuthProvider=s.provider||(s.initData?'telegram':'website');
+      const linked=telegramValid(s,now());
+      if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak.'});
+      // Profile removal and wallet/admin actions are not part of this preview.
+      if(endpoint==='profile'&&req.body.action!=='get')return res.status(403).json({error:'Bu profil amali hozircha mavjud emas.'});
+      if(endpoint==='site-premium'&&!['account','plans'].includes(req.body.action))return res.status(403).json({error:'Hamyon hozircha faqat o‘qish uchun.'});
+      if(endpoint==='stories'&&!['list','publish','view','like','comment'].includes(req.body.action))return res.status(403).json({error:'Bu hikoya amali hozircha mavjud emas.'});
+      if(endpoint==='site-feed'&&!['list','detail','publish','like','comment'].includes(req.body.action))return res.status(403).json({error:'Bu lenta amali hozircha mavjud emas.'});
+      req.siteViewer=s.user;
+      req.siteSessionRef=sessionPath(token);req.siteSessionRevoke=()=>revoke(token);
+      req.siteActive=(cookie=null)=>cookie===null&&sessions.get(token)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id));
+      if(siteOnly.has(endpoint)||independent.has(endpoint)){delete req.body.initData;}else {delete req.siteViewer;req.body.initData=s.initData;}
+      return next();
+    }
+
     const marker=req.body?.initData;
     if(typeof marker!=='string'||!marker.startsWith('site:')){
       if(moderation&&req.method==='POST'&&allowed.has(req.path.slice(5))&&typeof marker==='string'&&marker.length<=12288){
@@ -306,6 +386,6 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     }else req.body.initData=s.initData;
     return next();
   }
-  return {handle,account,middleware,authCallback,providers:()=>{const options=providers.options(),f=firebase.config();return f?{...options,google:true,firebase:f}:options},close:()=>clearInterval(timer)};
+  return {handle,nativeHandle,account,middleware,authCallback,providers:()=>{const options=providers.options(),f=firebase.config();return f?{...options,google:true,firebase:f}:options},close:()=>clearInterval(timer)};
 }
 

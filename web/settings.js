@@ -129,6 +129,16 @@ export function mountSettings({personal,signed,signup,signIn,signOut}){
     photoEditor(photo=>{draft.photo=photo;notice();profile();bar()},notice);
     $('wsExit').onclick=()=>{if(!dirty()||confirm('Saqlanmagan o‘zgarishlar bekor qilinadi. Profildan chiqasizmi?'))signOut()};
     $('wsBirth').onclick=async()=>{if(await signup.editDate())notice('Tug‘ilgan sana saqlandi.')};
+    $('wsNativePair').onclick=async()=>{
+      const output=$('wsNativeCode'),btn=$('wsNativePair');btn.disabled=true;output.hidden=false;
+      output.textContent='Ulash kodi olinmoqda…';
+      try{
+        const r=await fetch('/api/site/native-pair',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({key:window.VIBE_WEB.account.initData})});
+        const data=await r.json();if(!r.ok||!data.code)throw Error(data.error||'Kod olinmadi.');
+        output.textContent='Android ilovasiga kiriting: '+data.code.match(/.{1,4}/g).join(' ')+' (2 daqiqa). Boshqalarga bermang.';
+      }catch(e){output.textContent=e.message||'Qayta urinib ko‘ring.'}finally{btn.disabled=false}
+    };
+
   }else $('wsPhoto').onclick=()=>signIn();
 
   function editEmoji(){

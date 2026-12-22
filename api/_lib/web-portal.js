@@ -254,6 +254,7 @@ function nearSearch(button){
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));
+  app.post('/api/native/:action',(req,res,next)=>login.nativeHandle(req,res).catch(next));
   app.get('/api/site-connection-region',async(req,res)=>{
     privatePage(res);
     let account;
