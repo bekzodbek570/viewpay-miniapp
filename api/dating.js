@@ -1,6 +1,16 @@
 import crypto from "crypto";
 
 const ADMIN_ID = "8728511614";
+export function datingRestBase(value){
+  const raw=String(value||'').trim();
+  if(!raw)return null;
+  try{
+    const url=new URL(raw);
+    if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)return null;
+    url.pathname=url.pathname.replace(/\/+$/,'').replace(/(?:\/rest\/v1)+$/i,'')+'/rest/v1';
+    return url.href;
+  }catch{return null;}
+}
 function validateTelegram(initData, botToken) {
   if (!initData || !botToken) return null;
   const params = new URLSearchParams(initData);
@@ -22,12 +32,12 @@ export default async function handler(req,res) {
   if(req.method!=="POST") return res.status(405).json({error:"POST kerak"});
   try {
     const body=typeof req.body==="string"?JSON.parse(req.body||"{}"):req.body||{};
-    const botToken=process.env.TELEGRAM_BOT_TOKEN, supabaseUrl=process.env.SUPABASE_URL;
-    const serviceKey=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if(!botToken||!supabaseUrl||!serviceKey) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
+    const botToken=process.env.TELEGRAM_BOT_TOKEN||process.env.BOT_TOKEN, base=datingRestBase(process.env.SUPABASE_URL);
+    const serviceKey=[process.env.SUPABASE_SECRET_KEY,process.env.SUPABASE_SERVICE_KEY,process.env.SUPABASE_SERVICE_ROLE_KEY].map(key=>key?.trim()).find(Boolean);
+    if(!botToken||!base||!serviceKey) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
     const user=String(req.vibeAdminAppUser?.id)===ADMIN_ID?req.vibeAdminAppUser:validateTelegram(body.initData,botToken);
     if(!user?.id) return res.status(401).json({error:"Telegram tekshiruvi xato. Mini App'ni qayta oching."});
-    const me=String(user.id), admin=me===ADMIN_ID, base=supabaseUrl.replace(/\/$/,"")+"/rest/v1";
+    const me=String(user.id), admin=me===ADMIN_ID;
     const headers={apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,"Content-Type":"application/json"};
     async function db(path,method="GET",record,prefer){
       const response=await fetch(`${base}/${path}`,{method,headers:{...headers,...(prefer?{Prefer:prefer}:{})},...(record!==undefined?{body:JSON.stringify(record)}:{})});
@@ -36,7 +46,7 @@ export default async function handler(req,res) {
         console.error("Supabase:",response.status,raw);
         let detail="";
         try{const parsed=JSON.parse(raw);detail=String(parsed.message||parsed.details||parsed.hint||"").slice(0,240)}catch{}
-        throw new Error(detail?`Bazaga yozishda xato (${response.status}): ${detail}`:`Ma'lumotlar bazasi xatosi: ${response.status}`);
+        throw new Error(detail?`Ma’lumotlar bazasi xatosi (${response.status}): ${detail}`:`Ma'lumotlar bazasi xatosi: ${response.status}`);
       }
       if(!raw)return []; try{return JSON.parse(raw)}catch{return []}
     }
