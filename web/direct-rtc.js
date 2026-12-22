@@ -181,14 +181,15 @@ export function calls(request,notice,device,send,lowData=()=>false){
   function emit(c,signal){
     if(c===active&&c.id)request('signal',{id:c.id,signal}).catch(()=>{if(active===c)stop('Aloqa uzildi.')});
   }
+  function warmCallAudio(c){
+    // Warm WebAudio on the user's actual tap, but do not open the microphone
+    // while ringing: on mobile capture can reroute or attenuate the ringback.
+    try{c.context??=new AudioContext();c.context.resume().catch(()=>{});}catch{}
+  }
   async function prepare(c){
     if(!navigator.mediaDevices?.getUserMedia)throw Error('Brauzer qo‘ng‘iroqni qo‘llamaydi.');
     status('Qurilma ruxsati kutilmoqda…');
-    // Unlock playback while this user gesture is still active on mobile.
-    try{
-      c.context=new AudioContext();
-      c.context.resume().catch(()=>{});
-    }catch{}
+    warmCallAudio(c);
     c.lowData=!!lowData();
     const stream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(c.kind,c.lowData));
     if(active!==c){stream.getTracks().forEach(t=>t.stop());return false}
@@ -281,7 +282,7 @@ export function calls(request,notice,device,send,lowData=()=>false){
   }
   function guard(c,waitingForOffer=false){
     clearTimeout(c.fallback);
-    c.fallback=setTimeout(()=>switchPath(c),waitingForOffer||c.turnReady?12000:6500);
+    c.fallback=setTimeout(()=>switchPath(c),waitingForOffer?22000:c.turnReady?12000:6500);
     clearTimeout(c.timer);
     c.timer=setTimeout(()=>{if(active===c)stop('Ulanish vaqti tugadi.')},32000);
   }
@@ -295,12 +296,15 @@ export function calls(request,notice,device,send,lowData=()=>false){
     if(!peer.online)return notice('Suhbatdosh saytda emas. Xabar qoldirishingiz mumkin.');
     tones.stopPreview();tones.unlock();
     const c=active={peer,kind,ice:[],initiator:true};paint(c,false);
+    warmCallAudio(c);status('Chaqirilmoqda…');
     try{
-      if(!await prepare(c))return;
+      // Wait for the server to confirm the other side is really being rung.
+      // No microphone/camera is requested until the other side accepts.
       const {id}=await request('ring',{to:peer.id,kind});
       if(active!==c){request('end',{id}).catch(()=>{});return}
-      c.id=id;status('Javob kutilmoqda…');
-      if(!c.accepted)tones.start('outgoing');
+      c.id=id;
+      if(c.earlyEvent?.id===id){await incoming(c.earlyEvent);return;}
+      status('Javob kutilmoqda…');tones.start('outgoing');
     }catch(e){failed(c,e)}
   }
   el('Pick').onclick=async()=>{
@@ -319,22 +323,33 @@ export function calls(request,notice,device,send,lowData=()=>false){
       tones.start('incoming');
       return;
     }
-    const c=active;if(!c||event.id!==c.id)return;
+    const c=active;if(!c)return;
+    if(c.initiator&&!c.id&&['accepted','ended'].includes(event.event)){c.earlyEvent=event;return;}
+    if(event.id!==c.id)return;
     if(event.event==='ended'){
       stop(({declined:'Qo‘ng‘iroq rad etildi.',timeout:'Javob berilmadi.',other:'Boshqa oynada qabul qilindi.',disconnected:'Suhbatdosh saytdan chiqdi.'})[event.reason]||'Qo‘ng‘iroq yakunlandi.',false);
       return;
     }
-    if(event.event==='accepted'){c.accepted=true;tones.stop()}
+    if(event.event==='accepted'){
+      if(c.accepted||!c.initiator)return;
+      c.accepted=true;c.preparing=true;tones.stop();status('Ulanmoqda…');
+      try{
+        if(!await prepare(c)||c!==active)return;
+        c.preparing=false;
+        if(c.pendingRelay||!c.pc){if(c.pendingRelay)await activateRelay(c);else switchPath(c);return;}
+        await configureIce(c);
+        if(c!==active||c.relaying)return;guard(c);
+        await c.pc.setLocalDescription(await c.pc.createOffer());emit(c,c.pc.localDescription.toJSON());
+      }catch(e){failed(c,e)}
+      finally{c.preparing=false;}
+      return;
+    }
     const pc=c.pc;
     try{
-      if(event.event==='relay')return await activateRelay(c);
+      if(event.event==='relay'){if(c.preparing){c.pendingRelay=true;return;}return await activateRelay(c);}
       if(c.relaying)return;
       if(!pc){switchPath(c);return}
-      if(event.event==='accepted'){
-        status('Ulanmoqda…');await configureIce(c);
-        if(c!==active||c.relaying)return;guard(c);
-        await pc.setLocalDescription(await pc.createOffer());emit(c,pc.localDescription.toJSON());
-      }else if(event.event==='ice-restart'&&c.initiator&&c.everConnected){
+      if(event.event==='ice-restart'&&c.initiator&&c.everConnected){
         if(!c.recovering)recover(c);else if(!c.offerInFlight)void restartOffer(c);
       }else if(event.event==='signal'){
         const s=event.signal;

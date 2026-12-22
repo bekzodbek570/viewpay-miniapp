@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {toneSamples,createCallTones} from '../web/direct-ring.js';
+import {toneSamples,createCallTones,customToneGain} from '../web/direct-ring.js';
 function make(){
  const plays=[],stops=[],writes=[],blocked=[];let current;
  const ctx={sampleRate:10000,state:'running',destination:{},
@@ -63,7 +63,7 @@ test('Sound settings independently persist and respect silent incoming calls',as
  x.tones.start('outgoing');assert.deepEqual(x.plays,['builtin']);x.tones.stop();
  x.tones.setPreference('messages',false);x.tones.start('message');assert.equal(x.plays.length,1);
  x.tones.start('message-preview');assert.equal(x.plays.length,2);x.tones.stop();
- assert.deepEqual(x.tones.preferences(),{calls:false,messages:false});
+ assert.deepEqual(x.tones.preferences(),{calls:false,messages:false,ringVolume:1,outgoingVolume:1,incomingTone:'classic'});
 });
 test('Custom message soundtrack is separate from ringtone and resets independently',async()=>{
  const x=make(),writes=[];
@@ -75,4 +75,25 @@ test('Custom message soundtrack is separate from ringtone and resets independent
  y.unlock();y.start('message');assert.deepEqual(x.plays,['custom']);assert.equal(x.source().loop,false);y.stop();
  y.start('incoming');assert.deepEqual(x.plays,['custom','builtin']);y.stop();
  await y.resetMessage();assert.equal(y.selectedMessage(),'');assert.equal(writes.at(-1),null);
+});
+test('Loud defaults stay within a safe digital peak and ringback has a telephone waiting cadence',()=>{
+ const peak=s=>s.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+ const rms=s=>Math.sqrt(s.reduce((p,x)=>p+x*x,0)/s.length);
+ for(const k of ['incoming','classic','outgoing']){
+   const s=toneSamples(k,10000);assert.ok(peak(s)>.70&&peak(s)<.99);assert.ok(rms(s)>.18);
+ }
+ const quiet={numberOfChannels:1,sampleRate:10000,getChannelData:()=>new Float32Array(4000).fill(.025)};
+ const loud={numberOfChannels:1,sampleRate:10000,getChannelData:()=>new Float32Array(4000).fill(.95)};
+ assert.ok(customToneGain(quiet,1)>1);assert.ok(customToneGain(loud,1)*.95<.99);
+ assert.equal(customToneGain(quiet,.5),customToneGain(quiet,1)*.5);
+});
+test('Personal outgoing music is distinct, persists and stops on acceptance',async()=>{
+ const x=make(),out=[],ring=[];
+ const tones=createCallTones('scope',{contextFactory:()=>x.ctx,read:async()=>null,write:async data=>ring.push(data),readOutgoing:async()=>null,writeOutgoing:async data=>out.push(data),readPreferences:()=>({outgoingVolume:.8}),writePreferences:()=>{}});
+ const file={name:'own-wait.mp3',type:'audio/mpeg',size:50,arrayBuffer:async()=>new ArrayBuffer(50)};
+ await tones.setOutgoingFile(file);assert.equal(tones.selectedOutgoing(),file.name);assert.equal(tones.selected(),'');assert.equal(out[0].file,file);assert.deepEqual(ring,[]);
+ tones.start('outgoing');assert.deepEqual(x.plays,['custom']);assert.equal(x.source().loopEnd,30);tones.stop();
+ tones.start('incoming');assert.equal(x.plays[1],'builtin');tones.stop();
+ tones.setPreference('ringVolume',.5);tones.setPreference('outgoingVolume',.7);assert.equal(tones.preferences().outgoingVolume,.7);
+ await tones.resetOutgoing();assert.equal(tones.selectedOutgoing(),'');assert.equal(out.at(-1),null);
 });

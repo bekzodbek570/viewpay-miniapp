@@ -40,8 +40,10 @@ function musicalRing(sampleRate){
     voice(t+.72,Math.min(end,t+1.16),bass+12,.075,'bass');
   }
   let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
-  const scale=peak>.78?.78/peak:1;
-  for(let i=0;i<out.length;i++)out[i]*=scale;
+  // Compress transients and raise the sustained mid-frequency sound, so small
+  // phone speakers reproduce a noticeably clearer ringtone without clipping.
+  const scale=peak>0?3.2/peak:1,norm=Math.tanh(3.2);
+  for(let i=0;i<out.length;i++)out[i]=.94*Math.tanh(out[i]*scale)/norm;
   return out;
 }
 export function toneSamples(kind,sampleRate=22050){
@@ -56,13 +58,26 @@ export function toneSamples(kind,sampleRate=22050){
     }
     return out;
   }
+  if(kind==='classic'){
+    const out=new Float32Array(Math.round(sampleRate*3));
+    for(const [offset,hz] of [[0,880],[.18,1174.66],[.40,880],[1.35,880],[1.53,1174.66],[1.75,880]]){
+      const start=Math.round(offset*sampleRate),len=Math.round(.36*sampleRate);
+      for(let i=0;i<len&&start+i<out.length;i++){
+        const t=i/sampleRate,env=Math.max(0,Math.min(1,t/.01,(.36-t)/.035))*Math.exp(-t*1.2);
+        out[start+i]+=.68*env*(Math.sin(2*Math.PI*hz*t)+.18*Math.sin(4*Math.PI*hz*t));
+      }
+    }
+    let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
+    if(peak)for(let i=0;i<out.length;i++)out[i]=.94*Math.tanh(out[i]*2.1/peak)/Math.tanh(2.1);
+    return out;
+  }
   if(kind!=='outgoing')return musicalRing(sampleRate);
   const pattern=patterns.outgoing,out=new Float32Array(Math.round(sampleRate*pattern.length));
   for(const [start,duration,hz] of pattern.notes){
     const from=Math.round(start*sampleRate),length=Math.round(duration*sampleRate);
     for(let i=0;i<length&&from+i<out.length;i++){
       const t=i/sampleRate,env=Math.min(1,t/.025,(duration-t)/.04);
-      out[from+i]=.32*Math.max(0,env)*(Math.sin(2*Math.PI*hz*t)+.18*Math.sin(4*Math.PI*hz*t));
+      out[from+i]=.77*Math.max(0,env)*(Math.sin(2*Math.PI*hz*t)+.12*Math.sin(4*Math.PI*hz*t));
     }
   }
   return out;
@@ -81,16 +96,31 @@ function dbAccess(scope,mode,data){
     };
   });
 }
+const gainCache=new WeakMap();
+export function customToneGain(buffer,volume=1){
+  if(typeof buffer?.getChannelData!=='function')return volume*.9;
+  if(gainCache.has(buffer))return gainCache.get(buffer)*volume;
+  let peak=0,sum=0,count=0;
+  for(let channel=0;channel<Math.min(buffer.numberOfChannels||1,2);channel++){
+    const data=buffer.getChannelData(channel),limit=Math.min(data.length,Math.round((buffer.sampleRate||48000)*30));
+    for(let i=0;i<limit;i++){const x=Math.abs(data[i]);peak=Math.max(peak,x);sum+=x*x;count++;}
+  }
+  if(!peak||!count)return volume;
+  const rms=Math.sqrt(sum/count),amplify=Math.min(8,.94/peak,.30/Math.max(rms,.001));
+  const safe=Math.max(.02,amplify);gainCache.set(buffer,safe);return safe*volume;
+}
+const volumeValue=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1;
 function loadPreferences(scope){
   try{return JSON.parse(globalThis.localStorage?.getItem('vibego.sound.'+scope)||'{}')||{}}catch{return {}}
 }
 export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),read=()=>dbAccess(scope,'read'),write=data=>dbAccess(scope,'write',data),
   readMessage=()=>dbAccess('message:'+scope,'read'),writeMessage=data=>dbAccess('message:'+scope,'write',data),
+  readOutgoing=()=>dbAccess('outgoing:'+scope,'read'),writeOutgoing=data=>dbAccess('outgoing:'+scope,'write',data),
   readPreferences=()=>loadPreferences(scope),writePreferences=data=>globalThis.localStorage?.setItem('vibego.sound.'+scope,JSON.stringify(data)),
   onBlocked=()=>{},schedule=setTimeout,cancel=clearTimeout}={}){
-  let ctx,source,gain,mode=null,custom=null,label='',customMessage=null,messageLabel='',previewTimer,loading,messageLoading;
+  let ctx,source,gain,mode=null,custom=null,label='',customMessage=null,messageLabel='',customOutgoing=null,outgoingLabel='',previewTimer,loading,messageLoading,outgoingLoading;
   const savedPrefs=readPreferences()||{};
-  let prefs={calls:savedPrefs.calls!==false,messages:savedPrefs.messages!==false};
+  let prefs={calls:savedPrefs.calls!==false,messages:savedPrefs.messages!==false,ringVolume:volumeValue(savedPrefs.ringVolume),outgoingVolume:volumeValue(savedPrefs.outgoingVolume),incomingTone:savedPrefs.incomingTone==='melody'?'melody':'classic'};
   const buffers=new Map();
   function stopSource(){
     if(source){try{source.stop()}catch{}try{source.disconnect()}catch{}source=null}
@@ -110,12 +140,14 @@ export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioC
     onBlocked(false);
     if(source)return;
     try{
-      const incoming=mode!=='outgoing'&&!message;
-      const chosen=message?customMessage:incoming?custom:null;
-      const buffer=chosen||builtIn(message?'message':incoming?'incoming':'outgoing');
-      source=ctx.createBufferSource();gain=ctx.createGain();gain.gain.value=chosen?0.45:0.65;
+      const outgoing=mode==='outgoing'||mode==='outgoing-preview',incoming=!outgoing&&!message;
+      const chosen=message?customMessage:incoming?custom:customOutgoing;
+      const buffer=chosen||builtIn(message?'message':incoming?(prefs.incomingTone==='classic'?'classic':'incoming'):'outgoing');
+      source=ctx.createBufferSource();gain=ctx.createGain();
+      const volume=message ? .85 : outgoing ? prefs.outgoingVolume : prefs.ringVolume;
+      gain.gain.value=chosen?customToneGain(chosen,volume):volume;
       source.buffer=buffer;source.loop=!message;
-      if(incoming&&custom)source.loopEnd=Math.min(30,custom.duration);
+      if(!message&&chosen)source.loopEnd=Math.min(30,chosen.duration);
       source.connect(gain);gain.connect(ctx.destination);
       if(message)source.start(0,0,Math.min(4,buffer.duration));else source.start();
     }catch{stopSource();onBlocked(true)}
@@ -132,12 +164,12 @@ export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioC
     }catch{if(mode)onBlocked(true)}
   }
   function start(kind){
-    if(!['incoming','outgoing','preview','message','message-preview'].includes(kind))return;
-    if((kind==='preview'||kind==='message-preview'||kind==='message')&&mode&&['incoming','outgoing'].includes(mode))return;
+    if(!['incoming','outgoing','preview','outgoing-preview','message','message-preview'].includes(kind))return;
+    if((kind==='preview'||kind==='outgoing-preview'||kind==='message-preview'||kind==='message')&&mode&&['incoming','outgoing'].includes(mode))return;
     // Do not play a delayed notification when the user eventually taps the page.
-    if(kind==='message'&&(!prefs.messages||!ctx||ctx.state!=='running'||mode==='message'||mode==='preview'||mode==='message-preview'))return;
+    if(kind==='message'&&(!prefs.messages||!ctx||ctx.state!=='running'||mode==='message'||mode==='preview'||mode==='outgoing-preview'||mode==='message-preview'))return;
     stop();mode=kind;unlock();play();
-    const duration=kind==='preview'?6000:(kind==='message'||kind==='message-preview')?Math.min(4000,Math.ceil((customMessage?.duration||.72)*1000))+100:0;
+    const duration=kind==='preview'||kind==='outgoing-preview'?6000:(kind==='message'||kind==='message-preview')?Math.min(4000,Math.ceil((customMessage?.duration||.72)*1000))+100:0;
     if(duration)previewTimer=schedule(()=>{if(mode===kind)stop()},duration);
   }
   async function decode(file){
@@ -155,6 +187,14 @@ export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioC
   }
   loading=restore();
   messageLoading=(async()=>{try{const saved=await readMessage();if(saved?.file&&saved.file.size<=maxBytes){customMessage=await decode(saved.file);messageLabel=String(saved.name||'Tanlangan audio')}}catch{}return messageLabel})();
+  outgoingLoading=(async()=>{try{const saved=await readOutgoing();if(saved?.file&&saved.file.size<=maxBytes){customOutgoing=await decode(saved.file);outgoingLabel=String(saved.name||'Tanlangan audio')}}catch{}return outgoingLabel})();
+  async function setOutgoingFile(file){
+    await outgoingLoading;
+    if(!file?.size||file.size>maxBytes||(!/^audio\//.test(file.type||'')&&!/\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(file.name||'')))throw Error('MP3 yoki boshqa audio: 10 MB gacha.');
+    const next=await decode(file),name=String(file.name||'Tanlangan audio').slice(0,100);
+    await writeOutgoing({file,name});customOutgoing=next;outgoingLabel=name;return outgoingLabel;
+  }
+  async function resetOutgoing(){await outgoingLoading;await writeOutgoing(null);customOutgoing=null;outgoingLabel='';}
   async function setFile(file){
     await loading;
     if(!file?.size||file.size>maxBytes||(!/^audio\//.test(file.type||'')&&!/\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(file.name||'')))throw Error('MP3 yoki boshqa audio: 10 MB gacha.');
@@ -171,28 +211,34 @@ export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioC
   }
   async function resetMessage(){await messageLoading;await writeMessage(null);customMessage=null;messageLabel='';}
   function setPreference(name,value){
-    if(!['calls','messages'].includes(name)||typeof value!=='boolean')return;
+    if(name==='incomingTone'){if(!['classic','melody'].includes(value))return}else if(['ringVolume','outgoingVolume'].includes(name)){if(!Number.isFinite(value))return;value=volumeValue(value)}else if(!['calls','messages'].includes(name)||typeof value!=='boolean')return;
     const next={...prefs,[name]:value};writePreferences(next);prefs=next;
+    if(name==='incomingTone'&&mode==='preview'){stopSource();play();}
     if(!value&&((name==='calls'&&mode==='incoming')||(name==='messages'&&mode==='message')))stopSource();
+    if(gain&&name==='ringVolume'&&['incoming','preview'].includes(mode))gain.gain.value=custom?customToneGain(custom,value):value;
+    if(gain&&name==='outgoingVolume'&&['outgoing','outgoing-preview'].includes(mode))gain.gain.value=customOutgoing?customToneGain(customOutgoing,value):value;
   }
-  return {start,stop,unlock,setFile,reset,setMessageFile,resetMessage,setPreference,preferences:()=>({...prefs}),
-    ready:()=>Promise.all([loading,messageLoading]),selected:()=>label,selectedMessage:()=>messageLabel,
-    stopPreview:()=>{if(mode==='preview'||mode==='message-preview')stop()}};
+  return {start,stop,unlock,setFile,reset,setMessageFile,resetMessage,setOutgoingFile,resetOutgoing,setPreference,preferences:()=>({...prefs}),
+    ready:()=>Promise.all([loading,messageLoading,outgoingLoading]),selected:()=>label,selectedMessage:()=>messageLabel,selectedOutgoing:()=>outgoingLabel,
+    stopPreview:()=>{if(['preview','outgoing-preview','message-preview'].includes(mode))stop()}};
 }
 export function mountRingtoneSettings(root,tones){
   if(!root)return;
   root.innerHTML='<h3>Bildirishnomalar va ovozlar</h3>'+
     '<div class="vd-sound-section"><h4>Xabarlar</h4><label class="vd-check vd-sound-toggle"><span>Shaxsiy xabar bildirishnomalari</span><input id="vdMessageOn" type="checkbox" role="switch"></label><p id="vdMessageLabel" role="status">VibeGo · Xabar ohangi</p>'+
     '<div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdMessagePreview">▶ Eshitish</button><button type="button" class="vd-action" id="vdMessageChoose">Musiqa tanlash</button><button type="button" class="vd-action" id="vdMessageReset">Standart</button></div><input id="vdMessageFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden></div>'+
-    '<div class="vd-sound-section"><h4>Qo‘ng‘iroqlar</h4><label class="vd-check vd-sound-toggle"><span>Kiruvchi qo‘ng‘iroq ovozi</span><input id="vdCallOn" type="checkbox" role="switch"></label><p id="vdRingLabel" role="status">VibeGo · Original kuy</p>'+
+    '<div class="vd-sound-section"><h4>Kiruvchi qo‘ng‘iroq</h4><label class="vd-check vd-sound-toggle"><span>Kiruvchi qo‘ng‘iroq ovozi</span><input id="vdCallOn" type="checkbox" role="switch"></label><label class="vd-tone-volume">Ovoz balandligi <span id="vdRingVolumeValue">100%</span><input id="vdRingVolume" type="range" min="0" max="100" value="100" aria-label="Kiruvchi qo‘ng‘iroq ovozi balandligi"></label><p id="vdRingLabel" role="status">Baland telefon ohangi</p><label for="vdIncomingTone">Standart ohang</label><select id="vdIncomingTone"><option value="classic">Baland telefon ohangi</option><option value="melody">VibeGo kuyi</option></select>'+
     '<div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdRingPreview">▶ Eshitish</button><button type="button" class="vd-action" id="vdRingChoose">Musiqa tanlash</button><button type="button" class="vd-action" id="vdRingReset">Standart</button></div><input id="vdRingFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden></div>'+
+    '<div class="vd-sound-section"><h4>Chiquvchi qo‘ng‘iroq · chaqiruv signali</h4><small>Faqat sizga, suhbatdosh javob berguncha eshitiladi.</small><label class="vd-tone-volume">Ovoz balandligi <span id="vdOutgoingVolumeValue">100%</span><input id="vdOutgoingVolume" type="range" min="0" max="100" value="100" aria-label="Chaqiruv signali ovozi balandligi"></label><p id="vdOutgoingLabel" role="status">Oddiy telefon chaqiruv signali</p><div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdOutgoingPreview">▶ Eshitish</button><button type="button" class="vd-action" id="vdOutgoingChoose">Musiqa tanlash</button><button type="button" class="vd-action" id="vdOutgoingReset">Standart</button></div><input id="vdOutgoingFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden></div>'+
     '<small>Har bir hisobning sozlamasi shu qurilmada alohida saqlanadi. Audio 10 MB gacha. Xabar ohangi 4 soniyagacha. Sayt yopiq bo‘lganda ovoz kafolatlanmaydi.</small>';
   const get=id=>root.querySelector('#'+id);
   const refresh=()=>{
-    get('vdRingLabel').textContent=tones.selected()||'VibeGo · Original kuy';
+    get('vdRingLabel').textContent=tones.selected()||(tones.preferences().incomingTone==='classic'?'Baland telefon ohangi':'VibeGo kuyi');
     get('vdMessageLabel').textContent=tones.selectedMessage()||'VibeGo · Xabar ohangi';
     const prefs=tones.preferences();
-    get('vdCallOn').checked=prefs.calls;get('vdMessageOn').checked=prefs.messages;
+    get('vdCallOn').checked=prefs.calls;get('vdMessageOn').checked=prefs.messages;get('vdIncomingTone').value=prefs.incomingTone;
+    get('vdOutgoingLabel').textContent=tones.selectedOutgoing()||'Oddiy telefon chaqiruv signali';
+    for(const [id,key] of [['vdRingVolume','ringVolume'],['vdOutgoingVolume','outgoingVolume']]){const value=Math.round(prefs[key]*100);get(id).value=value;get(id+'Value').textContent=value+'%';}
   };
   refresh();tones.ready().then(refresh);
   const bind=(prefix,mode,save,reset)=>{
@@ -203,7 +249,10 @@ export function mountRingtoneSettings(root,tones){
     get(prefix+'Reset').onclick=async()=>{tones.stopPreview();try{await reset();refresh()}catch{label.textContent='Saqlab bo‘lmadi.'}};
   };
   bind('vdRing','preview',tones.setFile,tones.reset);
+  get('vdIncomingTone').onchange=async()=>{try{tones.stopPreview();tones.setPreference('incomingTone',get('vdIncomingTone').value);await tones.reset();refresh()}catch{refresh()}};
   bind('vdMessage','message-preview',tones.setMessageFile,tones.resetMessage);
+  bind('vdOutgoing','outgoing-preview',tones.setOutgoingFile,tones.resetOutgoing);
+  for(const [id,key] of [['vdRingVolume','ringVolume'],['vdOutgoingVolume','outgoingVolume']]){get(id).oninput=()=>{try{tones.setPreference(key,Number(get(id).value)/100);get(id+'Value').textContent=get(id).value+'%'}catch{refresh()}};}
   for(const [id,key,label] of [['vdCallOn','calls','vdRingLabel'],['vdMessageOn','messages','vdMessageLabel']]){
     get(id).onchange=()=>{try{tones.setPreference(key,get(id).checked)}catch{refresh();get(label).textContent='Sozlama saqlanmadi.'}};
   }

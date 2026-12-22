@@ -391,3 +391,6 @@ body[data-scheme=light] #webAction.direct-page #vdChatSearchToggle,body[data-sch
 #webAction.direct-page #vdFolderList .vd-check,#webAction.direct-page .vd-settings-content .vd-check{display:flex;gap:12px;align-items:center;min-height:50px;border-bottom:1px solid #778ca42f;padding:10px 0}
 #webAction.direct-page #vdFolderList input,#webAction.direct-page .vd-settings-content input[type=checkbox]{accent-color:#248ed7;width:21px;height:21px;flex:none}
 #webAction.direct-page #vdDeviceList p{overflow-wrap:anywhere;border-bottom:1px solid #778ca42f;padding-bottom:8px}
+#vdRingSettings .vd-tone-volume{display:block;font-size:14px;margin:12px 0}
+#vdRingSettings .vd-tone-volume span{float:right;font-weight:650}
+#vdRingSettings .vd-tone-volume input{display:block;width:100%;margin:12px 0;accent-color:#248ed7}
