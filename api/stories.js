@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { checkLaunch, launchMessage } from "./telegram-init.js";
+import {createUserStories,isUserStory} from "./_lib/user-stories.js";
 
 const ADMIN_ID = "8728511614";
 
@@ -18,6 +19,7 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 let db = null;
+const userStories=createUserStories({storage:()=>getDb().storage});
 
 function getDb() {
   if (!db) {
@@ -44,7 +46,7 @@ function verifyInitData(initData) {
 
   const user = JSON.parse(params.get("user") || "{}");
 
-  if (!user.id) {
+  if (!Number.isSafeInteger(user.id)||user.id<=0) {
     throw new Error("Foydalanuvchi aniqlanmadi");
   }
 
@@ -104,6 +106,7 @@ async function cleanExpired() {
   }
 
   if (expired?.length) {
+    await userStories.legacyRemove(expired.map(r=>Number(r.id))).catch(()=>{});
     const { error } = await database
       .from("viewpay_stories")
       .delete()
@@ -122,7 +125,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!SUPABASE_URL || !SUPABASE_KEY || !BOT_TOKEN) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
     return res.status(500).json({
       error: "Server sozlamalari yetishmaydi"
     });
@@ -133,16 +136,23 @@ export default async function handler(req, res) {
     const body = req.body || {};
 
     const owner = req.vibeAdminAppUser;
-    const user = String(owner?.id) === ADMIN_ID
-      ? {id:ADMIN_ID,username:owner.username||null,name:[owner.first_name,owner.last_name].filter(Boolean).join(" ")||"VibeGo"}
-      : verifyInitData(body.initData);
+    let user;
+    if(String(owner?.id)===ADMIN_ID)user={id:ADMIN_ID,username:owner.username||null,name:[owner.first_name,owner.last_name].filter(Boolean).join(" ")||"VibeGo"};
+    else if(req.siteViewer?.id&&req.siteActive?.()){
+      const verified=req.siteViewer;
+      user={id:String(verified.id),username:verified.username||null,name:[verified.first_name,verified.last_name].filter(Boolean).join(" ")||verified.username||"Foydalanuvchi"};
+    }else{
+      try{user=verifyInitData(body.initData)}catch(e){return res.status(401).json({error:e.message})}
+    }
     const admin = user.id === ADMIN_ID;
-
-    await cleanExpired();
-
     const action = body.action || "list";
-
+    const active=()=>!req.siteViewer||req.siteActive?.()===true;
+    if(action==='publish')return res.json(await userStories.publish(user,body,active));
+    if(isUserStory(body.story_id))return res.json(await userStories.interact(user,action,body,active));
     if (action === "list") {
+      let legacy=[],personal=[],legacyUnavailable=false,personalUnavailable=false;
+      try{
+      await cleanExpired();
       const { data: stories, error } = await database
         .from("viewpay_stories")
         .select(
@@ -176,29 +186,29 @@ export default async function handler(req, res) {
           }
         }
 
-        const { data: viewRows, error: ve } = await database
-          .from("viewpay_story_views")
-          .select("story_id")
-          .eq("telegram_id", user.id)
-          .in("story_id", ids);
-
-        if (ve) throw ve;
-
-        for (const row of viewRows || []) {
-          viewed.add(row.story_id);
+        // Legacy SQL uses Telegram identifiers. Independent Google accounts
+        // must never be coerced into the numeric legacy identity namespace.
+        if(/^\d+$/.test(user.id)){
+          const { data: viewRows, error: ve } = await database
+            .from("viewpay_story_views")
+            .select("story_id")
+            .eq("telegram_id", user.id)
+            .in("story_id", ids);
+          if (ve) throw ve;
+          for (const row of viewRows || []) viewed.add(row.story_id);
         }
       }
 
-      return res.status(200).json({
-        stories: (stories || []).map(s => ({
-          ...s,
-          likes: likes[s.id] || 0,
-          liked: mine.has(s.id),
-          viewed: viewed.has(s.id)
-        }))
-      });
+      legacy=await Promise.all((stories||[]).map(async s=>{
+        const extra=await userStories.legacyDetails(Number(s.id)).catch(()=>({views:[],likes:[]}));
+        return {...s,likes:(likes[s.id]||0)+extra.likes.length,liked:mine.has(s.id)||extra.likes.some(v=>v.telegram_id===user.id),viewed:viewed.has(s.id)||extra.views.some(v=>v.telegram_id===user.id),legacy:true};
+      }));
+      }catch(e){legacyUnavailable=true;console.warn('Old stories unavailable',e?.code||'storage')}
+      try{personal=await userStories.list(user)}catch(e){personalUnavailable=true;console.warn('User stories unavailable',e?.code||'storage')}
+      if(legacyUnavailable&&personalUnavailable)return res.status(503).json({error:'Hikoyalar vaqtincha yuklanmadi.'});
+      return res.status(200).json({stories:[...legacy,...personal].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),legacyUnavailable,personalUnavailable});
     }
-
+    await cleanExpired();
     if (action === "upload") {
       if (!admin) {
         return res.status(403).json({
@@ -360,6 +370,19 @@ export default async function handler(req, res) {
       });
     }
 
+    if(!/^\d+$/.test(user.id)&&['view','like','comment'].includes(action)){
+      const id=Number(body.story_id);
+      if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({error:'Istorya ID noto‘g‘ri'});
+      const {data:story,error}=await database.from('viewpay_stories').select('id,expires_at').eq('id',id).gt('expires_at',new Date().toISOString()).maybeSingle();
+      if(error)throw error;
+      if(!story)return res.status(404).json({error:'Hikoya tugagan yoki o‘chirilgan.'});
+      const d=await userStories.legacyInteract(user,action,body,Date.parse(story.expires_at),active);
+      if(action==='like'){
+        const {count,error}=await database.from('viewpay_story_likes').select('story_id',{count:'exact',head:true}).eq('story_id',id);
+        if(error)throw error;d.likes+=count||0;
+      }
+      return res.json(d);
+    }
     if (action === "view") {
       const storyId = Number(body.story_id);
 
@@ -441,10 +464,8 @@ export default async function handler(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json({
-        liked: !existing,
-        likes: count || 0
-      });
+      const extra=await userStories.legacyDetails(storyId).catch(()=>({likes:[]}));
+      return res.status(200).json({liked:!existing,likes:(count||0)+extra.likes.length});
     }
 
     if (action === "comment") {
@@ -531,11 +552,8 @@ export default async function handler(req, res) {
         throw ve || ce || le;
       }
 
-      return res.status(200).json({
-        views: views || [],
-        comments: comments || [],
-        likes: likes || []
-      });
+      const extra=await userStories.legacyDetails(storyId).catch(()=>({views:[],comments:[],likes:[]}));
+      return res.status(200).json({views:[...(views||[]),...extra.views],comments:[...(comments||[]),...extra.comments],likes:[...(likes||[]),...extra.likes]});
     }
 
     if (action === "delete") {
@@ -559,10 +577,8 @@ export default async function handler(req, res) {
         .eq("id", storyId);
 
       if (error) throw error;
-
-      return res.status(200).json({
-        ok: true
-      });
+      await userStories.legacyRemove([storyId]).catch(()=>{});
+      return res.status(200).json({ok:true});
     }
 
     return res.status(400).json({
@@ -571,8 +587,8 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("Stories API:", error);
 
-    return res.status(400).json({
-      error: error.message || "Stories xatosi"
+    return res.status(error.storyStatus||400).json({
+      error: error.storyStatus?error.message:"Hikoya xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring."
     });
   }
 }

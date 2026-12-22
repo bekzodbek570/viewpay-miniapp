@@ -1,0 +1,165 @@
+import {createHash,randomBytes} from 'node:crypto';
+import {WebSocketServer} from 'ws';
+import {prepareRegistration} from '../profile.js';
+import {directAdminKey} from './direct-permissions.js';
+import {createRateGuard} from './request-security.js';
+
+// A deliberately small peer-to-peer pilot. This server relays signalling only,
+// never live audio/video data, stores no recordings, and obtains no TURN creds.
+export const liveLimits=Object.freeze({viewers:4,durationMs:600000,connections:32});
+const token=()=>randomBytes(24).toString('base64url');
+const digest=value=>createHash('sha256').update(value).digest('hex');
+const validToken=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{32}$/.test(s);
+function description(value,type){
+  if(value?.type!==type||typeof value.sdp!=='string'||value.sdp.length<4||Buffer.byteLength(value.sdp)>24000||!/^v=0\r?\n/.test(value.sdp))return null;
+  // Only media reception by viewers; no reverse media or data channels.
+  const s=value.sdp;
+  if(/^m=(?!audio |video )/m.test(s)||type==='answer'&&/^a=(?:sendrecv|sendonly)\r?$/m.test(s)||type==='offer'&&/^a=(?:sendrecv|recvonly)\r?$/m.test(s))return null;
+  const sections=s.split(/\r?\nm=/).slice(1);
+  const direction=type==='offer'?'sendonly':'recvonly';
+  if(!sections.length||sections.length>2||sections.some(section=>{
+    const directions=section.match(/^a=(?:sendrecv|sendonly|recvonly|inactive)\r?$/gm)||[];
+    return directions.length!==1||!['a='+direction,'a=inactive'].includes(directions[0].trim());
+  }))return null;
+  return {type,sdp:s};
+}
+const safeActive=(c,cookie=null)=>{try{return !!c?.active?.(cookie)}catch{return false}};
+export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL||'',now=Date.now,limits=liveLimits}={}){
+  const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:32768});
+  const tickets=new Map(),clients=new Set();
+  const permit=createRateGuard({now,perKey:8,global:320,maxKeys:512});
+  let stream=null;
+  async function owner(id){
+    if(id===String(ownerId))return true;
+    const email=String(ownerEmail()||'').trim().toLowerCase();
+    if(!email)return false;
+    const {store}=await open();
+    return (await store.get(directAdminKey(id)))?.emailHash===digest(email);
+  }
+  async function connect(req,res){
+    res.setHeader('Cache-Control','private, no-store');
+    const id=String(req.siteViewer?.id||'');
+    if(!/^(?:[1-9]\d{0,14}|vibe_[a-f0-9]{32})$/.test(id)||!req.siteSessionRef||!req.siteActive?.())return res.status(403).json({error:'Avval VibeGo hisobingizga kiring.'});
+    if(req.body?.action!=='connect')return res.status(400).json({error:'Sahifani yangilang.'});
+    if(!permit(id))return res.status(429).json({error:'Biroz kutib qayta urining.'});
+    for(const [key,value] of tickets)if(value.expires<=now()||!safeActive(value))tickets.delete(key);
+    if(tickets.size>=128)return res.status(503).json({error:'Jonli efir xizmati hozir band.'});
+    let admin;
+    try{admin=await owner(id)}catch{return res.status(503).json({error:'Hisobni tekshirib bo‘lmadi.'})}
+    if(!req.siteActive())return res.status(403).json({error:'Saytga qayta kiring.'});
+    if(tickets.size>=128)return res.status(503).json({error:'Jonli efir xizmati hozir band.'});
+    const key=token();
+    tickets.set(key,{id,admin,active:req.siteActive,expires:now()+20000});
+    return res.json({ticket:key});
+  }
+  function send(client,message){
+    if(client?.ws.readyState!==1||!safeActive(client))return;
+    if(client.ws.bufferedAmount>131072)return client.ws.terminate();
+    client.ws.send(JSON.stringify(message));
+  }
+  function state(c){
+    return {event:'state',live:stream?{id:stream.id,startedAt:stream.startedAt,endsAt:stream.endsAt,count:stream.peers.size}:null,
+      viewerLimit:limits.viewers,durationMs:limits.durationMs,hosting:stream?.host===c,watching:!!stream&&[...stream.peers.values()].some(p=>p.client===c)};
+  }
+  function publish(){for(const c of clients)send(c,state(c))}
+  function end(reason){
+    if(!stream)return;
+    const current=stream;stream=null;
+    for(const p of current.peers.values())send(p.client,{event:'ended',reason});
+    send(current.host,{event:'ended',reason});
+    publish();
+  }
+  function prune(){if(stream&&(stream.endsAt<=now()||!safeActive(stream.host)||stream.host.ws.readyState!==1))end(stream.endsAt<=now()?'time-limit':'disconnected')}
+  function drop(c,reason='left'){
+    if(stream?.host===c){end(reason);return;}
+    if(!stream)return;
+    for(const [peer,p] of stream.peers)if(p.client===c){
+      stream.peers.delete(peer);send(stream.host,{event:'viewer-left',peer});send(c,{event:'left',reason});publish();break;
+    }
+  }
+  function fail(c,error){send(c,{event:'error',error})}
+  async function handle(c,q){
+    prune();
+    if(q.action==='status'){send(c,state(c));return}
+    if(q.action==='start'){
+      if(!c.admin)return fail(c,'Faqat administrator efir boshlashi mumkin.');
+      let verified;try{verified=await owner(c.id)}catch{return fail(c,'Administrator hisobini tekshirib bo‘lmadi.');}
+      if(!verified||!safeActive(c)||c.ws.readyState!==1)return fail(c,'Faqat administrator efir boshlashi mumkin.');
+      prune();if(stream)return fail(c,'Jonli efir allaqachon ketmoqda.');
+      const startedAt=now();stream={id:token(),host:c,startedAt,endsAt:startedAt+limits.durationMs,peers:new Map()};
+      send(c,{event:'started',id:stream.id});publish();return;
+    }
+    if(q.action==='end'){
+      if(!c.admin||stream?.host!==c)return fail(c,'Bu efirni tugatish huquqingiz yo‘q.');
+      end('finished');return;
+    }
+    if(q.action==='watch'){
+      if(!stream||stream.id!==q.id)return fail(c,'Efir tugagan yoki hali boshlanmagan.');
+      if(stream.host===c)return fail(c,'Siz efir olib boryapsiz.');
+      if([...stream.peers.values()].some(p=>p.client.id===c.id))return fail(c,'Bu hisob boshqa oynada efirni ko‘ryapti.');
+      if(stream.peers.size>=limits.viewers)return fail(c,'Tomoshabinlar uchun sinov joylari to‘ldi. Birozdan keyin qayta urining.');
+      const peer=token();stream.peers.set(peer,{client:c,offer:false,answer:false});
+      send(c,{event:'watching',peer});send(stream.host,{event:'viewer-joined',peer});publish();return;
+    }
+    if(q.action==='leave'){if(stream?.host===c)return fail(c,'Efirni tugatish tugmasini bosing.');drop(c);return}
+    if(q.action==='offer'||q.action==='answer'||q.action==='reject'){
+      if(!stream||!validToken(q.peer))return fail(c,'Efir yakunlangan.');
+      const p=stream.peers.get(q.peer);if(!p)return;
+      if(q.action==='offer'&&stream.host===c&&!p.offer){
+        const sdp=description(q.description,'offer');if(!sdp)return fail(c,'Video ulanish ma’lumoti noto‘g‘ri.');
+        p.offer=true;send(p.client,{event:'offer',peer:q.peer,description:sdp});return;
+      }
+      if(q.action==='answer'&&p.client===c&&p.offer&&!p.answer){
+        const sdp=description(q.description,'answer');if(!sdp)return fail(c,'Video ulanish ma’lumoti noto‘g‘ri.');
+        p.answer=true;send(stream.host,{event:'answer',peer:q.peer,description:sdp});return;
+      }
+      if(q.action==='reject'&&(stream.host===c||p.client===c)){drop(p.client,'network');return;}
+      return fail(c,'Video ulanishiga ruxsat yo‘q.');
+    }
+    fail(c,'Noma’lum amal.');
+  }
+  function upgrade(req,socket,head){
+    const host=req.headers.host,origin=req.headers.origin;
+    const local=/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host||'');
+    if(!req.headers.cookie||!origin||!(origin==='https://'+host||local&&origin==='http://'+host)||hub.clients.size>=limits.connections+12)return socket.destroy();
+    hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws,req));
+  }
+  hub.on('connection',(ws,req)=>{
+    let c=null,budget=24,last=now();
+    const handshake=setTimeout(()=>ws.terminate(),8000);handshake.unref();
+    ws.on('error',()=>ws.terminate());
+    ws.on('pong',()=>{if(c)c.alive=true});
+    ws.on('close',()=>{clearTimeout(handshake);if(c){clients.delete(c);drop(c,'disconnected')}});
+    ws.on('message',(raw,binary)=>{
+      if(binary)return ws.close(4008);
+      let q;try{q=JSON.parse(raw.toString())}catch{return ws.close(4008)}
+      if(!q||typeof q!=='object'||Array.isArray(q))return ws.close(4008);
+      if(!c){
+        const ticket=validToken(q.ticket)&&tickets.get(q.ticket);
+        if(!ticket||ticket.expires<=now()||!safeActive(ticket,req.headers.cookie))return ws.close(4001);
+        tickets.delete(q.ticket);
+        if(!ticket.admin&&clients.size>=limits.connections)return ws.close(4008);
+        // Reserve one authenticated connection for the real owner even when
+        // ordinary viewers have filled the spectator lobby.
+        if(ticket.admin&&clients.size>=limits.connections+1)return ws.close(4008);
+        if([...clients].filter(x=>x.id===ticket.id).length>=2)return ws.close(4008);
+        clearTimeout(handshake);c={...ticket,ws,alive:true};clients.add(c);
+        send(c,{event:'ready',admin:c.admin});prune();send(c,state(c));return;
+      }
+      if(!safeActive(c))return ws.close(4001);
+      const t=now();budget=Math.min(24,budget+Math.max(0,t-last)/1500);last=t;budget-=q.action==='status'?0.5:1;
+      if(budget<0)return ws.close(4008);
+      void handle(c,q).catch(()=>fail(c,'Efir amali bajarilmadi.'));
+    });
+  });
+  const timer=setInterval(()=>{
+    prune();
+    for(const [key,item] of tickets)if(item.expires<=now()||!safeActive(item))tickets.delete(key);
+    for(const c of clients){
+      if(!safeActive(c)){drop(c,'disconnected');c.ws.close(4001);continue;}
+      if(!c.alive){c.ws.terminate();continue;}
+      c.alive=false;c.ws.ping();
+    }
+  },5000);timer.unref();
+  return {connect,upgrade,close(){clearInterval(timer);end('disconnected');for(const ws of hub.clients)ws.terminate();hub.close()}};
+}

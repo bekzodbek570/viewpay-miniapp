@@ -1,0 +1,185 @@
+const iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+const captureOptions={audio:{echoCancellation:true,noiseSuppression:true,channelCount:{ideal:1}},video:{facingMode:{ideal:'user'},width:{ideal:640,max:640},height:{ideal:360,max:360},frameRate:{ideal:12,max:15}}};
+function gather(pc,ms=6500){
+  if(pc.iceGatheringState==='complete')return Promise.resolve();
+  return new Promise(resolve=>{
+    const finish=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',changed);resolve()};
+    const changed=()=>{if(pc.iceGatheringState==='complete'||pc.signalingState==='closed')finish()};
+    const timer=setTimeout(finish,ms);pc.addEventListener('icegatheringstatechange',changed);
+  });
+}
+async function tune(pc){
+  for(const s of pc.getSenders())try{
+    const p=s.getParameters();if(!p.encodings?.length)continue;
+    p.encodings=p.encodings.map(e=>({...e,maxBitrate:s.track.kind==='video'?300000:32000,...(s.track.kind==='video'?{maxFramerate:15}:{})}));await s.setParameters(p);
+  }catch{}
+}
+const el=(tag,cls,value)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(value)node.textContent=value;return node};
+export function mountLive(target,account,signIn){
+  if(!account?.initData){target.textContent='Jonli efirni ko‘rish uchun VibeGo hisobingizga kiring.';signIn?.('live');return;}
+  if(!document.getElementById('vibe-live-style')){
+    const css=el('link');css.id='vibe-live-style';css.rel='stylesheet';css.href='/web/live.css';document.head.append(css);
+  }
+  const wrap=el('section','live-wrap'),card=el('article','live-card');
+  const heading=el('h1','','VibeGo · Jonli efir'),label=el('div','live-label','Ulanmoqda…');label.setAttribute('role','status');
+  const by=el('p','live-desc','Administrator video uzatadi, foydalanuvchilar tomosha qilishadi.');
+  const video=el('video','live-video');video.controls=true;video.playsInline=true;video.hidden=true;video.disablePictureInPicture=true;
+  const stats=el('p','live-stats','Sinov rejimi');const note=el('p','live-note','Bu sinov efiri yozib olinmaydi. Ulanish bevosita (P2P): tarmoq manzili boshqa ishtirokchiga ko‘rinishi mumkin; ayrim tarmoqlarda video ulanmasligi mumkin.');
+  const message=el('p','live-message');message.setAttribute('role','alert');
+  const buttons=el('div','live-buttons');
+  const start=el('button','live-primary','Kamera va mikrofon bilan efirni boshlash');
+  const stop=el('button','live-danger','Efirni tugatish');
+  const watch=el('button','live-primary','▶ Tomosha qilish');const leave=el('button','live-secondary','Tomoshani to‘xtatish');
+  const audible=el('button','live-secondary','▶ Videoni ochish');const retry=el('button','live-secondary','Qayta ulanish');
+  for(const b of [start,stop,watch,leave,audible,retry]){b.type='button';b.hidden=true;buttons.append(b);}
+  const warning=el('p','live-note','Efirni boshlash kamera va mikrofonni tomoshabinlarga uzatadi. Faqat ommaga ko‘rsatishga ruxsat bergan odamlar va joylarni tasvirga oling.');warning.hidden=true;
+  card.append(label,by,video,stats,warning,note,message,buttons);wrap.append(heading,card);target.replaceChildren(wrap);
+  let ws=null,admin=false,ready=false,dead=false,live=null,hosting=false,watching=false,pending=false,camera=null;
+  let viewer=null,requestTimer=null,remainingTimer=null,connectGeneration=0;
+  let viewerLimit=4,durationMs=600000;
+  const peers=new Map();
+  const err=text=>{message.textContent=text||''};
+  function render(){
+    label.textContent=!ready?'Ulanmagan':hosting?'● Jonli efirdasiz':live?'● Jonli efir bor':'Efir hozircha boshlanmagan';
+    label.classList.toggle('on',!!live&&ready);warning.hidden=!admin||hosting;
+    start.hidden=!(ready&&admin&&!live&&!pending);stop.hidden=!hosting;watch.hidden=!(ready&&live&&!hosting&&!watching&&!pending);
+    watch.disabled=!!live&&live.count>=viewerLimit;watch.textContent=watch.disabled?'Tomoshabinlar uchun joy qolmadi':'▶ Tomosha qilish';
+    leave.hidden=!(watching||pending&&!camera);retry.hidden=ready||pending;audible.hidden=!(watching&&video.srcObject&&video.paused);
+    const limit=Math.round(durationMs/60000);
+    stats.textContent=live?(live.count+' / '+viewerLimit+' tomoshabin o‘rni band · '+Math.max(0,Math.ceil((live.endsAt-Date.now())/60000))+' daqiqa qoldi'):
+      ('Sinov: '+viewerLimit+' ta bir vaqtdagi tomoshabin · '+limit+' daqiqa');
+  }
+  function send(q){if(ws?.readyState!==1||!ready)return false;try{ws.send(JSON.stringify(q));return true}catch{return false}}
+  function clearRequest(){clearTimeout(requestTimer);requestTimer=null;pending=false;}
+  function clearVideo(){video.pause();video.srcObject=null;video.hidden=true;audible.hidden=true;}
+  function closePeer(item){if(!item)return;clearTimeout(item.timer);try{item.pc.close()}catch{}}
+  function stopCamera(){
+    for(const p of peers.values())closePeer(p);peers.clear();
+    const old=camera;camera=null;if(old)for(const t of old.getTracks()){t.onended=null;t.stop();}
+    hosting=false;clearVideo();
+  }
+  function stopViewer(){closePeer(viewer);viewer=null;watching=false;if(!hosting)clearVideo()}
+  function stopAll(){clearRequest();stopViewer();stopCamera();}
+  function makePeer(peer,host){
+    const pc=new RTCPeerConnection({iceServers}),item={pc,peer,timer:null};
+    const reject=()=>{
+      if(pc.signalingState==='closed')return;
+      if(host){if(peers.get(peer)!==item)return;peers.delete(peer);}
+      else{if(viewer!==item)return;stopViewer();err('Bevosita video ulanmagan. Boshqa internet tarmog‘ida qayta urinib ko‘ring.');render();}
+      send({action:'reject',peer});closePeer(item);
+    };
+    pc.onconnectionstatechange=()=>{
+      if(pc.connectionState==='connected')clearTimeout(item.timer);
+      if(pc.connectionState==='failed')reject();
+      if(pc.connectionState==='disconnected'){
+        clearTimeout(item.timer);item.timer=setTimeout(()=>{if(pc.connectionState!=='connected')reject()},12000);
+      }
+    };
+    pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed')reject()};
+    if(host)pc.ontrack=reject; // viewers must never send media back
+    item.reject=reject;item.timer=setTimeout(reject,25000);return item;
+  }
+  async function offer(peer){
+    if(!hosting||!camera||peers.has(peer))return;
+    let item;
+    try{
+      item=makePeer(peer,true);peers.set(peer,item);
+      for(const track of camera.getTracks())item.pc.addTransceiver(track,{direction:'sendonly',streams:[camera]});
+      await item.pc.setLocalDescription(await item.pc.createOffer());await tune(item.pc);await gather(item.pc);
+      if(holding(item,peer)&&!send({action:'offer',peer,description:{type:item.pc.localDescription.type,sdp:item.pc.localDescription.sdp}}))item.reject();
+    }catch{if(item)item.reject();else send({action:'reject',peer})}
+  }
+  const holding=(item,peer)=>hosting&&peers.get(peer)===item&&item.pc.signalingState!=='closed';
+  async function answer(peer,description){
+    if(!watching||viewer?.peer!==peer)return;
+    const item=viewer;
+    try{
+      const output=new MediaStream();video.srcObject=output;video.hidden=false;video.muted=false;
+      item.pc.ontrack=ev=>{if(viewer!==item)return;if(!output.getTracks().includes(ev.track))output.addTrack(ev.track);
+        video.play().catch(()=>{audible.hidden=false});};
+      await item.pc.setRemoteDescription(description);
+      // Do not open the viewer's camera or microphone, even for an invalid offer.
+      for(const transceiver of item.pc.getTransceivers())transceiver.direction='recvonly';
+      await item.pc.setLocalDescription(await item.pc.createAnswer());await gather(item.pc);
+      if(viewer===item&&!send({action:'answer',peer,description:{type:item.pc.localDescription.type,sdp:item.pc.localDescription.sdp}}))item.reject();
+    }catch{item.reject()}
+  }
+  function resetViewer(reason){clearRequest();stopViewer();if(reason==='network')err('Video ulanmagan. Boshqa internet tarmog‘ida qayta urinib ko‘ring.');render()}
+  function handle(data){
+    if(data.event==='ready'){admin=!!data.admin;ready=true;pending=false;err('');render();return;}
+    if(data.event==='state'){
+      live=data.live;viewerLimit=data.viewerLimit;durationMs=data.durationMs;
+      if(!data.hosting&&hosting){clearRequest();stopCamera()}
+      if(!data.watching&&watching){clearRequest();stopViewer()}
+      render();return;
+    }
+    if(data.event==='started'){clearRequest();hosting=true;render();return;}
+    if(data.event==='watching'){
+      clearRequest();watching=true;err('Videoga ulanmoqda…');
+      try{viewer=makePeer(data.peer,false)}catch{send({action:'reject',peer:data.peer});resetViewer('network');}
+      render();return;
+    }
+    if(data.event==='viewer-joined'){void offer(data.peer);return;}
+    if(data.event==='viewer-left'){const p=peers.get(data.peer);if(p){peers.delete(data.peer);closePeer(p)}return;}
+    if(data.event==='offer'){void answer(data.peer,data.description);return;}
+    if(data.event==='answer'){
+      const p=peers.get(data.peer);if(p&&holding(p,data.peer))p.pc.setRemoteDescription(data.description).catch(p.reject);return;
+    }
+    if(data.event==='left'){resetViewer(data.reason);return;}
+    if(data.event==='ended'){
+      stopAll();live=null;err(data.reason==='time-limit'?'10 daqiqalik sinov efiri yakunlandi.':'Efir yakunlandi.');render();return;
+    }
+    if(data.event==='error'){if(pending){clearRequest();if(!hosting)stopCamera();}err(data.error||'Bajarib bo‘lmadi.');render();}
+  }
+  async function connect(){
+    if(dead||pending||ready)return;
+    const generation=++connectGeneration;pending=true;retry.hidden=true;label.textContent='Ulanmoqda…';err('');
+    try{
+      const response=await fetch('/api/site-live',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',body:JSON.stringify({action:'connect',initData:account.initData}),signal:AbortSignal.timeout(8000)});
+      const data=await response.json();if(!response.ok||!data.ticket)throw Error(data.error||'Xizmatga ulanish imkoni bo‘lmadi.');
+      if(dead||generation!==connectGeneration)return;
+      ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/site-live-stream');
+      const socket=ws;
+      const deadline=setTimeout(()=>{if(ws===socket&&!ready)socket.close()},10000);
+      socket.onopen=()=>socket.send(JSON.stringify({ticket:data.ticket}));
+      socket.onmessage=event=>{if(dead||ws!==socket)return;try{handle(JSON.parse(event.data))}catch{err('Video ma’lumoti noto‘g‘ri.')}};
+      socket.onerror=()=>{clearTimeout(deadline);socket.close()};
+      socket.onclose=()=>{clearTimeout(deadline);if(ws!==socket||dead)return;ws=null;ready=false;live=null;admin=false;stopAll();err('Ulanish uzildi. Qayta ulanishni bosing.');render();};
+    }catch(error){if(!dead&&generation===connectGeneration){pending=false;ready=false;err(error.message||'Ulanish bajarilmadi.');render();}}
+  }
+  start.onclick=async()=>{
+    if(!ready||!admin||live||pending)return;
+    if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){err('Bu brauzer kamerali jonli efirni qo‘llamaydi. Chrome yoki Safari’da oching.');return;}
+    pending=true;render();err('Kamera va mikrofon ruxsatini kutmoqda…');
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia(captureOptions);
+      if(dead||!pending||!ready){stream.getTracks().forEach(t=>t.stop());return;}
+      camera=stream;video.srcObject=camera;video.muted=true;video.hidden=false;video.play().catch(()=>{});
+      camera.getTracks().forEach(t=>{t.onended=()=>{if(hosting){send({action:'end'});stopAll();render()}};});
+      if(!send({action:'start'}))throw Error('Efirni boshlash imkoni bo‘lmadi.');
+      err('');requestTimer=setTimeout(()=>{if(!hosting){stopAll();send({action:'end'});err('Efirni boshlash tasdiqlanmadi.');render()}},8000);
+    }catch(error){stopAll();err(error.name==='NotAllowedError'?'Kamera yoki mikrofon ruxsati berilmadi.':'Kamera yoki mikrofonni ishga tushirib bo‘lmadi.');render();}
+  };
+  stop.onclick=()=>{send({action:'end'});stopAll();render()};
+  watch.onclick=()=>{
+    if(!ready||!live||pending||watching||hosting||live.count>=viewerLimit)return;
+    if(!window.RTCPeerConnection){err('Bu brauzer jonli efirni qo‘llamaydi.');return;}
+    pending=true;err('Tomosha uchun ulanish so‘ralmoqda…');render();
+    if(!send({action:'watch',id:live.id})){clearRequest();render();return;}
+    requestTimer=setTimeout(()=>{send({action:'leave'});resetViewer('network')},8000);
+  };
+  leave.onclick=()=>{send({action:'leave'});resetViewer();err('Tomosha to‘xtatildi.');};
+  audible.onclick=()=>video.play().catch(()=>err('Video ijrosini brauzer blokladi.'));
+  video.addEventListener('playing',()=>{if(watching){err('');audible.hidden=true;}});
+  retry.onclick=connect;
+  const dispose=()=>{if(dead)return;dead=true;++connectGeneration;if(hosting)send({action:'end'});else if(watching)send({action:'leave'});stopAll();clearInterval(remainingTimer);try{ws?.close()}catch{}window.removeEventListener('pagehide',dispose);};
+  window.addEventListener('pagehide',dispose,{once:true});
+  window.addEventListener('pageshow',event=>{if(event.persisted&&dead)location.reload()});
+  remainingTimer=setInterval(()=>{
+    if(!target.isConnected){dispose();return;}
+    // The local clock may differ; it is only a display. The server enforces the limit.
+    if(live)render();
+  },5000);
+  render();void connect();
+  return dispose;
+}

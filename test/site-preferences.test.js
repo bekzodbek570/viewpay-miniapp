@@ -61,7 +61,7 @@ test('Concurrent website edits preserve unrelated fields and changes on another 
   await Promise.all(patches.map(patch=>send(2,{action:'save',patch})));
   assert.deepEqual((await send(2,{action:'get'})).result.settings,Object.assign({},...patches));
   assert.equal(validatePatch(defaults()),true);
-  assert.deepEqual(orderFor(['music','missing','music','call']).slice(0,2),['music','call']);
+  assert.deepEqual(orderFor(['music','missing','music','call']).filter(k=>['music','call'].includes(k)),['music','call']);
   assert.equal(orderFor([]).length,serviceNames.size);
 });
 
@@ -69,4 +69,13 @@ test('Concurrent website edits preserve unrelated fields and changes on another 
 test('Samarqand is the default website scheme; previous schemes remain valid',()=>{
   assert.equal(defaults().scheme,'samarqand');
   for(const scheme of ['samarqand','navy','light','black'])assert.equal(validatePatch({scheme}),true);
+});
+
+test('New Live icon preserves saved directory orders from before Live and Ramadan',()=>{
+ const keys=defaults().order;assert.ok(keys.includes('live'));
+ for(const omitted of [['live'],['live','ramadan']]){
+  const older=keys.filter(k=>!omitted.includes(k));assert.equal(validatePatch({order:older}),true);
+  assert.deepEqual(orderFor(older).filter(k=>!omitted.includes(k)),older);
+ }
+ assert.equal(validatePatch({order:keys.filter(k=>k!=='call')}),false);
 });

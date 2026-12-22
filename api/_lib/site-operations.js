@@ -8,7 +8,7 @@ const controlled=new Map(websiteServices.filter(([key])=>!['support','settings',
 const targets={
  '/api/site-films':'videos','/api/youtube':'videos','/api/serial-media':'serials','/api/tv':'tv',
  '/api/dictionary':'dictionary','/api/ai':'ai','/api/ai-chat':'ai','/api/life':'life','/api/school':'school',
- '/api/talaba-export':'talaba','/api/vibe-chat':'call','/api/dating':'dating','/api/stories':'stories'
+ '/api/talaba-export':'talaba','/api/vibe-chat':'call','/api/dating':'dating','/api/stories':'stories','/api/site-live':'live'
 };
 const localHost=new Set(['vibego.uz','www.vibego.uz']);
 const midnight=k=>Date.parse(k+'T00:00:00+05:00');

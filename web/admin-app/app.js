@@ -61,10 +61,17 @@ async function storyPage(target,token){
       if(token===run){await show('stories');status('Hikoya e’lon qilindi.');}
     }catch(error){if(token===run)status(error.message);}finally{fields.disabled=false;}
   };
-  const {stories=[]}=await legacy('stories','list');if(token!==run)return;
+  const {stories=[],legacyUnavailable,personalUnavailable}=await legacy('stories','list');if(token!==run)return;
+  if(legacyUnavailable||personalUnavailable)target.append(el('p','Hikoyalarning bir qismi yuklanmadi. Yangilab ko‘ring.','note'));
+  target.append(button('Yangilash',()=>show('stories')));
   if(!stories.length)target.append(el('p','Faol hikoyalar yo‘q.'));
   for(const s of stories){
     const row=el('article'),stats=el('div');row.append(el('h3',s.title||'Hikoya'),el('p',s.content||''),el('small','Amal qilish: '+format(s.expires_at)+' · '+Number(s.likes||0)+' ta yoqdi'));
+    if(s.media_url&&safeUrl(s.media_url)&&['image','video'].includes(s.media_type)){
+      const media=el(s.media_type==='image'?'img':'video');media.src=s.media_url;media.style.cssText='display:block;max-width:100%;max-height:300px;object-fit:contain;';
+      if(s.media_type==='image'){media.alt='Hikoya rasmi';media.loading='lazy'}else{media.preload='metadata';media.controls=true;media.playsInline=true;}
+      media.onerror=()=>{media.replaceWith(button('Media havolasini yangilash',()=>show('stories')))};row.append(media);
+    }
     row.append(actions(control('Ko‘rishlar va fikrlar',async n=>{
       const d=await legacy('stories','admin_details',{story_id:s.id});if(n!==run)return;
       stats.replaceChildren(el('b','Ko‘rishlar: '+(d.views?.length||0)+' · Yoqdi: '+(d.likes?.length||0)+' · Izohlar: '+(d.comments?.length||0)));
@@ -335,6 +342,7 @@ async function show(tab){
     else if(tab==='safety'){const m=await import('/web/moderation.js');if(token===run)m.mountModerationPanel(content,account,{endpoint:'/admin-app/api/moderation'});}
     else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true,{endpoint:'/admin-app/api/referrals'});}
     else if(tab==='stories')await storyPage(content,token);
+    else if(tab==='live'){content.append(el('h2','Jonli efir'),el('p','Efirni faqat egasi boshlaydi. VibeGo saytiga o‘tib o‘sha Google hisobingiz bilan kiring. Joriy sinov: 4 tomoshabin, 10 daqiqa.'));const link=el('a','Jonli efirni ochish →');link.href='/sayt/live';content.append(link);}
     else if(tab==='dating')await datingPage(content,token);
     else if(tab==='stats')await statsPage(content,token);
     else if(tab==='services')await servicesPage(content,token);

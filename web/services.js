@@ -53,6 +53,10 @@ export function openService(id,user,signIn,router=null){
       sharedGo('webAction'); servicePage.classList.add('w-referral-page');
       servicePage.textContent='Murojaatlar yuklanmoqda…';
       import('./support.js').then(m=>m.mountSupport(servicePage,window.VIBE_WEB.account,signIn)).catch(()=>{servicePage.textContent='Murojaatlar ochilmadi. Sahifani yangilang.'});
+    }else if(id==='live'){
+      sharedGo('webAction'); servicePage.classList.add('vibe-live-page');
+      servicePage.textContent='Jonli efir yuklanmoqda…';
+      import('./live.js').then(m=>m.mountLive(servicePage,window.VIBE_WEB.account,signIn)).catch(()=>{servicePage.textContent='Jonli efir ochilmadi. Sahifani yangilang.'});
     }else if(id==='call'){
       sharedGo('webAction');
       servicePage.classList.add('direct-page');
@@ -69,6 +73,10 @@ export function openService(id,user,signIn,router=null){
       const h=document.createElement('h1');h.textContent=title;
       servicePage.append(h,$('storyStrip'));
       window.loadStories();
+      if(new URLSearchParams(location.search).get('compose')==='1'){
+        const url=new URL(location.href);url.searchParams.delete('compose');history.replaceState(null,'',url.pathname+url.search+url.hash);
+        void window.openStoryCreator();
+      }
     }else{
       if(id==='music')document.querySelector('#music > .muted').textContent='Tilni tanlang va ijrochi yoki qo‘shiq nomini qidiring.';
       sharedGo(id);
