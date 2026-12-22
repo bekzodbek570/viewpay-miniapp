@@ -347,3 +347,23 @@ body[data-scheme=light] #webAction.direct-page .vd-settings-group{background:#ff
 body[data-scheme=light] #webAction.direct-page #vdSettingsMenu .vd-setting-row:hover,body[data-scheme=light] #webAction.direct-page #vdSettingsMenu .vd-setting-row:focus-visible{background:#f4f7fa}
 body[data-scheme=light] #webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileStatus{color:#168bd1}
 @media(max-width:390px){#webAction.direct-page #vdSettingsMenu .vd-setting-row{font-size:15px;padding:14px 12px;gap:10px}}
+
+/* Search belongs in the upper-right toolbar; + opens the contact screen. */
+#webAction.direct-page .vd-title #vdOwnProfile[hidden]{display:none!important}
+#webAction.direct-page #vdChatSearchToggle,#webAction.direct-page #vdNewContactPanel header button{width:42px;height:42px;min-width:42px;display:grid;place-items:center;padding:0;border-radius:14px;background:#ffffff14;color:var(--vd-text,#e6eefb)}
+#webAction.direct-page #vdChatSearchToggle svg,#webAction.direct-page #vdNewContactPanel header svg{width:23px;height:23px}
+#webAction.direct-page #vdSearchPanel[hidden],#webAction.direct-page #vdNewContactPanel[hidden],#webAction.direct-page #vdFind[hidden]{display:none!important}
+#webAction.direct-page[data-new-contact=true] #vdLobby> :not(#vdNewContactPanel){display:none!important}
+#webAction.direct-page #vdNewContactPanel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#webAction.direct-page #vdNewContactPanel header{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--vd-line,#304762);background:var(--vd-surface,#16263f)}
+#webAction.direct-page #vdNewContactPanel header strong{text-align:center;font-size:17px}
+#webAction.direct-page .vd-new-contact-actions{display:flex;flex-direction:column;padding:8px 12px 0}
+#webAction.direct-page .vd-new-contact-actions button{width:100%;display:flex;align-items:center;text-align:left;gap:15px;min-height:58px;background:transparent;color:var(--vd-accent,#8ce4c5);border:0;border-bottom:1px solid #879bb525;border-radius:0;font-size:15px;padding:12px 4px}
+#webAction.direct-page .vd-new-contact-actions svg{width:23px;height:23px;flex:none}
+#webAction.direct-page .vd-new-contact-caption{margin:18px 14px 6px;font-weight:600;font-size:13px;color:var(--vd-muted,#b1c2db)}
+#webAction.direct-page #vdFindStatus{font-size:13px;color:var(--vd-muted,#b1c2db);margin:8px 0 0}
+#webAction.direct-page #vdNewContactList .vd-person{grid-template-columns:48px minmax(0,1fr);padding:10px 14px}
+#webAction.direct-page #vdNewContactList .vd-person .vd-letter{width:48px;height:48px}
+body[data-scheme=light] #webAction.direct-page #vdChatSearchToggle,body[data-scheme=light] #webAction.direct-page #vdNewContactPanel header button{background:#edf0f3;color:#202936}
+@media(max-width:350px){#webAction.direct-page .vd-title #vdChatSearchToggle,#webAction.direct-page .vd-title #vdNewChat{width:38px;min-width:38px;height:38px}.vd-title .vd-brand h1{font-size:16px!important}}
+

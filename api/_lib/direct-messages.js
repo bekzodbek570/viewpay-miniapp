@@ -3,6 +3,8 @@ import {identity,validCode} from '../../web/direct-keys.js';
 
 export class Notice extends Error{}
 const person=id=>'direct/people/'+id;
+const handleKey=value=>'direct/handles/'+value.toLowerCase();
+const normalizedHandle=value=>typeof value==='string'?value.trim().replace(/^@/,'').toLowerCase():'';
 const index=id=>'direct/inbox/'+id;
 const room=(a,b)=>'direct/rooms/'+[a,b].sort().join('/');
 const pageSize=14;
@@ -178,11 +180,47 @@ export function createMessages(open){
     const saved=await store.get(person(me.id));if(!saved||saved.owner!==me.owner)throw new Notice('Qayta ulaning.');
     return directProfile(saved,true);
   }
+  async function findHandle(me,value){
+    const handle=normalizedHandle(value);
+    if(!/^[a-z0-9_]{3,32}$/.test(handle))throw new Notice('Taxallus 3–32 ta lotin harfi, raqam yoki _ dan iborat bo‘lsin.');
+    const {store}=await open(),entry=await store.get(handleKey(handle));
+    if(!entry||!validCode(entry.id))return null;
+    const target=await store.get(person(entry.id));
+    if(!target||target.id!==entry.id||target.owner!==entry.owner||normalizedHandle(target.details?.handle)!==handle||target.owner===me.owner)return null;
+    return target;
+  }
   async function updateProfile(me,input){
     const details=profileDetails(input),{store}=await open();
     return change(person(me.id),async()=>{
       const saved=await store.get(person(me.id));if(!saved||saved.owner!==me.owner)throw new Notice('Qayta ulaning.');
-      saved.details=details;if(!await store.put(person(me.id),saved,true))throw Error('storage error');return saved;
+      const old=normalizedHandle(saved.details?.handle),next=normalizedHandle(details.handle);
+      const save=async()=>{
+        saved.details=details;
+        if(!await store.put(person(me.id),saved,true))throw Error('storage error');
+      };
+      if(next){
+        const key=handleKey(next);
+        await change(key,async()=>{
+          const existing=await store.get(key);
+          if(existing&&(existing.id!==me.id||existing.owner!==me.owner))throw new Notice('Bu taxallus band. Boshqasini tanlang.');
+          let reserved=false;
+          if(!existing){
+            reserved=await store.put(key,{id:me.id,owner:me.owner},false);
+            if(!reserved)throw new Notice('Bu taxallus band. Boshqasini tanlang.');
+          }
+          try{await save()}catch(error){if(reserved)await store.remove(key).catch(()=>{});throw error}
+        });
+      }else await save();
+      if(old&&old!==next){
+        const key=handleKey(old);
+        // A failed cleanup cannot expose the old alias: findHandle also
+        // checks the current saved profile. Only remove our own reservation.
+        await change(key,async()=>{
+          const existing=await store.get(key);
+          if(existing?.id===me.id&&existing.owner===me.owner)await store.remove(key);
+        }).catch(()=>{});
+      }
+      return saved;
     });
   }
   async function updateAvatar(me,avatar){
@@ -272,5 +310,6 @@ export function createMessages(open){
     if(!packetOk(file,maxFileBox)||file.box.length!==boxLength(partBytes(meta.size,index)))throw new Notice('Faylni yuklab bo‘lmadi.');
     return {from,...file};
   }
-  return {enroll,resolve,contacts,remember,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
+  return {enroll,resolve,findHandle,contacts,remember,history,send,fileStart,filePart,fileFinish,fileAbort,fileRead,cleanFiles,updateAvatar,getProfile,updateProfile};
 }
+

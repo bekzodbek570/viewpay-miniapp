@@ -13,7 +13,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 // Telegram launches nor a user-supplied ID can open the signalling channel.
 export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null}={}){
   const messages=createMessages(open),permissions=createDirectPermissions(open);
-  const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map();
+  const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
   const sockets=id=>[...(online.get(id)||[])].filter(c=>c.ws.readyState===1&&c.active());
   const broadcast=(id,event)=>sockets(id).forEach(c=>emit(c,event));
@@ -97,6 +97,17 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       for(const client of sockets(me.id))client.me=saved;
       for(const group of online.values())for(const client of group)if(client.peers.has(me.id))client.peers.set(me.id,saved);
       return {profile:await messages.getProfile(saved)};
+    }
+    if(q.action==='find-handle'){
+      const id=String(me.owner),now=Date.now();let limit=lookupLimits.get(id);
+      if(!limit||limit.until<now){
+        if(lookupLimits.size>=5000)throw new Notice('Qidiruv band. Keyinroq urinib ko‘ring.');
+        limit={until:now+60000,count:0};lookupLimits.set(id,limit);
+      }
+      if(++limit.count>10)throw new Notice('Bir daqiqadan keyin qayta qidiring.');
+      const target=await messages.findHandle(me,q.handle);
+      // Exact opt-in alias, never a browsable user directory or phone lookup.
+      return {id:target?.id||null};
     }
     if(q.action==='contact-requests')return {requests:await permissions.incoming(me)};
     if(['contact-invite','contact-accept','contact-deny','contact-revoke'].includes(q.action)){
@@ -237,6 +248,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   const clean=setInterval(()=>{
     messages.cleanFiles().catch(()=>{});
     for(const [id,limit] of fileLimits)if(limit.until<Date.now())fileLimits.delete(id);
+    for(const [id,limit] of lookupLimits)if(limit.until<Date.now())lookupLimits.delete(id);
     for(const [key,item] of tickets)if(item.expires<Date.now()||!item.active())tickets.delete(key);
     for(const group of online.values())for(const c of group){
       if(!c.active()){c.ws.close(4001);continue}
@@ -247,3 +259,4 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   clean.unref();
   return {connect,upgrade,close(){clearInterval(clean);for(const ws of hub.clients)ws.terminate();hub.close()}};
 }
+

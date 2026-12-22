@@ -218,6 +218,8 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   const reopened=await connect(b,2);reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
   alice.ws.send(JSON.stringify({seq:102,action:'contacts'}));assert.deepEqual((await alice.next(q=>q.seq===102)).result.people,[]);
   // Unknown accounts may request access, but cannot message, ring or upload.
+  bob.ws.send(JSON.stringify({seq:199,action:'profile-save',details:{handle:'Bob_2026'}}));assert.equal((await bob.next(q=>q.seq===199)).result.profile.handle,'Bob_2026');
+  alice.ws.send(JSON.stringify({seq:200,action:'find-handle',handle:'@BOB_2026'}));assert.deepEqual((await alice.next(q=>q.seq===200)).result,{id:b.id});
   const unapproved=await ab.seal('blocked');
   alice.ws.send(JSON.stringify({seq:201,action:'send',to:b.id,packet:unapproved}));assert.match((await alice.next(q=>q.seq===201)).error,/ruxsat/);
   alice.ws.send(JSON.stringify({seq:202,action:'ring',to:b.id,kind:'audio'}));assert.match((await alice.next(q=>q.seq===202)).error,/ruxsat/);
@@ -266,3 +268,21 @@ test('Direct profile optional fields stay private unless the owner explicitly sh
   await assert.rejects(()=>m.updateProfile(alice,{...details,birthday:'31.02'}),Notice);
   await assert.rejects(()=>m.updateProfile({...alice,owner:'2'},details),Notice);
 });
+
+test('Opt-in taxallus is unique, exact and case-insensitive; changes remove old lookup',async()=>{
+  const {open}=storage(),m=createMessages(open),[a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+  const [alice,bob,other]=await Promise.all([a,b,c].map((k,i)=>m.enroll({id:i+1},k.publicKey)));
+  await m.updateProfile(alice,{handle:'Bek_2026'});
+  assert.equal((await m.findHandle(bob,'@BEK_2026')).id,alice.id);
+  assert.equal(await m.findHandle(alice,'bek_2026'),null);
+  assert.equal(await m.findHandle(bob,'bek'),null);
+  await assert.rejects(m.updateProfile(other,{handle:'bek_2026'}),Notice);
+  await m.updateProfile(alice,{handle:'newname'});
+  assert.equal(await m.findHandle(bob,'bek_2026'),null);
+  assert.equal((await m.findHandle(bob,'NEWNAME')).id,alice.id);
+  await m.updateProfile(other,{handle:'bek_2026'});
+  assert.equal((await m.findHandle(bob,'bek_2026')).id,other.id);
+  await m.updateProfile(alice,{handle:''});
+  assert.equal(await m.findHandle(bob,'newname'),null);
+});
+
