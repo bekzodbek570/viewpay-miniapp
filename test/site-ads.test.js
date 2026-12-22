@@ -14,47 +14,42 @@ function setup(){
  return {api,call,one:act('12345'),two:act('vibe_'+'1'.repeat(32)),admin:{siteAdsAdmin:true},advance:t=>now+=t,disable:()=>off=true,config};
 }
 const create={action:'create',title:'Kafe',description:'Yangi taomlar',days:7,url:'https://example.com/kafe'};
-test('private orders, server verified credentials, public cannot see pending',async()=>{
+test('all non-admin writes and lists denied even after login; public only reads',async()=>{
  const f=setup(),{api,call,one,two,admin}=f;
- assert.equal((await call(api.site,create)).status,403);
- assert.equal((await call(api.admin,{action:'list',siteAdsAdmin:true},one)).status,403);
- const r=await call(api.site,create,one);assert.equal(r.status,201);
- const id=r.body.item.id;assert.equal('owner' in r.body.item,false);
- assert.equal((await call(api.site,{action:'accept',id,price:1000},two)).status,404);
- assert.deepEqual((await call(api.site,{action:'list'},two)).body.items,[]);
- assert.equal((await call(api.admin,{action:'list'},admin)).body.items[0].owner,'12345');
+ for(const actor of [{},one,two,admin]){
+   assert.equal((await call(api.site,create,actor)).status,403);
+   assert.equal((await call(api.site,{action:'list'},actor)).status,403);
+   assert.equal((await call(api.site,{action:'stop',id:'a'.repeat(32)+'-'+'b'.repeat(32)},actor)).status,403);
+ }
+ assert.equal((await call(api.admin,{...create,siteAdsAdmin:true},one)).status,403);
+ assert.equal((await call(api.admin,{action:'list',siteAdsAdmin:true},two)).status,403);
  assert.deepEqual((await call(api.publicList)).body.items,[]);
- const second=createSiteAds(f.config);assert.equal((await call(second.site,{action:'list'},one)).body.items[0].id,id);
 });
-test('quote, price consent, manual verified payment, publication, expiry and stop',async()=>{
- const f=setup(),{api,call,one,admin}=f;
- const id=(await call(api.site,create,one)).body.item.id;
- assert.equal((await call(api.admin,{action:'publish',id,paymentVerified:true},admin)).status,409);
- assert.equal((await call(api.admin,{action:'quote',id,price:20000,note:'Kelishamiz'},admin)).status,200);
- assert.equal((await call(api.site,{action:'accept',id,price:20001},one)).status,409);
- assert.equal((await call(api.site,{action:'accept',id,price:20000},one)).body.item.status,'accepted');
- assert.equal((await call(api.admin,{action:'publish',id},admin)).status,409);
- assert.deepEqual((await call(api.publicList)).body.items,[]);
- assert.equal((await call(api.admin,{action:'publish',id,paymentVerified:true},admin)).body.item.status,'active');
- let publicAd=(await call(api.publicList)).body.items[0];
+test('admin creates advertisement directly, public sees only display fields and expiry',async()=>{
+ const f=setup(),{api,call,admin}=f;
+ const r=await call(api.admin,create,admin);assert.equal(r.status,201);
+ const id=r.body.item.id;assert.equal(r.body.item.status,'active');
+ assert.equal((await call(api.admin,{action:'list'},admin)).body.items[0].id,id);
+ const publicAd=(await call(api.publicList)).body.items[0];
  assert.deepEqual(Object.keys(publicAd).sort(),['description','expiresAt','title','url']);
  assert.equal(publicAd.title,'Kafe');
+ const second=createSiteAds(f.config);assert.equal((await call(second.publicList)).body.items[0].title,'Kafe');
  f.advance(8*86400000);
  assert.deepEqual((await call(api.publicList)).body.items,[]);
- assert.equal((await call(api.site,{action:'list'},one)).body.items[0].status,'expired');
+ assert.equal((await call(api.admin,{action:'list'},admin)).body.items[0].status,'expired');
 });
-test('stop and master disable hide publication, and input limits prevent unsafe URLs',async()=>{
+test('admin stops an ad, unsafe URLs rejected, master disable hides public ads',async()=>{
  const f=setup(),{api,call,one,admin}=f;
- assert.equal((await call(api.site,{...create,url:'javascript:alert(1)'},one)).status,400);
- assert.equal((await call(api.site,{...create,url:'https://user:pass@example.com'},one)).status,400);
- const id=(await call(api.site,create,one)).body.item.id;
- await call(api.admin,{action:'quote',id,price:20000},admin);
- await call(api.site,{action:'accept',id,price:20000},one);
- await call(api.admin,{action:'publish',id,paymentVerified:true},admin);
+ assert.equal((await call(api.admin,{...create,url:'javascript:alert(1)'},admin)).status,400);
+ assert.equal((await call(api.admin,{...create,url:'https://user:pass@example.com'},admin)).status,400);
+ const id=(await call(api.admin,create,admin)).body.item.id;
  assert.equal((await call(api.publicList)).body.items.length,1);
+ assert.equal((await call(api.site,{action:'stop',id},one)).status,403);
  await call(api.admin,{action:'stop',id},admin);
  assert.deepEqual((await call(api.publicList)).body.items,[]);
- f.disable();assert.equal((await call(api.site,create,one)).status,503);
+ await call(api.admin,create,admin);
+ assert.equal((await call(api.publicList)).body.items.length,1);
+ f.disable();
  assert.deepEqual((await call(api.publicList)).body.items,[]);
 });
 test('website directory and ads route are live; guest writes and admin API denied',async t=>{
@@ -71,4 +66,21 @@ test('website directory and ads route are live; guest writes and admin API denie
  assert.equal((await fetch(base+'/api/site-ads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(create)})).status,403);
  assert.equal((await fetch(base+'/admin-app/api/ads',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://vibego.uz'},body:JSON.stringify({action:'list'})})).status,401);
  const admin=await (await fetch(base+'/admin-app/')).text();assert.match(admin,/data-tab="ads"/);
+});
+test('public UI is read-only for guest and logged-in users; admin sees publishing form',async t=>{
+ const {mountAds}=await import('../web/ads.js');
+ const make=tag=>({tag,children:[],textContent:'',isConnected:true,append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(){}});
+ t.mock.method(globalThis,'fetch',async()=>Response.json({items:[{title:'Sinov reklama',description:'Matn',url:'https://example.com',expiresAt:Date.now()+10000}]}));
+ const previous=globalThis.document;globalThis.document={createElement:make};t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous});
+ const walk=node=>[node,...node.children.flatMap(walk)];
+ for(const account of [null,{initData:'test'}]){
+   const target=make('div');await mountAds(target,account,()=>{throw Error('No login allowed')});
+   assert.ok(walk(target).some(n=>n.textContent==='Sinov reklama'));
+   assert.ok(!walk(target).some(n=>['form','input','textarea','select'].includes(n.tag)));
+   assert.ok(!walk(target).some(n=>n.textContent==='Kirish'));
+ }
+ const target=make('div');await mountAds(target,{},()=>{},{admin:true,call:async action=>{assert.equal(action,'list');return {items:[]}}});
+ assert.ok(walk(target).some(n=>n.textContent==='Yangi reklama joylash'));
+ assert.ok(walk(target).some(n=>n.textContent==='Reklamani e’lon qilish'));
+ assert.ok(walk(target).some(n=>n.tag==='form'));
 });
