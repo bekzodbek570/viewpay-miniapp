@@ -30,7 +30,7 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const websiteHost=host=>host==='vibego.uz'||host==='www.vibego.uz';
 const ids=new Set([...services.map(s=>s[0]),'policy','admin','profile','feed','premium','invite','registrations']);
 const assets=new Set(['catalog.js','directory.js','passkey.js','bot.js','bot.css','portal.js','services.js','theme.css','mark.svg','city.svg','symbols.svg','dictionary.js','dictionary.css','referrals.js','moderation.js','firebase-google.js','firebase-sdk.js','films.js','support.js','nearby-places.js','ads.js','ramadan.js','ramadan-cities.js','ramadan.css','live.js','live.css','live-alert.js','live-alert.css','live-push.js']);
-for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js'])assets.add(name);
+for(const name of ['feed.js','feed.css','premium.js','premium.css','premium-files.js','dating-next.js','dating-next.css'])assets.add(name);
 for(const name of ['name-emoji.js','preference-model.js','personal.js','personal.css','settings.js','settings.css','personal-connection.js'])assets.add(name);
 for(const name of ['direct.js','direct-keys.js','direct.css','direct-rtc.js','direct-relay.js','direct-audio.js','direct-ring.js','direct-transfer.js'])assets.add(name);
 for(const name of ['registration.js','registration.css','birth-date.js'])assets.add(name);
@@ -98,6 +98,8 @@ function nearSearch(button){
 }
 `;
   const original=read('index.html')
+    .replace('</head>','<link rel="stylesheet" href="/web/dating-next.css"></head>')
+    .replace('</body>','<script src="/web/dating-next.js"></script></body>')
     .replace(/(<section class="page" id="nearby">\s*<h2>Vibe Yaqinim<\/h2>)[\s\S]*?(?=<button class="nearRow" onclick="nearPeople\(\)">)/,(_,head)=>head+nearbyMarkup)
     .replace(/function nearLocate\(\)\{[\s\S]*?(?=function nearPeople\(\)\{)/,nearbyLogic)
     .replace("if(match)nearEl('City').value=match.value;", "if(match)nearEl('City').value=match.value;else if(!nearEl('Place').value){nearEl('City').selectedIndex=-1;nearEl('List').textContent='Shaharni tanlang.';return;}")

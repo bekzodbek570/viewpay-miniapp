@@ -14,7 +14,7 @@ const oauthCookie='__Host-vibe_oauth';
 const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
-const independent=new Set(['profile','me','school','life']);
+const independent=new Set(['profile','me','school','life','dating']);
 export const sessionTTL = 30 * 24 * 60 * 60 * 1000;
 const sessionPath=id=>'website/sessions/'+createHash('sha256').update('vibe-session-id:'+id).digest('hex');
 const sessionKey=id=>createHash('sha256').update('vibe-session-encryption:'+id).digest();
