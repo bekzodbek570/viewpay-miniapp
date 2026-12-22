@@ -19,7 +19,7 @@ const categories={
  doctor:speakerTypes.flatMap(tag=>[tag+language,tag+speaks]),
  car:['["shop"="car_repair"]','["craft"="car_repair"]']
 };
-const geoCategories={food:'catering.restaurant.uzbek',hair:'service.beauty.hairdresser',mosque:'religion.place_of_worship.islam',halal:'commercial.supermarket,commercial.convenience,commercial.food_and_drink',doctor:'healthcare.clinic_or_praxis,healthcare.hospital',car:'service.vehicle.repair.car'};
+const geoCategories={food:'catering.restaurant.uzbek',hair:'service.beauty.hairdresser',mosque:'religion.place_of_worship.islam',halal:'commercial.food_and_drink.butcher,commercial.convenience',doctor:'healthcare.clinic_or_praxis,healthcare.hospital',car:'service.vehicle.repair.car'};
 const tidy=(x,n=130)=>typeof x==='string'?x.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n):'';
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 export function distanceKm(a,b){
@@ -38,7 +38,7 @@ export function normalizeSearch(body){
    // Quantize even if an old or manipulated client supplies extra decimals.
    where={lat:Math.round(lat*50)/50,lon:Math.round(lon*50)/50};
  }
- return {id:useGps?'gps':body.city,category:body.category,gps:useGps,...where,radius:useGps?6000:['food','hair','doctor','mosque'].includes(body.category)?18000:11000};
+ return {id:useGps?'gps':body.city,category:body.category,gps:useGps,...where,radius:useGps||body.category==='halal'?6000:['food','hair','doctor','mosque'].includes(body.category)?18000:11000};
 }
 export function buildQuery(search){
  const around=`(around:${search.radius},${search.lat.toFixed(4)},${search.lon.toFixed(4)})`;
