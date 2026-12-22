@@ -217,3 +217,20 @@ body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-sc
   body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wEdit{padding:5px 9px}
 }
 #wsScheme [data-value=samarqand] i{background:linear-gradient(140deg,#fbd5b9,#be9fc8 45%,#52a0ac)}
+
+/* Buxoro at dusk for inner website services, with a readable dark glass
+   overlay. Leave the Samarqand homepage, Telegram and private calls intact. */
+body.w-service:not(.w-home,.w-bot,.w-call):is(:not([data-scheme]),[data-scheme=samarqand]){
+  background:linear-gradient(180deg,#0b142d77 0%,#111b3470 45%,#07142688 100%),url('/web/buxoro.webp') center center / cover no-repeat fixed,#111c2c!important;
+}
+body.w-service:not(.w-home,.w-bot,.w-call):is(:not([data-scheme]),[data-scheme=samarqand]) #wSub{
+  text-shadow:0 1px 5px #07111d,0 1px 10px #07111d;
+}
+body.w-service:not(.w-home,.w-bot,.w-call):is(:not([data-scheme]),[data-scheme=samarqand]) > .page.active{
+  background-color:transparent!important;
+}
+@media(max-width:740px){
+  body.w-service:not(.w-home,.w-bot,.w-call):is(:not([data-scheme]),[data-scheme=samarqand]){
+    background-position:56% center;
+  }
+}
