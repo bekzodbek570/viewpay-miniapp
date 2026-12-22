@@ -208,13 +208,6 @@ body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-sc
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-fast b{text-shadow:0 1px 5px #fff8ee}
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer{color:#405570;border-color:#fff8ee;background:#fffaf1d9;border-radius:12px;padding-inline:12px}
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer a:hover{color:#623b16}
-/* Keep the original search and Chorvoq time picker usable without crowding
-   the approved quick-access-first layout. */
-body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick){
-  display:flex;flex-direction:column
-}
-body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick) #wHero{order:3;margin-top:22px}
-body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) main:has(#wQuick) .w-quick-head{margin-top:4px}
 body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) .w-hero h1{color:#fff}
 @media(max-width:740px){
   body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]){
