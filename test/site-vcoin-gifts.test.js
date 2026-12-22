@@ -100,3 +100,11 @@ test('Durable admin gift history is paginated, private, and reports pending rece
  assert.equal((await f.send({action:'gift_history',offset:-1})).code,400);
  assert.equal((await f.balance(a)).balance,625);assert.equal((await f.balance(b)).balance,210);
 });
+
+ test('Only the verified owner wallet displays unlimited V Coin instead of a numeric balance',async()=>{
+ const {walletBalanceLabel}=await import('../web/premium.js');
+ assert.equal(walletBalanceLabel({ownerPremium:true,balance:0},true),'∞ V Coin');
+ assert.equal(walletBalanceLabel({ownerPremium:false,balance:0},true),'0 V Coin');
+ assert.equal(walletBalanceLabel({active:true,balance:1000},true),'1 000 V Coin');
+ assert.equal(walletBalanceLabel({ownerPremium:true,balance:0},false),'VibeGo Premium');
+ });

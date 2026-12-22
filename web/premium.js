@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const amount=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' V Coin';
+export const walletBalanceLabel=(wallet,signed)=>signed?(wallet.ownerPremium===true?'∞ V Coin':amount(wallet.balance)):'VibeGo Premium';
 const duration=n=>n>=12?n/12+' yil':n+' oy';
 function date(value){
   const d=new Date(value);
@@ -65,8 +66,8 @@ export function mountPremium({account,signIn,post,personal}){
     wallet=next;
     $('wpLoad').hidden=true;$('wpContent').hidden=false;
     $('wpBadge').textContent=wallet.active?'✦ Premium faol':'V Coin hamyoni';
-    $('wpBalance').textContent=account?amount(wallet.balance):'VibeGo Premium';
-    $('wpUntil').textContent=!account?'Obuna uchun V Coin ishlating.':wallet.ownerPremium?'Egasi uchun bepul · muddatsiz':wallet.active?'Amal qiladi · '+date(wallet.until):
+    $('wpBalance').textContent=walletBalanceLabel(wallet,!!account);
+    $('wpUntil').textContent=!account?'Obuna uchun V Coin ishlating.':wallet.ownerPremium?'Egasi uchun cheksiz · Premium muddatsiz':wallet.active?'Amal qiladi · '+date(wallet.until):
       wallet.until?'Obuna tugagan · '+date(wallet.until):'Bepul hisob';
     $('wpDaily').hidden=$('wpTray').hidden=$('wpLog').hidden=!account;
     $('wpAdmin').hidden=$('wpManage').hidden=true;

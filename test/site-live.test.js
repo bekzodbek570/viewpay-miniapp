@@ -22,7 +22,7 @@ async function fixture(t,limits={viewers:4,durationMs:600000,connections:16}){
   const cookie=id=>'test-session='+id;
   async function ticket(id,body={action:'connect'},authenticated=true){
     if(authenticated&&id)sessions.add(id);
-    const req={siteViewer:id?{id}:null,siteSessionRef:authenticated?'session':null,siteActive:c=>authenticated&&sessions.has(id)&&(c==null||c===cookie(id)),body};
+    const req={siteViewer:id?{id,first_name:id===person?'Ali\u202e':id===other?'Dilnoza':'VibeGo'}:null,siteSessionRef:authenticated?'session':null,siteActive:c=>authenticated&&sessions.has(id)&&(c==null||c===cookie(id)),body};
     const res={code:200,headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(data){this.data=data;return this}};
     await live.connect(req,res);assert.equal(res.headers['Cache-Control'],'private, no-store');return res;
   }
@@ -91,4 +91,52 @@ test('Jonli efir: ticket cookie binding, expiry, replay and binary signalling re
   const replay=await f.socket(person,key);assert.equal((await once(replay.ws,'close'))[0],4001);
   const timeout=(await f.ticket(other)).data.ticket;f.advance(20001);const expired=await f.socket(other,timeout);assert.equal((await once(expired.ws,'close'))[0],4001);
   first.ws.send(Buffer.from('video'));assert.equal((await once(first.ws,'close'))[0],4008);
+});
+
+
+test('LIVE social: authenticated room-only comment events, verified display names, hearts and moderator controls',async t=>{
+  const f=await fixture(t),host=await f.user(admin),viewer=await f.user(person),lobby=await f.user(other);
+  host.send({action:'start'});const {id}=await host.take('started');assert.equal((await host.take('social')).hearts,0);
+  await host.take('state');await viewer.take('state');await lobby.take('state');
+  lobby.send({action:'comment',id,text:'I am not a watcher'});assert.match((await lobby.take('error')).error,/Avval jonli/);
+  lobby.send({action:'heart',id});assert.match((await lobby.take('error')).error,/Avval jonli/);
+  viewer.send({action:'watch',id});const {peer}=await viewer.take('watching');assert.deepEqual((await viewer.take('social')).comments,[]);await host.take('viewer-joined');await host.take('state');await viewer.take('state');await lobby.take('state');
+  viewer.send({action:'comment',id,text:'<script>alert(1)</script>  Salom',name:'Administrator',admin:true,ownerId:admin});
+  const c=(await host.take('comment')).comment;assert.equal(c.name,'Ali');assert.equal(c.host,false);assert.equal(c.text,'<script>alert(1)</script> Salom');
+  assert.deepEqual(Object.keys(c).sort(),['host','id','name','text']);assert.notEqual(c.id,person);assert.deepEqual((await viewer.take('comment')).comment,c);await viewer.take('comment-accepted');
+  viewer.send({action:'comment',id,text:'spam'});assert.match((await viewer.take('error')).error,/soniya kuting/);
+  viewer.send({action:'remove-comment',id,commentId:c.id});assert.match((await viewer.take('error')).error,/faqat administrator/);
+  viewer.send({action:'set-comments',id,enabled:false});assert.match((await viewer.take('error')).error,/faqat administrator/);
+  viewer.send({action:'heart',id});assert.equal((await host.take('heart')).hearts,1);assert.equal((await viewer.take('heart')).hearts,1);
+  viewer.send({action:'heart',id});f.advance(800);viewer.send({action:'heart',id});assert.equal((await host.take('heart')).hearts,2);await viewer.take('heart');
+  host.send({action:'remove-comment',id,commentId:c.id});assert.equal((await viewer.take('comment-removed')).id,c.id);await host.take('comment-removed');
+  host.send({action:'set-comments',id,enabled:false});assert.equal((await viewer.take('comments-enabled')).enabled,false);await host.take('comments-enabled');
+  f.advance(4000);viewer.send({action:'comment',id,text:'Yana salom'});assert.match((await viewer.take('error')).error,/vaqtincha o‘chirdi/);
+  host.send({action:'comment',id,text:'Admin javobi'});const adminComment=(await viewer.take('comment')).comment;assert.equal(adminComment.host,true);assert.equal(adminComment.name,'Administrator');await host.take('comment');await host.take('comment-accepted');
+  lobby.send({action:'watch',id});await lobby.take('watching');const joined=await lobby.take('social');assert.equal(joined.comments.length,1);assert.equal(joined.comments[0].id,adminComment.id);assert.equal(joined.hearts,2);assert.equal(joined.commentsEnabled,false);
+  // Two independently authenticated peers must report media readiness after
+  // the SDP exchange; a reserved slot alone is not counted as playing video.
+  host.send({action:'offer',peer,description:fakeOffer});await viewer.take('offer');
+  viewer.send({action:'answer',peer,description:fakeAnswer});await host.take('answer');
+  host.send({action:'media-ready',peer});viewer.send({action:'media-ready',peer});
+  let count;for(let i=0;i<5;i++){count=await host.take('state');if(count.live.viewers===1)break;}
+  assert.equal(count.live.viewers,1);assert.equal(count.live.count,2);
+  viewer.send({action:'media-stopped',peer});assert.equal((await host.take('state')).live.viewers,0);
+  host.send({action:'end'});await host.take('ended');await viewer.take('ended');
+  host.send({action:'start'});const next=(await host.take('started')).id;assert.notEqual(next,id);const empty=await host.take('social');assert.deepEqual(empty.comments,[]);assert.equal(empty.hearts,0);assert.equal(empty.commentsEnabled,true);
+});
+
+test('LIVE social: bounded comment history, safe name/text limits, old room IDs and guest inputs rejected',async t=>{
+  const f=await fixture(t),host=await f.user(admin),viewer=await f.user(person),late=await f.user(other);
+  host.send({action:'start'});const {id}=await host.take('started');await host.take('social');
+  viewer.send({action:'watch',id});await viewer.take('watching');await viewer.take('social');
+  viewer.send({action:'comment',id:'previous-room',text:'Wrong room'});assert.match((await viewer.take('error')).error,/Avval jonli/);
+  viewer.send({action:'comment',id,text:'x'.repeat(181)});assert.match((await viewer.take('error')).error,/180 belgidan/);
+  viewer.send({action:'comment',id,text:'\u0001\u202e'});assert.match((await viewer.take('error')).error,/matnini yozing/);
+  for(let i=0;i<41;i++){
+    f.advance(2600);viewer.send({action:'comment',id,text:'Izoh '+i});const got=await host.take('comment');if(i===40)assert.ok(got.removed);
+    await viewer.take('comment');await viewer.take('comment-accepted');
+  }
+  late.send({action:'watch',id});await late.take('watching');const snapshot=await late.take('social');
+  assert.equal(snapshot.comments.length,40);assert.equal(snapshot.comments[0].text,'Izoh 1');assert.equal(snapshot.comments.at(-1).text,'Izoh 40');
 });
