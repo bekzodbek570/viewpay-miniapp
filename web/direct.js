@@ -1,6 +1,7 @@
 import {showName} from './name-emoji.js';
 import {deviceFor,channelKeys,parseCode,validCode,pretty} from './direct-keys.js';
 import {calls} from './direct-rtc.js';
+import {mountRingtoneSettings} from './direct-ring.js';
 
 const $=id=>document.getElementById(id);
 const svg=path=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
@@ -54,7 +55,7 @@ function layout(page){
     '<section id="vdProfilePage" hidden><div id="vdProfileScroll"><div class="vd-profile-hero"><button id="vdProfileBack" type="button" class="vd-profile-back" aria-label="Orqaga">'+arrow+'</button><div id="vdProfileAvatar" class="vd-letter vd-avatar">V</div><h2 id="vdProfileName"></h2><p id="vdProfileStatus"></p><div id="vdPeerActions" class="vd-profile-actions"><button id="vdProfileChat" type="button">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chat</span></button><button id="vdProfileMute" type="button">'+svg('<path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9m-8 12a2 2 0 0 0 4 0"/>')+'<span>Bildirishnoma</span></button><button id="vdProfileVoice" type="button">'+phone+'<span>Qo‘ng‘iroq</span></button><button id="vdProfileVideo" type="button">'+camera+'<span>Video</span></button></div><div id="vdOwnActions" hidden><button id="vdPhoto" type="button" disabled>Rasm qo‘yish</button><button id="vdRemovePhoto" type="button" hidden>Rasmni olib tashlash</button><input id="vdPhotoFile" type="file" accept="image/*" hidden></div></div>'+
     '<div id="vdPeerDetails" class="vd-profile-card"><div><strong id="vdProfileId"></strong><small>Vibe ID</small></div><div id="vdBioRow" hidden><strong id="vdProfileBio"></strong><small>O‘zi haqida</small></div><div id="vdHandleRow" hidden><strong id="vdProfileHandle"></strong><small>Taxallus</small></div><div id="vdPhoneRow" hidden><strong id="vdProfilePhone"></strong><small>Telefon</small></div><div id="vdBirthdayRow" hidden><strong id="vdProfileBirthday"></strong><small>Tug‘ilgan kuni</small></div></div>'+
     '<div id="vdOwnDetails" hidden class="vd-profile-card"><div><span class="vd-label">Mening Vibe ID raqamim</span><button type="button" id="vdCopy" aria-label="Vibe ID ni nusxalash" disabled><b id="vdMine">…</b>'+copyIcon+'</button><button id="vdInvite" class="vd-action" disabled>Taklif havolasini nusxalash</button></div><form id="vdProfileForm"><label for="vdBio">O‘zim haqida</label><textarea id="vdBio" maxlength="160" placeholder="O‘zingiz haqingizda qisqacha"></textarea><label for="vdHandle">Taxallus (ixtiyoriy)</label><input id="vdHandle" maxlength="32" placeholder="Taxallus" autocomplete="off"><label for="vdPhone">Telefon (ixtiyoriy)</label><input id="vdPhone" type="tel" maxlength="25" placeholder="+998 …"><label class="vd-check"><input id="vdShowPhone" type="checkbox"> Suhbatdoshlarga telefonni ko‘rsatish</label><label for="vdBirthday">Tug‘ilgan kun (KK.OO, ixtiyoriy)</label><input id="vdBirthday" maxlength="5" placeholder="11.09" inputmode="decimal"><label class="vd-check"><input id="vdShowBirthday" type="checkbox"> Tug‘ilgan kunni ko‘rsatish</label><button id="vdSaveProfile" class="vd-primary" type="submit">Saqlash</button><small>O‘zingiz qo‘shgan ma’lumotlar Vibe ID orqali siz bilan suhbat ochgan foydalanuvchilarga ko‘rinadi. Telefon va sana faqat ruxsat bersangiz ko‘rinadi.</small></form></div>'+
-    '<div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
+    '<div id="vdRingSettings" class="vd-profile-card" hidden></div><div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
 }
 async function copy(text,notice){
   try{await navigator.clipboard.writeText(text);notice('Nusxalandi.')}
@@ -138,7 +139,7 @@ export async function openDirect({account,page}){
   async function profile(mode){
     if(mode==='peer'&&!selected)return;
     const turn=++profileTurn,target=mode==='own'?device.id:selected.id;profileMode=mode;sharedTab='media';
-    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';
+    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';$('vdRingSettings').hidden=$('vdProfileNav').hidden=mode==='peer';
     if(mode==='own'){paintProfile({id:device.id,name:myName,avatar:myAvatar});for(const input of $('vdProfileForm').elements)input.disabled=true;}else {paintProfile(selected);$('vdProfileMute').querySelector('span').textContent=isMuted(target)?'Yoqish':'Ovoz';}
     for(const b of $('vdShared').querySelectorAll('[data-shared]'))b.setAttribute('aria-pressed',String(b.dataset.shared===sharedTab));
     setView('profile');availability();sharedList();
@@ -159,6 +160,7 @@ export async function openDirect({account,page}){
   const rtc=calls(request,notice,device,packet=>{
     if(online&&ws.readyState===1&&ws.bufferedAmount<64000)ws.send(packet);
   });
+  if(page)mountRingtoneSettings($('vdRingSettings'),rtc.tones);
   async function fileRequest(action,data){
     const r=await fetch('/api/vibe-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:account.initData,action,deviceId:device.id,...data})});
     const result=await r.json();if(!r.ok)throw Error(result.error||'Fayl xizmatida xatolik.');return result;
@@ -499,3 +501,4 @@ export async function openDirect({account,page}){
   window.addEventListener('pagehide',leave);
   await connect();
 }
+

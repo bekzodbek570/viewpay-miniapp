@@ -273,3 +273,10 @@ body.w-service.w-call #vdLobby,body.w-service.w-call #vdThread{
   #vdCall .vd-face{width:56px;height:56px;margin-bottom:8px;font-size:20px}
   #vdCall .vd-call-controls{padding-bottom:8px}
 }
+
+
+#vdRingSettings h3{margin:0 0 8px;font-size:17px}
+#vdRingSettings p{margin:0 0 10px;overflow-wrap:anywhere}
+.vd-ring-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#vdRingSettings small{display:block;opacity:.8}
+#vdRingEnable:not([hidden]){display:block;margin:10px auto;padding:10px 18px;border:1px solid #ffffff80;border-radius:22px;background:#24374a;color:#fff}

@@ -1,4 +1,5 @@
 import {showName} from './name-emoji.js';
+import {createCallTones} from './direct-ring.js';
 
 const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
 const icons={
@@ -64,11 +65,17 @@ export function calls(request,notice,device,send){
     '<div class="vd-streams" hidden><canvas id="vdScreen" hidden></canvas><video id="vdRemote" autoplay playsinline></video><video id="vdLocal" muted autoplay playsinline></video></div>'+
     '<button type="button" id="vdResize" class="vd-call-resize" aria-label="Kichraytirish">'+icons.compact+'</button>'+
     '<div class="vd-call-info"><div class="vd-face" aria-hidden="true"></div><h2 id="vdCaller"></h2><p id="vdState" role="status"></p><p id="vdCameraNotice" role="status" hidden></p></div>'+
-    '<audio id="vdAudio" autoplay></audio><button type="button" id="vdPlay" hidden>Ovozni yoqish</button>'+
+    '<audio id="vdAudio" autoplay></audio><button type="button" id="vdPlay" hidden>Ovozni yoqish</button><button type="button" id="vdRingEnable" hidden>Jiringlashni yoqish</button>'+
     '<div class="vd-call-controls">'+control('Flip','Aylantirish','flip')+control('Camera','Videoni o‘chirish','camera')+control('Mic','Ovozni o‘chirish','mic')+control('Hang','Yakunlash','hang')+control('Pick','Qabul qilish','pick')+'</div></div>';
   document.body.append(dialog);
   const el=id=>dialog.querySelector('#vd'+id);
   const status=text=>el('State').textContent=text;
+  const tones=createCallTones(device.id,{onBlocked:blocked=>{el('RingEnable').hidden=!blocked||!active}});
+  const unlock=()=>tones.unlock();
+  window.addEventListener('pointerdown',unlock,{capture:true,passive:true});
+  window.addEventListener('keydown',unlock,{capture:true,passive:true});
+  window.addEventListener('pagehide',()=>tones.stop(),{once:true});
+  el('RingEnable').onclick=unlock;
   function setControl(id,label,symbol,on){
     const button=el(id);button.setAttribute('aria-label',label);
     button.querySelector('span').textContent=label;button.querySelector('i').innerHTML=icons[symbol];
@@ -101,7 +108,7 @@ export function calls(request,notice,device,send){
   }
   function stop(message,tell=true){
     const c=active;if(!c)return;
-    active=null;c.closed=true;clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);
+    tones.stop();active=null;c.closed=true;clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);
     c.relay?.stop();c.context?.close().catch(()=>{});
     if(tell&&c.id)request('end',{id:c.id}).catch(()=>{});
     c.stream?.getTracks().forEach(t=>t.stop());
@@ -162,7 +169,7 @@ export function calls(request,notice,device,send){
     pc.onconnectionstatechange=()=>{
       if(active!==c||c.relaying)return;
       if(pc.connectionState==='connected'){
-        clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);status('Ulandi');
+        tones.stop();clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);status('Ulandi');
       }else if(pc.connectionState==='failed')switchPath(c);
       else if(pc.connectionState==='disconnected'){
         status('Aloqa tiklanmoqda…');clearTimeout(c.disconnected);
@@ -190,7 +197,7 @@ export function calls(request,notice,device,send){
   }
   async function activateRelay(c){
     if(c.relaying)return;
-    c.relaying=true;clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.timer);
+    tones.stop();c.relaying=true;clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.timer);
     status('Aloqa tiklanmoqda…');
     c.timer=setTimeout(()=>{if(active===c)stop('Aloqa o‘rnatilmadi.')},16000);
     c.pc?.close();el('Play').hidden=true;dialog.classList.remove('vd-has-remote');
@@ -217,17 +224,19 @@ export function calls(request,notice,device,send){
   async function start(peer,kind){
     if(active)return;
     if(!peer.online)return notice('Suhbatdosh saytda emas. Xabar qoldirishingiz mumkin.');
+    tones.stopPreview();tones.unlock();
     const c=active={peer,kind,ice:[]};paint(c,false);
     try{
       if(!await prepare(c))return;
       const {id}=await request('ring',{to:peer.id,kind});
       if(active!==c){request('end',{id}).catch(()=>{});return}
       c.id=id;status('Javob kutilmoqda…');
+      if(!c.accepted)tones.start('outgoing');
     }catch(e){failed(c,e)}
   }
   el('Pick').onclick=async()=>{
     const c=active;if(!c)return;
-    paint(c,false);
+    tones.stop();paint(c,false);
     try{
       if(!await prepare(c))return;
       status('Ulanmoqda…');guard(c);await request('accept',{id:c.id});
@@ -238,6 +247,7 @@ export function calls(request,notice,device,send){
       if(active)return;
       active={...event,ice:[]};paint(active,true);
       status(event.kind==='video'?'Kiruvchi videoqo‘ng‘iroq':'Kiruvchi ovozli qo‘ng‘iroq');
+      tones.start('incoming');
       return;
     }
     const c=active;if(!c||event.id!==c.id)return;
@@ -245,6 +255,7 @@ export function calls(request,notice,device,send){
       stop(({declined:'Qo‘ng‘iroq rad etildi.',timeout:'Javob berilmadi.',other:'Boshqa oynada qabul qilindi.',disconnected:'Suhbatdosh saytdan chiqdi.'})[event.reason]||'Qo‘ng‘iroq yakunlandi.',false);
       return;
     }
+    if(event.event==='accepted'){c.accepted=true;tones.stop()}
     const pc=c.pc;
     try{
       if(event.event==='relay')return await activateRelay(c);
@@ -273,5 +284,6 @@ export function calls(request,notice,device,send){
   }
   // In-flight frames from a previous call are never rendered by the next one.
   function frame(data){active?.relay?.receive(data).catch(()=>{})}
-  return {start,incoming,frame,disconnect:()=>stop('Aloqa uzildi.',false)};
+  return {start,incoming,frame,tones,disconnect:()=>{tones.stop();stop('Aloqa uzildi.',false)}};
 }
+
