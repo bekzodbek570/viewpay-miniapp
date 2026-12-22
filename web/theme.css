@@ -434,3 +434,5 @@ body:is(.w-service,.w-bot) #music.active:has(#musicResults:not(.empty)) #musicNo
 #webAction .ad-field{display:block;color:#e5edf9;font-size:14px;margin:10px 0}
 #webAction .ad-field textarea,#webAction .ad-field select{display:block;width:100%;margin:8px 0;background:#091628;color:#fff;border:1px solid #607493;border-radius:10px;padding:10px;box-sizing:border-box;font:inherit;min-height:44px}
 #webAction .ad-card button{margin:5px 4px 5px 0;max-width:100%;white-space:normal}
+
+.ad-chat{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #ffc978;border-radius:12px;background:#ffce85;color:#201607;font-weight:700;text-decoration:none;margin:6px 0}.ad-card h3,.ad-card p{overflow-wrap:anywhere}

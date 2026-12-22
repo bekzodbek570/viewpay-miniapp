@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {parseCode,validCode} from '../../web/direct-keys.js';
 const orderId=/^[a-f0-9]{32}-[a-f0-9]{32}$/;
 const root='website/ads/orders/', activePath='website/ads/active';
 const prefix=id=>createHash('sha256').update('vibego-ads:'+id).digest('hex').slice(0,32)+'-';
@@ -9,7 +10,39 @@ function link(s){
  if(typeof s!=='string'||s.length>500)return null;
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')&& !/^\d|^localhost|\.local$|\.internal$/i.test(u.hostname)?u.href:null;}catch{return null;}
 }
-function publicView(o){return {title:o.title,description:o.description,url:o.url,expiresAt:o.expiresAt};}
+const categories=new Set(['service','product','business','job','realestate','education','event','other']);
+function phoneNumber(value){
+ if(value==null||value==='')return '';
+ if(typeof value!=='string'||value.length>28||!/^\+?[0-9 ()-]+$/.test(value))return null;
+ const n=value.replace(/[ ()-]/g,'');
+ return /^\+?[0-9]{7,15}$/.test(n)?n:null;
+}
+async function resolveAdvertiser(store,value){
+ if(typeof value!=='string'||value.length>160)return null;
+ const input=value.trim();
+ let id,entry,handle;
+ if(input.startsWith('@')){
+   handle=input.slice(1).toLowerCase();
+   if(!/^[a-z0-9_]{3,32}$/.test(handle))return null;
+   entry=await store.get('direct/handles/'+handle);id=entry?.id;
+ }else{
+   if(input.includes('://')){
+     try{const u=new URL(input);if(u.protocol!=='https:'||!['vibego.uz','www.vibego.uz'].includes(u.hostname)||u.port||u.username||u.password||u.pathname!=='/sayt/call'||!u.hash)return null;}catch{return null;}
+   }else if(!/^[A-Za-z0-9 -]+$/.test(input))return null;
+   id=parseCode(input);
+ }
+ if(!validCode(id))return null;
+ const person=await store.get('direct/people/'+id);
+ if(!person||person.id!==id||!person.owner||!person.publicKey)return null;
+ if(handle&&(person.owner!==entry.owner||String(person.details?.handle||'').toLowerCase()!==handle))return null;
+ // Only the opt-in display identity and public chat ID are copied.
+ return {chatId:id,advertiserName:clean(person.name,82)||'Reklama egasi'};
+}
+function publicView(o){
+ return {title:o.title,description:o.description,url:o.url,expiresAt:o.expiresAt,
+   category:categories.has(o.category)?o.category:'other',company:o.company||'',phone:o.phone||'',address:o.address||'',priceText:o.priceText||'',
+   chatId:validCode(o.chatId)?o.chatId:'',advertiserName:o.advertiserName||''};
+}
 function view(o,now){const {owner,...data}=o;return {...data,status:o.status==='active'&&o.expiresAt<=now?'expired':o.status};}
 export function createSiteAds({open,disabled=async()=>false,now=Date.now}){
  const rates=new Map();let queue=Promise.resolve(),cache=null,loading=null,generation=0;
@@ -62,11 +95,16 @@ export function createSiteAds({open,disabled=async()=>false,now=Date.now}){
      }
      return await serialize(async()=>{
        if(action==='create'){
-         const title=clean(b.title,80),description=clean(b.description,300),url=link(b.url),days=b.days;
-         if(!title||!description||url===null||![1,3,7,30].includes(days))return fail(400,'Sarlavha, tavsif, muddat yoki HTTPS havolani tekshiring.');
+         const title=clean(b.title,80),description=clean(b.description,600),url=link(b.url),days=b.days,category=b.category;
+         const company=clean(b.company??'',100),address=clean(b.address??'',180),priceText=clean(b.priceText??'',70),phone=phoneNumber(b.phone);
+         if(!title||!description||url===null||![1,3,7,30].includes(days)||!categories.has(category)||company===null||address===null||priceText===null||phone===null)return fail(400,'Reklama maydonlarini va telefon raqamini tekshiring.');
+         if(b.contactConsent!==true)return fail(400,'Reklama egasi kontaktlari ommaga ko‘rinishiga roziligini tasdiqlang.');
+         const advertiser=await resolveAdvertiser(store,b.advertiser);
+         if(!advertiser)return fail(400,'Reklama egasining Vibe ID yoki @taxallusi topilmadi. U avval VibeGo chat profilini ochishi kerak.');
+
          const live=await activeOrders(store);
          if(live.length>=30)return fail(409,'Faol reklama limiti to‘lgan.');
-         const stamp=now(),o={id:prefix('admin')+randomUUID().replaceAll('-',''),owner:'admin',title,description,url,days,status:'active',createdAt:stamp,publishedAt:stamp,expiresAt:stamp+days*day};
+         const stamp=now(),o={id:prefix('admin')+randomUUID().replaceAll('-',''),owner:'admin',title,description,url,days,category,company,address,priceText,phone,...advertiser,status:'active',createdAt:stamp,publishedAt:stamp,expiresAt:stamp+days*day};
          // Store the active index first: a partial failure cannot display
          // anything until its verified record exists. No public mutations.
          if(!await store.put(activePath,{ids:[...live.map(x=>x.id),o.id]},true))throw Error();
