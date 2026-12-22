@@ -313,3 +313,37 @@ body.w-service.w-call #vdLobby,body.w-service.w-call #vdThread{
 .vd-request-row>div{display:flex;gap:8px;flex-wrap:wrap}
 .vd-settings-menu button{display:block;width:100%;text-align:left;padding:14px 8px;background:transparent;color:inherit;border:0;border-bottom:1px solid #778ca440;font-weight:600}
 .vd-settings-menu button small{display:block;font-weight:400;margin:4px 0 0 28px;color:var(--vd-muted,#b1c2db)}
+
+/* Settings are a screen of their own, not a long profile form. */
+#webAction.direct-page #vdProfilePage[data-profile-mode=own]{padding-bottom:0;background:#101d2e}
+#webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileHero{padding:18px 14px 20px;background:none;border:0}
+#webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileHero[hidden]{display:none!important}
+#webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileStatus{color:var(--vd-accent,#8ce4c5);font-size:14px;overflow-wrap:anywhere}
+#webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileAvatar{width:88px;height:88px;margin:0 auto 12px;font-size:30px}
+#webAction.direct-page #vdSettingsHeader{position:sticky;z-index:3;top:0;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px;padding:8px 12px;background:#101d2ef5;border-bottom:1px solid #ffffff14;color:#f1f5fb}
+#webAction.direct-page #vdSettingsHeader[hidden]{display:none!important}
+#webAction.direct-page #vdSettingsHeader strong{text-align:center;font-size:17px}
+#webAction.direct-page #vdSettingsHeader button{background:transparent!important;color:inherit;width:42px;height:42px;min-width:0;border-radius:20px;padding:0;display:grid;place-items:center}
+#webAction.direct-page #vdSettingsHeader button[hidden]{display:none!important}
+#webAction.direct-page #vdProfilePage[data-profile-mode=own] .vd-settings-menu{background:transparent;border:0;padding:0;margin:0 12px 16px}
+#webAction.direct-page .vd-settings-group{border-radius:20px;margin:0 0 12px;overflow:hidden;background:#1a2c43;border:1px solid #ffffff12}
+#webAction.direct-page #vdSettingsMenu .vd-setting-row{display:flex;align-items:center;text-align:left;gap:13px;width:100%;border:0;border-radius:0;padding:16px 14px;margin:0;background:transparent;color:inherit;font-size:16px;font-weight:550;min-height:62px}
+#webAction.direct-page #vdSettingsMenu .vd-setting-row+.vd-setting-row{border-top:1px solid #778ca42f}
+#webAction.direct-page #vdSettingsMenu .vd-setting-row:hover,#webAction.direct-page #vdSettingsMenu .vd-setting-row:focus-visible{background:#ffffff0b}
+#webAction.direct-page .vd-setting-icon{display:grid;place-items:center;flex:none;width:26px;height:26px;color:inherit}
+#webAction.direct-page .vd-setting-icon svg{width:24px;height:24px}
+#webAction.direct-page .vd-setting-label{flex:1;min-width:0;overflow-wrap:anywhere}
+#webAction.direct-page #vdSettingsMenu .vd-setting-label small{margin:4px 0 0;font-size:12px;font-weight:400}
+#webAction.direct-page .vd-setting-arrow{font-size:25px;line-height:1;color:#8195ae}
+#webAction.direct-page .vd-settings-content{padding:16px}
+#webAction.direct-page .vd-settings-content h3{margin:0 0 12px}
+#webAction.direct-page .vd-settings-content p{margin:10px 0;line-height:1.55}
+#webAction.direct-page .vd-settings-content .vd-action{display:block;width:100%;margin:8px 0;text-align:left}
+#webAction.direct-page .vd-settings-content a{display:block;margin:10px 0;text-decoration:underline;color:var(--vd-accent,#8ce4c5)}
+#webAction.direct-page[data-low-motion=true] *,#webAction.direct-page[data-low-motion=true] *:before,#webAction.direct-page[data-low-motion=true] *:after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+body[data-scheme=light] #webAction.direct-page #vdProfilePage[data-profile-mode=own]{background:#edf0f3;color:#17212b}
+body[data-scheme=light] #webAction.direct-page #vdSettingsHeader{background:#edf0f3f5;border-bottom-color:#dbe0e6;color:#17212b}
+body[data-scheme=light] #webAction.direct-page .vd-settings-group{background:#fff;border-color:#e5e9ef}
+body[data-scheme=light] #webAction.direct-page #vdSettingsMenu .vd-setting-row:hover,body[data-scheme=light] #webAction.direct-page #vdSettingsMenu .vd-setting-row:focus-visible{background:#f4f7fa}
+body[data-scheme=light] #webAction.direct-page #vdProfilePage[data-profile-mode=own] #vdProfileStatus{color:#168bd1}
+@media(max-width:390px){#webAction.direct-page #vdSettingsMenu .vd-setting-row{font-size:15px;padding:14px 12px;gap:10px}}
