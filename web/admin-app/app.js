@@ -338,6 +338,7 @@ async function show(tab){
     else if(tab==='dating')await datingPage(content,token);
     else if(tab==='stats')await statsPage(content,token);
     else if(tab==='services')await servicesPage(content,token);
+    else if(tab==='ads'){const m=await import('/web/ads.js');if(token===run)await m.mountAds(content,account,()=>{},{admin:true,isCurrent:()=>token===run,call:(action,extra)=>send('/admin-app/api/ads',action,extra)});}
     else if(tab==='support'){const m=await import('/web/support.js');if(token===run)await m.mountSupport(content,account,()=>{},{admin:true,isCurrent:()=>token===run,call:(action,extra)=>send('/admin-app/api/support',action,extra)});}
     else if(tab==='users')await usersPage(content,token);
     else if(tab==='films')await filmsPage(content,token);

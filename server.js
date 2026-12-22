@@ -60,6 +60,7 @@ app.use("/api/youtube",express.json({limit:"16kb"}),express.urlencoded({extended
 app.use("/api/ai-chat",express.json({limit:"12mb"}),express.urlencoded({extended:false,limit:"12mb"}));
 app.use("/api/ai",express.json({limit:"850kb"}),express.urlencoded({extended:false,limit:"850kb"}));
 app.use("/api/nearby-places",express.json({limit:"1kb"}));
+app.use("/api/site-ads",express.json({limit:"4kb"}));
 app.use("/api/site-support",express.json({limit:"8kb"}));
 app.use("/api/site-service-open",express.json({limit:"1kb"}));
 app.use("/api/site-moderation",express.json({limit:"6kb"}));

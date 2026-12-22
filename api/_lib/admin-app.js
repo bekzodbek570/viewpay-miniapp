@@ -58,6 +58,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
     ['films',new Set(['list','create','edit','prepare-upload','finish-upload','part-url','complete-multipart','cancel-upload','publish','hide','remove']),legacy.films],
     ['service-controls',new Set(['list','set']),legacy.serviceControls],
     ['stats',new Set(['today']),legacy.stats],
+    ['ads',new Set(['list','quote','publish','stop','reject']),legacy.ads],
     ['support',new Set(['list','get','read','reply','resolve','reopen']),legacy.support],
     ['users',new Set(['list']),legacy.users],
     ['premium',new Set(['plans','prices']),legacy.premium]
@@ -73,6 +74,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
       // This value comes exclusively from a server-verified owner session.
       req.vibeAdminAppUser={id:owner};
       if(name==='support')req.siteSupportAdmin=true;
+      if(name==='ads')req.siteAdsAdmin=true;
       req.siteViewer={id:owner};
       req.siteActive=()=>true;
       delete body.initData;

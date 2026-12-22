@@ -420,3 +420,17 @@ body:is(.w-service,.w-bot) #music.active:has(#musicResults:not(.empty)) #musicNo
 @media(max-width:350px){
   body:is(.w-service,.w-bot) #music.active #musicArtistList{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Compact advertising cards with visible sponsorship label. */
+#wSponsored[hidden]{display:none!important}
+#wSponsored{margin:12px 0}
+#wSponsored .ad-card{background:#122137;border:1px solid #536783;color:#fff;border-radius:16px;padding:12px 15px;overflow-wrap:anywhere}
+#wSponsored h3,#wSponsored p{margin:5px 0}
+#wSponsored p{font-size:.85rem;color:#dce7f7}
+#wSponsored .ad-badge{font-size:.72rem;color:#ffd282;letter-spacing:.03em}
+.ad-link{display:block;color:#ffcf80;text-decoration:underline;overflow-wrap:anywhere;padding:7px 0}
+[data-service="ads"] .w-pic{font-size:clamp(35px,10vw,62px)}
+#webAction .ad-card{border:1px solid #526986;border-radius:16px;padding:13px;margin:12px 0;overflow-wrap:anywhere}
+#webAction .ad-field{display:block;color:#e5edf9;font-size:14px;margin:10px 0}
+#webAction .ad-field textarea,#webAction .ad-field select{display:block;width:100%;margin:8px 0;background:#091628;color:#fff;border:1px solid #607493;border-radius:10px;padding:10px;box-sizing:border-box;font:inherit;min-height:44px}
+#webAction .ad-card button{margin:5px 4px 5px 0;max-width:100%;white-space:normal}

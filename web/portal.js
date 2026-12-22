@@ -354,6 +354,7 @@ function mountUnified(){
     if(!key){
       void fetch('/api/site-service-open',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',keepalive:true,body:'{"id":"home"}'}).catch(()=>{});
       surface.hidden=false;baseGo('wHomeSurface');
+      import('./ads.js').then(m=>m.mountHomeAd($('wSponsored'))).catch(()=>{});
       document.title='VibeGo.uz — Hammasi bir joyda!';
       window.go=next=>next==='home'?show(''):supported(next)?show(next):location.assign(path(next));
       window.dispatchEvent(new Event('hashchange'));

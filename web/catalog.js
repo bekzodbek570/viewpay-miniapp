@@ -26,6 +26,7 @@ export const services=[
  ['settings','Sozlamalar','Profil va shaxsiy ma’lumotlar','Kundalik','muted',true],
 ];
 export const websiteOnlyServices=[
+ ['ads','Reklama','Reklama berish va buyurtmalar','Kundalik','orange'],
  ['support','Adminga yozish','Yordam, shikoyat va javoblar','Muloqot','teal',true],
  ['premium','Premium','Kunlik topshiriqlar va V Coin','Kundalik','amber'],
  ['invite','Do‘stlarni taklif qilish','Shaxsiy havola va takliflar soni','Muloqot','pink'],

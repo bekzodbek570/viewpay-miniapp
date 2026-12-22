@@ -41,7 +41,11 @@ export function openService(id,user,signIn,router=null){
       }catch{}
     }
     const local={rank:window.vpOpenLeaderboard};
-    if(id==='support'){
+    if(id==='ads'){
+      sharedGo('webAction'); servicePage.classList.add('w-referral-page');
+      servicePage.textContent='Reklamalar yuklanmoqda…';
+      import('./ads.js').then(m=>m.mountAds(servicePage,window.VIBE_WEB.account,signIn,{isCurrent:()=>window.VIBE_WEB.id==='ads'&&servicePage.isConnected})).catch(()=>{servicePage.textContent='Reklama ochilmadi. Sahifani yangilang.'});
+    }else if(id==='support'){
       sharedGo('webAction'); servicePage.classList.add('w-referral-page');
       servicePage.textContent='Murojaatlar yuklanmoqda…';
       import('./support.js').then(m=>m.mountSupport(servicePage,window.VIBE_WEB.account,signIn)).catch(()=>{servicePage.textContent='Murojaatlar ochilmadi. Sahifani yangilang.'});
@@ -123,10 +127,10 @@ export function openService(id,user,signIn,router=null){
     const preview=standalone&&['videos','translator'].includes(id)?$(id):null;
     if(preview){preview.inert=true;preview.classList.add('active')}
     // These website views do not use the legacy Telegram wallet.
-    const load=standalone&&['call','videos','translator','invite','registrations','support'].includes(id)?Promise.resolve():window.loadUser();
+    const load=standalone&&['call','videos','translator','invite','registrations','support','ads'].includes(id)?Promise.resolve():window.loadUser();
     load.finally(async()=>{
       if(!$('webTop'))return;
-      if(!['policy','support'].includes(id))await window.vbInitRegistration();
+      if(!['policy','support','ads'].includes(id))await window.vbInitRegistration();
       if($('webTop')){
         if(!['call','policy'].includes(id))window.dispatchEvent(new Event('vibe-direct-ready'));
         if(preview)preview.inert=false;
