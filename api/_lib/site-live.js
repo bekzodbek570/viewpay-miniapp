@@ -3,6 +3,7 @@ import {WebSocketServer} from 'ws';
 import {prepareRegistration} from '../profile.js';
 import {directAdminKey} from './direct-permissions.js';
 import {createRateGuard} from './request-security.js';
+import {liveGiftCatalog,WalletError} from './site-premium.js';
 
 // A deliberately small peer-to-peer pilot. This server relays signalling only,
 // never live audio/video data, stores no recordings, and obtains no TURN creds.
@@ -30,10 +31,13 @@ function description(value,type){
   return {type,sdp:s};
 }
 const safeActive=(c,cookie=null)=>{try{return !!c?.active?.(cookie)}catch{return false}};
-export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL||'',now=Date.now,limits=liveLimits}={}){
+export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL||'',now=Date.now,limits=liveLimits,sendLiveGift=null,onStart=null}={}){
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:32768});
   const tickets=new Map(),clients=new Set();
   const permit=createRateGuard({now,perKey:8,global:320,maxKeys:512});
+  const giftPermit=createRateGuard({now,perKey:8,global:80,maxKeys:256});
+  const giftInFlight=new Set(),giftKinds=new Map(liveGiftCatalog.map(g=>[g.id,g]));
+  const giftsEnabled=typeof sendLiveGift==='function';
   let stream=null;
   async function owner(id){
     if(id===String(ownerId))return true;
@@ -66,6 +70,10 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
   function participant(c){return !!stream&&(stream.host===c||[...stream.peers.values()].some(p=>p.client===c));}
   function social(event){if(!stream)return;send(stream.host,event);for(const p of stream.peers.values())send(p.client,event);}
   function snapshot(c){if(stream&&participant(c))send(c,{event:'social',comments:stream.comments,commentsEnabled:stream.commentsEnabled,hearts:stream.hearts});}
+  function publicStatus(_req,res){
+    prune();res.setHeader('Cache-Control','public, max-age=3');
+    return res.json(stream?{live:true,startedAt:stream.startedAt,endsAt:stream.endsAt}:{live:false});
+  }
   function activity(c){
     // Keep counters per authenticated account across brief disconnect/rejoin,
     // not per tab. Old spectators expire; the map can never grow unbounded.
@@ -94,16 +102,50 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
     }
   }
   function fail(c,error){send(c,{event:'error',error})}
+  async function gift(c,q){
+    const nonce=typeof q.nonce==='string'&&/^[a-f0-9]{32,64}$/.test(q.nonce)?q.nonce:null;
+    const kind=giftKinds.get(q.giftId);
+    const reject=(error,retryable=false)=>send(c,{event:'gift-error',nonce,error,retryable});
+    if(!giftsEnabled||!nonce||!kind||!validToken(q.id)||q.confirm!==true||c.admin)return reject('Sovg‘a amalini tekshiring.');
+    if(!giftPermit(c.id)||giftInFlight.has(c.id)||giftInFlight.size>=32)return reject('Sovg‘a hisoblanmoqda yoki limitga yetildi. Biroz kuting.',true);
+    const valid=()=>safeActive(c)&&c.ws.readyState===1;
+    async function authorize({sender,streamId}){
+      prune();const current=stream;
+      if(!valid()||sender!==c.id||streamId!==q.id||current?.id!==streamId||current.host===c||!current.host.admin||![...current.peers.values()].some(p=>p.client===c&&p.hostReady&&p.viewerReady))return false;
+      const verified=await owner(current.host.id).catch(()=>false);prune();
+      return verified===true&&valid()&&stream===current&&safeActive(current.host)&&current.host.ws.readyState===1&&[...current.peers.values()].some(p=>p.client===c&&p.hostReady&&p.viewerReady);
+    }
+    giftInFlight.add(c.id);
+    try{
+      // A retry can recover a previously committed receipt, even after the
+      // room closes. The wallet's authorize callback forbids any new debit
+      // outside a valid current viewer seat with confirmed media readiness and verified broadcaster.
+      const result=await sendLiveGift({sender:c.id,streamId:q.id,giftId:kind.id,nonce,valid,authorize});
+      const receipt=result?.gift;
+      if(!receipt||receipt.giftId!==nonce||receipt.sender!==c.id||receipt.streamId!==q.id||receipt.kind!==kind.id||receipt.cost!==kind.cost||!Number.isSafeInteger(receipt.balanceAfter)||receipt.balanceAfter<0||typeof result.replayed!=='boolean')return reject('Sovg‘a tasdiqlanmadi. Natijani qayta tekshiring.',true);
+      // No balance, IDs or request nonce are ever included in a room event.
+      if(!result.replayed&&stream?.id===q.id){social({event:'gift',gift:{kind:kind.id,name:c.name,emoji:kind.emoji,label:kind.label,cost:kind.cost}});}
+      send(c,{event:'gift-receipt',nonce,kind:kind.id,cost:kind.cost,balanceAfter:receipt.balanceAfter,replayed:result.replayed});
+    }catch(error){
+      const code=error instanceof WalletError?error.code:503,message=String(error?.message||'');
+      if(code===402||code===409&&message==='V Coin yetarli emas.')return reject('V Coin yetarli emas.');
+      if(code===400||code===403&&['Sovg‘a faqat faol LIVE tomoshabiniga ruxsat etiladi.','Avval ro‘yxatdan o‘ting.','Administrator o‘z LIVE efiriga sovg‘a jo‘natmaydi.'].includes(message))return reject('Sovg‘a yuborilmadi. Faol efirga qo‘shiling va hisobni tekshiring.');
+      return reject('Sovg‘a holatini tasdiqlab bo‘lmadi. Shu amalni qayta tekshiring.',true);
+    }finally{giftInFlight.delete(c.id);}
+  }
   async function handle(c,q){
     prune();
     if(q.action==='status'){send(c,state(c));return}
+    if(q.action==='gift')return gift(c,q);
     if(q.action==='start'){
       if(!c.admin)return fail(c,'Faqat administrator efir boshlashi mumkin.');
       let verified;try{verified=await owner(c.id)}catch{return fail(c,'Administrator hisobini tekshirib bo‘lmadi.');}
       if(!verified||!safeActive(c)||c.ws.readyState!==1)return fail(c,'Faqat administrator efir boshlashi mumkin.');
       prune();if(stream)return fail(c,'Jonli efir allaqachon ketmoqda.');
       const startedAt=now();stream={id:token(),host:c,startedAt,endsAt:startedAt+limits.durationMs,peers:new Map(),comments:[],commentsEnabled:true,hearts:0,activities:new Map()};
-      send(c,{event:'started',id:stream.id});snapshot(c);publish();return;
+      send(c,{event:'started',id:stream.id});snapshot(c);publish();
+      const event={id:stream.id,startedAt:stream.startedAt,endsAt:stream.endsAt};
+      if(typeof onStart==='function')void Promise.resolve().then(()=>onStart(event)).catch(()=>{});return;
     }
     if(q.action==='end'){
       if(!c.admin||stream?.host!==c)return fail(c,'Bu efirni tugatish huquqingiz yo‘q.');
@@ -194,7 +236,7 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
         if(ticket.admin&&clients.size>=limits.connections+1)return ws.close(4008);
         if([...clients].filter(x=>x.id===ticket.id).length>=2)return ws.close(4008);
         clearTimeout(handshake);c={...ticket,ws,alive:true};clients.add(c);
-        send(c,{event:'ready',admin:c.admin});prune();send(c,state(c));return;
+        send(c,{event:'ready',admin:c.admin,gifts:giftsEnabled?liveGiftCatalog:[]});prune();send(c,state(c));return;
       }
       if(!safeActive(c))return ws.close(4001);
       const t=now();budget=Math.min(24,budget+Math.max(0,t-last)/1500);last=t;budget-=q.action==='heart'?0.25:q.action==='status'||q.action==='media-ready'||q.action==='media-stopped'?0.5:1;
@@ -211,5 +253,5 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
       c.alive=false;c.ws.ping();
     }
   },5000);timer.unref();
-  return {connect,upgrade,close(){clearInterval(timer);end('disconnected');for(const ws of hub.clients)ws.terminate();hub.close()}};
+  return {connect,upgrade,publicStatus,close(){clearInterval(timer);end('disconnected');for(const ws of hub.clients)ws.terminate();hub.close()}};
 }

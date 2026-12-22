@@ -3,6 +3,7 @@ import {startPrivateBackups,backupReady} from "./api/_lib/private-backup.js";
 import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
 import { createSiteChat } from "./api/vibe-chat.js";
 import { createSiteLive } from "./api/_lib/site-live.js";
+import { createLivePush } from "./api/_lib/live-push.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
 import { installPortal } from "./api/_lib/web-portal.js";
@@ -70,6 +71,7 @@ app.use("/admin-app/api/dating",express.json({limit:"16kb"}));
 app.use("/admin-app/api",express.json({limit:"16kb"}));
 app.use("/api/site-premium",express.json({limit:"6kb"}));
 app.use("/api/site-live",express.json({limit:"4kb"}));
+app.use("/api/site-live-push",express.json({limit:"6kb"}));
 app.use("/api/stories",express.json({limit:"4300kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
 app.use("/api/site-feed",express.json({limit:"1450kb"}));
@@ -80,10 +82,13 @@ app.use("/api/life",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
-const {nameEmoji} = installPortal(app);
+const {nameEmoji,sendLiveGift} = installPortal(app);
 const siteChat = createSiteChat({nameEmoji});
-const siteLive = createSiteLive();
+const livePush = createLivePush();
+const siteLive = createSiteLive({sendLiveGift,onStart:stream=>livePush.notify(stream)});
 app.post("/api/site-live",siteLive.connect);
+app.get("/api/site-live/status",siteLive.publicStatus);
+app.post("/api/site-live-push",livePush.handler);
 
 async function configureTelegram() {
   if (!BOT_TOKEN) {

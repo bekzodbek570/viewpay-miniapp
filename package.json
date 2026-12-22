@@ -10,29 +10,30 @@
     "build:firebase": "esbuild scripts/firebase-sdk-entry.js --bundle --minify --format=esm --platform=browser --target=es2020 --legal-comments=inline --outfile=web/firebase-sdk.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1195.0",
+    "@aws-sdk/s3-request-presigner": "3.1195.0",
     "@simplewebauthn/server": "13.3.2",
     "@supabase/supabase-js": "^2.45.0",
     "dejavu-fonts-ttf": "2.37.3",
     "docx": "9.5.1",
     "express": "^4.21.2",
+    "firebase-admin": "14.7.0",
     "geoip-country": "5.0.202612190236",
     "hls.js": "1.7.5",
     "pdfjs-dist": "4.10.38",
     "pdfkit": "0.17.2",
     "pptxgenjs": "4.0.1",
+    "web-push": "3.6.7",
     "wordnet-db": "3.1.14",
     "write-excel-file": "2.3.8",
-    "ws": "^8.18.3",
-    "firebase-admin": "14.7.0",
-    "@aws-sdk/client-s3": "3.1195.0",
-    "@aws-sdk/s3-request-presigner": "3.1195.0"
+    "ws": "^8.18.3"
   },
   "engines": {
     "node": "22.x"
   },
   "devDependencies": {
-    "firebase": "13.5.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1"
   },
   "overrides": {
     "pptxgenjs": {

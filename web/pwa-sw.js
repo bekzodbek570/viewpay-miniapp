@@ -15,3 +15,20 @@ self.addEventListener('fetch', event => {
     {status:503, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
   )));
 });
+
+// Only the approved VibeGo LIVE alert is supported. Never open external URLs.
+self.addEventListener('push', event => {
+ let payload;try{payload=event.data?.json();}catch{return;}
+ if(payload?.url!=='/sayt/live'||payload?.tag!=='vibego-live')return;
+ event.waitUntil(self.registration.showNotification('VibeGo LIVE 🔴',{
+  body:'Administrator jonli efirni boshladi. Tomosha qilish uchun bosing.',icon:'/web/pwa-192.png',badge:'/web/pwa-192.png',tag:'vibego-live',data:{url:'/sayt/live'},renotify:false
+ }));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();if(event.notification.data?.url!=='/sayt/live')return;
+ event.waitUntil((async()=>{const url=new URL('/sayt/live',self.location.origin).href;
+  const all=await clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of all)if(client.url===url&&'focus' in client)return client.focus();
+  return clients.openWindow(url);
+ })());
+});

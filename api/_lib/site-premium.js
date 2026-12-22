@@ -5,6 +5,13 @@ import {isMemberId} from './site-referrals.js';
 
 const root='website/vcoin/';
 export const periods=[1,3,6,12,24];
+// The only purchasable LIVE gifts: fixed VC prices shared with the live UI.
+export const liveGiftCatalog=Object.freeze([
+  Object.freeze({id:'rose',emoji:'🌹',label:'Atirgul',cost:1}),
+  Object.freeze({id:'heart',emoji:'💖',label:'Yurak',cost:5}),
+  Object.freeze({id:'star',emoji:'⭐',label:'Yulduz',cost:10}),
+  Object.freeze({id:'crown',emoji:'👑',label:'Toj',cost:25}),
+]);
 const defaultPrices=[300,810,1500,2700,4800];
 const dayOf=t=>new Date(t+5*3600000).toISOString().slice(0,10);
 const daily=[
@@ -23,7 +30,8 @@ function apply(row,event){
   }
   // Gift audit identifiers remain in immutable server ledger events, not in
   // the recipient's public wallet response.
-  const visible=event.type==='gift'?{version:event.version,type:'gift',at:event.at,delta:event.delta}:event;
+  const visible=event.type==='gift'?{version:event.version,type:'gift',at:event.at,delta:event.delta}:
+    event.type==='live_gift'?{version:event.version,type:'live_gift',at:event.at,delta:event.delta,kind:event.kind}:event;
   next.history=[{...visible,balance:next.balance},...row.history].slice(0,20);
   return next;
 }
@@ -31,7 +39,7 @@ const fresh=()=>({version:0,balance:0,until:0,history:[]});
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const amount=v=>Number.isSafeInteger(v)&&v>0&&v<=100000000;
 const stale='Ma’lumot yangilandi. Hamyonni qayta oching.';
-class WalletError extends Error{
+export class WalletError extends Error{
   constructor(code,message){super(message);this.code=code}
 }
 function check(condition,code=400,message='Ma’lumotni tekshiring.'){
@@ -229,6 +237,102 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     }));
     return {items:rows.filter(Boolean),offset,next:refs.length>size?offset+size:null};
   }
+  // LIVE gifts are earned-coin spending (a virtual reaction), not a wallet
+  // transfer or an owner mint. Only the authenticated live module receives
+  // this function; the public wallet handler never dispatches this operation.
+  const liveRequest=nonce=>root+'live-gift-requests/'+nonce;
+  const liveReceiptKey=nonce=>root+'live-gift-receipts/'+nonce;
+  const liveMatches=(r,nonce,sender,streamId,kind,cost)=>r?.giftId===nonce&&r.sender===sender&&r.recipient===String(adminId)&&r.streamId===streamId&&r.kind===kind&&r.cost===cost;
+  function validLiveReceipt(r,claim){
+    return liveMatches(r,claim.giftId,claim.sender,claim.streamId,claim.kind,claim.cost)&&Number.isSafeInteger(r.version)&&r.version>0&&Number.isSafeInteger(r.balanceAfter)&&r.balanceAfter>=0&&Number.isFinite(r.at);
+  }
+  async function loadLiveEvent(store,claim,row){
+    const first=claim.firstVersion,last=row.version;
+    check(Number.isSafeInteger(first)&&first>0&&first<=last+1,503,stale);
+    check(last-first<1000,503,'Oldingi LIVE sovg‘asi tekshiruvni talab qiladi. Yangi so‘rov yubormang.');
+    for(let version=first;version<=last;version++){
+      const event=await store.get(root+'accounts/'+claim.sender+'/events/'+version);
+      check(event?.version===version,503,stale);
+      if(event.type==='live_gift'&&event.giftId===claim.giftId){
+        check(validLiveReceipt(event,claim)&&event.delta===-claim.cost,503,stale);return event;
+      }
+    }
+    return null;
+  }
+  async function finishLiveReceipt(store,claim,event){
+    const receipt={giftId:claim.giftId,streamId:claim.streamId,sender:claim.sender,recipient:claim.recipient,kind:claim.kind,cost:claim.cost,at:event.at,version:event.version,balanceAfter:event.balanceAfter};
+    check(validLiveReceipt(receipt,claim),503,stale);
+    const saved=await store.put(liveReceiptKey(claim.giftId),receipt,false);
+    if(!saved){
+      const existing=await store.get(liveReceiptKey(claim.giftId));
+      check(validLiveReceipt(existing,claim)&&existing.version===receipt.version&&existing.balanceAfter===receipt.balanceAfter,503,stale);return existing;
+    }
+    return receipt;
+  }
+  async function sendLiveGift({sender,streamId,giftId,nonce,valid,authorize}={}){
+    try{
+      const gift=liveGiftCatalog.find(g=>g.id===giftId);
+      check(isMemberId(sender)&&sender!==String(adminId)&&typeof streamId==='string'&&/^[A-Za-z0-9_-]{16,96}$/.test(streamId)&&gift&&typeof nonce==='string'&&/^[a-f0-9]{32,64}$/.test(nonce),400,'LIVE sovg‘asi ma’lumoti noto‘g‘ri.');
+      const active=()=>typeof valid==='function'&&valid()===true;
+      check(active()&&typeof authorize==='function',401,'Avval saytga kiring.');
+      const assertLive=async()=>{
+        check(active(),401,'Saytga qayta kiring.');
+        check(await authorize({sender,streamId})===true,403,'Sovg‘a faqat faol LIVE tomoshabiniga ruxsat etiladi.');
+        check(active(),401,'Saytga qayta kiring.');
+      };
+      const {store}=await open();
+      return await lock(sender,async()=>{
+        check(active(),401,'Saytga qayta kiring.');
+        let claim=await store.get(liveRequest(nonce)),row=null;
+        const same=r=>liveMatches(r,nonce,sender,streamId,giftId,gift.cost);
+        if(claim){
+          check(same(claim),409,'Bu amal ID si boshqa LIVE sovg‘asi uchun band.');
+          const receipt=await store.get(liveReceiptKey(nonce));
+          if(receipt){check(active()&&validLiveReceipt(receipt,claim),403,stale);return {gift:receipt,replayed:true};}
+          row=await state(store,sender);
+          const known=await loadLiveEvent(store,claim,row);
+          // Returning a receipt for a verified, already-committed event is
+          // safe even if that broadcast ended after the original request.
+          if(known){check(active(),401,'Saytga qayta kiring.');return {gift:await finishLiveReceipt(store,claim,known),replayed:true};}
+        }
+        await assertLive();
+        check((await store.get('members/'+sender))?.birthDate,403,'Avval ro‘yxatdan o‘ting.');
+        check(!await ownerEntitlement(store,sender),403,'Administrator o‘z LIVE efiriga sovg‘a jo‘natmaydi.');
+        row=await state(store,sender);
+        if(!claim){
+          check(row.balance>=gift.cost,409,'V Coin yetarli emas.');
+          check(Number.isSafeInteger(row.version+1),409,stale);
+          const candidate={giftId:nonce,streamId,sender,recipient:String(adminId),kind:giftId,cost:gift.cost,at:now(),firstVersion:row.version+1};
+          if(await store.put(liveRequest(nonce),candidate,false))claim=candidate;
+          else claim=await store.get(liveRequest(nonce));
+          check(same(claim),409,'Bu amal ID si boshqa LIVE sovg‘asi uchun band.');
+        }
+        const receipt=await store.get(liveReceiptKey(nonce));
+        if(receipt){check(active()&&validLiveReceipt(receipt,claim),403,stale);return {gift:receipt,replayed:true};}
+        // Another instance may have reached the same wallet while the live
+        // check or the immutable request create was in flight.
+        row=await state(store,sender);
+        let event=await loadLiveEvent(store,claim,row);
+        if(event){check(active(),401,'Saytga qayta kiring.');return {gift:await finishLiveReceipt(store,claim,event),replayed:true};}
+        check(row.balance>=gift.cost,409,'V Coin yetarli emas.');
+        // Reconfirm the live attendee immediately before the immutable debit.
+        await assertLive();
+        const change={type:'live_gift',at:now(),delta:-gift.cost,giftId:nonce,streamId,sender,recipient:String(adminId),kind:giftId,cost:gift.cost,balanceAfter:row.balance-gift.cost};
+        try{await commit(store,sender,row,change,active)}catch(error){
+          if(error instanceof WalletError&&error.code===409){
+            row=await state(store,sender);event=await loadLiveEvent(store,claim,row);
+            if(event){check(active(),401,'Saytga qayta kiring.');return {gift:await finishLiveReceipt(store,claim,event),replayed:true};}
+          }
+          throw error;
+        }
+        event={...change,version:row.version+1};
+        return {gift:await finishLiveReceipt(store,claim,event),replayed:false};
+      });
+    }catch(error){
+      if(error instanceof WalletError)throw error;
+      throw new WalletError(503,'LIVE sovg‘asi natijasi tasdiqlanmadi. Shu amalni qayta tekshiring.');
+    }
+  }
   async function action(store,q,who,valid){
     const admin=who===adminId;
     if(q.action==='plans')return forSale(await plan(store));
@@ -298,5 +402,5 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
       return res.status(503).json({error:'Hamyon holatini tekshirib bo‘lmadi. Sahifani yangilang.'});
     }
   }
-  return {handler,active,membership};
+  return {handler,active,membership,sendLiveGift};
 }

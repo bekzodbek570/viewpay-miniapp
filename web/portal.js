@@ -8,6 +8,8 @@ import {fastRoutes} from './catalog.js';
 const $=id=>document.getElementById(id);
 let {id}=window.VIBE_WEB;
 let account=window.VIBE_WEB.account, signed=account?.initDataUnsafe.user;
+import('./live-alert.js').then(m=>m.mountLiveAlerts()).catch(()=>{});
+if(signed)import('./live-push.js').then(m=>{const parent=document.getElementById('wDrawer');if(parent)m.mountLivePush(parent,account);}).catch(()=>{});
 const login=$('wAuth');
 let personal=siteProfile(account,post);
 const profileReady=personal.load();
