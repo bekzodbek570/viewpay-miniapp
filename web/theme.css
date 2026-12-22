@@ -436,3 +436,8 @@ body:is(.w-service,.w-bot) #music.active:has(#musicResults:not(.empty)) #musicNo
 #webAction .ad-card button{margin:5px 4px 5px 0;max-width:100%;white-space:normal}
 
 .ad-chat{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #ffc978;border-radius:12px;background:#ffce85;color:#201607;font-weight:700;text-decoration:none;margin:6px 0}.ad-card h3,.ad-card p{overflow-wrap:anywhere}
+
+/* Website hero no longer includes a service-search field; bot stays unchanged. */
+.w-home .w-hero.w-no-search h1{margin-bottom:0}
+.w-hero.w-no-search .w-scenes{bottom:0}
+body.w-home.ws-search-only .w-hero.w-no-search{display:none}

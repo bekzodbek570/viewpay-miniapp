@@ -16,3 +16,24 @@ test('existing website shortcuts replace only the duplicate settings entry',()=>
  assert.deepEqual(shortcutsFor(['books','tv','settings','ai']),['books','tv','talaba','ai']);
  assert.deepEqual(shortcutsFor(['books','tv','settings','ai'],true),['books','tv','settings','ai']);
 });
+
+test('website removes only the directory search, Telegram keeps it',()=>{
+ const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
+ const preview=directoryPreview(directory);
+ assert.doesNotMatch(preview,/id="w(?:Query|Search|Clear)"/);
+ assert.match(preview,/class="w-hero w-no-search"/);
+ assert.match(directory,/id="wQuery"/);
+ assert.match(preview,/id="wGrid"/);
+});
+
+test('all website service symbols have a glass icon and valid SVG reference',()=>{
+ const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
+ const symbols=readFileSync(new URL('../web/symbols.svg',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../web/personal.css',import.meta.url),'utf8');
+ const html=directoryPreview(directory);
+ const icons=[...html.matchAll(/w-glass-pic" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="\/web\/symbols\.svg#([^"]+)"/g)];
+ assert.equal(icons.length,websiteServices.length-1);
+ for(const [,key] of icons)assert.ok(symbols.includes('id="'+key+'"'),key);
+ assert.match(css,/#wHomeSurface \.w-card/);
+ assert.match(css,/backdrop-filter:blur\(5px\)/);
+});

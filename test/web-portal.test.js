@@ -328,9 +328,10 @@ test('Telegram and the website share one directory while preserving native launc
   for(const entry of [bot,website]){
     assert.ok(entry.includes(entry===website?directoryPreview(directory):directory));
     assert.equal(entry.match(/id="wGrid"/g).length,1);
-    for(const id of ['wHero','wScene','wTimeDialog','wShortcuts','wEditDialog','wQuery']){
+    for(const id of ['wHero','wScene','wTimeDialog','wShortcuts','wEditDialog']){
       assert.ok(entry.includes('id="'+id+'"'));
     }
+    assert.equal(entry.includes('id="wQuery"'),entry===bot);
     if(entry===website)assert.match(entry,/rel="modulepreload" href="\/web\/v\/[a-f0-9]{20}\/directory.js"/);
     else assert.ok(entry.includes('rel="modulepreload" href="/web/directory.js"'));
     if(entry===website){assert.match(entry.slice(0,entry.indexOf('</head>')),/<link rel="stylesheet" href="\/web\/v\/[a-f0-9]{20}\/app.css" data-vibe-style>/);assert.match(entry,/id="wHomeSurface" class="page active"/);}

@@ -140,7 +140,7 @@ export function personalMenu(profile,signed){
       const empty=$('wEmpty');
       empty.hidden=false;
       empty.querySelector('h3').textContent='Xizmatlar yashirilgan';
-      empty.querySelector('p').textContent='Xizmatlarni qidiruv orqali topishingiz yoki menyuga qaytarishingiz mumkin.';
+      empty.querySelector('p').textContent='Xizmatlarni menyu sozlamalaridan qaytarishingiz mumkin.';
       const a=document.createElement('a');a.href='/sayt/settings#menu';a.textContent='Menyuni sozlash';
       empty.querySelector('p').append(document.createElement('br'),a);
       empty.querySelector('button').hidden=true;

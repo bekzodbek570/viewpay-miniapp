@@ -28,7 +28,9 @@ export function shortcutsFor(keys,bot=false){
   }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
-function picture(key){
+const glassAlt=new Set(['ads','support','premium','invite','weather','ramadan','live']);
+function picture(key,glass=false){
+  if(glass)return '<span class="w-pic w-glass-pic" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="/web/symbols.svg#'+(glassAlt.has(key)?'glass-':'')+key+'"/></svg></span>';
   const [x,y]=positions[key]||[];
   if(key==='ads')return '<span class="w-pic" aria-hidden="true">📣</span>';
   if(key==='support')return '<span class="w-pic" aria-hidden="true">💬</span>';
@@ -41,10 +43,12 @@ function picture(key){
 export function directoryPreview(template){
   const card=(key,quick)=>{
     const [,title,,,hue]=lookup.get(key);
-    return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
+    return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key,true)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
   };
   return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
     .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>Hammasi <em>bir joyda!</em></h1>')
+    .replace('class="w-hero" id="wHero"','class="w-hero w-no-search" id="wHero"')
+    .replace(/<form class="w-search"[^>]*>[\s\S]*?<\/form>/,'')
     .replace('id="wShortcuts"></div>','id="wShortcuts">'+defaults.map(k=>card(k,true)).join('')+'</div>')
     .replace('id="wGrid" aria-live="polite"></div>','id="wGrid" aria-live="polite">'+order.filter(k=>listed(k)&&!defaults.includes(k)).map(k=>card(k,false)).join('')+'</div>');
 }
@@ -54,7 +58,7 @@ function button(label){
   b.textContent=label;
   return b;
 }
-function mountEditor(ordered,getQuick,apply){
+function mountEditor(ordered,getQuick,apply,glass=false){
   const dialog=$('wEditDialog'),slots=$('wSlots'),options=$('wOptions');
   let draft,index=0;
   function refresh(){
@@ -63,7 +67,7 @@ function mountEditor(ordered,getQuick,apply){
       const [,title,,,hue]=lookup.get(key);
       const slot=button('');
       slot.className='w-'+hue;
-      slot.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
+      slot.innerHTML=picture(key,glass)+'<b>'+(labels[key]||title)+'</b>';
       slot.setAttribute('aria-pressed',String(i===index));
       slot.onclick=()=>{index=i;refresh();slots.children[i].focus({preventScroll:true})};
       slots.append(slot);
@@ -78,7 +82,7 @@ function mountEditor(ordered,getQuick,apply){
     const option=button('');
     option.dataset.key=key;
     option.className='w-'+hue;
-    option.innerHTML=picture(key)+'<span>'+title+'</span><b></b>';
+    option.innerHTML=picture(key,glass)+'<span>'+title+'</span><b></b>';
     option.onclick=()=>{
       const previous=draft.indexOf(key);
       if(previous>=0)draft[previous]=draft[index];
@@ -108,7 +112,7 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     quick=shortcutsFor(draft,bot);
     try{localStorage.setItem(storageKey,JSON.stringify(quick))}catch{}
     draw();
-  });
+  },!bot);
   for(const picker of [$('wEditDialog'),$('wTimeDialog')]){
     picker.querySelector('.w-close').onclick=()=>picker.close();
     picker.onclick=event=>{
@@ -145,7 +149,7 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     link.dataset.service=key;
     link.title=title+' · '+desc;
     link.setAttribute('aria-label',title);
-    link.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
+    link.innerHTML=picture(key,!bot)+'<b>'+(labels[key]||title)+'</b>';
     const card=document.createElement('article');
     card.className=(isQuick?'w-fast':'w-card')+' w-'+hue;
     card.append(link);
@@ -161,9 +165,9 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     card.append(pin);return card;
   }
   function draw(){
-    const term=norm(search.value);
+    const term=norm(search?.value||'');
     grid.replaceChildren();
-    $('wClear').hidden=!term;
+    if(search)$('wClear').hidden=!term;
     $('wTitle').textContent=onlySaved?'Saqlangan':term?'Qidiruv natijalari':'Xizmatlar';
     Array.from(tabs.children).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
 
@@ -182,30 +186,32 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     empty.hidden=!!filtered.length;
     const noSaved=onlySaved&&!ordered.some(([id])=>saved.has(id));
     empty.querySelector('h3').textContent=noSaved?'Hali xizmat saqlanmadi':'Xizmat topilmadi';
-    empty.querySelector('p').textContent=noSaved?'Kerakli xizmatdagi xatcho‘p belgisini bosing.':'Boshqa so‘z yoki toifani tanlang.';
+    empty.querySelector('p').textContent=noSaved?'Kerakli xizmatdagi xatcho‘p belgisini bosing.':search?'Boshqa so‘z yoki toifani tanlang.':'Boshqa toifani tanlang.';
     afterDraw?.();
   }
   function navigate(view='',scroll=true){
     onlySaved=view==='#saqlangan';
     onView(view);
-    search.value='';category=categories[0];tabs.scrollLeft=0;draw();
+    if(search)search.value='';category=categories[0];tabs.scrollLeft=0;draw();
     if(!scroll)return;
     if(view==='#xizmatlar'||onlySaved)$('xizmatlar').scrollIntoView();
     else window.scrollTo(0,0);
   }
   $('wReset').onclick=()=>{if(onlySaved)reset();else navigate()};
-  $('wClear').onclick=()=>{search.value='';draw();search.focus()};
-  search.addEventListener('input',draw);
-  $('wSearch').onsubmit=e=>{
-    e.preventDefault();
-    if(grid.children.length===1)grid.querySelector('.w-open').click();
-    else{search.blur();$('xizmatlar').scrollIntoView({behavior:'smooth'})}
-  };
-  document.addEventListener('keydown',e=>{
-    if(document.querySelector(".w-picker[open]")||!shortcuts()||e.altKey||e.ctrlKey||e.metaKey)return;
-    if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus()}
-    if(e.key==='Escape'&&document.activeElement===search){search.value='';search.blur();draw()}
-  });
+  if(search){
+    $('wClear').onclick=()=>{search.value='';draw();search.focus()};
+    search.addEventListener('input',draw);
+    $('wSearch').onsubmit=e=>{
+      e.preventDefault();
+      if(grid.children.length===1)grid.querySelector('.w-open').click();
+      else{search.blur();$('xizmatlar').scrollIntoView({behavior:'smooth'})}
+    };
+    document.addEventListener('keydown',e=>{
+      if(document.querySelector(".w-picker[open]")||!shortcuts()||e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus()}
+      if(e.key==='Escape'&&document.activeElement===search){search.value='';search.blur();draw()}
+    });
+  }
   navigate.refreshPreferences=()=>{
     try{quick=shortcutsFor(JSON.parse(localStorage.getItem(storageKey)),bot)}catch{}
     try{saved=new Set(JSON.parse(localStorage.getItem(storage)||'[]'))}catch{}
