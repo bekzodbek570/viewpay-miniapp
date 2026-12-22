@@ -304,6 +304,22 @@ function mountUnified(){
   const surface=$('wHomeSurface'),main=surface.querySelector('main'),baseGo=window.go;
   let admitted=false,turn=0;
   const refresh=mountHome();
+    // Vibe Life is popular. Warm its small modules and the current player's save
+    // while the home view finishes its normal profile checks; don't block other services.
+  if(!id){
+      const warm=()=>{
+        for(const file of ['life.js','life-game.js','life-art.js','practice.js']){
+          const href=new URL('./'+file,import.meta.url).href;
+          if(!document.querySelector('link[href="'+href+'"]')){
+            const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link);
+          }
+        }
+        import('./life.js').then(m=>m.prefetchLife(account)).catch(()=>{});
+      };
+      if('requestIdleCallback' in window)window.requestIdleCallback(warm,{timeout:1500});
+      else setTimeout(warm,100);
+    }
+
   const supported=key=>key===''||fastRoutes.includes(key);
   const serverCheck=signed?(async()=>{
     if(account.standalone){
@@ -382,4 +398,5 @@ function mountUnified(){
   });
   show(id,location.hash,false);
 }
+
 

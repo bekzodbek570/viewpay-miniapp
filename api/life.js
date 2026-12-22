@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js';
 import {verifyTelegramInitData} from './telegram-auth.js';
 import {configuredProviders,experientialChat} from './_lib/experiential.js';
 import {createChannelStore} from './_lib/channel-store.js';
-import {today,dayKey,eventOf,play,RuleError,cities,names} from '../web/life-game.js';
+import {today,dayKey,eventOf,play,RuleError,cities,names,gardenCounts,gardens} from '../web/life-game.js';
 
 const secret=()=> (process.env.TELEGRAM_BOT_TOKEN||process.env.BOT_TOKEN||'').trim();
 const digest=(token,value)=>createHmac('sha256',token).update('vibe-life/v1/'+value).digest('hex');
@@ -17,8 +17,8 @@ async function connect(){
     try{
       const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
       const store=createChannelStore(db.storage,'vibe-life-private',2097152);
-      await store.get('city-0');
-      return store;
+      const initial=await store.get('city-0');
+      return Object.assign(store,{initialLifeSnapshot:initial});
     }catch{}
   }
   throw Error('Life storage unavailable');
@@ -42,9 +42,11 @@ async function story(day){
 
 function overview(records,key,p){
   let trees=0,shops=0;
+  const gardenTotals=Object.fromEntries(gardens.map(g=>[g.id,0]));
   const list=[];
   for(const [id,v] of records){
     trees+=v.trees;
+    const counts=gardenCounts(v);for(const g of gardens)gardenTotals[g.id]+=counts[g.id];
     shops+=v.assets.filter(x=>x.startsWith('shop')).length;
     list.push({alias:alias(id,v),city:v.city,xp:v.xp,face:v.face,mine:id===key});
   }
@@ -58,7 +60,7 @@ function overview(records,key,p){
     });
     return {top:table.slice(0,10),mine:table.find(r=>r.mine)?.place||null,count:table.length};
   }
-  return {trees,shops,total:list.length,all:rank(list),
+  return {trees,gardens:gardenTotals,shops,total:list.length,all:rank(list),
     city:p?rank(list.filter(row=>row.city===p.city)):null,
     country:p?rank(list.filter(row=>cities[row.city][1]===cities[p.city][1])):null};
 }
@@ -66,16 +68,25 @@ function overview(records,key,p){
 // The app runs as a single Railway instance. Serialize related writes, publish
 // snapshots only after a successful private upload, and never store a TG profile.
 export function makeLife({storage=connect,token=secret,clock=Date.now,generate=story}={}){
-  const parts=Array.from({length:8},(_,i)=>'city-'+i),cache=new Map();
+  const parts=Array.from({length:8},(_,i)=>'city-'+i),cache=new Map(),reading=new Map();
   let db,queue=Promise.resolve(),currentStory;
   const connectOnce=()=>db??=storage().catch(e=>{db=null;throw e});
   async function get(part){
     if(cache.has(part))return cache.get(part);
-    const value=await (await connectOnce()).get(part);
-    if(value&&(!value.players||typeof value.players!=='object'))throw Error('Invalid save');
-    const data=value?.players||{};
-    cache.set(part,data);
-    return data;
+    if(reading.has(part))return reading.get(part);
+    const pending=(async()=>{
+      const store=await connectOnce();
+      let value;
+      // The private-bucket credential check already downloaded city-0. Reuse it.
+      if(part==='city-0'&&Object.hasOwn(store,'initialLifeSnapshot')){
+        value=store.initialLifeSnapshot;delete store.initialLifeSnapshot;
+      }else value=await store.get(part);
+      if(value&&(!value.players||typeof value.players!=='object'))throw Error('Invalid save');
+      const data=value?.players||{};
+      cache.set(part,data);return data;
+    })();
+    reading.set(part,pending);
+    try{return await pending}finally{if(reading.get(part)===pending)reading.delete(part)}
   }
   async function city(){
     const data=await Promise.all(parts.map(get));
@@ -113,7 +124,9 @@ export function makeLife({storage=connect,token=secret,clock=Date.now,generate=s
       return res.json({day,event:await daily(day)});
     }
     try{
-      const result=await transaction(async()=>{
+      // Reads see committed immutable snapshots and need not wait for unrelated users' writes.
+      const execute=action==='move'?transaction:fn=>fn();
+      const result=await execute(async()=>{
         const day=dayKey(clock());
         const saved=key?await get(zone):{};
         const player=today(saved[key]||null,day);
@@ -143,3 +156,4 @@ export function makeLife({storage=connect,token=secret,clock=Date.now,generate=s
   };
 }
 export default makeLife();
+

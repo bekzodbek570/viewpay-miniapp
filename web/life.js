@@ -1,6 +1,6 @@
-import {icon,portrait,scene} from './life-art.js';
+import {icon,portrait,scene,gardenScene} from './life-art.js';
 import {cities,names,professions,tasks,market,lesson,project,challenges,boost,dayKey,eventOf,
-  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements} from './life-game.js';
+  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements,gardens,gardenCounts,gardenDone} from './life-game.js';
 
 const el=(tag,cls,...nodes)=>{
   const element=document.createElement(tag);
@@ -33,6 +33,35 @@ function picker(label,options,initial,cb){
 }
 const wrap=(body)=>box('stack',...body);
 const localKey='vibe.life.guest.v1';
+let loadCache;
+async function requestLife(initData,action,move){
+  let res,data;
+  try{
+    res=await fetch('/api/life',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,move,initData}),signal:AbortSignal.timeout(16000)});
+    data=await res.json();
+  }catch{throw Error('Aloqa uzildi. Internetni tekshirib qayta urinib ko‘ring.')}
+  if(!res.ok){
+    if(data.code==='WEB_SESSION_EXPIRED')location.reload();
+    const error=Error(data.error||'Qayta urinib ko‘ring.');error.status=res.status;throw error;
+  }
+  return data;
+}
+function rememberLife(key,data){
+  if(key)loadCache={key,promise:Promise.resolve(data),until:Date.now()+25000};
+}
+function loadLife(key){
+  if(loadCache?.key===key&&Date.now()<loadCache.until)return loadCache.promise;
+  const entry={key,until:Date.now()+25000};
+  entry.promise=requestLife(key,'load').catch(e=>{if(loadCache===entry)loadCache=null;throw e;});
+  loadCache=entry;return entry.promise;
+}
+// Warm only the signed-in player's private state, after the home view is interactive.
+export function prefetchLife(account){
+  const key=account?.initData;
+  if(key)void loadLife(key).catch(()=>{});
+}
+
 export function createApp(root,auth){
   const user=window.VIBE_WEB?window.VIBE_WEB.account:window.Telegram?.WebApp;
   const online=Boolean(user?.initData);
@@ -62,18 +91,13 @@ export function createApp(root,auth){
       action('Qayta yuklash',retry||open),p?plain('Shaharga qaytish',home):null));
   }
   async function rpc(action,move){
-    let res,data;
+    const initData=online?await auth():'';
+    if(action==='load'&&online)return loadLife(initData);
     try{
-      const initData=online?await auth():'';
-      res=await fetch('/api/life',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,move,initData}),signal:AbortSignal.timeout(16000)});
-      data=await res.json();
-    }catch{throw Error('Aloqa uzildi. Internetni tekshirib qayta urinib ko‘ring.')}
-    if(!res.ok){
-      if(data.code==='WEB_SESSION_EXPIRED')location.reload();
-      throw Error(data.error||'Qayta urinib ko‘ring.');
-    }
-    return data;
+      const data=await requestLife(initData,action,move);
+      if(action==='move'&&online)rememberLife(initData,data);
+      return data;
+    }catch(error){if(action==='move')loadCache=null;throw error;}
   }
   function sync(data){
     p=data.player;alias=data.alias;code=data.code;
@@ -206,10 +230,7 @@ export function createApp(root,auth){
     page('home',profile(),info?message(info):null,main,nav('home'),
       box('hint',detail(cities[p.city][0]+' · '+p.xp+' tajriba · Tangalar faqat o‘yin uchun.')),
       !online?guestNote():null);
-    if(online&&!world)refreshWorld(e=>{
-      if(!e){view.replaceWith(map());garden.querySelector('small').textContent=project(world.trees).title+' · '+world.trees+' ta ko‘chat'}
-      else garden.querySelector('small').textContent='Umumiy natijani yangilash →';
-    });
+    // Defer the full world scan until players actually open the garden or leaderboard.
   }
   function claimDaily(){
     if(!bonusReady(p))return missions();
@@ -279,16 +300,17 @@ function reward(task,old){
       !p.assets.includes('house')&&p.cash>=500?action('Uy sotib olish',()=>confirmBuy(market[0])):action('Vazifalar',missions),
       plain('Shaharga qaytish',home)));
   }
-  async function story(task){
-    pending('Bugungi voqea tayyorlanmoqda…');
-    const req=sequence;
-    let event;
-    try{event=(await rpc('story')).event}catch{event=eventOf(p.day)}
-    if(req!==sequence)return;
+  async function story(task,ai=false){
+    let event=eventOf(p.day);
+    if(ai){
+      pending('AI voqeasi tayyorlanmoqda…');const req=sequence;
+      try{event=(await rpc('story')).event}catch{}
+      if(req!==sequence)return;
+    }
     const buttons=[event.a,event.b].map((label,pick)=>button('line',()=>send({type:'finish',id:'story',pick},
       old=>reward(task,old)),pill(pick?'tree':'star'),text(label,pick?'+20 tajriba va 1 ko‘chat':'+10 tajriba'),coin(pick?100:200,true)));
     page('story',profile(),box('panel',detail(event.ai?'Kun voqeasi · AI':'Kun voqeasi'),title(event.text),
-      detail('Bugun nima qilasiz?'),...buttons,plain('Vazifalarga qaytish',missions)));
+      detail('Bugun nima qilasiz?'),...buttons,!ai?plain('AI voqeasini ko‘rish',()=>story(task,true)):null,plain('Vazifalarga qaytish',missions)));
   }
   function begin(task){
     if(!online&&p.day!==dayKey())return open();
@@ -300,7 +322,7 @@ function reward(task,old){
   }
   function quiz(task,second=false){
     const id=task.id,questions=challenges(p,id),training=id.startsWith('job'),match=id==='duel';
-    const progressKey='vibe.life.quiz.'+scope+'.'+id+(id==='work'?p.job:'')+(second?'.2':'');
+    const progressKey='vibe.life.quiz.'+scope+'.'+id+(id==='cityplan'||id==='nature'?'.v2':'')+(id==='work'?p.job:'')+(second?'.2':'');
     if(!questions.length){failed(Error('Topshiriqni ochib bo‘lmadi.'),training?career:missions);return}
     let answers=[];
     try{
@@ -381,23 +403,32 @@ function reward(task,old){
     }
     page('duel',profile(),box('panel',...body,plain('Shaharga qaytish',home)));
   }
-  function park(){
-    function show(error){
-      const trees=online?world?.trees??p.trees:p.trees;
-      const plan=project(trees),planted=p.done.includes('plant');
-      const grow=action(planted?'Bugun ko‘chat ekdingiz':'Ko‘chat ekish · +10 tajriba',()=>send({type:'plant'},park));
-      grow.disabled=planted;
-      page('park',box('panel',box('map',scene(p,trees)),title(plan.title),
-        box('row',online&&!error?'Umumiy ko‘chatlar':'Ko‘chatlaringiz',el('b','',trees+' / '+plan.goal)),
-        meter(plan.count,plan.size,'Bog‘ rivoji'),
-        detail('Keyingi bosqichga '+(plan.goal-trees)+' ta ko‘chat qoldi. Birinchi 5 ta ko‘chatdan so‘ng favvora ishga tushadi.'),
-        online&&!error?detail('Shaharda '+world.total+' o‘yinchi va '+world.shops+' ta biznes bor. Siz '+p.trees+' ta ko‘chat ekdingiz.'):
-          online?message('Umumiy natijani hozir olib bo‘lmadi.'):detail('Mehmon sifatida o‘z bog‘ingizni o‘stirasiz. Umumiy shahar uchun profilingizga kiring.'),
-        grow,plain('Shaharga qaytish',home)));
-    }
-    if(!online)return show();
-    pending('Vibe City bog‘i ochilmoqda…');
-    refreshWorld(show);
+  function park(selected='mahalla'){
+    if(typeof selected!=='string')selected='mahalla';
+    const garden=gardens.find(g=>g.id===selected)||gardens[0];
+    const counts=gardenCounts(p),mine=counts[garden.id],global=world?.gardens?.[garden.id];
+    const trees=online&&Number.isFinite(global)?global:mine,plan=project(trees),planted=p.done.includes(gardenDone(garden.id)),unlocked=p.xp>=garden.xp;
+    const tabs=box('gardenTabs',...gardens.map(g=>{
+      const b=button('tab',()=>park(g.id),icon(g.icon),g.title);
+      b.setAttribute('aria-pressed',String(g.id===garden.id));b.dataset.garden=g.id;return b;
+    }));
+    const total=el('b','',trees+' / '+plan.goal),caption=el('span','',online&&Number.isFinite(global)?'Umumiy ko‘chatlar':'Ko‘chatlaringiz');
+    const progress=meter(plan.count,plan.size,'Bog‘ rivoji');
+    const detailLine=detail('Keyingi bosqichga '+(plan.goal-trees)+' ta ko‘chat qoldi.');
+    const visual=box('map',gardenScene(garden.id,trees,p));visual.dataset.garden=garden.id;
+    const messageLine=detail(online&&!world?'Umumiy bog‘ ma’lumotlari yuklanmoqda…':garden.description);
+    const grow=action(!unlocked?garden.xp+' tajribada ochiladi':planted?'Bugun bu bog‘da ko‘chat ekdingiz':'Ko‘chat ekish · +10 tajriba',
+      ()=>send({type:'plant',garden:garden.id},()=>park(garden.id)));
+    grow.disabled=!unlocked||planted;
+    page('park',title('Vibe City bog‘lari'),tabs,box('panel',visual,title(garden.title),detail(garden.description),
+      box('row',caption,total),progress,detailLine,messageLine,grow,plain('Shaharga qaytish',home)));
+    if(online&&!world)refreshWorld(error=>{
+      if(error){messageLine.textContent='Umumiy natijani hozir olib bo‘lmadi.';return}
+      const count=world.gardens?.[garden.id]??mine,next=project(count);
+      caption.textContent='Umumiy ko‘chatlar';total.textContent=count+' / '+next.goal;
+      progress.max=next.size;progress.value=next.count;detailLine.textContent='Keyingi bosqichga '+(next.goal-count)+' ta ko‘chat qoldi.';
+      visual.replaceChildren(gardenScene(garden.id,count,p));messageLine.textContent='Siz bu bog‘da '+mine+' ta ko‘chat ekdingiz.';
+    });
   }
   function ranking(){
     shell('rank','Shahar reytingi',message('Natijalar yuklanmoqda…'));

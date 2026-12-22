@@ -174,3 +174,8 @@ body:has(#life.page.active)::before{background:none!important}
   #life .vl-form .vl-primary{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:3}
   #life .vl-nav{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:10;box-shadow:0 6px 20px #0005}
 }
+#life .vl-gardenTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#life .vl-gardenTabs .vl-tab{min-height:44px;font-size:12px;padding:8px;white-space:normal}
+#life .vl-map[data-garden=river]{border:2px solid #54bfd1}
+#life .vl-map[data-garden=mountain]{border:2px solid #92b8ec}
+#life .vl-map[data-garden=botanical]{border:2px solid #e3a9d8}

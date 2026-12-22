@@ -116,6 +116,37 @@ export function scene(player,trees=0){
     })+tree(317,349,.77,1);
   return svg('0 0 640 404',art,'scene');
 }
+// Four distinct gardens, rendered from local shapes and the player's verified tree count.
+export function gardenScene(kind,trees=0,player=null){
+  if(kind==='mahalla')return scene(player,trees);
+  const planted=Math.max(0,Math.min(22,Number(trees)||0));
+  let art=sky()+path('M0 235 270 112 640 218 640 404H0Z','#3e9b81')+path('M0 302 320 198 640 279 640 404H0Z','#2e8170');
+  if(kind==='river'){
+    art+=path('M0 242Q125 185 260 251T640 240V339Q485 367 310 308T0 339Z','#3289b7')+
+      path('M0 283Q143 226 277 286T640 280','none')+
+      '<path d="M37 283Q143 247 277 291T603 286" stroke="#abdff0" stroke-width="3" fill="none" stroke-dasharray="14 12"/>'+
+      group(285,257,1,path('M-51-28 52-28 65 0-38 0Z','#d4ad76')+path('M-38 0 65 0 65 14-38 14Z','#87623f')+
+      '<path d="M-51-33H52M-45-21H57M-35-32v12m35-12v12m35-12v12" fill="none" stroke="#fff2c7" stroke-width="4"/>');
+  }else if(kind==='mountain'){
+    art+=path('M0 204 125 76 241 204Z','#5d7398')+path('M155 205 320 25 484 205Z','#6079a4')+
+      path('M374 207 535 63 640 199Z','#6d87ae')+path('M267 83 320 25 378 89 347 73 324 94 298 74Z','#edf8ff')+
+      path('M91 115 125 76 159 115 130 105 115 120Z','#edf8ff')+path('M488 112 535 63 577 112 541 103 526 120Z','#e7f2ff')+
+      path('M293 404 265 345 345 282 318 215 344 209 383 291 303 352 341 404Z','#cfbb8c');
+  }else{
+    art+=group(320,238,1,box(0,0,85,35,'#c7ebcd','#8cc3ad','#4a9d8b')+
+      path('M0-99-84-50 0-10 85-50Z','#d2f3e5')+path('M0-99 0-10 85-50Z','#9cd8d0')+
+      '<path d="M0-99 0-10M-42-75 0-55 42-75M-85-50 0-10 85-50" stroke="#4c9f96" stroke-width="3" fill="none"/>'+
+      '<path d="M-77-48v37m25-23v35m25-23v37M25-25v37m25-49v37m25-49v37" stroke="#effff2" stroke-width="4"/>');
+    for(let i=0;i<14;i++){const x=75+i*36,y=i%2?334:320;art+=oval(x,y,15,7,'#257d63')+oval(x,y-9,8,7,['#e7a5e1','#efb863','#f87985'][i%3]);}
+  }
+  for(let i=0;i<planted;i++){
+    const side=i%2?1:-1,row=Math.floor(i/2);
+    const x=320+side*(115+row%5*35),y=252+Math.floor(row/5)*55+(row%3)*15;
+    art+=tree(x,y,.72+(i%3)*.06,i%3);
+  }
+  art+=post(92,343)+post(548,343);
+  return svg('0 0 640 404',art,'scene');
+}
 // Sprite geometry is local. No model or player text is inserted into SVG.
 const icons={
   home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',

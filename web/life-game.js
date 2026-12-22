@@ -37,7 +37,18 @@ export const market=[
 ];
 export const boost=p=>market.reduce((n,a)=>n+(p.assets.includes(a.id)?a.boost:0),0);
 export const level=xp=>1+Math.floor(xp/100);
-export const projects=['Mahalla bog‘i','Favvorali maydon','Yashil xiyobon','Botanika bog‘i'];
+export const projects=['Mahalla bog‘i','Favvorali maydon','Yashil xiyobon','Botanika bog‘i','Gullar xiyoboni','Mevali bog‘','Yulduzlar bog‘i','Bolalar maydoni'];
+export const gardens=[
+  {id:'mahalla',title:'Mahalla bog‘i',description:'Shaharingizning birinchi yashil hududi.',xp:0,icon:'tree'},
+  {id:'river',title:'Daryo bo‘yidagi bog‘',description:'Suv bo‘yida salqin xiyobon.',xp:30,icon:'city'},
+  {id:'mountain',title:'Tog‘ bog‘i',description:'Tog‘ etagida daraxtlar o‘stiring.',xp:70,icon:'tree'},
+  {id:'botanical',title:'Botanika bog‘i',description:'Gullar va nodir o‘simliklar bog‘i.',xp:120,icon:'star'}
+];
+export const gardenDone=id=>id==='mahalla'?'plant':'plant:'+id;
+export function gardenCounts(p){
+  const values=p.gardens||{},other=gardens.slice(1).reduce((n,g)=>n+Math.max(0,Number(values[g.id])||0),0);
+  return Object.fromEntries(gardens.map(g=>[g.id,g.id==='mahalla'?Math.max(0,p.trees-other):Math.max(0,Number(values[g.id])||0)]));
+}
 export function project(trees){
   let stage=0,base=0,size=5;
   while(trees>=base+size){base+=size;stage++;size=Math.min(100,size*2)}
@@ -190,16 +201,22 @@ export function challenges(p,id){
     return [
       quiz(r,'Mahallaga '+a+' ta skameyka, maktabga '+b+' ta kerak. Jami nechta?',a+b,a+b+1,a+b+2,'Ikki sonni qo‘shing.'),
       quiz(r,'Har bir ko‘chaga 3 ta chiroq. '+a+' ta ko‘chaga nechta?',a*3,a*3+1,a*3-1,'Ko‘chalar sonini 3 ga ko‘paytiring.'),
-      quiz(r,'Jamoat transportida navbat qanday saqlanadi?','Navbat bilan chiqish','Hamma bir vaqtda chiqish','Boshqalarni itarish','Xavfsiz va tartibli chiqish muhim.')
-    ];
+      quiz(r,'Jamoat transportida navbat qanday saqlanadi?','Navbat bilan chiqish','Hamma bir vaqtda chiqish','Boshqalarni itarish','Xavfsiz va tartibli chiqish muhim.'),
+      quiz(r,'Shahar yo‘lagi '+a+' m, unga yana '+b+' m qo‘shildi. Yangi uzunligi?',a+b,a+b+2,a+b-1,'Uzunliklar qo‘shiladi.'),
+      quiz(r,'Kutubxonaga '+a+' to‘plam, har birida 10 tadan kitob keldi. Jami?',a*10,a*10+10,a*10-10,'To‘plamlar sonini 10 ga ko‘paytiring.'),
+      quiz(r,'Chiqindilarni qayerga tashlash kerak?','Belgilangan qutiga','Yo‘lga','Daraxt tagiga','Ko‘chani toza tutamiz.')
+    ].slice((a+b)%4,(a+b)%4+3);
   }
   if(id==='nature'){
     const n=3+r(8);
     return [
       quiz(r,'Har kuni '+n+' litr suvni tejaysiz. 7 kunda qancha?',n*7,n*7+1,n*7-1,'Bir kunlik tejashni 7 ga ko‘paytiring.'),
       quiz(r,'Qog‘ozni qayta ishlash uchun qayerga tashlaymiz?','Qog‘oz uchun alohida quti','Daryoga','Yo‘lga','Chiqindilarni turiga qarab ajratamiz.'),
-      quiz(r,'Xonadan chiqayotganda energiyani qanday tejaymiz?','Keraksiz chiroqni o‘chiramiz','Barcha chiroqlarni yoqamiz','Derazani yopib chiroqni yoqamiz','Keraksiz elektrni o‘chirish energiyani tejaydi.')
-    ];
+      quiz(r,'Xonadan chiqayotganda energiyani qanday tejaymiz?','Keraksiz chiroqni o‘chiramiz','Barcha chiroqlarni yoqamiz','Derazani yopib chiroqni yoqamiz','Keraksiz elektrni o‘chirish energiyani tejaydi.'),
+      quiz(r,'Bog‘dagi ko‘chatlarga qachon suv quyish ma’qul?','Salqin ertalab yoki kechqurun','Jazirama payti','Faqat qishda','Salqin paytda suv kam bug‘lanadi.'),
+      quiz(r,'Qayta foydalanishning misoli qaysi?','Matoli sumkadan qayta foydalanish','Har safar yangi paket olish','Paketni yo‘lga tashlash','Ko‘p marta ishlatiladigan buyum chiqindini kamaytiradi.'),
+      quiz(r,'Har biriga 2 litr suv ketadigan '+n+' ta ko‘chat uchun jami qancha?',n*2,n*2+2,n*2-1,'Ko‘chatlar sonini 2 ga ko‘paytiring.')
+    ].slice(n%4,n%4+3);
   }
   if(id==='duel')return questions({date:day,grade:5,subject:'daily'}).slice(0,5);
   return [];
@@ -211,7 +228,13 @@ const events=[
   ['Bolalar mahallamiz tarixini bilmoqchi. Arxivda eski suratlar topildi.','Suratlarni to‘playman','Ko‘rgazma tayyorlayman'],
   ['Maktabda kasblar haftaligi boshlandi. O‘quvchilar sizni ham taklif qilishdi.','Qisqa nutq tayyorlayman','Amaliy dars beraman'],
   ['Shaharning yangi bog‘ida dam olish uchun joy kerak.','Skameykani bo‘yayman','Soya uchun bog‘ barpo qilaman'],
-  ['Sinfda o‘quvchilar teatrlashtirilgan tomosha tayyorlamoqda.','Afishani chizaman','Sahnani tayyorlayman']
+  ['Sinfda o‘quvchilar teatrlashtirilgan tomosha tayyorlamoqda.','Afishani chizaman','Sahnani tayyorlayman'],
+  ['Yangi kutubxonada bolalar kitob izlayapti.','Kitob javonlarini tartiblayman','Kutubxona bog‘iga ko‘chat ekaman'],
+  ['Shahar bozorida qayta ishlash kuni o‘tkazilmoqda.','Qog‘ozlarni ajrataman','Gullar uchun yangi joy tayyorlayman'],
+  ['Mahalla sport maydonida sayohat kuni boshlandi.','Yo‘l-yo‘riq beraman','Maydon atrofiga ko‘chat ekaman'],
+  ['Daryo bo‘yida tozalik aksiyasi bo‘lyapti.','Chiqindilarni yig‘aman','Daryo bo‘yiga daraxt ekaman'],
+  ['Shahar rassomlari bog‘ni bezamoqchi.','Rangli belgi chizaman','Gulzor yarataman'],
+  ['Yaqin atrofda yangi maktab ochilmoqda.','Kitoblarni joylashtiraman','Maktab hovlisiga ko‘chat ekaman']
 ];
 export function eventOf(day){
   const [text,a,b]=events[Math.floor(Date.parse(day)/86400000)%events.length];
@@ -243,8 +266,12 @@ export function play(old,action,{day,opponent}){
     check(bonusReady(p),'Avval barcha mustaqil kunlik vazifalarni tugating.');
     next.cash+=dailyBonus.reward;next.xp+=dailyBonus.xp;next.done=[...p.done,'daily-bonus'];
   }else if(type==='plant'){
-    check(!p.done.includes('plant'),'Bugun ko‘chat ekdingiz.');
-    next.trees++;next.xp+=10;next.done=[...p.done,'plant'];
+    const garden=gardens.find(g=>g.id===(action.garden??'mahalla'));
+    check(garden&&p.xp>=garden.xp,'Avval bog‘ni ochish uchun tajriba to‘plang.');
+    const mark=gardenDone(garden.id);
+    check(!p.done.includes(mark),'Bugun bu bog‘da ko‘chat ekdingiz.');
+    const counts=gardenCounts(p);
+    next.gardens={...counts,[garden.id]:counts[garden.id]+1};next.trees++;next.xp+=10;next.done=[...p.done,mark];
   }else if(type==='compare'){
     check(p.duel!==undefined&&p.rival===undefined&&choiceScore(opponent),'Bahs uchun ikkala natija ham kerak.');
     next.rival=opponent;next.cash+=1000;next.xp+=30;

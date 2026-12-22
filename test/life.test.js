@@ -189,3 +189,33 @@ test('Google website session can create and persist an independent Life account 
   assert.equal((await send('load')).data.player.cash,200);
   assert.doesNotMatch(JSON.stringify([...storage]),/PRIVATE|vibe_aaa/);
 });
+test('Four gardens unlock by experience and count plants separately without losing old trees',()=>{
+  let p=init();p={...p,xp:30,trees:7};
+  p=move(p,{type:'plant',garden:'river'});
+  assert.equal(p.gardens.mahalla,7);assert.equal(p.gardens.river,1);assert.equal(p.trees,8);
+  assert.throws(()=>move(p,{type:'plant',garden:'river'}),RuleError);
+  assert.throws(()=>move(p,{type:'plant',garden:'mountain'}),RuleError);
+  p=move(p,{type:'plant',garden:'mahalla'});
+  assert.equal(p.gardens.mahalla,8);assert.equal(p.trees,9);
+  p=move(p,{type:'finish',id:'story',pick:1});
+  assert.equal(p.trees,10); // story still contributes to the legacy main garden
+  p=move(p,{type:'plant',garden:'mountain'});
+  assert.equal(p.gardens.mahalla,9);assert.equal(p.gardens.mountain,1);assert.equal(p.trees,11);
+  const tomorrow=today(p,'2026-12-21');
+  assert.equal(move(tomorrow,{type:'plant',garden:'river'}).gardens.river,2);
+});
+test('A Life load is not blocked by a different queued write, and shard reads coalesce',async()=>{
+  let reads=0,releaseWrite,writing=false;
+  const store={async get(){reads++;return null},async put(){writing=true;await new Promise(r=>releaseWrite=r)}};
+  const api=makeLife({clock:()=>Date.parse(day),token:()=>token,storage:async()=>store});
+  async function send(action,move,id=12345){
+    const res={code:200,setHeader(){},status(code){this.code=code;return this},json(obj){this.data=obj}};
+    await api({method:'POST',body:{action,move},siteActive:()=>true,siteViewer:{id}},res);return res;
+  }
+  await Promise.all([send('load'),send('load')]);assert.equal(reads,1);
+  const write=send('move',start);
+  while(!writing)await new Promise(r=>setImmediate(r));
+  const result=await Promise.race([send('load'),new Promise(r=>setTimeout(()=>r(null),100))]);
+  assert.ok(result);assert.equal(result.data.player,null);releaseWrite();
+  assert.equal((await write).code,200);assert.equal((await send('load')).data.player.cash,200);
+});
