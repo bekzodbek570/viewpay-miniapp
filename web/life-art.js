@@ -42,7 +42,7 @@ function cottage(x,y,s,villa){
     oval(-26,-h-33,6,6,'#a54459')+oval(-26,-h-33,4,4,'#ffe67e'));
 }
 function shop(x,y,s,kind){
-  const palette=[['#547dc2','#8acce4'],['#e24865','#ffab5d'],['#7463ca','#b3acff']][kind];
+  const palette=[['#547dc2','#8acce4'],['#e24865','#ffab5d'],['#7463ca','#b3acff'],['#dd9941','#f5cd76'],['#52a568','#acee84'],['#367596','#97d8f6']][kind]||['#547dc2','#8acce4'];
   return group(x,y,s,box(0,0,55,48,'#d3e2ef','#ffd7a3','#ea8c7c')+box(0,-46,58,8,palette[1],palette[0],'#704582')+
     box(0,-58,42,6,'#e1dbd6','#94739d','#705188')+box(6,-80,14,9,'#def7fa','#5f8ba8','#417092')+
     windows(1,5,2)+
@@ -51,7 +51,7 @@ function shop(x,y,s,kind){
     oval(-28,-83,15,15,palette[0])+
     `<g transform="translate(-39 -94) scale(.93)" stroke="#fff9dc" stroke-linejoin="round" stroke-width="2" fill="none"><path d="${icons[professionsIcon[kind]]}"/></g>`);
 }
-const professionsIcon=['hammer','chef','book'];
+const professionsIcon=['hammer','chef','book','car','tree','math'];
 function car(x,y,s,paint){
   return group(x,y,s,oval(0,0,26,10,'#12305060')+box(0,0,21,10,paint,paint,'#bf4854')+
     path('M-14 -17l2-11 13-6 12 6v11L1-11Z','#365287')+
@@ -82,7 +82,7 @@ function sky(){
 export function scene(player,trees=0){
   const demo=!player,owned=key=>demo||player.assets.includes(key);
   const planted=demo?9:Math.min(16,trees);
-  const job=[0,1,2].filter(i=>owned('shop'+i));
+  const job=professionsIcon.map((_,i)=>i).filter(i=>owned('shop'+i));
   let art=sky()+ground+tree(365,104,1,2)+tower(251,156,.67,5,1)+tower(389,151,.62,5,0)+
     tower(319,159,.78,owned('tower')?8:6,0)+tower(354,172,.56,4,1)+
     group(282,170,.63,box(0,0,32,28,'#ffd695','#f6ac80','#ac6687')+windows(1,3,1)+windows(-1,3,1)+
@@ -102,6 +102,11 @@ export function scene(player,trees=0){
     tree(420,232,.88,2)+tree(556,227,.93)+tree(512,249,.79)+post(444,253);
   art+=`<g class="vl-traffic">${car(0,0,.62,'#ffc951')}</g>`;
   if(owned('car'))art+=car(214,265,.9,'#ff7765');
+  if(!demo&&owned('garage'))art+=group(204,239,.5,box(0,0,45,24,'#c7d7e8','#efc06e','#608ba9'));
+  if(!demo&&owned('library'))art+=tower(407,130,.5,3,1);
+  if(!demo&&owned('marketplace'))art+=shop(408,192,.42,1);
+  if(!demo&&owned('solar'))art+=group(380,113,.65,path('M-25 5 0-22 26-9 0 18Z','#244d88')+path('M-14 3 10-19M-4 9 21-14M-17-4 8 10','#9cddff'));
+  if(!demo&&owned('stadium'))art+=oval(539,196,26,13,'#6ed3ac')+oval(539,193,20,9,'#3875ae');
   art+=box(320,340,86,5,'#8bd488','#50b893','#298784')+
     oval(320,292,52,28,'#e7d4a9')+oval(320,293,39,19,'#537bba')+oval(320,289,39,19,'#a8e7f2')+oval(320,289,33,15,'#39acc4')+
     (planted>=5?`<g stroke="#c3ffff" stroke-width="4" fill="none"><path d="M290 289q7-57 30 0 21-57 30 0"/><path class="vl-jet" d="M320 288v-44"/></g>`+oval(320,245,4,4,'#dff'):'')+
@@ -169,3 +174,4 @@ export function portrait(index){
   <path d="M28 39q4 4 8 0" stroke="#7d3840" fill="none" stroke-width="1.9" stroke-linecap="round"/>
   ${index===2||index===3?'<g stroke="#282137" stroke-width="1.5" fill="#fffae522"><circle cx="25" cy="31" r="6"/><circle cx="39" cy="31" r="6"/><path d="M31 30h2"/></g>':''}`,'portrait');
 }
+

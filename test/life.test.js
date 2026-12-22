@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {makeLife} from '../api/life.js';
-import {play,challenges,boost,dayKey,eventOf,project,today,tasks,RuleError} from '../web/life-game.js';
+import {play,challenges,boost,dayKey,eventOf,project,today,tasks,RuleError,professions,market,dailySolo,bonusReady,dailyBonus,achievements} from '../web/life-game.js';
 
 const start={type:'start',face:2,city:1,job:0,name:1};
 const day='2026-12-20';
@@ -11,8 +11,8 @@ const move=(p,action)=>play(p,{...action,version:p.version,day:p.day},{day:p.day
 const init=()=>play(null,start,{day});
 test('Life activities have deterministic, complete answer sets and feedback',()=>{
   for(let i=0;i<36;i++){
-    const player={...init(),day:dayKey(Date.UTC(2026,11,i+1)),job:i%3};
-    for(const [id,count] of Object.entries({work:3,math:1,read:2,words:10,duel:5,job0:5,job1:5,job2:5})){
+    const player={...init(),day:dayKey(Date.UTC(2026,11,i+1)),job:i%professions.length};
+    for(const [id,count] of Object.entries({work:3,math:1,read:2,words:10,duel:5,cityplan:3,nature:3,job0:5,job1:5,job2:5,job3:5,job4:5,job5:5})){
       const qs=challenges(player,id);
       assert.equal(qs.length,count);
       assert.deepEqual(qs,challenges(player,id));
@@ -27,9 +27,11 @@ test('Life activities have deterministic, complete answer sets and feedback',()=
 test('Life rewards and purchases follow progress, job training and the daily clock',()=>{
   const buy=id=>({type:'buy',id});
   const p=init();
-  assert.throws(()=>play(null,{...start,job:4},{day}),RuleError);
+  assert.throws(()=>play(null,{...start,job:professions.length},{day}),RuleError);
   assert.throws(()=>move(p,buy('house')),RuleError);
-  assert.throws(()=>move(p,{...solve(p,'math'),answers:[(solve(p,'math').answers[0]+1)%3]}),RuleError);
+  const wrong=move(p,{...solve(p,'math'),answers:[(solve(p,'math').answers[0]+1)%3]});
+  assert.equal(wrong.cash,p.cash);assert.equal(wrong.xp,p.xp);assert.deepEqual(wrong.scores.math,{hits:0,total:1});
+  assert.throws(()=>move(wrong,solve(wrong,'math')),RuleError);
   const first=move(p,solve(p,'math'));
   assert.equal(first.cash,500);
   assert.equal(p.cash,200);
@@ -139,4 +141,51 @@ test('Life daily event caches one request per day and has an offline fallback',a
   on('2026-12-21');
   await post('story');
   assert.equal(calls,2);
+});
+
+
+test('New careers, additional city buildings and partial scoring preserve the economy',()=>{
+  let p=init();
+  assert.equal(professions.length,6);
+  assert.ok(market.some(x=>x.id==='shop5')&&market.some(x=>x.id==='stadium'));
+  const all=solve(p,'job5');
+  const answers=all.answers.map((v,i)=>i<2?(v+1)%3:v);
+  const failed=move(p,{...all,answers});
+  assert.equal(failed.cash,p.cash);
+  assert.equal(failed.known.includes(5),false);
+  assert.deepEqual(failed.scores.job5,{hits:3,total:5});
+  assert.throws(()=>move(failed,all),RuleError);
+  const day2=today(failed,'2026-12-21'),pass=solve(day2,'job5');
+  pass.answers[0]=(pass.answers[0]+1)%3;
+  const learned=move(day2,pass);
+  assert.equal(learned.job,5);assert.equal(learned.cash,4200);
+  assert.ok(learned.known.includes(5));
+  const owned=move(learned,{type:'buy',id:'shop5'});
+  assert.equal(owned.assets.includes('shop5'),true);
+  assert.ok(achievements(owned).find(x=>x.title==='Tadbirkor').count===1);
+});
+test('Daily bonus is server-verified only once after solo work and resets on the next day',()=>{
+  let p=init();assert.throws(()=>move(p,{type:'daily-bonus'}),RuleError);
+  for(const task of dailySolo(p)){
+    p=move(p,task.id==='story'?{type:'finish',id:'story',pick:0}:solve(p,task.id));
+  }
+  assert.ok(bonusReady(p));const cash=p.cash,xp=p.xp;
+  p=move(p,{type:'daily-bonus'});
+  assert.equal(p.cash,cash+dailyBonus.reward);assert.equal(p.xp,xp+dailyBonus.xp);
+  assert.throws(()=>move(p,{type:'daily-bonus'}),RuleError);
+  p=today(p,'2026-12-21');assert.deepEqual(p.scores,{});assert.equal(bonusReady(p),false);
+});
+test('Google website session can create and persist an independent Life account without Telegram',async()=>{
+  const storage=new Map();
+  const api=makeLife({clock:()=>Date.parse(day),token:()=>token,storage:async()=>({get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,structuredClone(v))})});
+  const guestId='vibe_'+'a'.repeat(32);
+  async function send(action,move,active=true){
+    const res={code:200,setHeader(){},status(code){this.code=code;return this},json(obj){this.data=obj}};
+    await api({method:'POST',body:{action,move},siteActive:()=>active,siteViewer:{id:guestId,first_name:'PRIVATE'}},res);return res;
+  }
+  assert.equal((await send('move',start,false)).code,401);
+  assert.equal((await send('load')).data.player,null);
+  assert.equal((await send('move',start)).data.player.cash,200);
+  assert.equal((await send('load')).data.player.cash,200);
+  assert.doesNotMatch(JSON.stringify([...storage]),/PRIVATE|vibe_aaa/);
 });

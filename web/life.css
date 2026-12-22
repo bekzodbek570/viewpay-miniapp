@@ -155,3 +155,22 @@ body:is(.w-bot,.w-service)>#life.page.active{padding-top:16px!important;padding-
 }
 @keyframes vl-float{to{transform:translateX(42px)}}
 @keyframes vl-spray{to{transform:translateY(12px)}}
+
+
+/* Vibe Life has its own full-height city scene instead of the service wallpaper. */
+body:has(#life.page.active){background:radial-gradient(ellipse at 50% 0%,#263d71 0%,#102744 42%,#0a1424 100%)!important;overflow-y:auto!important}
+body:has(#life.page.active)::before{background:none!important}
+#life.page.active{width:100%;min-height:calc(100dvh - var(--sub,52px))!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;overflow:visible!important}
+#life .vl-jobs{grid-auto-rows:1fr}
+#life .vl-line .vl-progress{margin-top:7px}
+#life .vl-form{padding-bottom:8px}
+@media(max-width:799px){
+  #life .vl-setup .vl-poster{max-height:210px;aspect-ratio:2.1}
+  #life .vl-setup .vl-scene{width:100%;height:100%;aspect-ratio:unset}
+  #life .vl-setup .vl-posterText{padding:24px 6% 4%}
+  #life .vl-setup .vl-wordmark{font-size:clamp(28px,9vw,42px)}
+  #life .vl-form .vl-job{min-height:68px;padding:8px 3px}
+  #life .vl-form .vl-job .vl-icon{width:23px;height:23px}
+  #life .vl-form .vl-primary{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:3}
+  #life .vl-nav{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:10;box-shadow:0 6px 20px #0005}
+}

@@ -6,7 +6,10 @@ export {dayKey};
 export const professions=[
   {name:'Quruvchi',icon:'hammer',work:'Yangi uy loyihasi',shop:'Qurilish firmasi',perks:'Buyurtma oling va uy quring.'},
   {name:'Oshpaz',icon:'chef',work:'Tushlik buyurtmasi',shop:'Restoran',perks:'Taom tayyorlang va restoran oching.'},
-  {name:'Ustoz',icon:'book',work:'Sinfdagi dars',shop:'O‘quv markazi',perks:'Dars bering va maktab oching.'}
+  {name:'Ustoz',icon:'book',work:'Sinfdagi dars',shop:'O‘quv markazi',perks:'Dars bering va maktab oching.'},
+  {name:'Haydovchi',icon:'car',work:'Shahar yetkazmasi',shop:'Transport markazi',perks:'Buyurtmalarni yetkazing.'},
+  {name:'Bog‘bon',icon:'tree',work:'Bog‘ni parvarishlash',shop:'Issiqxona',perks:'O‘simliklar yetishtiring.'},
+  {name:'Dasturchi',icon:'math',work:'Raqamli loyiha',shop:'Texnologiya markazi',perks:'Raqamli xizmat yarating.'}
 ];
 export const names=['Chaqmoq','Yulduz','Lochin','Ziyo','Zukko','Nihol','Quyosh','Oltin','Dono','Samo','Uchqun','Chinor'];
 export const cities=[
@@ -24,7 +27,13 @@ export const market=[
   {id:'car',name:'Shahar avtomobili',price:1200,boost:100,icon:'car'},
   ...professions.map((p,i)=>({id:'shop'+i,name:p.shop,price:2500,job:i,boost:250,icon:p.icon})),
   {id:'villa',name:'Ikki qavatli uy',price:4800,boost:300,needs:'house',icon:'tower'},
-  {id:'tower',name:'Biznes minorasi',price:9800,boost:600,needs:'villa',icon:'tower'}
+  {id:'tower',name:'Biznes minorasi',price:9800,boost:600,needs:'villa',icon:'tower'},
+  {id:'bike',name:'Velosiped',price:300,boost:25,icon:'car'},
+  {id:'garage',name:'Garaj',price:1900,boost:150,needs:'car',icon:'home'},
+  {id:'marketplace',name:'Mahalla bozori',price:3600,boost:280,icon:'shop'},
+  {id:'library',name:'Shahar kutubxonasi',price:5300,boost:350,icon:'book'},
+  {id:'solar',name:'Quyosh elektr stansiyasi',price:7200,boost:450,icon:'star'},
+  {id:'stadium',name:'Sport majmuasi',price:12500,boost:800,needs:'tower',icon:'rank'}
 ];
 export const boost=p=>market.reduce((n,a)=>n+(p.assets.includes(a.id)?a.boost:0),0);
 export const level=xp=>1+Math.floor(xp/100);
@@ -39,12 +48,12 @@ export class RuleError extends Error{}
 const check=(condition,message='Tanlovni tekshiring.')=>{if(!condition)throw new RuleError(message)};
 export function createPlayer({face,city,job,name},day){
   check(Number.isInteger(face)&&face>=0&&face<6&&valid(cities,city)&&valid(professions,job)&&valid(names,name));
-  return {face,city,job,name,known:[job],assets:[],day,done:[],cash:200,xp:0,trees:0,version:1};
+  return {face,city,job,name,known:[job],assets:[],day,done:[],scores:{},cash:200,xp:0,trees:0,version:1};
 }
 export function today(player,day){
   if(!player||player.day===day)return player;
-  const {duel,rival,decision,...saved}=player;
-  return {...saved,day,done:[]};
+  const {duel,rival,decision,scores,...saved}=player;
+  return {...saved,day,done:[],scores:{}};
 }
 export function tasks(p){
   const job=professions[p.job];
@@ -55,8 +64,22 @@ export function tasks(p){
     {id:'words',icon:'letters',title:'Ingliz tili',desc:'10 ta so‘z va misol',reward:500,xp:25},
     {id:'read',icon:'book',title:'Kitobxon',desc:'Hikoya va 2 ta savol',reward:700,xp:25},
     {id:'duel',icon:'duel',title:'Do‘st bilan bahs',desc:'5 ta savol · birinchi javob hisoblanadi',reward:1000,xp:30},
+    {id:'cityplan',icon:'city',title:'Shahar rejalashtirish',desc:'3 ta shahar masalasi',reward:650,xp:35},
+    {id:'nature',icon:'tree',title:'Tabiatni asrash',desc:'3 ta kundalik ekologik masala',reward:550,xp:30},
   ];
 }
+export const dailyBonus={reward:750,xp:50};
+export const dailySolo=p=>tasks(p).filter(t=>t.id!=='duel');
+export const bonusReady=p=>dailySolo(p).every(t=>p.done.includes(t.id)&&(!p.scores?.[t.id]||p.scores[t.id].hits>0))&&!p.done.includes('daily-bonus');
+export const achievements=p=>[
+  {title:'Birinchi uy',description:'Shinam uy sotib oling',count:Number(p.assets.includes('house')),goal:1,icon:'home'},
+  {title:'Shahar ustasi',description:'100 tajriba to‘plang',count:p.xp,goal:100,icon:'rank'},
+  {title:'Ko‘p kasb egasi',description:'3 ta kasbni o‘rganing',count:p.known.length,goal:3,icon:'hammer'},
+  {title:'Yashil shahar',description:'10 ta ko‘chat eking',count:p.trees,goal:10,icon:'tree'},
+  {title:'Tadbirkor',description:'3 ta biznes oching',count:p.assets.filter(id=>/^shop\d+$/.test(id)).length,goal:3,icon:'shop'},
+  {title:'Shahar bunyodkori',description:'8 ta mulk sotib oling',count:p.assets.length,goal:8,icon:'tower'}
+];
+const jobId=id=>typeof id==='string'&&/^job[0-9]+$/.test(id)&&valid(professions,Number(id.slice(3)));
 export const lesson=(i)=>({id:'job'+i,title:professions[i].name+' bo‘lish',icon:professions[i].icon,desc:'5 ta amaliy mashq · bir martalik',reward:5000,xp:50});
 
 function mix(seed){
@@ -101,6 +124,30 @@ function practiceJob(job,r){
       ['Har darsda '+n+' ta yangi so‘z berasiz. '+m+' darsda jami nechta yangi so‘z bo‘ladi?',n*m,n*m+1,n*m+3,'Har darsga teng miqdor olamiz. '+n+' × '+m+' = '+n*m+'.'],
       ['Dars 45 daqiqa. Kirish 5, tushuntirish 15 daqiqa. Mashqqa qancha vaqt qoldi?','25 daqiqa','20 daqiqa','30 daqiqa','45 − 5 − 15 = 25 daqiqa.'],
       ['Doskaga inglizcha «Men kitob o‘qiyman» gapini yozing.','I read a book.','I write a book.','I draw a tree.','Read — o‘qimoq. Write — yozmoq, draw — chizmoq.']
+    ],
+    [
+      [n+' ta buyurtmaga har birida '+m+' ta quti bor. Jami nechta quti?',n*m,n+m,n*m+1,'Soni: '+n+' × '+m+' = '+n*m+'.'],
+      [k+' km yo‘lga borib yana qaytasiz. Jami masofa?',2*k,k,3*k,'Borish va qaytish masofasi teng. '+k+' × 2 = '+2*k+' km.'],
+      ['Yetkazish 10:20 da boshlandi. 35 daqiqa davom etdi. Qachon tugadi?','10:55','11:05','10:35','20 + 35 = 55 daqiqa.'],
+      ['3 ta manzil bor. Har birida '+n+' daqiqa to‘xtaysiz. Jami vaqt?',3*n,n+3,n*4,'Har bir to‘xtash vaqtini 3 ga ko‘paytiring.'],
+      ['Sizda '+k*10+' tanga bor. '+m*10+' tanga sarfladingiz. Qoldiq?',(k-m)*10,(k+m)*10,k*10,'Sarflangan summani ayiring.'],
+      ['Xaritada yo‘l ikki bo‘lak: '+n+' km va '+m+' km. Jami necha km?',n+m,n+m+1,n+m+2,'Ikki masofani qo‘shing.']
+    ],
+    [
+      [n+' qatorga '+m+' tadan ko‘chat eksangiz, jami nechta?',n*m,n+m,n*m+2,'Qatorlar sonini ko‘chatlar soniga ko‘paytiring.'],
+      ['Har bir ko‘chatga 2 litr suv. '+k+' ko‘chat uchun qancha?',k*2,k+2,k*3,'2 litrni ko‘chatlar soniga ko‘paytiring.'],
+      ['O‘simlik o‘sishi uchun nimalar zarur?','Yorug‘lik, suv va havo','Faqat qog‘oz','Faqat qorong‘ilik','Sog‘lom o‘simlik uchun suv, havo va yorug‘lik zarur.'],
+      ['Bog‘da '+k+' olma daraxti, '+n+' nok daraxti. Jami nechta?',k+n,k+n+1,k+n-1,'Daraxtlarni qo‘shing.'],
+      ['Gulzorning eni '+m+' m, uzunligi '+n+' m. Maydoni?',m*n,m*n+2,m*n+3,'Yuza uzunlik × en.'],
+      ['Sarg‘aygan quruq barglarni qayerga tashlash ma’qul?','Kompostga','Ariqqa','Ko‘chaga','Barglar kompostga foydali.']
+    ],
+    [
+      ['Dastur '+n+' ta faylni, har birini '+m+' soniyada tekshiradi. Jami vaqt?',n*m,n+m,n*m+1,'Jami vaqt fayllar soni × har birining vaqti.'],
+      ['Internetda xavfsiz parol qanday bo‘ladi?','Uzun va noyob','Hamma sayt uchun bitta','Faqat 1234','Har hisob uchun uzun, noyob parol tanlang.'],
+      ['Kodda '+k+' ta vazifa bor, '+m+' tasi tugadi. Nechta qoldi?',k-m,k+m,k,'Bajarilgan vazifalarni umumiydan ayiring.'],
+      ['Ikki sonni qo‘shadigan dasturga '+n+' va '+m+' berildi. Natija?',n+m,n*m,n+m+1,'Qo‘shish amali ikkala sonni jamlaydi.'],
+      ['Nega muhim faylning zaxira nusxasi foydali?','Yo‘qolsa tiklash uchun','Parolni hammaga berish uchun','Diskni buzish uchun','Zaxira nusxa ma’lumotni tiklashga yordam beradi.'],
+      ['Bir papkada '+k+' ta rasm, ikkinchisida 4 ta. Jami?',k+4,k*4,k+5,'Ikki papkadagi rasmlarni qo‘shing.']
     ]
   ];
   return sorted(items[job],r).map(row=>quiz(r,...row));
@@ -137,7 +184,23 @@ export function challenges(p,id){
     return items.map(row=>quiz(r,...row,title+'\n'+passage));
   }
   if(id==='work')return practiceJob(p.job,r).slice(0,3);
-  if(/^job[0-2]$/.test(id))return practiceJob(Number(id[3]),r).slice(0,5);
+  if(jobId(id))return practiceJob(Number(id.slice(3)),r).slice(0,5);
+  if(id==='cityplan'){
+    const a=4+r(6),b=3+r(4);
+    return [
+      quiz(r,'Mahallaga '+a+' ta skameyka, maktabga '+b+' ta kerak. Jami nechta?',a+b,a+b+1,a+b+2,'Ikki sonni qo‘shing.'),
+      quiz(r,'Har bir ko‘chaga 3 ta chiroq. '+a+' ta ko‘chaga nechta?',a*3,a*3+1,a*3-1,'Ko‘chalar sonini 3 ga ko‘paytiring.'),
+      quiz(r,'Jamoat transportida navbat qanday saqlanadi?','Navbat bilan chiqish','Hamma bir vaqtda chiqish','Boshqalarni itarish','Xavfsiz va tartibli chiqish muhim.')
+    ];
+  }
+  if(id==='nature'){
+    const n=3+r(8);
+    return [
+      quiz(r,'Har kuni '+n+' litr suvni tejaysiz. 7 kunda qancha?',n*7,n*7+1,n*7-1,'Bir kunlik tejashni 7 ga ko‘paytiring.'),
+      quiz(r,'Qog‘ozni qayta ishlash uchun qayerga tashlaymiz?','Qog‘oz uchun alohida quti','Daryoga','Yo‘lga','Chiqindilarni turiga qarab ajratamiz.'),
+      quiz(r,'Xonadan chiqayotganda energiyani qanday tejaymiz?','Keraksiz chiroqni o‘chiramiz','Barcha chiroqlarni yoqamiz','Derazani yopib chiroqni yoqamiz','Keraksiz elektrni o‘chirish energiyani tejaydi.')
+    ];
+  }
   if(id==='duel')return questions({date:day,grade:5,subject:'daily'}).slice(0,5);
   return [];
 }
@@ -176,6 +239,9 @@ export function play(old,action,{day,opponent}){
   }else if(type==='job'){
     check(p.known.includes(action.job),'Avval shu kasbni o‘rganing.');
     next.job=action.job;
+  }else if(type==='daily-bonus'){
+    check(bonusReady(p),'Avval barcha mustaqil kunlik vazifalarni tugating.');
+    next.cash+=dailyBonus.reward;next.xp+=dailyBonus.xp;next.done=[...p.done,'daily-bonus'];
   }else if(type==='plant'){
     check(!p.done.includes('plant'),'Bugun ko‘chat ekdingiz.');
     next.trees++;next.xp+=10;next.done=[...p.done,'plant'];
@@ -184,10 +250,10 @@ export function play(old,action,{day,opponent}){
     next.rival=opponent;next.cash+=1000;next.xp+=30;
   }else if(type==='finish'){
     check(typeof id==='string'&&!p.done.includes(id),'Bu mukofot bugun olindi.');
-    const training=/^job[0-2]$/.test(id);
-    const task=training?lesson(Number(id[3])):tasks(p).find(x=>x.id===id);
+    const training=jobId(id);
+    const task=training?lesson(Number(id.slice(3))):tasks(p).find(x=>x.id===id);
     check(task);
-    if(training)check(!p.known.includes(Number(id[3])),'Bu kasb o‘rganilgan.');
+    if(training)check(!p.known.includes(Number(id.slice(3))),'Bu kasb o‘rganilgan.');
     next.done=[...p.done,id];
     if(id==='story'){
       check(action.pick===0||action.pick===1);
@@ -197,12 +263,20 @@ export function play(old,action,{day,opponent}){
       const quiz=challenges(p,id);
       check(quiz.length&&Array.isArray(answers)&&answers.length===quiz.length&&quiz.every((q,i)=>choice(answers[i])));
       const hits=quiz.reduce((n,q,i)=>n+(answers[i]===q.correct?1:0),0);
+      next.scores={...p.scores,[id]:{hits,total:quiz.length}};
       if(id==='duel'){next.duel=hits;return next}
-      check(hits===quiz.length,'Xato javobni tuzating.');
-      if(training){next.job=Number(id[3]);next.known=[...p.known,next.job]}
+      if(training&&hits<Math.ceil(quiz.length*.8)){
+        // Training can be tried tomorrow, but an incomplete lesson cannot award its large bonus.
+        next.xp+=Math.floor(task.xp*hits/quiz.length);return next;
+      }
+      if(training){next.job=Number(id.slice(3));next.known=[...p.known,next.job]}
+      next.cash+=Math.floor(task.reward*hits/quiz.length);
+      next.xp+=Math.floor(task.xp*hits/quiz.length);
+      return next;
     }
     next.cash+=task.reward;next.xp+=task.xp;
   }else throw new RuleError('Amal topilmadi.');
   return next;
 }
 const choiceScore=n=>Number.isInteger(n)&&n>=0&&n<=5;
+
