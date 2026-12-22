@@ -15,14 +15,16 @@ const positions={
   serials:[137,1400],stories:[388,1398],reels:[635,1396],settings:[887,1394],
 };
 const order=defaultWebsiteOrder,botOrder=Object.keys(positions);
+// The website header owns the settings shortcut. Keep its direct route but never duplicate it in the directory.
+const listed=(key,bot=false)=>bot||key!=='settings';
 
 const lookup=new Map(websiteServices.map(service=>[service[0],service]));
 const defaults=['ai','talaba','tv','music'];
 const labels={invite:'Do‘st taklif qilish',dictionary:'Lug‘at',namoz:'Namoz',call:'Qo‘ng‘iroq',nearby:'Yaqinim',suhbat:'Suhbat',usta:'Usta'};
 export function shortcutsFor(keys,bot=false){
-  if(bot&&Array.isArray(keys)){
-    const allowed=new Set(botServices.map(s=>s[0])),used=new Set(keys.filter(k=>allowed.has(k)));
-    keys=keys.map(k=>{if(allowed.has(k))return k;const replacement=defaults.find(v=>!used.has(v));used.add(replacement);return replacement});
+  if(Array.isArray(keys)){
+    const allowed=new Set((bot?botServices:websiteServices).filter(([k])=>listed(k,bot)).map(s=>s[0])),used=new Set(keys.filter(k=>allowed.has(k)));
+    keys=keys.map(k=>{if(allowed.has(k)||!bot&&k!=='settings')return k;const replacement=defaults.find(v=>!used.has(v));used.add(replacement);return replacement});
   }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
@@ -42,8 +44,9 @@ export function directoryPreview(template){
     return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
   };
   return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
+    .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>VibeGo<em>.uz</em></h1>')
     .replace('id="wShortcuts"></div>','id="wShortcuts">'+defaults.map(k=>card(k,true)).join('')+'</div>')
-    .replace('id="wGrid" aria-live="polite"></div>','id="wGrid" aria-live="polite">'+order.filter(k=>!defaults.includes(k)).map(k=>card(k,false)).join('')+'</div>');
+    .replace('id="wGrid" aria-live="polite"></div>','id="wGrid" aria-live="polite">'+order.filter(k=>listed(k)&&!defaults.includes(k)).map(k=>card(k,false)).join('')+'</div>');
 }
 function button(label){
   const b=document.createElement('button');
@@ -96,7 +99,7 @@ function mountEditor(ordered,getQuick,apply){
 export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onView,afterDraw}){
 
   const catalogOrder=bot?botOrder:order;
-  const ordered=[...(bot?botServices:websiteServices)].sort((a,b)=>catalogOrder.indexOf(a[0])-catalogOrder.indexOf(b[0]));
+  const ordered=[...(bot?botServices:websiteServices)].filter(([k])=>listed(k,bot)).sort((a,b)=>catalogOrder.indexOf(a[0])-catalogOrder.indexOf(b[0]));
   mountChorvoq($('wHero'),$('wToday'),$('wScene'),$('wTimeDialog'));
   const storageKey='vibe.quick.'+(userId||'guest');
   let quick=shortcutsFor();
