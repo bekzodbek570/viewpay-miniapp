@@ -268,3 +268,34 @@ Optional Google and email magic-link login are wired through Supabase Auth using
 - For email: enable email provider and configure SMTP for real users, retaining the magic-link template. Links must open in the same browser that requested them.
 - Set the public `SUPABASE_AUTH_ANON_KEY` (or `SUPABASE_ANON_KEY` / `SUPABASE_PUBLISHABLE_KEY`) in the Railway service. Never expose a Supabase service-role/secret key in the browser or repository. Set `VIBE_AUTH_GOOGLE_ENABLED=true` and/or `VIBE_AUTH_EMAIL_ENABLED=true` only after the respective provider is configured.
 - Verify both a new account and linking from an existing signed-in account before announcing provider availability.
+
+### Private application-data recovery snapshots
+
+When `VIBE_BACKUP_ENABLED=true` and an independent 32-byte hexadecimal
+`VIBE_BACKUP_KEY` is set in the backend's private environment, the main service
+makes one authenticated AES-256-GCM encrypted snapshot per UTC day. The
+database function `vibe_backup_snapshot` is executable by the server role only.
+Application rows and selected private storage objects are read without sending
+their contents to logs or a client. The private backup bucket retains up to
+seven successful daily recovery points; a previous point is only pruned after
+a newly uploaded archive has been downloaded and cryptographically verified.
+
+The storage budget is deliberately bounded (10 MiB per archive, at most
+80 MiB for the rolling set including an in-flight snapshot). Oversize core
+data fails closed instead of silently truncating records. Large direct-chat
+attachment objects may be omitted and the archive marks that limitation.
+Public video assets, transient login sessions, admin session tokens and
+temporary activity records are not included. This is an application-data
+snapshot, not a PostgreSQL schema dump or a cross-provider disaster-recovery
+backup; deletion of the entire Supabase project also deletes this bucket.
+
+To inspect a recovery point in an authorized private environment, download
+only the encrypted `YYYY-MM-DD.vgb` object from the private bucket and inject
+the existing backup key as an environment variable. Run
+`node scripts/decrypt-backup.js YYYY-MM-DD.vgb recovered.json`.
+The command checks authentication and writes a new restricted local file; it
+does not upload or restore any records. Never store the key with the archive,
+commit the key or plaintext recovery file, or expose them via a public route.
+Do not rotate the key without preserving it for existing recovery points.
+Recover records to an isolated test project first and reconcile user deletions
+and newer writes before applying any recovery to production.

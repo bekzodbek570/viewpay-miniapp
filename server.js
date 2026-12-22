@@ -1,4 +1,5 @@
 import express from "express";
+import {startPrivateBackups,backupReady} from "./api/_lib/private-backup.js";
 import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
 import { createSiteChat } from "./api/vibe-chat.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
@@ -196,6 +197,7 @@ async function startChannelSchedule() {
 app.get("/health", (req, res) => res.json({
   ok: true,
   registrationReady: registrationReady(),
+  backupReady: backupReady(),
   telegramConfigured: Boolean(BOT_TOKEN),
   publicUrlConfigured: Boolean(APP_URL),
   channelSchedulerReady: Boolean(webhookReady && channelSchedule?.ready),
@@ -537,6 +539,7 @@ const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
   startDaily();
+  startPrivateBackups();
   import("./api/youtube.js").then(m=>m.startSerialUpdates()).catch(()=>console.warn("[Seriallar] Yangilash ishga tushmadi"));
 });
 
