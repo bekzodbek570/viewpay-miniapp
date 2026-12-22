@@ -24,7 +24,7 @@ export async function rotateVideoTrack(call,capture,isCurrent=()=>!call.closed){
   const before=old.getSettings?.().facingMode||call.facing||'user';
   const after=before==='environment'?'user':'environment',enabled=old.enabled;
   const acquire=async facing=>{
-    const incoming=await capture({audio:false,video:{facingMode:{exact:facing}}});
+    const incoming=await capture({audio:false,video:{...(call.lowData?callMediaConstraints('video',true).video:{}),facingMode:{exact:facing}}});
     const track=incoming.getVideoTracks()[0];
     for(const t of incoming.getTracks())if(t!==track)t.stop();
     if(!track)throw Error('Kamera topilmadi.');
@@ -57,11 +57,11 @@ export async function rotateVideoTrack(call,capture,isCurrent=()=>!call.closed){
 
 // Prefer clear speech, limit video to an efficient mobile-friendly size,
 // and let the browser's built-in congestion control adapt the actual bitrate.
-export const callMediaConstraints=kind=>({
+export const callMediaConstraints=(kind,lowData=false)=>({
   audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1}},
-  video:kind==='video'?{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}:false
+  video:kind==='video'?{facingMode:{ideal:'user'},width:{ideal:lowData?640:1280},height:{ideal:lowData?360:720},frameRate:{ideal:lowData?15:24,max:lowData?20:30}}:false
 });
-export async function tuneCallSenders(pc){
+export async function tuneCallSenders(pc,lowData=false){
   if(!pc?.getSenders)return;
   for(const sender of pc.getSenders()){
     if(!sender.track||!sender.getParameters||!sender.setParameters)continue;
@@ -70,7 +70,8 @@ export async function tuneCallSenders(pc){
       if(!p.encodings?.length)continue;
       if(sender.track.kind==='video'){
         p.degradationPreference='maintain-framerate';
-        p.encodings=p.encodings.map(e=>({...e,maxBitrate:Math.min(e.maxBitrate||1200000,1200000),maxFramerate:Math.min(e.maxFramerate||30,30)}));
+        const bitrate=lowData?350000:1200000,fps=lowData?20:30;
+        p.encodings=p.encodings.map(e=>({...e,maxBitrate:Math.min(e.maxBitrate||bitrate,bitrate),maxFramerate:Math.min(e.maxFramerate||fps,fps)}));
       }else if(sender.track.kind==='audio')p.encodings=p.encodings.map(e=>({...e,maxBitrate:Math.min(e.maxBitrate||48000,48000)}));
       else continue;
       await sender.setParameters(p);
@@ -87,7 +88,7 @@ export function candidateMatchesDescription(candidate,description){
 }
 // The server forwards signalling between the two connected website sessions.
 // Media capture starts only after a click on a call or accept button.
-export function calls(request,notice,device,send){
+export function calls(request,notice,device,send,lowData=()=>false){
   let active;
   const dialog=document.createElement('dialog');
   dialog.className='vd-call';dialog.id='vdCall';dialog.setAttribute('aria-labelledby','vdCaller');
@@ -188,7 +189,8 @@ export function calls(request,notice,device,send){
       c.context=new AudioContext();
       c.context.resume().catch(()=>{});
     }catch{}
-    const stream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(c.kind));
+    c.lowData=!!lowData();
+    const stream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(c.kind,c.lowData));
     if(active!==c){stream.getTracks().forEach(t=>t.stop());return false}
     c.stream=stream;c.facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode||'user';
     if(c.kind==='video'){el('Local').srcObject=stream;dialog.classList.add('vd-has-local');el('Local').play().catch(()=>{})}
@@ -200,7 +202,7 @@ export function calls(request,notice,device,send){
       if(active!==c||c.relaying)return;
       if(pc.connectionState==='connected'){
         tones.stop();clearTimeout(c.timer);clearTimeout(c.fallback);clearTimeout(c.disconnected);clearTimeout(c.recoverTimer);
-        c.everConnected=true;c.recovering=false;status('Ulandi');void tuneCallSenders(pc);
+        c.everConnected=true;c.recovering=false;status('Ulandi');void tuneCallSenders(pc,c.lowData);
       }else if(pc.connectionState==='failed'){
         if(c.everConnected)recover(c);else switchPath(c);
       }else if(pc.connectionState==='disconnected'){

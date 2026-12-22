@@ -187,12 +187,13 @@ test('Profile photos are per Vibe device, survive re-enrollment, show to contact
 
 test('Website-session HTTP uploads and realtime chat deliver a file and reject a foreign session',async t=>{
   const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
-  let turnCalls=0;
+  let turnCalls=0;const revokedCookies=new Set();
   const chat=createSiteChat({open:storage().open,turnIce:async()=>{turnCalls++;return [{urls:['turn:turn.cloudflare.com:3478'],username:'temporary',credential:'ephemeral'}]}});
   const server=createServer(async(req,res)=>{
     const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
-    const cookie=req.headers.cookie,id=Number(cookie?.split('=')[1]);
-    req.siteViewer=id?{id}:null;req.siteActive=value=>!!id&&(value==null||value===cookie);
+    const cookie=req.headers.cookie,id=Number(cookie?.match(/^uid=(\d+)/)?.[1]);
+    req.siteViewer=id?{id}:null;req.siteActive=value=>!!id&&!revokedCookies.has(cookie)&&(value==null||value===cookie);
+    req.siteSessionRef=cookie;req.siteSessionRevoke=async()=>{revokedCookies.add(cookie);};
     res.status=code=>(res.statusCode=code,res);res.json=x=>{res.setHeader('content-type','application/json');return res.end(JSON.stringify(x))};
     await chat.connect(req,res);
   });
@@ -200,10 +201,10 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
   t.after(()=>{chat.close();server.close()});
-  const http=(id,data)=>fetch(url,{method:'POST',headers:{cookie:'uid='+id,'content-type':'application/json'},body:JSON.stringify(data)});
-  async function connect(device,id){
-    const {ticket}=await (await http(id,{action:'connect',publicKey:device.publicKey})).json();
-    const ws=new WebSocket(url.replace('http','ws'),{origin:url,headers:{cookie:'uid='+id}});
+  const http=(id,data,session='main')=>fetch(url,{method:'POST',headers:{cookie:'uid='+id+'; sid='+session,'content-type':'application/json'},body:JSON.stringify(data)});
+  async function connect(device,id,session='main'){
+    const {ticket}=await (await http(id,{action:'connect',publicKey:device.publicKey},session)).json();
+    const ws=new WebSocket(url.replace('http','ws'),{origin:url,headers:{cookie:'uid='+id+'; sid='+session}});
     t.after(()=>ws.terminate());
     const queue=[],waiters=[];
     ws.on('message',raw=>{const message=JSON.parse(raw);const i=waiters.findIndex(x=>x.filter(message));if(i>=0)waiters.splice(i,1)[0].resolve(message);else queue.push(message)});
@@ -216,7 +217,7 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   const ab=await channelKeys(a,b),ba=await channelKeys(b,a);
   const avatar='data:image/jpeg;base64,/9j/AAAA';alice.ws.send(JSON.stringify({seq:1,action:'avatar',avatar}));assert.equal((await alice.next(q=>q.seq===1)).result.avatar,avatar);
   bob.ws.send(JSON.stringify({seq:2,action:'open',to:a.id}));assert.equal((await bob.next(q=>q.seq===2)).result.peer.avatar,avatar);
-  const reopened=await connect(b,2);reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
+  const reopened=await connect(b,2,'other-device');reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
   alice.ws.send(JSON.stringify({seq:102,action:'contacts'}));assert.deepEqual((await alice.next(q=>q.seq===102)).result.people,[]);
   // Unknown accounts may request access, but cannot message, ring or upload.
   bob.ws.send(JSON.stringify({seq:199,action:'profile-save',details:{handle:'Bob_2026'}}));assert.equal((await bob.next(q=>q.seq===199)).result.profile.handle,'Bob_2026');
@@ -225,11 +226,23 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   alice.ws.send(JSON.stringify({seq:201,action:'send',to:b.id,packet:unapproved}));assert.match((await alice.next(q=>q.seq===201)).error,/ruxsat/);
   alice.ws.send(JSON.stringify({seq:202,action:'ring',to:b.id,kind:'audio'}));assert.match((await alice.next(q=>q.seq===202)).error,/ruxsat/);
   assert.equal((await http(1,{action:'file-start',deviceId:a.id,to:b.id,packet:unapproved,size:10})).status,400);
+  bob.ws.send(JSON.stringify({seq:401,action:'settings-save',patch:{allowRequests:false,previews:false},owner:1}));assert.equal((await bob.next(q=>q.seq===401)).result.settings.allowRequests,false);
+  alice.ws.send(JSON.stringify({seq:402,action:'settings-get',owner:2}));assert.equal((await alice.next(q=>q.seq===402)).result.settings.allowRequests,true);
+  alice.ws.send(JSON.stringify({seq:403,action:'contact-invite',to:b.id}));assert.match((await alice.next(q=>q.seq===403)).error,/so‘rovlarini o‘chirgan/);
+  bob.ws.send(JSON.stringify({seq:404,action:'settings-save',patch:{allowRequests:true}}));assert.equal((await bob.next(q=>q.seq===404)).result.settings.previews,false);
+  reopened.ws.send(JSON.stringify({seq:405,action:'settings-get'}));assert.equal((await reopened.next(q=>q.seq===405)).result.settings.previews,false);
+  bob.ws.send(JSON.stringify({seq:406,action:'active-devices'}));const deviceList=(await bob.next(q=>q.seq===406)).result.devices;assert.ok(deviceList.length>=2);assert.equal(deviceList.filter(x=>x.current).length,1);assert.ok(deviceList.every(x=>x.id===b.id));assert.ok(deviceList.every(x=>!('key' in x)&&!('cookie' in x)));const remote=deviceList.find(x=>x.canEnd);const currentDevice=deviceList.find(x=>x.current);assert.ok(remote);assert.equal(currentDevice.canEnd,false);
+  other.ws.send(JSON.stringify({seq:411,action:'end-device',sessionId:remote.sessionId}));assert.ok((await other.next(q=>q.seq===411)).error);
+  bob.ws.send(JSON.stringify({seq:412,action:'end-device',sessionId:currentDevice.sessionId}));assert.ok((await bob.next(q=>q.seq===412)).error);
   alice.ws.send(JSON.stringify({seq:203,action:'contact-invite',to:b.id}));assert.equal((await alice.next(q=>q.seq===203)).result.state,'pending');
   assert.equal((await bob.next(q=>q.event==='contact-request')).peer.id,a.id);
   reopened.ws.send(JSON.stringify({seq:204,action:'contact-requests'}));assert.equal((await reopened.next(q=>q.seq===204)).result.requests[0].id,a.id);
   alice.ws.send(JSON.stringify({seq:205,action:'contact-accept',to:b.id}));assert.ok((await alice.next(q=>q.seq===205)).error);
   bob.ws.send(JSON.stringify({seq:206,action:'contact-accept',to:a.id}));assert.equal((await bob.next(q=>q.seq===206)).result.state,'allowed');
+  bob.ws.send(JSON.stringify({seq:407,action:'settings-save',patch:{allowCalls:false,favorites:[a.id]}}));assert.equal((await bob.next(q=>q.seq===407)).result.settings.allowCalls,false);
+  alice.ws.send(JSON.stringify({seq:408,action:'ring',to:b.id,kind:'audio'}));assert.match((await alice.next(q=>q.seq===408)).error,/qo‘ng‘iroqlarni o‘chirgan/);
+  bob.ws.send(JSON.stringify({seq:409,action:'settings-save',patch:{allowCalls:true}}));assert.deepEqual((await bob.next(q=>q.seq===409)).result.settings.favorites,[a.id]);
+  bob.ws.send(JSON.stringify({seq:410,action:'settings-save',patch:{allowCalls:'yes'}}));assert.ok((await bob.next(q=>q.seq===410)).error);
   // A managed relay credential is only issued to participants of an
   // accepted call; duplicate requests reuse the same short-lived credential.
   alice.ws.send(JSON.stringify({seq:301,action:'ring',to:b.id,kind:'video'}));
@@ -265,6 +278,9 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   assert.equal((await http(3,read)).status,403);
   assert.equal((await http(3,{...read,deviceId:c.id})).status,400);
   const downloaded=await (await http(2,read)).json();assert.deepEqual(new Uint8Array(await ba.readBytes(downloaded.file,'attachment/'+fileId+'/0')),raw);
+  const closed=new Promise(resolve=>reopened.ws.once('close',resolve));
+  bob.ws.send(JSON.stringify({seq:413,action:'end-device',sessionId:remote.sessionId}));assert.ok((await bob.next(q=>q.seq===413)).result.ok);await closed;
+  assert.equal((await http(2,{action:'connect',publicKey:b.publicKey},'other-device')).status,403);
   bob.ws.send(JSON.stringify({seq:207,action:'contact-revoke',to:a.id}));assert.equal((await bob.next(q=>q.seq===207)).result.state,'denied-by-me');
   alice.ws.send(JSON.stringify({seq:208,action:'send',to:b.id,packet:await ab.seal('blocked again')}));assert.match((await alice.next(q=>q.seq===208)).error,/ruxsat/);
 });

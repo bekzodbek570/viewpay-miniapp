@@ -298,6 +298,8 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(siteOnly.has(endpoint)||(!linked&&independent.has(endpoint))){
       req.siteViewer=s.user;
       const sid=readCookie(req);
+      req.siteSessionRef=sessionPath(sid);
+      req.siteSessionRevoke=()=>revoke(sid);
       req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id))&&
         (cookie===null||readCookie({get:()=>cookie})===sid);
       delete req.body.initData;

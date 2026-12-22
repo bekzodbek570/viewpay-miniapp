@@ -3,6 +3,7 @@ import {WebSocketServer} from 'ws';
 import {prepareRegistration} from './profile.js';
 import {createMessages,Notice,publicCard} from './_lib/direct-messages.js';
 import {createDirectPermissions} from './_lib/direct-permissions.js';
+import {createDirectSettings} from './_lib/direct-settings.js';
 import {createTurnIceProvider} from './_lib/call-turn.js';
 
 const emit=(client,data)=>{
@@ -13,7 +14,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
 export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider()}={}){
-  const messages=createMessages(open),permissions=createDirectPermissions(open);
+  const messages=createMessages(open),permissions=createDirectPermissions(open),preferences=createDirectSettings(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
   const sockets=id=>[...(online.get(id)||[])].filter(c=>c.ws.readyState===1&&c.active());
@@ -29,7 +30,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const me=await messages.enroll(req.siteViewer,req.body.publicKey);
       if(!req.siteActive())return res.status(401).json({error:'Saytga qayta kiring.'});
       const ticket=randomBytes(32).toString('base64url');
-      tickets.set(ticket,{me,active:req.siteActive,expires:Date.now()+30000});
+      tickets.set(ticket,{me,active:req.siteActive,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,expires:Date.now()+30000});
       return res.json({ticket,me:publicCard(me)});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}
   }
@@ -82,6 +83,27 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
+    if(q.action==='settings-get')return {settings:await preferences.get(me.owner)};
+    if(q.action==='settings-save'){
+      const settings=await preferences.patch(me.owner,q.patch);
+      broadcastOwner(me.owner,{event:'settings-changed',settings});
+      return {settings};
+    }
+    if(q.action==='active-devices'){
+      const devices=[];
+      for(const group of online.values())for(const session of group)if(String(session.me.owner)===String(me.owner)&&session.active()&&session.ws.readyState===1){
+        devices.push({id:session.me.id,platform:session.platform,connectedAt:session.connectedAt,current:session===c,sessionId:session.connectionId,canEnd:session!==c&&!!c.sessionRef&&!!session.sessionRef&&session.sessionRef!==c.sessionRef&&typeof session.revoke==='function'});
+      }
+      return {devices:devices.slice(0,50)};
+    }
+    if(q.action==='end-device'){
+      let target;
+      for(const group of online.values())for(const session of group)if(String(session.me.owner)===String(me.owner)&&session.connectionId===q.sessionId&&session!==c&&session.active()&&session.sessionRef&&c.sessionRef&&session.sessionRef!==c.sessionRef&&typeof session.revoke==='function')target=session;
+      if(!target)throw new Notice('Bu ulanishni yakunlab bo‘lmaydi.');
+      await target.revoke();
+      for(const group of online.values())for(const session of group)if(String(session.me.owner)===String(me.owner)&&session.sessionRef===target.sessionRef)session.ws.close(4001);
+      return {ok:true};
+    }
     if(q.action==='avatar'){
       const saved=await messages.updateAvatar(me,q.avatar);
       for(const client of sockets(me.id)){
@@ -115,6 +137,8 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const peer=await messages.resolve(me,q.to);
       if(!c.active())throw new Notice('Qayta ulaning.');
       if(q.action==='contact-invite'){
+        const state=await permissions.state(me,peer);
+        if(state==='none'&&!((await preferences.get(peer.owner)).allowRequests))throw new Notice('Bu foydalanuvchi yangi suhbat so‘rovlarini o‘chirgan.');
         const result=await permissions.invite(me,peer);
         if(result.created)broadcastOwner(peer.owner,{event:'contact-request',peer:{id:me.id,name:me.name}});
         return result;
@@ -153,6 +177,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
         broadcast(me.id,{event:'message',packet,peer:recipient});
         return {packet};
       }
+      if(!(await preferences.get(peer.owner)).allowCalls)throw new Notice('Suhbatdosh qo‘ng‘iroqlarni o‘chirgan.');
       const caller=await card(me);
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(calls.has(me.owner)||calls.has(peer.owner))throw new Notice('Hozir boshqa qo‘ng‘iroq davom etyapti.');
@@ -248,7 +273,9 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
         const login=tickets.get(q.ticket);
         if(!login||login.expires<Date.now()||!login.active(req.headers.cookie))return ws.close(4001);
         tickets.delete(q.ticket);clearTimeout(timeout);
-        c={me:login.me,ws,active:login.active,peers:new Map(),alive:true};
+        const ua=String(req.headers['user-agent']||'');
+        const platform=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iPhone / iPad':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Brauzer';
+        c={me:login.me,ws,active:login.active,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
         if(!online.has(c.me.id))online.set(c.me.id,new Set());
         online.get(c.me.id).add(c);emit(c,{event:'ready',me:publicCard(c.me)});presence(c.me.id);
         return;

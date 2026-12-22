@@ -62,3 +62,8 @@ test('Turnix quota exhausted or provider fails returns no relay',async()=>{
  const unavailable=createTurnIceProvider({env,fetcher:async(url)=>url.endsWith('usage/current')?Response.json({current_plan:'FREE',is_overage_available:false,limit_before_avarage_gb:10,current_period_usage_gb:0}):new Response('',{status:429})});
  assert.deepEqual(await unavailable(),[]);
 });
+test('data saver limits camera resolution and sender bitrate without changing regular defaults',async()=>{
+ const reduced=callMediaConstraints('video',true);assert.equal(reduced.video.height.ideal,360);assert.equal(reduced.video.frameRate.max,20);
+ let sent;await tuneCallSenders({getSenders:()=>[{track:{kind:'video'},getParameters:()=>({encodings:[{}]}),setParameters:async p=>{sent=p}}]},true);
+ assert.equal(sent.encodings[0].maxBitrate,350000);assert.equal(sent.encodings[0].maxFramerate,20);
+});
