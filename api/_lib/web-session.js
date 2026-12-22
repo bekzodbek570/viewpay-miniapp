@@ -2,6 +2,7 @@ import { randomBytes,createHash,createCipheriv,createDecipheriv } from 'node:cry
 import { verifyTelegramInitData } from '../telegram-auth.js';
 import {createPasskeys,passkeyOrigin} from './web-identity.js';
 import {createProviders} from './web-providers.js';
+import {createFirebaseAuth} from './web-firebase.js';
 import {prepareRegistration} from '../profile.js';
 
 // Browser login survives deployment. The opaque cookie is never stored, and
@@ -51,7 +52,7 @@ function safeUser(u){
   }
   return user;
 }
-export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration}){
+export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions})}){
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
   let cleanedAt=0;
   function cleanExpired(store){
@@ -112,7 +113,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   async function account(req){return publicAccount(await session(req))}
   function setCookie(res,id,seconds){
     res.setHeader('Set-Cookie',cookie+'='+id+'; Path=/; Max-Age='+seconds+
-      '; Secure; HttpOnly; SameSite=Strict');
+      '; Secure; HttpOnly; SameSite=Lax');
   }
   async function revoke(id){
     if(!id)return;
@@ -140,6 +141,21 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(!fromSite(req))return fail(403,'Saytni qayta oching.');
     const {action}=req.params;
     const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
+    if(action==='auth-firebase'){
+      if(!passkeyOrigin(req)||req.get('host')!=='vibego.uz')return fail(403,'VibeGo.uz manzilidan kiring.');
+      if(!firebase.config())return fail(503,'Google orqali kirish yoqilmagan.');
+      if(!limit('firebase:'+ip,8,600000)||!limit('firebase:all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
+      let verified;try{verified=await firebase.identity(req.body?.idToken)}catch{return fail(401,'Google orqali kirish tasdiqlanmadi.');}
+      try{
+        const active=await session(req),link=req.body?.link===true;
+        if(link&&(!active||req.body?.key!==active.key))return fail(403,'Avval profildan kiring.');
+        if(active&&!link)return fail(409,'Avval profildan chiqing.');
+        let user;
+        try{user=await firebase.resolve(verified,link?active.user:null)}catch{return fail(409,'Google hisobini bog‘lab bo‘lmadi yoki u boshqa profilga ulangan.');}
+        if(link)return res.json({ok:true,linked:true,account:publicAccount(active)});
+        return await establish(req,res,{user,provider:'google'});
+      }catch{return fail(503,'Kirishni saqlab bo‘lmadi. Qayta urinib ko‘ring.');}
+    }
     if(['auth-email','auth-google'].includes(action)){
       const site=passkeyOrigin(req),active=await session(req),binding=active?readCookie(req):'';
       if(!site||active&&active.key!==req.body?.key)return fail(403,'Saytni qayta oching.');
@@ -251,5 +267,6 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     }else req.body.initData=s.initData;
     return next();
   }
-  return {handle,account,middleware,authCallback,providers:providers.options,close:()=>clearInterval(timer)};
+  return {handle,account,middleware,authCallback,providers:()=>{const options=providers.options(),f=firebase.config();return f?{...options,google:true,firebase:f}:options},close:()=>clearInterval(timer)};
 }
+

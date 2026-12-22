@@ -56,6 +56,7 @@ async function signIn(next=''){
   }
   login.setAttribute('aria-labelledby',signed?'wName':'wAuthTitle');
   login.showModal();
+  if(providers.firebase)void prepareFirebaseGoogle();
   if(!signed)return;
   await profileReady;
   $('wWallet').textContent=personal.premium.active?'✦ Premium faol · V Coin':'Premium va V Coin';
@@ -127,7 +128,42 @@ async function external(provider){
     if(result.sent)$('wStatus').textContent='Emailga kirish havolasi yuborildi. Uni shu brauzerda oching.';
   }catch(e){$('wStatus').textContent=e.message}finally{b.disabled=false}
 }
-$('wGoogle').onclick=()=>external('google');$('wEmailForm').onsubmit=e=>{e.preventDefault();external('email')};
+let firebaseGoogle=null,firebaseLoading=null;
+async function prepareFirebaseGoogle(){
+  if(!providers.firebase||firebaseGoogle)return firebaseGoogle;
+  if(!firebaseLoading){
+    $('wGoogle').disabled=true;
+    firebaseLoading=import('./firebase-google.js').then(m=>firebaseGoogle=m.initGoogleSignIn(providers.firebase))
+      .catch(()=>{if(login.open)$('wStatus').textContent='Google kirishi yuklanmadi. Qayta urinib ko‘ring.';return null})
+      .finally(()=>{firebaseLoading=null;$('wGoogle').disabled=false});
+  }
+  return firebaseLoading;
+}
+async function firebaseSignIn(){
+  if(!firebaseGoogle){
+    if(await prepareFirebaseGoogle())$('wStatus').textContent='Google tayyor. Tugmani yana bosing.';
+    return;
+  }
+  const b=$('wGoogle');b.disabled=true;$('wStatus').textContent='Google hisobingizni tanlang…';
+  try{
+    // Open the popup directly in the user’s click handler before any network request.
+    const token=await firebaseGoogle();
+    const result=await post('/api/site/auth-firebase',{idToken:token,link:!!signed,key:signed?account.initData:undefined});
+    if(result.linked){$('wStatus').textContent='Google hisobingiz bog‘landi. Keyingi safar shu Gmail bilan kiring.';return}
+    resumeLogin(result);
+  }catch(error){$('wStatus').textContent=error.message}
+  finally{b.disabled=false}
+}
+if(providers.firebase){
+  $('wPasskeyNew').hidden=true;
+  const legacy=$('wTelegramLogin');
+  legacy.querySelector('summary').textContent='Oldingi VibeGo hisobim bor';
+  legacy.insertBefore($('wPasskeyLogin'),legacy.children[1]);
+  legacy.insertBefore($('wPasskeyInfo'),legacy.children[2]);
+  $('wAuthTitle').nextElementSibling.textContent='O‘z Google hisobingiz bilan kiring. SMS kerak emas.';
+  $('wGoogle').classList.add('w-primary');
+}
+$('wGoogle').onclick=()=>providers.firebase?firebaseSignIn():external('google');$('wEmailForm').onsubmit=e=>{e.preventDefault();external('email')};
 if(new URLSearchParams(location.search).get('vibe_auth')==='failed'){
   history.replaceState(null,'',location.pathname+location.hash);signIn();$('wStatus').textContent='Kirish tasdiqlanmadi. Qayta urinib ko‘ring.';
 }
@@ -346,3 +382,4 @@ function mountUnified(){
   });
   show(id,location.hash,false);
 }
+
