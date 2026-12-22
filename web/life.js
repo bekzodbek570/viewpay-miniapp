@@ -225,7 +225,7 @@ export function createApp(root,auth){
       const original=canvas.offsetWidth||scaleWidth();
       const xx=center?center.x/100:(viewport.scrollLeft+width()/2)/original;
       const yy=center?center.y/100:(viewport.scrollTop+viewport.clientHeight/2)/(canvas.offsetHeight||original*1020/1440);
-      zoom=value;canvas.style.width=scaleWidth()+'px';
+      zoom=value;viewport.dataset.overview=String(zoom===0);canvas.style.width=zoom===0?'100%':scaleWidth()+'px';
       zoomLabel.textContent=zoom===0?'Umumiy':Math.round(zoom*100)+'%';
       viewport.scrollLeft=xx*canvas.offsetWidth-width()/2;
       viewport.scrollTop=yy*canvas.offsetHeight-viewport.clientHeight/2;

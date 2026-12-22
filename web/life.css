@@ -226,3 +226,7 @@ body:has(#life.page.active)::before{background:none!important}
 @keyframes vl-walkA{from{transform:translateX(55px)}to{transform:translateX(440px)}}
 @keyframes vl-walkB{from{transform:translateX(524px)}to{transform:translateX(900px)}}
 @keyframes vl-walkC{from{transform:translateX(48px)}to{transform:translateX(420px)}}
+
+/* Fit the overview to the map artwork, not the zoomed scroll viewport. */
+#life .vl-cityViewport[data-overview=true]{height:auto;max-height:none;overflow:hidden}
+#life .vl-cityViewport[data-overview=true]>.vl-cityCanvas{width:100%;min-width:100%}
