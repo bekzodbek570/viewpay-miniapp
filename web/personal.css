@@ -234,3 +234,13 @@ body.w-service:not(.w-home,.w-bot,.w-call):is(:not([data-scheme]),[data-scheme=s
     background-position:56% center;
   }
 }
+
+/* Website only: the full brand/account bar belongs on the homepage.
+   Keep the existing route back action and auth dialogs in the DOM. */
+body.w-service:not(.w-home,.w-bot),
+body.w-home:is(.w-feed,.w-premium,.w-customize){--bar:0px}
+body.w-service:not(.w-home,.w-bot) #webTop,
+body.w-home:is(.w-feed,.w-premium,.w-customize) #webTop{display:none!important}
+body.w-service:not(.w-home,.w-bot){--sub:44px}
+body.w-service:not(.w-home,.w-bot) #wSub #wSection{display:none!important}
+body.w-service:not(.w-home,.w-bot) #wSub #wBack{min-height:44px}
