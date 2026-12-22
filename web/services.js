@@ -6,7 +6,7 @@ export function openService(id,user,signIn,router=null){
   const $=key=>document.getElementById(key);
   if(id==='call')document.body.classList.add('w-call');
   const selected=services.find(s=>s[0]===id);
-  const title=selected?.[1]||({policy:'Foydalanish shartlari',admin:'Admin paneli',profile:'Profil'})[id];
+  const title=selected?.[1]||({policy:'Foydalanish shartlari',admin:'Admin paneli',profile:'Profil',invite:'Do‘stlarni taklif qilish',registrations:'Admin paneli'})[id];
   document.title=title+' — VibeGo.uz';
   $('wSection').textContent=title;
   $('wBack').onclick=()=>window.handlePageBack();
@@ -45,6 +45,10 @@ export function openService(id,user,signIn,router=null){
       sharedGo('webAction');
       servicePage.classList.add('direct-page');
       window.dispatchEvent(new CustomEvent('vibe-direct-ready',{detail:servicePage}));
+    }else if(id==='invite'||id==='registrations'){
+      sharedGo('webAction');servicePage.classList.add('w-referral-page');
+      servicePage.textContent='Yuklanmoqda…';
+      import('./referrals.js').then(m=>m.mountReferralPage(servicePage,window.VIBE_WEB.account,id==='registrations')).catch(()=>{servicePage.textContent='Ma’lumot ochilmadi. Sahifani yangilang.'});
     }else if(Object.hasOwn(local,id)){
       panel(title,selected[2],'Ochish',local[id]);
       local[id]();
@@ -64,7 +68,7 @@ export function openService(id,user,signIn,router=null){
     }
   }
   function enter(){
-    if((selected?.[5]||id==='admin'||id==='profile')&&!user){
+    if((selected?.[5]||id==='admin'||id==='profile'||id==='invite'||id==='registrations')&&!user){
       panel(title,'VibeGo hisobingiz orqali kiring. Telegram majburiy emas.','Kirish',()=>signIn());
       signIn();return;
     }
@@ -103,7 +107,7 @@ export function openService(id,user,signIn,router=null){
     const preview=standalone&&['videos','translator'].includes(id)?$(id):null;
     if(preview){preview.inert=true;preview.classList.add('active')}
     // These website views do not use the legacy Telegram wallet.
-    const load=standalone&&['call','videos','translator'].includes(id)?Promise.resolve():window.loadUser();
+    const load=standalone&&['call','videos','translator','invite','registrations'].includes(id)?Promise.resolve():window.loadUser();
     load.finally(async()=>{
       if(!$('webTop'))return;
       if(id!=='policy')await window.vbInitRegistration();

@@ -1,7 +1,8 @@
 import {siteProfile,personalMenu} from './personal.js';
 import {mountDirectory} from './directory.js';
 import {openService} from './services.js';
-import {registration} from './registration.js';
+import {registration,captureReferral} from './registration.js';
+captureReferral();
 import {usePasskey,passkeySupported} from './passkey.js';
 import {fastRoutes} from './catalog.js';
 const $=id=>document.getElementById(id);
@@ -51,7 +52,7 @@ async function signIn(next=''){
   const externalOptions=$('wExternal');
   if(externalOptions&&!externalOptions.hidden){
     if(signed){$('wPasskeyLink').after(externalOptions);$('wGoogle').textContent='Google hisobini bog‘lash';$('wEmailForm').querySelector('button').textContent='Emailni bog‘lash';}
-    else {$('wPasskeyLogin').after(externalOptions);$('wGoogle').textContent='Google bilan kirish';$('wEmailForm').querySelector('button').textContent='Kirish havolasini yuborish';}
+    else {$('wPasskeyNew').before(externalOptions);$('wGoogle').textContent='Google bilan kirish';$('wEmailForm').querySelector('button').textContent='Kirish havolasini yuborish';}
   }
   login.setAttribute('aria-labelledby',signed?'wName':'wAuthTitle');
   login.showModal();
@@ -216,6 +217,9 @@ function mountHome(){
   const label=document.createElement('strong');label.textContent='✦ Premium';
   const task=document.createElement('span');task.textContent='Kunlik topshiriqlar · V Coin →';
   entry.append(label,task);$('wHero').after(entry);
+  const invite=document.createElement('a');invite.id='wInvite';invite.href='/sayt/invite';invite.className='w-invite-entry';
+  const gift=document.createElement('strong');gift.textContent='🎁 Do‘stlarni taklif qiling';
+  const detail=document.createElement('span');detail.textContent='Shaxsiy havola va takliflar soni →';invite.append(gift,detail);entry.after(invite);
   $('wNavHome').setAttribute('aria-current','page');
   const status=document.createElement('span');
   status.id='wNetwork';

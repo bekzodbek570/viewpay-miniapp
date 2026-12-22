@@ -53,7 +53,7 @@ export function createProviders({open=prepareRegistration,now=Date.now,config=pr
         mapping=await store.get(path);if(!mapping||String(mapping.user.id)!==String(user.id))throw Error('Hisob allaqachon ulangan.');
       }else mapping={user};
     }
-    return {user:mapping.user,destination:item.destination,binding:item.binding};
+    return {user:mapping.user,destination:item.destination,binding:item.binding,provider:item.provider};
   }
   return {begin,finish,prune,options:config};
 }

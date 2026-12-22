@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import { createChannelStore } from './_lib/channel-store.js';
 import { calendarDay, dateError, validName } from '../web/birth-date.js';
+import {claimRegistration,ensureReferralMarker,removeReferralMarker} from './_lib/site-referrals.js';
 
 const bucket='vibe-registration-private';
 const publicFields='first,last,photo_url';
@@ -98,6 +99,8 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       }
       const {store,legacy}=await open();
       if(action==='remove'){
+        const existing=await store.get(key);
+        if(existing)await removeReferralMarker(store,id,existing);
         if(!standalone)await legacy.remove(id);
         await store.remove(key);
         return res.json({ok:true});
@@ -111,7 +114,7 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
           birthdayToday:registered&&profile.birthDate.slice(5)===today.slice(5)});
       }
       if(action==='get'){
-        if(saved)return owner(saved);
+        if(saved){await ensureReferralMarker(store,id,saved);return owner(saved)}
         const old=standalone?null:await legacy.read(id).catch(()=>null);
         return owner(old?pickPublic(old):null);
       }
@@ -121,8 +124,13 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       const error=dateError(birthDate,today);
       if(error)return fail(400,error);
       const photo_url=Object.hasOwn(body,'photo_url')?picture(body.photo_url):saved?.photo_url||null;
-      const record={first:first.trim(),last:last.trim(),birthDate,photo_url};
+      const claim=saved?null:await claimRegistration(store,id,req.siteAuthProvider?body.referral:null,now);
+      const source=saved?.source||(standalone?(req.siteAuthProvider||'website'):'telegram');
+      const record={first:first.trim(),last:last.trim(),birthDate,photo_url,source,
+        ...(saved?.registeredAt?{registeredAt:saved.registeredAt}:claim?.registeredAt?{registeredAt:claim.registeredAt}:{}),
+        ...(saved?.referrer?{referrer:saved.referrer}:claim?.referrer?{referrer:claim.referrer}:{})};
       if(!await store.put(key,record,!!saved))return fail(409,'Profil o‘zgardi. Ilovani qayta oching.');
+      await ensureReferralMarker(store,id,record);
       // A failure in the old listing must not undo the private registration.
       if(!standalone)await legacy.save(id,pickPublic(record)).catch(()=>console.warn('[Profil] Public directory update unavailable'));
       return owner(record);

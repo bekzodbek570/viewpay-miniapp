@@ -4,6 +4,18 @@ const $=id=>document.getElementById(id);
 const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
 const forget=key=>{try{localStorage.removeItem(key)}catch{}};
 const cacheKey=id=>'vibe.member.'+id;
+const referralKey='vibe.referral.first',validReferral=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{22}$/.test(value);
+function pendingReferral(){
+  const item=read(referralKey);
+  return item&&item.until>Date.now()&&validReferral(item.code)?item.code:null;
+}
+export function captureReferral(){
+  try{
+    const url=new URL(location.href),code=url.searchParams.get('ref');
+    if(validReferral(code)&&!pendingReferral())localStorage.setItem(referralKey,JSON.stringify({code,until:Date.now()+7*86400000}));
+    if(url.searchParams.has('ref')){url.searchParams.delete('ref');history.replaceState(null,'',url.pathname+url.search+url.hash)}
+  }catch{}
+}
 const oldKey=id=>window.VIBE_WEB?'vibe_profile_v1:web:'+id:'vibe_profile_v1';
 const named=p=>validName(p?.first)&&validName(p?.last);
 const calendar='<svg class="vb-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3.5h1m3 0h1"/></svg>';
@@ -64,11 +76,13 @@ export function registration({account,auth,onChange=()=>{}}){
     const visible={first:p.first,last:p.last,photo:p.photo||null};
     member={...visible,id:p.id,registered:p.registered};
     try{localStorage.setItem(cacheKey(p.id),JSON.stringify(visible));forget(oldKey(p.id))}catch{}
+    if(window.VIBE_WEB&&p.registered)forget(referralKey);
     onChange(visible);
   }
   async function request(action,fields={}){
     const initData=await auth();
     if(!initData)throw new Error('Telegram botidan qayta kiring.');
+    if(window.VIBE_WEB&&action==='save'&&pendingReferral())fields={...fields,referral:pendingReferral()};
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),18000);
     try{
@@ -184,7 +198,8 @@ export function registration({account,auth,onChange=()=>{}}){
             if(mode==='start'){finish(p);return}
           }
           const cached=read(cacheKey(p.id))||read(oldKey(p.id));
-          const source=named(p)?p:named(cached)&&(!id||String(id)===String(p.id))?cached:{};
+          const identity={first:context().first_name,last:context().last_name};
+          const source=named(p)?p:named(cached)&&(!id||String(id)===String(p.id))?cached:window.VIBE_WEB&&typeof id==='string'&&id.startsWith('vibe_')&&named(identity)?identity:{};
           form(ensureDialog(),source,p.registered?mode:'start',finish);
         }catch(error){
           ensureDialog();

@@ -67,6 +67,14 @@ export function createChannelStore(storage, bucketName = BUCKET, fileSizeLimit =
       const {error}=await (await files()).remove(paths.map(path=>path+".json"));
       if(error&&!missing(error))throw error;
     },
+    async referralList(dir,offset=0,limit=100,sort='name'){
+      if(!/^(?:members|referrals\/joins(?:\/(?:[0-9]{5,15}|vibe_[a-f0-9]{32}))?)$/.test(dir))throw Error('Invalid referral namespace');
+      if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('Invalid pagination');
+      const bucket=await files();
+      const {data,error}=await bucket.list(dir,{limit,offset,sortBy:{column:sort==='created_at'?'created_at':'name',order:sort==='created_at'?'desc':'asc'}});
+      if(error)throw error;
+      return (data||[]).map(x=>({name:x.name,createdAt:x.created_at||null}));
+    },
     async directRooms(deviceId) {
       const valid=id=>typeof id==='string'&&/^[0-9A-HJKMNP-TV-Z]{16}$/.test(id);
       if(!valid(deviceId))throw Error('Invalid device');
