@@ -92,19 +92,19 @@ function layout(page){
     '<div class="vd-search">'+svg('<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>')+'<input id="vdSearch" placeholder="Chatlarni qidirish" aria-label="Chatlarni qidirish" autocomplete="off"></div>'+
     '<div class="vd-filters" aria-label="Chat toifalari"><button id="vdAll" type="button" aria-pressed="true">Barchasi</button><button id="vdUnread" type="button" aria-pressed="false">O‘qilmagan <b id="vdUnreadCount" hidden>0</b></button></div>'+
     '<form id="vdFind" hidden><label for="vdWho">Vibe ID orqali yangi suhbat</label><div class="vd-row"><input id="vdWho" aria-label="Suhbatdoshning Vibe ID raqami yoki havolasi" autocomplete="off" autocapitalize="characters" maxlength="160" placeholder="Vibe ID yoki havola"><button class="vd-primary" id="vdOpen" disabled>Ochish</button></div><button type="button" class="vd-list-retry" id="vdRecoverChats">Eski chatlarni tiklash</button></form>'+
-    '<div id="vdPeople" aria-label="Suhbatlar"></div><nav class="vd-nav"><button type="button" id="vdNavChats" class="is-active">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdNavProfile">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button><button type="button" id="vdNavSounds" aria-label="Bildirishnomalar va ovozlar"><span aria-hidden="true" style="font-size:23px;line-height:24px">⚙</span><span>Sozlamalar</span></button></nav></aside>'+
+    '<section id="vdRequests" class="vd-profile-card" hidden><h3>Yangi suhbat so‘rovlari <span id="vdRequestCount"></span></h3><div id="vdRequestList"></div></section><div id="vdPeople" aria-label="Suhbatlar"></div><nav class="vd-nav"><button type="button" id="vdNavChats" class="is-active">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdNavProfile">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button><button type="button" id="vdNavSounds" aria-label="Bildirishnomalar va ovozlar"><span aria-hidden="true" style="font-size:23px;line-height:24px">⚙</span><span>Sozlamalar</span></button></nav></aside>'+
     '<div id="vdEmpty"><div class="vd-empty-icon">'+phone+'</div><h2>Suhbatni tanlang</h2><p>Shaxsiy yozishmalar, ovozli va video qo‘ng‘iroqlar.</p></div>'+
     '<div id="vdThread" hidden><div class="vd-row vd-header"><button id="vdBack" class="vd-small" aria-label="Suhbatlarga qaytish">'+arrow+'</button>'+
     '<button type="button" id="vdPeerProfile" aria-label="Suhbatdosh profilini ochish"><span id="vdPeerAvatar" class="vd-letter vd-avatar">V</span><span class="vd-user"><strong id="vdName"></strong><small id="vdOnline"></small></span></button>'+
     '<button id="vdVoice" class="vd-small" aria-label="Ovozli qo‘ng‘iroq">'+phone+'</button>'+
     '<button id="vdVideo" class="vd-small" aria-label="Videoqo‘ng‘iroq">'+camera+'</button></div>'+
-    '<div class="vd-badge">'+lock+'<span>Shifrlangan suhbat</span></div>'+
+    '<section id="vdPermission" class="vd-permission" hidden><strong id="vdPermissionText"></strong><div><button type="button" class="vd-action" id="vdContactInvite" hidden>Ruxsat so‘rash</button><button type="button" class="vd-action" id="vdContactAccept" hidden>Qabul qilish</button><button type="button" class="vd-action" id="vdContactDeny" hidden>Rad etish</button></div></section><div class="vd-badge">'+lock+'<span>Shifrlangan suhbat</span></div>'+
     '<div id="vdHistory"><button id="vdOlder" hidden>Oldingi xabarlar</button><div id="vdMessages" role="log" aria-live="polite"></div></div>'+
     '<div id="vdStickers" hidden aria-label="Stikerlar"></div><form id="vdWrite" class="vd-row"><button type="button" class="vd-small" id="vdAttach" aria-label="Fayl yuborish" title="Fayl yuborish (200 MB gacha)">'+paperclip+'</button><button type="button" class="vd-small" id="vdSticker" aria-label="Stiker yuborish" title="Stikerlar">😊</button><input id="vdFile" type="file" hidden><input id="vdText" aria-label="Xabar" maxlength="4000" placeholder="Xabar yozing…" autocomplete="off"><button id="vdSend" class="vd-primary" aria-label="Yuborish">'+sendIcon+'</button></form></div>'+
     '<section id="vdProfilePage" hidden><div id="vdProfileScroll"><div class="vd-profile-hero"><button id="vdProfileBack" type="button" class="vd-profile-back" aria-label="Orqaga">'+arrow+'</button><div id="vdProfileAvatar" class="vd-letter vd-avatar">V</div><h2 id="vdProfileName"></h2><p id="vdProfileStatus"></p><div id="vdPeerActions" class="vd-profile-actions"><button id="vdProfileChat" type="button">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chat</span></button><button id="vdProfileMute" type="button">'+svg('<path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9m-8 12a2 2 0 0 0 4 0"/>')+'<span>Bildirishnoma</span></button><button id="vdProfileVoice" type="button">'+phone+'<span>Qo‘ng‘iroq</span></button><button id="vdProfileVideo" type="button">'+camera+'<span>Video</span></button></div><div id="vdOwnActions" hidden><button id="vdPhoto" type="button" disabled>Rasm qo‘yish</button><button id="vdRemovePhoto" type="button" hidden>Rasmni olib tashlash</button><input id="vdPhotoFile" type="file" accept="image/*" hidden></div></div>'+
-    '<div id="vdPeerDetails" class="vd-profile-card"><div><strong id="vdProfileId"></strong><small>Vibe ID</small></div><div id="vdBioRow" hidden><strong id="vdProfileBio"></strong><small>O‘zi haqida</small></div><div id="vdHandleRow" hidden><strong id="vdProfileHandle"></strong><small>Taxallus</small></div><div id="vdPhoneRow" hidden><strong id="vdProfilePhone"></strong><small>Telefon</small></div><div id="vdBirthdayRow" hidden><strong id="vdProfileBirthday"></strong><small>Tug‘ilgan kuni</small></div></div>'+
+    '<div id="vdPeerDetails" class="vd-profile-card"><button id="vdContactRevoke" type="button" class="vd-action" hidden>Suhbat ruxsatini bekor qilish</button><div><strong id="vdProfileId"></strong><small>Vibe ID</small></div><div id="vdBioRow" hidden><strong id="vdProfileBio"></strong><small>O‘zi haqida</small></div><div id="vdHandleRow" hidden><strong id="vdProfileHandle"></strong><small>Taxallus</small></div><div id="vdPhoneRow" hidden><strong id="vdProfilePhone"></strong><small>Telefon</small></div><div id="vdBirthdayRow" hidden><strong id="vdProfileBirthday"></strong><small>Tug‘ilgan kuni</small></div></div>'+
     '<div id="vdOwnDetails" hidden class="vd-profile-card"><div><span class="vd-label">Mening Vibe ID raqamim</span><button type="button" id="vdCopy" aria-label="Vibe ID ni nusxalash" disabled><b id="vdMine">…</b>'+copyIcon+'</button><button id="vdInvite" class="vd-action" disabled>Taklif havolasini nusxalash</button></div><form id="vdProfileForm"><label for="vdBio">O‘zim haqida</label><textarea id="vdBio" maxlength="160" placeholder="O‘zingiz haqingizda qisqacha"></textarea><label for="vdHandle">Taxallus (ixtiyoriy)</label><input id="vdHandle" maxlength="32" placeholder="Taxallus" autocomplete="off"><label for="vdPhone">Telefon (ixtiyoriy)</label><input id="vdPhone" type="tel" maxlength="25" placeholder="+998 …"><label class="vd-check"><input id="vdShowPhone" type="checkbox"> Suhbatdoshlarga telefonni ko‘rsatish</label><label for="vdBirthday">Tug‘ilgan kun (KK.OO, ixtiyoriy)</label><input id="vdBirthday" maxlength="5" placeholder="11.09" inputmode="decimal"><label class="vd-check"><input id="vdShowBirthday" type="checkbox"> Tug‘ilgan kunni ko‘rsatish</label><button id="vdSaveProfile" class="vd-primary" type="submit">Saqlash</button><small>O‘zingiz qo‘shgan ma’lumotlar Vibe ID orqali siz bilan suhbat ochgan foydalanuvchilarga ko‘rinadi. Telefon va sana faqat ruxsat bersangiz ko‘rinadi.</small></form></div>'+
-    '<div id="vdRingSettings" class="vd-profile-card" hidden></div><div id="vdAppearanceSettings" class="vd-profile-card" hidden></div><div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
+    '<div id="vdSettingsMenu" class="vd-profile-card vd-settings-menu" hidden><h3>Sozlamalar</h3><button type="button" data-settings="vdOwnDetails">👤 Hisob <small>Taxallus, telefon, o‘zim haqimda</small></button><button type="button" data-settings="vdAppearanceSettings">💬 Chat sozlamalari <small>Fon, yozuv kattaligi</small></button><button type="button" data-settings="vdPrivacySettings">🔒 Maxfiylik <small>Kim yozishi va qo‘ng‘iroq qilishi mumkin</small></button><button type="button" data-settings="vdRingSettings">🔔 Bildirishnomalar <small>Xabar ovozi, qo‘ng‘iroq va musiqa</small></button></div><div id="vdPrivacySettings" class="vd-profile-card" hidden><h3>Maxfiylik</h3><p>Shaxsiy xabarlar va qo‘ng‘iroqlar faqat siz ruxsat bergan odamlardan keladi. Administrator bundan mustasno.</p><button id="vdOpenRequests" type="button" class="vd-action">Suhbat so‘rovlari</button><small>Har bir yangi suhbatni avval tasdiqlaysiz. Telefon raqami va tug‘ilgan kun ko‘rinishini Hisob bo‘limida sozlang.</small></div><div id="vdRingSettings" class="vd-profile-card" hidden></div><div id="vdAppearanceSettings" class="vd-profile-card" hidden></div><div id="vdShared" class="vd-profile-card"><div class="vd-shared-tabs" aria-label="Suhbat fayllari"><button type="button" data-shared="media" aria-pressed="true">Media</button><button type="button" data-shared="files" aria-pressed="false">Fayllar</button><button type="button" data-shared="links" aria-pressed="false">Havolalar</button></div><div id="vdSharedItems"></div><button id="vdSharedOlder" type="button" hidden>Oldingi xabarlarni ko‘rish</button></div></div><nav id="vdProfileNav" class="vd-nav" aria-label="Vibe navigatsiya" hidden><button type="button" id="vdProfileNavChats">'+svg('<path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/>')+'<span>Chatlar</span></button><button type="button" id="vdProfileNavOwn" class="is-active" aria-current="page">'+svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>')+'<span>Profil</span></button></nav></section>';
 }
 async function copy(text,notice){
   try{await navigator.clipboard.writeText(text);notice('Nusxalandi.')}
@@ -132,7 +132,7 @@ export async function openDirect({account,page}){
   }
   let ws,online=false,seq=0,retry,stopped=false,delay=900;
   const pending=new Map(),contacts=new Map();
-  let selected,version=0,older=null,keys,packets=new Map(),current='',sending=false,fileTarget=null,myAvatar=null,myName='V';
+  let selected,permission='none',version=0,older=null,keys,packets=new Map(),current='',sending=false,fileTarget=null,myAvatar=null,myName='V';
   let view='lobby',profileMode='',profileTurn=0,sharedTab='media',historyEntries=[],onlyUnread=false,listState='loading',refreshing=false;
   const localKey='vibe.direct.preferences.'+device.id;
   let local={read:{},muted:[]};try{const saved=JSON.parse(localStorage.getItem(localKey));if(saved&&typeof saved.read==='object'&&saved.read&&Array.isArray(saved.muted))local=saved}catch{}
@@ -188,7 +188,7 @@ export async function openDirect({account,page}){
   async function profile(mode){
     if(mode==='peer'&&!selected)return;
     const turn=++profileTurn,target=mode==='own'?device.id:selected.id;profileMode=mode;sharedTab='media';
-    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';$('vdRingSettings').hidden=$('vdAppearanceSettings').hidden=$('vdProfileNav').hidden=mode==='peer';
+    $('vdPeerActions').hidden=$('vdPeerDetails').hidden=$('vdShared').hidden=mode==='own';$('vdOwnActions').hidden=$('vdOwnDetails').hidden=$('vdProfileNav').hidden=mode==='peer';$('vdRingSettings').hidden=$('vdAppearanceSettings').hidden=$('vdSettingsMenu').hidden=$('vdPrivacySettings').hidden=$('vdProfileNav').hidden=mode==='peer';
     if(mode==='own'){paintProfile({id:device.id,name:myName,avatar:myAvatar});for(const input of $('vdProfileForm').elements)input.disabled=true;}else {paintProfile(selected);$('vdProfileMute').querySelector('span').textContent=isMuted(target)?'Yoqish':'Ovoz';}
     for(const b of $('vdShared').querySelectorAll('[data-shared]'))b.setAttribute('aria-pressed',String(b.dataset.shared===sharedTab));
     setView('profile');availability();sharedList();
@@ -214,7 +214,45 @@ export async function openDirect({account,page}){
     const r=await fetch('/api/vibe-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:account.initData,action,deviceId:device.id,...data})});
     const result=await r.json();if(!r.ok)throw Error(result.error||'Fayl xizmatida xatolik.');return result;
   }
-  function controls(){if(page)for(const id of ['vdSend','vdAttach','vdSticker'])$(id).disabled=!online||sending||!selected}
+  function controls(){if(page){for(const id of ['vdSend','vdAttach','vdSticker','vdText'])$(id).disabled=!online||sending||!selected||permission!=='allowed';paintPermission();}}
+  function paintPermission(){
+    if(!page)return;
+    $('vdPermission').hidden=!selected||permission==='allowed';
+    $('vdContactRevoke').hidden=!selected||permission!=='allowed';
+    const labels={none:'Bu foydalanuvchiga yozish uchun avval ruxsat so‘rang.',pending:'Taklif yuborildi. Qabul qilinishini kuting.',incoming:'Bu odam siz bilan suhbatlashmoqchi.',denied:'Bu foydalanuvchi takliflarni qabul qilmayapti.','denied-by-me':'Siz ushbu aloqani rad etgansiz.'};
+    $('vdPermissionText').textContent=labels[permission]||'';
+    $('vdContactInvite').hidden=!['none','denied-by-me'].includes(permission);
+    $('vdContactAccept').hidden=$('vdContactDeny').hidden=permission!=='incoming';
+    $('vdContactInvite').disabled=$('vdContactAccept').disabled=$('vdContactDeny').disabled=!online;
+  }
+  async function contactAction(action,id){
+    if(!online||!id)return;
+    try{
+      const data=await request(action,{to:id});
+      if(current===id){permission=data.state;availability();}
+      await refreshRequests();
+      if(action==='contact-accept')await show(id);
+      if(action==='contact-invite'&&data.state==='pending')notice('Suhbat so‘rovi yuborildi.');
+    }catch(e){notice(e.message)}
+  }
+  async function refreshRequests(){
+    if(!page||!online)return;
+    try{
+      const {requests}=await request('contact-requests');
+      if(stopped)return;
+      const list=$('vdRequestList');list.replaceChildren();
+      $('vdRequests').hidden=!requests.length;$('vdRequestCount').textContent=String(requests.length);
+      for(const row of requests){
+        const div=document.createElement('div');div.className='vd-request-row';
+        const name=document.createElement('strong');name.textContent=row.name||'Vibe foydalanuvchisi';
+        const buttons=document.createElement('div');
+        for(const [action,label] of [['contact-accept','Qabul qilish'],['contact-deny','Rad etish']]){
+          const button=document.createElement('button');button.type='button';button.className='vd-action';button.textContent=label;button.onclick=()=>{button.disabled=true;contactAction(action,row.id).finally(()=>button.disabled=false)};buttons.append(button);
+        }
+        div.append(name,buttons);list.append(div);
+      }
+    }catch{}
+  }
   function status(text){
     if(!page)return;
     $('vdStatus').textContent=text;
@@ -225,7 +263,7 @@ export async function openDirect({account,page}){
   function availability(){
     controls();
     avatarView($('vdPeerAvatar'),selected?.avatar,selected?.name?.[0]||'V');
-    const connected=online&&selected?.online;
+    const connected=online&&selected?.online&&permission==='allowed';
     if(profileMode==='peer')$('vdProfileStatus').textContent=profileStatus();
     $('vdOnline').textContent=!online?'Ulanmoqda…':connected?'Saytda':'Oflayn';
     $('vdOnline').classList.toggle('on',!!connected);
@@ -326,7 +364,7 @@ export async function openDirect({account,page}){
     $('vdOlder').hidden=older===null;people();if(view==='profile')sharedList();
   }
   function lobby(){
-    version++;profileTurn++;profileMode='';selected=null;keys=null;current='';historyEntries=[];
+    version++;profileTurn++;profileMode='';selected=null;permission='none';keys=null;current='';historyEntries=[];
     $('vdText').value='';$('vdStickers').hidden=true;$('vdFile').value='';fileTarget=null;$('vdMessages').replaceChildren();setView('lobby');
     history.replaceState(null,'',location.pathname+location.search);refresh();
   }
@@ -342,7 +380,7 @@ export async function openDirect({account,page}){
       const secret=await channelKeys(device,data.peer);
       if(turn!==version)return;
       if(current!==id){$('vdText').value='';$('vdStickers').hidden=true;fileTarget=null;}
-      current=id;selected=data.peer;keys=secret;older=data.older;
+      current=id;selected=data.peer;permission=data.permission||'none';keys=secret;older=data.older;
       showName($('vdName'),selected.name,selected.emoji);$('vdName').title=pretty(id);availability();
       profileMode='';profileTurn++;setView('thread');
       history.replaceState(null,'',location.pathname+location.search+'#'+id);
@@ -371,7 +409,13 @@ export async function openDirect({account,page}){
     $('vdNewChat').onclick=()=>{$('vdFind').hidden=!$('vdFind').hidden;if(!$('vdFind').hidden)$('vdWho').focus()};
     $('vdHome').onclick=()=>location.assign('/sayt');
     $('vdOwnProfile').onclick=$('vdNavProfile').onclick=()=>profile('own');$('vdNavChats').onclick=$('vdProfileNavChats').onclick=lobby;$('vdProfileNavOwn').onclick=()=>{$('vdProfileScroll').scrollTo({top:0,behavior:'smooth'})};
-    $('vdNavSounds').onclick=()=>{profile('own');requestAnimationFrame(()=>$('vdRingSettings').scrollIntoView({block:'start',behavior:'smooth'}))};
+    $('vdNavSounds').onclick=()=>{profile('own');requestAnimationFrame(()=>$('vdSettingsMenu').scrollIntoView({block:'start',behavior:'smooth'}))};
+    for(const button of $('vdSettingsMenu').querySelectorAll('[data-settings]'))button.onclick=()=>$(button.dataset.settings).scrollIntoView({block:'start',behavior:'smooth'});
+    $('vdOpenRequests').onclick=()=>{lobby();refreshRequests();};
+    $('vdContactInvite').onclick=()=>contactAction('contact-invite',current);
+    $('vdContactAccept').onclick=()=>contactAction('contact-accept',current);
+    $('vdContactDeny').onclick=()=>contactAction('contact-deny',current);
+    $('vdContactRevoke').onclick=()=>{if(current&&confirm('Suhbat ruxsatini bekor qilasizmi? Yangi xabar va qo‘ng‘iroqlar to‘xtaydi.'))contactAction('contact-revoke',current)};
     $('vdPeerProfile').onclick=()=>profile('peer');$('vdProfileBack').onclick=backProfile;
     $('vdProfileChat').onclick=backProfile;
     $('vdProfileVoice').onclick=()=>rtc.start(selected,'audio');$('vdProfileVideo').onclick=()=>rtc.start(selected,'video');
@@ -462,12 +506,19 @@ export async function openDirect({account,page}){
     }else if(q.event==='ready'){
       online=true;delay=900;status('Tarmoqda');
       if(page){
+        refreshRequests();
         myName=q.me.name||'V';setMyPhoto(q.me.avatar||null);
         refresh();
         if(current)show(current);
         else if(first&&validCode(pendingPeer))show(pendingPeer);
       }
       first=false;
+    }else if(q.event==='contact-request'){
+      notice('Yangi suhbat so‘rovi: '+String(q.peer?.name||'Vibe'),q.peer);
+      rtc.tones.start('message');
+      if(page){refreshRequests();if(current===q.peer?.id)show(current);}
+    }else if(q.event==='contact-change'){
+      if(page){refreshRequests();if(current&&current===q.peer?.id)show(current);}
     }else if(q.event==='message'){
       const id=q.peer.id,unread=!(id===current&&view==='thread')&&q.packet.from!==device.id;
       contacts.set(id,{...contacts.get(id),...q.peer,at:Math.max(contacts.get(id)?.at||0,q.packet.at),unread});people();updatePreview(q.peer,q.packet);if(id===current&&view==='thread')readMark(id,q.packet.at);
@@ -501,7 +552,7 @@ export async function openDirect({account,page}){
     pending.clear();rtc.disconnect();status('Qayta ulanmoqda…');
   }
   function clearPrivateView(){
-    stopped=true;clearTimeout(retry);version++;selected=null;keys=null;current='';
+    stopped=true;clearTimeout(retry);version++;selected=null;permission='none';keys=null;current='';
     contacts.clear();packets.clear();historyEntries=[];profileTurn++;profileMode='';tip.hidden=true;
     if(page){
       $('vdHistory').style.removeProperty('--vd-wallpaper');$('vdHistory').dataset.chatWallpaper='false';

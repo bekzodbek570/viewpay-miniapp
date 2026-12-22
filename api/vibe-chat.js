@@ -2,6 +2,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {WebSocketServer} from 'ws';
 import {prepareRegistration} from './profile.js';
 import {createMessages,Notice,publicCard} from './_lib/direct-messages.js';
+import {createDirectPermissions} from './_lib/direct-permissions.js';
 
 const emit=(client,data)=>{
   if(client?.ws.readyState===1&&client.active())client.ws.send(JSON.stringify(data));
@@ -11,11 +12,12 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
 export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null}={}){
-  const messages=createMessages(open);
+  const messages=createMessages(open),permissions=createDirectPermissions(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
   const sockets=id=>[...(online.get(id)||[])].filter(c=>c.ws.readyState===1&&c.active());
   const broadcast=(id,event)=>sockets(id).forEach(c=>emit(c,event));
+  const broadcastOwner=(owner,event)=>{for(const group of online.values())for(const c of group)if(String(c.me.owner)===String(owner))emit(c,event)};
   const card=async p=>({...publicCard(p),emoji:await nameEmoji(p.owner),online:sockets(p.id).length>0});
   async function connect(req,res){
     res.setHeader('Cache-Control','private, no-store');
@@ -48,6 +50,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
         if(!client.active(req.headers.cookie))return res.status(401).json({error:'Saytga qayta kiring.'});
         return res.json({file:result});
       }
+      if(action!=='file-abort')await permissions.requireAllowed(client.me,peer);
       if(action==='file-start')return res.json(await messages.fileStart(client.me,peer,packet,size));
       if(action==='file-part')return res.json(await messages.filePart(client.me,peer,nonce,index,file));
       if(action==='file-abort')return res.json(await messages.fileAbort(client.me,peer,nonce));
@@ -88,12 +91,31 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       }
       return {avatar:saved.avatar||null};
     }
-    if(q.action==='profile'){if(q.to&&q.to!==me.id&&!c.peers.has(q.to))throw new Notice('Avval suhbatni oching.');return {profile:await messages.getProfile(me,q.to)};}
+    if(q.action==='profile'){if(q.to&&q.to!==me.id){if(!c.peers.has(q.to))throw new Notice('Avval suhbatni oching.');const peer=await messages.resolve(me,q.to);if(await permissions.state(me,peer)!=='allowed')return {profile:{id:peer.id,name:peer.name,avatar:peer.avatar||null}};}return {profile:await messages.getProfile(me,q.to)};}
     if(q.action==='profile-save'){
       const saved=await messages.updateProfile(me,q.details);
       for(const client of sockets(me.id))client.me=saved;
       for(const group of online.values())for(const client of group)if(client.peers.has(me.id))client.peers.set(me.id,saved);
       return {profile:await messages.getProfile(saved)};
+    }
+    if(q.action==='contact-requests')return {requests:await permissions.incoming(me)};
+    if(['contact-invite','contact-accept','contact-deny','contact-revoke'].includes(q.action)){
+      const peer=await messages.resolve(me,q.to);
+      if(!c.active())throw new Notice('Qayta ulaning.');
+      if(q.action==='contact-invite'){
+        const result=await permissions.invite(me,peer);
+        if(result.created)broadcastOwner(peer.owner,{event:'contact-request',peer:{id:me.id,name:me.name}});
+        return result;
+      }
+      const state=q.action==='contact-revoke'?await permissions.revoke(me,peer):await permissions.answer(me,peer,q.action==='contact-accept');
+      if(state==='allowed')await messages.remember(me,peer);
+      if(q.action==='contact-revoke'){
+        const call=calls.get(me.owner);
+        if(call&&[call.caller.me.owner,call.peer.owner].map(String).includes(String(peer.owner)))finish(call,'declined');
+      }
+      broadcastOwner(peer.owner,{event:'contact-change',peer:{id:me.id},state:state==='allowed'?'allowed':'denied'});
+      broadcastOwner(me.owner,{event:'contact-change',peer:{id:peer.id},state});
+      return {state};
     }
     if(q.action==='contacts'){
       const people=await messages.contacts(me,(owner,id)=>nameEmoji(owner||c.peers.get(id)?.owner||sockets(id)[0]?.me.owner),q.previews===true,q.recover===true);
@@ -108,10 +130,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(q.action==='open'){
         c.watching=peer.id;
-        const [data,profile]=await Promise.all([messages.history(me,peer),card(peer),messages.remember(me,peer)]);
-        return {...data,peer:profile};
+        const [data,profile,permission]=await Promise.all([messages.history(me,peer),card(peer),permissions.state(me,peer),messages.remember(me,peer)]);
+        return {...data,peer:profile,permission};
       }
       if(q.action==='older')return messages.history(me,peer,q.part);
+      await permissions.requireAllowed(me,peer);
       if(q.action==='send'){
         const [packet,sender,recipient]=await Promise.all([messages.send(me,peer,q.packet),card(me),card(peer)]);
         broadcast(peer.id,{event:'message',packet,peer:sender});

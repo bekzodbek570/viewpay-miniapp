@@ -35,6 +35,14 @@ export function createFirebaseAuth({config=firebasePublicConfig,verify=verifyOff
     }
     if(!mapping?.user?.id)throw Error('Identity conflict');
     if(owner&&String(mapping.user.id)!==String(owner.id))throw Error('Identity linked to another account');
+    // Only the verified Google identity matching the server's owner email can
+    // grant the direct-chat administrator exception. Never use client flags.
+    const expected=trim(process.env.VIBE_ADMIN_GOOGLE_EMAIL).toLowerCase();
+    if(expected&&verified.email===expected){
+      const key='direct/admin-owner/'+createHash('sha256').update(String(mapping.user.id)).digest('hex');
+      const emailHash=createHash('sha256').update(expected).digest('hex');
+      if(!await store.put(key,{emailHash},true))throw Error('Admin identity storage unavailable');
+    }
     return mapping.user;
   }
   return {config,identity,resolve};

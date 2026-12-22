@@ -303,3 +303,13 @@ body.w-service.w-call #vdLobby,body.w-service.w-call #vdThread{
 #vdHistory[data-chat-theme=sand],.vd-appearance-preview[data-chat-theme=sand]{background:linear-gradient(145deg,#ccae78,#846648)}
 #vdHistory[data-chat-wallpaper=true],.vd-appearance-preview[data-chat-wallpaper=true]{background:linear-gradient(#07142575,#07142575),var(--vd-wallpaper) center/cover no-repeat}
 #vdHistory .vd-bubble,.vd-appearance-preview .vd-bubble{font-size:var(--vd-chat-text,16px)}
+
+.vd-permission{padding:10px 12px;background:#4b352180;border-bottom:1px solid #bc9c63;color:var(--vd-text,#f4e3ba);font-size:14px}
+.vd-permission>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.vd-permission[hidden],#vdRequests[hidden],#vdSettingsMenu[hidden],#vdPrivacySettings[hidden]{display:none!important}
+#vdRequests{margin:8px 10px;padding:12px;max-height:300px;overflow:auto}
+#vdRequests h3,#vdPrivacySettings h3,#vdSettingsMenu h3{margin:0 0 8px}
+.vd-request-row{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-top:1px solid #778ca440}
+.vd-request-row>div{display:flex;gap:8px;flex-wrap:wrap}
+.vd-settings-menu button{display:block;width:100%;text-align:left;padding:14px 8px;background:transparent;color:inherit;border:0;border-bottom:1px solid #778ca440;font-weight:600}
+.vd-settings-menu button small{display:block;font-weight:400;margin:4px 0 0 28px;color:var(--vd-muted,#b1c2db)}

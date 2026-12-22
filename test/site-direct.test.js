@@ -217,6 +217,16 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   bob.ws.send(JSON.stringify({seq:2,action:'open',to:a.id}));assert.equal((await bob.next(q=>q.seq===2)).result.peer.avatar,avatar);
   const reopened=await connect(b,2);reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
   alice.ws.send(JSON.stringify({seq:102,action:'contacts'}));assert.deepEqual((await alice.next(q=>q.seq===102)).result.people,[]);
+  // Unknown accounts may request access, but cannot message, ring or upload.
+  const unapproved=await ab.seal('blocked');
+  alice.ws.send(JSON.stringify({seq:201,action:'send',to:b.id,packet:unapproved}));assert.match((await alice.next(q=>q.seq===201)).error,/ruxsat/);
+  alice.ws.send(JSON.stringify({seq:202,action:'ring',to:b.id,kind:'audio'}));assert.match((await alice.next(q=>q.seq===202)).error,/ruxsat/);
+  assert.equal((await http(1,{action:'file-start',deviceId:a.id,to:b.id,packet:unapproved,size:10})).status,400);
+  alice.ws.send(JSON.stringify({seq:203,action:'contact-invite',to:b.id}));assert.equal((await alice.next(q=>q.seq===203)).result.state,'pending');
+  assert.equal((await bob.next(q=>q.event==='contact-request')).peer.id,a.id);
+  reopened.ws.send(JSON.stringify({seq:204,action:'contact-requests'}));assert.equal((await reopened.next(q=>q.seq===204)).result.requests[0].id,a.id);
+  alice.ws.send(JSON.stringify({seq:205,action:'contact-accept',to:b.id}));assert.ok((await alice.next(q=>q.seq===205)).error);
+  bob.ws.send(JSON.stringify({seq:206,action:'contact-accept',to:a.id}));assert.equal((await bob.next(q=>q.seq===206)).result.state,'allowed');
   const sticker='\0VibeGo:'+JSON.stringify({kind:'sticker',value:'😀'});alice.ws.send(JSON.stringify({seq:3,action:'send',to:b.id,packet:await ab.seal(sticker)}));assert.equal(await ba.read((await bob.next(q=>q.event==='message')).packet),sticker);
   const raw=new Uint8Array(500000).fill(42),fileId=randomUUID(),file=await ab.sealBytes(raw,'attachment/'+fileId+'/0'),packet=await ab.seal('file:'+fileId);
   const request={action:'file-start',deviceId:a.id,to:b.id,packet,size:raw.length};
@@ -230,6 +240,8 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   assert.equal((await http(3,read)).status,403);
   assert.equal((await http(3,{...read,deviceId:c.id})).status,400);
   const downloaded=await (await http(2,read)).json();assert.deepEqual(new Uint8Array(await ba.readBytes(downloaded.file,'attachment/'+fileId+'/0')),raw);
+  bob.ws.send(JSON.stringify({seq:207,action:'contact-revoke',to:a.id}));assert.equal((await bob.next(q=>q.seq===207)).result.state,'denied-by-me');
+  alice.ws.send(JSON.stringify({seq:208,action:'send',to:b.id,packet:await ab.seal('blocked again')}));assert.match((await alice.next(q=>q.seq===208)).error,/ruxsat/);
 });
 
 test('Contact previews are encrypted and visible only to the same pair',async()=>{
