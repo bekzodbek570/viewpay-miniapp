@@ -53,3 +53,9 @@ test('home stories are immediately below the brand and ahead of Chorvoq',()=>{
  const portal=readFileSync(new URL('../web/portal.js',import.meta.url),'utf8');
  assert.match(portal,/mountHomeStories\(\$\('wHomeStories'\)/);
 });
+
+test('home story ring and its thumbnail have explicit equal dimensions',()=>{
+ const css=readFileSync(new URL('../web/personal.css',import.meta.url),'utf8');
+ assert.match(css,/#wHomeStories \.story-ring\{position:relative;display:block;box-sizing:border-box;flex:none;width:52px;height:52px;min-width:52px;min-height:52px;aspect-ratio:1/);
+ assert.match(css,/#wHomeStories \.story-ring :is\(img,\.story-initial\)\{position:absolute;inset:3px;box-sizing:border-box;width:calc\(100% - 6px\);height:calc\(100% - 6px\)/);
+});

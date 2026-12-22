@@ -308,32 +308,32 @@ body.w-home:is(:not([data-scheme]),[data-scheme=samarqand],[data-scheme=light]) 
 }
 
 /* Stories immediately below the VibeGo header, above the Chorvoq hero. */
-#wHomeStories{margin:0 0 12px;min-width:0}
+#wHomeStories{margin:0 0 8px;min-width:0}
 #wHomeStories [hidden]{display:none!important}
 #wHomeStories .w-home-story-fallback,#wHomeStories .story-strip{
-  display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;
-  padding:7px 3px 4px;scrollbar-width:none;min-height:91px;
+  display:flex;align-items:flex-start;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;
+  padding:3px 2px 3px;scrollbar-width:none;min-height:72px;
 }
 #wHomeStories .story-strip::-webkit-scrollbar,#wHomeStories .w-home-story-fallback::-webkit-scrollbar{display:none}
 #wHomeStories .story-bubble{
-  flex:0 0 70px;width:70px;min-width:0;display:flex;flex-direction:column;align-items:center;
-  gap:4px;padding:0;border:0;background:none;color:var(--ws-fg,#112038);text-decoration:none;font:inherit;
+  flex:0 0 69px;width:69px;min-width:0;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:0;border:0;background:none;color:var(--ws-fg,#112038);text-decoration:none;font:inherit;
 }
 #wHomeStories .story-my-wrap{display:block;position:relative}
-#wHomeStories .story-ring{width:63px;height:63px;padding:3px;margin:0;border-radius:50%;
-  display:grid;place-items:center;background:linear-gradient(145deg,#35adf1,#1f82bd 46%,#3db9a3);
+#wHomeStories .story-ring{position:relative;display:block;box-sizing:border-box;flex:none;width:52px;height:52px;min-width:52px;min-height:52px;aspect-ratio:1;padding:0;margin:0;border-radius:50%;overflow:hidden;
+  background:linear-gradient(145deg,#35adf1,#1f82bd 46%,#3db9a3);
 }
 #wHomeStories .story-ring.seen{background:#a3b4be}
-#wHomeStories .story-ring :is(img,.story-initial){width:100%;height:100%;border:2px solid #fff9f0;border-radius:50%;object-fit:cover}
-#wHomeStories .story-ring .story-initial{display:grid;place-items:center;background:#284968;color:#fff;font-size:23px}
-#wHomeStories .story-my-wrap .story-ring{background:transparent;padding:2px}
+#wHomeStories .story-ring :is(img,.story-initial){position:absolute;inset:3px;box-sizing:border-box;width:calc(100% - 6px);height:calc(100% - 6px);max-width:none;min-width:0;aspect-ratio:1;border:2px solid #fff9f0;border-radius:50%;object-fit:cover}
+#wHomeStories .story-ring .story-initial{display:grid;place-items:center;background:#284968;color:#fff;font-size:19px}
+#wHomeStories .story-my-wrap .story-ring{background:transparent}
 #wHomeStories .story-my-wrap::after{
   content:"+";position:absolute;right:0;bottom:0;display:grid;place-items:center;
-  width:22px;height:22px;border-radius:50%;background:#259be1;color:white;
-  font:700 19px/1 system-ui,sans-serif;border:2px solid #fff9f0;
+  width:18px;height:18px;border-radius:50%;background:#259be1;color:white;
+  font:700 15px/1 system-ui,sans-serif;border:2px solid #fff9f0;
 }
 #wHomeStories .story-bubble small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;font:650 11px/1.2 system-ui,sans-serif;color:inherit;text-shadow:0 1px 5px #fff8ee;
+  white-space:nowrap;font:650 10px/1.2 system-ui,sans-serif;color:inherit;text-shadow:0 1px 5px #fff8ee;
 }
 #wHomeStories .w-story-more{flex:0 0 auto;align-self:center;border:1px solid #fff9f0;border-radius:14px;
   background:#fffaf0a0;padding:8px 12px;color:#24374f;font-weight:650;font-size:13px;
@@ -341,8 +341,8 @@ body.w-home:is(:not([data-scheme]),[data-scheme=samarqand],[data-scheme=light]) 
 body.w-home[data-scheme=navy] #wHomeStories .story-bubble small,
 body.w-home[data-scheme=dark] #wHomeStories .story-bubble small{text-shadow:none}
 @media(min-width:740px){
- #wHomeStories .story-bubble{flex-basis:82px;width:82px}
- #wHomeStories .story-ring{width:72px;height:72px}
+ #wHomeStories .story-bubble{flex-basis:74px;width:74px}
+ #wHomeStories .story-ring{width:60px;height:60px;min-width:60px;min-height:60px}
  #wHomeStories .story-bubble small{font-size:12px}
 }
 body.w-home:is(:not([data-scheme]),[data-scheme=samarqand],[data-scheme=light]) #wHomeStories .story-bubble{color:#142b45}
