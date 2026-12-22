@@ -28,9 +28,7 @@ export function shortcutsFor(keys,bot=false){
   }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
-const glassAlt=new Set(['ads','support','premium','invite','weather','ramadan','live']);
-function picture(key,glass=false){
-  if(glass)return '<span class="w-pic w-glass-pic" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="/web/symbols.svg#'+(glassAlt.has(key)?'glass-':'')+key+'"/></svg></span>';
+function picture(key){
   const [x,y]=positions[key]||[];
   if(key==='ads')return '<span class="w-pic" aria-hidden="true">📣</span>';
   if(key==='support')return '<span class="w-pic" aria-hidden="true">💬</span>';
@@ -43,7 +41,7 @@ function picture(key,glass=false){
 export function directoryPreview(template){
   const card=(key,quick)=>{
     const [,title,,,hue]=lookup.get(key);
-    return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key,true)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
+    return '<article class="'+(quick?'w-fast':'w-card')+' w-'+hue+'"><span class="w-open">'+picture(key)+'<b>'+(labels[key]||title)+'</b></span>'+(quick?'':'<span class="w-pin">'+mark+'</span>')+'</article>';
   };
   return template.replace('<main class="w-wrap">','<main class="w-wrap" inert>')
     .replace('<h1>Bugun nima <em>qilamiz?</em></h1>','<h1>Hammasi <em>bir joyda!</em></h1>')
@@ -58,7 +56,7 @@ function button(label){
   b.textContent=label;
   return b;
 }
-function mountEditor(ordered,getQuick,apply,glass=false){
+function mountEditor(ordered,getQuick,apply){
   const dialog=$('wEditDialog'),slots=$('wSlots'),options=$('wOptions');
   let draft,index=0;
   function refresh(){
@@ -67,7 +65,7 @@ function mountEditor(ordered,getQuick,apply,glass=false){
       const [,title,,,hue]=lookup.get(key);
       const slot=button('');
       slot.className='w-'+hue;
-      slot.innerHTML=picture(key,glass)+'<b>'+(labels[key]||title)+'</b>';
+      slot.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
       slot.setAttribute('aria-pressed',String(i===index));
       slot.onclick=()=>{index=i;refresh();slots.children[i].focus({preventScroll:true})};
       slots.append(slot);
@@ -82,7 +80,7 @@ function mountEditor(ordered,getQuick,apply,glass=false){
     const option=button('');
     option.dataset.key=key;
     option.className='w-'+hue;
-    option.innerHTML=picture(key,glass)+'<span>'+title+'</span><b></b>';
+    option.innerHTML=picture(key)+'<span>'+title+'</span><b></b>';
     option.onclick=()=>{
       const previous=draft.indexOf(key);
       if(previous>=0)draft[previous]=draft[index];
@@ -112,7 +110,7 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     quick=shortcutsFor(draft,bot);
     try{localStorage.setItem(storageKey,JSON.stringify(quick))}catch{}
     draw();
-  },!bot);
+  });
   for(const picker of [$('wEditDialog'),$('wTimeDialog')]){
     picker.querySelector('.w-close').onclick=()=>picker.close();
     picker.onclick=event=>{
@@ -149,7 +147,7 @@ export function mountDirectory({userId,bot=false,makeControl,shortcuts,reset,onV
     link.dataset.service=key;
     link.title=title+' · '+desc;
     link.setAttribute('aria-label',title);
-    link.innerHTML=picture(key,!bot)+'<b>'+(labels[key]||title)+'</b>';
+    link.innerHTML=picture(key)+'<b>'+(labels[key]||title)+'</b>';
     const card=document.createElement('article');
     card.className=(isQuick?'w-fast':'w-card')+' w-'+hue;
     card.append(link);

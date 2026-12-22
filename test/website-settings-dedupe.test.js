@@ -26,14 +26,17 @@ test('website removes only the directory search, Telegram keeps it',()=>{
  assert.match(preview,/id="wGrid"/);
 });
 
-test('all website service symbols have a glass icon and valid SVG reference',()=>{
+
+test('original colorful service artwork remains and only tile surfaces are frosted',()=>{
  const directory=readFileSync(new URL('../web/directory.html',import.meta.url),'utf8');
- const symbols=readFileSync(new URL('../web/symbols.svg',import.meta.url),'utf8');
  const css=readFileSync(new URL('../web/personal.css',import.meta.url),'utf8');
  const html=directoryPreview(directory);
- const icons=[...html.matchAll(/w-glass-pic" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="\/web\/symbols\.svg#([^"]+)"/g)];
- assert.equal(icons.length,websiteServices.length-1);
- for(const [,key] of icons)assert.ok(symbols.includes('id="'+key+'"'),key);
+ assert.equal((html.match(/class="w-pic"/g)||[]).length,websiteServices.length-1);
+ assert.equal((html.match(/<i style="background-position:/g)||[]).length,23);
+ assert.doesNotMatch(html,/w-glass-pic|#glass-/);
+ assert.match(html,/📣/);
+ assert.match(html,/💬/);
  assert.match(css,/#wHomeSurface \.w-card/);
+ assert.match(css,/#wHomeSurface \.w-fast \.w-pic/);
  assert.match(css,/backdrop-filter:blur\(5px\)/);
 });
