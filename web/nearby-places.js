@@ -15,14 +15,14 @@ function card(place){
  link.href='https://www.openstreetmap.org/?mlat='+place.lat+'&mlon='+place.lon+'#map=17/'+place.lat+'/'+place.lon;
  const source=$('a','Manba');source.target='_blank';source.rel='noopener noreferrer';
  if(/^(node|way|relation)\/\d+$/.test(place.osm||''))source.href='https://www.openstreetmap.org/'+place.osm;
- actions.append(copy,link,source);e.append(actions);
+ actions.append(copy,link);if(source.href)actions.append(source);e.append(actions);
  return e;
 }
 export async function loadNearby({city,category,grid,frame,status,isCurrent}){
  status.textContent='Joylar qidirilmoqda…';frame.replaceChildren();
  let r,data;
  try{
-   r=await fetch('/api/nearby-places',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({city,category,...(grid?{grid}:{})}),signal:AbortSignal.timeout(17000)});
+   r=await fetch('/api/nearby-places',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({city,category,...(grid?{grid}:{})}),signal:AbortSignal.timeout(23000)});
    data=await r.json().catch(()=>({}));
  }catch{}
  if(!isCurrent())return;
@@ -39,5 +39,6 @@ export async function loadNearby({city,category,grid,frame,status,isCurrent}){
  const foot=$('p');foot.style.margin='.5rem .8rem';
  const osm=$('a','© OpenStreetMap contributors');osm.href='https://www.openstreetmap.org/copyright';osm.target='_blank';osm.rel='noopener noreferrer';
  const license=$('a','ODbL');license.href='https://opendatacommons.org/licenses/odbl/';license.target='_blank';license.rel='noopener noreferrer';
+ if(data.source==='Geoapify'){const a=$('a','Geoapify');a.href='https://www.geoapify.com/';a.target='_blank';a.rel='noopener';foot.append(document.createTextNode('Powered by '),a,document.createTextNode(' · '));}
  foot.append(osm,document.createTextNode(' · '),license);frame.append(foot);
 }

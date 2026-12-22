@@ -19,6 +19,7 @@ const categories={
  doctor:speakerTypes.flatMap(tag=>[tag+language,tag+speaks]),
  car:['["shop"="car_repair"]','["craft"="car_repair"]']
 };
+const geoCategories={food:'catering.restaurant.uzbek',hair:'service.beauty.hairdresser',mosque:'religion.place_of_worship.islam',halal:'commercial.supermarket,commercial.convenience,commercial.food_and_drink',doctor:'healthcare.clinic,healthcare.hospital',car:'service.vehicle.repair.car'};
 const tidy=(x,n=130)=>typeof x==='string'?x.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n):'';
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 export function distanceKm(a,b){
@@ -41,7 +42,7 @@ export function normalizeSearch(body){
 }
 export function buildQuery(search){
  const around=`(around:${search.radius},${search.lat.toFixed(4)},${search.lon.toFixed(4)})`;
- return '[out:json][timeout:10];('+categories[search.category].map(tag=>'nwr'+around+tag+'["name"];').join('')+');out center 80;';
+ return '[out:json][timeout:7];('+categories[search.category].map(tag=>'nwr'+around+tag+'["name"];').join('')+');out center 80;';
 }
 function hasUzbek(t){
  return /^(yes|primary)$/i.test(t?.['language:uz']||'')||/(?:^|[;, ])uz(?:-[A-Z]{2})?(?:$|[;, ])/i.test(t?.languages||'');
@@ -64,18 +65,67 @@ export function parsePlaces(elements,search){
  }
  return places.sort((a,b)=>Number(!!b.address)-Number(!!a.address)||(search.gps?a.distanceKm-b.distanceKm:a.name.localeCompare(b.name))).slice(0,30);
 }
-export function createNearbyPlaces({fetcher=fetch,now=Date.now}={}){
+export function parseGeoapify(features,search){
+ const matches=[],seen=new Set(),uzbekName=new RegExp(Uzbek,'i');
+ for(const f of (Array.isArray(features)?features:[]).slice(0,60)){
+   const p=f?.properties||{},raw=p.datasource?.raw||{};
+   const name=tidy(p.name), lat=Number(p.lat??f.geometry?.coordinates?.[1]),lon=Number(p.lon??f.geometry?.coordinates?.[0]);
+   if(!name||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||distanceKm(search,{lat,lon})>search.radius/1000+.1)continue;
+   if(search.category==='hair'&&!hasUzbek(raw)&&!uzbekName.test(name))continue;
+   if(search.category==='doctor'&&!hasUzbek(raw))continue;
+   const street=tidy(raw['addr:street']||p.street),house=tidy(raw['addr:housenumber']||p.housenumber,35),full=tidy(raw['addr:full'],240);
+   const address=street&&house?street+', '+house:/\d/.test(full)?full:null;
+   const types={n:'node',w:'way',r:'relation',node:'node',way:'way',relation:'relation'};
+   const type=Object.hasOwn(types,raw.osm_type)?types[raw.osm_type]:null;
+   const osm=type&&/^\d+$/.test(String(raw.osm_id||''))?type+'/'+raw.osm_id:null;
+   const key=name.toLowerCase()+'|'+(address||'').toLowerCase()+'|'+lat.toFixed(4)+'|'+lon.toFixed(4);
+   if(seen.has(key))continue;seen.add(key);
+   matches.push({name,address,lat,lon,osm,center:!!type&&type!=='node',languageListed:search.category==='doctor'?true:undefined,distanceKm:search.gps?Math.round(distanceKm(search,{lat,lon})*10)/10:null});
+ }
+ return matches.sort((a,b)=>Number(!!b.address)-Number(!!a.address)||(search.gps?a.distanceKm-b.distanceKm:a.name.localeCompare(b.name))).slice(0,30);
+}
+export function createNearbyPlaces({fetcher=fetch,now=Date.now,geoKey=()=>process.env.VIBE_GEOAPIFY_API_KEY}={}){
  const cache=new Map(),flight=new Map();let calls=[];
- const provider='https://overpass.private.coffee/api/interpreter';
+ const providers=[['private-coffee','https://overpass.private.coffee/api/interpreter'],['vk-maps','https://maps.mail.ru/osm/tools/overpass/api/interpreter']];
+ const cooldown=new Map(),logged=new Map();
+ function failProvider(key,failure){
+   cooldown.set(key,now()+(['http-401','http-403','http-429'].includes(failure)?180000:25000));
+   if(!logged.has(key)||logged.get(key)+60000<now()){logged.set(key,now());console.warn('[Nearby places]',key,failure);}
+ }
  const rate=()=>{const t=now();calls=calls.filter(x=>x>t-86400000);if(calls.length>=150||calls.filter(x=>x>t-60000).length>=5||flight.size>=2)return false;calls.push(t);return true;};
  async function fetchPlaces(search){
+   const token=String(geoKey()||'').trim();
+   if(/^[A-Za-z0-9_-]{16,128}$/.test(token)&&(cooldown.get('geoapify')||0)<=now()){
+     let issue='network';
+     try{
+       const url=new URL('https://api.geoapify.com/v2/places');
+       const coords=search.lon.toFixed(4)+','+search.lat.toFixed(4);
+       for(const [key,value] of Object.entries({apiKey:token,categories:geoCategories[search.category],filter:'circle:'+coords+','+search.radius,bias:'proximity:'+coords,limit:'60'}))url.searchParams.set(key,value);
+       if(search.category==='halal')url.searchParams.set('conditions','halal');
+       const res=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000),redirect:'error'});
+       if(!res.ok){issue='http-'+(Number.isInteger(res.status)?res.status:0);throw Error();}
+       issue='invalid-response';const json=await res.json();
+       if(!Array.isArray(json?.features))throw Error();
+       return {items:parseGeoapify(json.features,search),fetchedAt:new Date(now()).toISOString(),source:'Geoapify'};
+     }catch(e){if(issue==='network'&&(e?.name==='AbortError'||e?.name==='TimeoutError'))issue='timeout';failProvider('geoapify',issue);}
+   }
    const query=buildQuery(search);
-   const url=new URL(provider);url.searchParams.set('data',query);
-   const res=await fetcher(url,{headers:{Accept:'application/json','User-Agent':'VibeGo.uz/1.0 (public local places; https://vibego.uz/sayt/nearby)'},signal:AbortSignal.timeout(14000),redirect:'error'});
-   if(!res.ok)throw Error('provider-'+res.status);
-   const json=await res.json();
-   if(!Array.isArray(json?.elements)||json?.remark)throw Error('provider-incomplete');
-   return {items:parsePlaces(json.elements,search),fetchedAt:new Date(now()).toISOString()};
+   for(const [key,endpoint] of providers){
+     if((cooldown.get(key)||0)>now())continue;
+     let failure='network';
+     try{
+       const res=await fetcher(new URL(endpoint),{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'VibeGo.uz/1.0 (public local places; https://vibego.uz/sayt/nearby)'},body:new URLSearchParams({data:query}).toString(),signal:AbortSignal.timeout(6800),redirect:'error'});
+       if(!res.ok){failure='http-'+(Number.isInteger(res.status)?res.status:0);throw Error();}
+       failure='invalid-response';
+       const json=await res.json();
+       if(!Array.isArray(json?.elements)||json?.remark)throw Error();
+       return {items:parsePlaces(json.elements,search),fetchedAt:new Date(now()).toISOString(),source:'OpenStreetMap'};
+     }catch(e){
+       if(failure==='network'&&(e?.name==='AbortError'||e?.name==='TimeoutError'))failure='timeout';
+       failProvider(key,failure);
+     }
+   }
+   throw Error('All configured nearby providers unavailable');
  }
  return async function handler(req,res){
    res.set('Cache-Control','private, no-store');res.set('X-Robots-Tag','noindex');
@@ -84,7 +134,7 @@ export function createNearbyPlaces({fetcher=fetch,now=Date.now}={}){
    if(!search)return res.status(400).json({error:'Shahar va xizmatni tanlang yoki «Yaqinimda»ni bosing.'});
    const key=[search.id,search.category,search.gps?'approx':'city',search.lat,search.lon].join(':');
    const saved=cache.get(key);
-   const send=(data,stale=false)=>res.json({...data,stale,radiusKm:search.radius/1000,distanceApprox:search.gps,source:'OpenStreetMap'});
+   const send=(data,stale=false)=>res.json({...data,stale,radiusKm:search.radius/1000,distanceApprox:search.gps});
    if(saved?.until>now())return send(saved.data);
    let work=flight.get(key);
    if(!work){
@@ -98,7 +148,7 @@ export function createNearbyPlaces({fetcher=fetch,now=Date.now}={}){
    }
    try{return send(await work);}catch{
      if(saved&&!search.gps&&saved.until+86400000>now())return send(saved.data,true);
-     return res.status(503).json({error:'OpenStreetMap hozir javob bermadi. Birozdan keyin qayta urinib ko‘ring.'});
+     return res.status(503).json({error:'Joylar manbasi hozir javob bermadi. Birozdan keyin qayta urinib ko‘ring.'});
    }
  };
 }
