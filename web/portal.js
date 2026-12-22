@@ -308,7 +308,7 @@ function mountUnified(){
     // while the home view finishes its normal profile checks; don't block other services.
   if(!id){
       const warm=()=>{
-        for(const file of ['life.js','life-game.js','life-art.js','practice.js']){
+        for(const file of ['life.js','life-game.js','life-art.js']){
           const href=new URL('./'+file,import.meta.url).href;
           if(!document.querySelector('link[href="'+href+'"]')){
             const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link);

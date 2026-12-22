@@ -1,6 +1,6 @@
 import {icon,portrait,scene,gardenScene} from './life-art.js';
 import {cities,names,professions,tasks,market,lesson,project,challenges,boost,dayKey,eventOf,
-  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements,gardens,gardenCounts,gardenDone} from './life-game.js';
+  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements,gardens,gardenCounts,gardenDone,quizVersion} from './life-game.js';
 
 const el=(tag,cls,...nodes)=>{
   const element=document.createElement(tag);
@@ -322,7 +322,7 @@ function reward(task,old){
   }
   function quiz(task,second=false){
     const id=task.id,questions=challenges(p,id),training=id.startsWith('job'),match=id==='duel';
-    const progressKey='vibe.life.quiz.'+scope+'.'+id+(id==='cityplan'||id==='nature'?'.v2':'')+(id==='work'?p.job:'')+(second?'.2':'');
+    const progressKey='vibe.life.quiz.'+scope+'.'+id+'.'+quizVersion+(id==='work'?p.job:'')+(second?'.2':'');
     if(!questions.length){failed(Error('Topshiriqni ochib bo‘lmadi.'),training?career:missions);return}
     let answers=[];
     try{
@@ -332,7 +332,7 @@ function reward(task,old){
     }catch{}
     function finish(){
       const move=second?{type:'compare',opponent:answers.reduce((v,a,j)=>v+Number(a===questions[j].correct),0)}:
-        {type:'finish',id,answers};
+        {type:'finish',id,answers,quizVersion};
       send(move,old=>{
         try{localStorage.removeItem(progressKey)}catch{}
         if(match)duel();else reward(task,old);
@@ -347,7 +347,7 @@ function reward(task,old){
       const more=i+1<questions.length;
       const label=second?'Ikkinchi o‘yinchi':task.title;
       const panel=box('panel',box('row',el('strong','',label),el('b','count',(i+1)+' / '+questions.length)),
-        meter(i+1,questions.length,'Savollar'),match?detail('Bahsda faqat birinchi javob hisoblanadi.'):null,
+        meter(i+1,questions.length,'Savollar'),detail('Murakkab daraja · faqat birinchi javob hisoblanadi.'),
         q.passage?el('p','passage',q.passage):null,title(q.prompt),choices,feedback,plain('Orqaga',leave));
       function select(n){
         if(answers.length!==i)return;

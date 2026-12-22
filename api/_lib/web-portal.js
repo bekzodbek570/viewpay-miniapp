@@ -228,7 +228,7 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
     html=html.replaceAll('<!--web:registration-admin-link-->',isOwner?'<a href="/sayt/registrations">Admin paneli</a>':'');
     // Parallel module fetch for direct Life launches: the old chain waited
     // to discover three more dependencies after the first module arrived.
-    if(id==='life')html=html.replace('</head>', ['life.js','life-game.js','life-art.js','practice.js'].map(file=>
+    if(id==='life')html=html.replace('</head>', ['life.js','life-game.js','life-art.js'].map(file=>
       '<link rel="modulepreload" href="'+staticUrl(file)+'">').join('')+'</head>');
     if(!id){
       html=html.replace('<title>VibeGo.uz</title>','<title>VibeGo.uz — Hammasi bir joyda!</title>')

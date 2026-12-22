@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {makeLife} from '../api/life.js';
-import {play,challenges,boost,dayKey,eventOf,project,today,tasks,RuleError,professions,market,dailySolo,bonusReady,dailyBonus,achievements} from '../web/life-game.js';
+import {play,challenges,boost,dayKey,eventOf,project,today,tasks,RuleError,professions,market,dailySolo,bonusReady,dailyBonus,achievements,quizVersion} from '../web/life-game.js';
 
 const start={type:'start',face:2,city:1,job:0,name:1};
 const day='2026-12-20';
-const solve=(p,id)=>({type:'finish',id,answers:challenges(p,id).map(q=>q.correct)});
+const solve=(p,id)=>({type:'finish',id,quizVersion,answers:challenges(p,id).map(q=>q.correct)});
 const move=(p,action)=>play(p,{...action,version:p.version,day:p.day},{day:p.day});
 const init=()=>play(null,start,{day});
 test('Life activities have deterministic, complete answer sets and feedback',()=>{
-  for(let i=0;i<36;i++){
+  for(let i=0;i<366;i++){
     const player={...init(),day:dayKey(Date.UTC(2026,11,i+1)),job:i%professions.length};
     for(const [id,count] of Object.entries({work:3,math:1,read:2,words:10,duel:5,cityplan:3,nature:3,job0:5,job1:5,job2:5,job3:5,job4:5,job5:5})){
       const qs=challenges(player,id);
@@ -218,4 +218,13 @@ test('A Life load is not blocked by a different queued write, and shard reads co
   const result=await Promise.race([send('load'),new Promise(r=>setTimeout(()=>r(null),100))]);
   assert.ok(result);assert.equal(result.data.player,null);releaseWrite();
   assert.equal((await write).code,200);assert.equal((await send('load')).data.player.cash,200);
+});
+
+test('Previous quiz versions are rejected and experts see multi-step questions',()=>{
+  const p=init(),newQuiz=solve(p,'math');
+  assert.throws(()=>move(p,{...newQuiz,quizVersion:'old'}),RuleError);
+  const a=move(p,newQuiz);
+  assert.equal(a.cash,500);
+  assert.equal(challenges(p,'words').length,10);
+  assert.ok(challenges(p,'duel').some(q=>/foiz|tanga|o‘rtacha|tenglama|ketma-ketlik|nisbat|son|[0-9]/i.test(q.prompt)));
 });

@@ -1,7 +1,6 @@
 // Rules shared with the single-player web demo. The server replays each action
 // against the signed-in player's saved data. Life gold has no monetary value.
-import {questions,dayKey} from './practice.js';
-export {dayKey};
+export const dayKey=(now=Date.now())=>new Date(Number(now)+3*3600000).toISOString().slice(0,10);
 
 export const professions=[
   {name:'Quruvchi',icon:'hammer',work:'Yangi uy loyihasi',shop:'Qurilish firmasi',perks:'Buyurtma oling va uy quring.'},
@@ -69,11 +68,11 @@ export function today(player,day){
 export function tasks(p){
   const job=professions[p.job];
   return [
-    {id:'math',icon:'math',title:'Tezkor hisob',desc:'1 ta matematik masala',reward:300,xp:10},
+    {id:'math',icon:'math',title:'Tezkor hisob',desc:'Murakkab matematik masala',reward:300,xp:10},
     {id:'work',icon:job.icon,title:job.work,desc:job.name+' · 3 ta topshiriq',reward:450+boost(p),xp:20},
     {id:'story',icon:'star',title:'Kun voqeasi',desc:'Qarorni siz qabul qilasiz',reward:200,xp:10},
-    {id:'words',icon:'letters',title:'Ingliz tili',desc:'10 ta so‘z va misol',reward:500,xp:25},
-    {id:'read',icon:'book',title:'Kitobxon',desc:'Hikoya va 2 ta savol',reward:700,xp:25},
+    {id:'words',icon:'letters',title:'Ingliz tili',desc:'10 ta murakkab ingliz tili savoli',reward:500,xp:25},
+    {id:'read',icon:'book',title:'Kitobxon',desc:'Matn tahlili va 2 ta mantiqiy savol',reward:700,xp:25},
     {id:'duel',icon:'duel',title:'Do‘st bilan bahs',desc:'5 ta savol · birinchi javob hisoblanadi',reward:1000,xp:30},
     {id:'cityplan',icon:'city',title:'Shahar rejalashtirish',desc:'3 ta shahar masalasi',reward:650,xp:35},
     {id:'nature',icon:'tree',title:'Tabiatni asrash',desc:'3 ta kundalik ekologik masala',reward:550,xp:30},
@@ -109,116 +108,147 @@ function quiz(r,prompt,answer,b,c,explanation,passage){
   const choices=sorted([answer,b,c].map(String),r);
   return {prompt,choices,correct:choices.indexOf(String(answer)),explanation,passage};
 }
-function practiceJob(job,r){
-  const n=3+r(6),m=2+r(3),k=6+r(5);
-  const items=[
+function numeric(prompt,value,step,explanation,unit=''){
+  const show=n=>String(Number(n.toFixed(3)))+unit;
+  return [prompt,show(value),show(value-step),show(value+step),explanation];
+}
+function difficultMath(r){
+  const n=3+r(7),m=5+r(5),a=15+r(11),b=8+r(7),base=200*(8+r(20)),total=a+b+12,overlap=3+r(5);
+  const x=3+r(6),y=x+4+r(6),ratio=2+r(4),p=2+r(4),q=p+1+r(4);
+  return [
+    numeric('Narxi '+base+' tanga bo‘lgan buyum dastlab 15%, keyin qolgan narxidan yana 10% arzonlashtirildi. Yakuniy narx?',base*765/1000,base/20,'Foizlar ketma-ket ko‘paytiriladi: 0,85 × 0,90 = 0,765.',' tanga'),
+    numeric('Bir ustaga ishni yolg‘iz tugatish uchun '+3*n+' soat, ikkinchisiga '+6*n+' soat kerak. Birga ishlasa, necha daqiqada tugatadi?',120*n,30,'Birgalikdagi tezlik: 1/(3n)+1/(6n); jami vaqt 2n soat.',' daqiqa'),
+    numeric(total+' kishidan '+a+' nafari shaxmat, '+b+' nafari futbol bilan shug‘ullanadi. '+overlap+' nafari ikkala mashg‘ulotda ham bor. Hech birida yo‘q kishilar soni?',total-a-b+overlap,2,'Ikki to‘plam kesishmasi bir marta hisobga olinadi.'),
+    numeric('x² − '+(x+y)+'x + '+x*y+' = 0 tenglamaning katta ildizini toping.',y,2,'Viyet teoremasi: ildizlar yig‘indisi '+(x+y)+', ko‘paytmasi '+x*y+'.'),
+    numeric('Poyezd yo‘lning '+n+' km qismini 30 km/soat, shuncha qismini 60 km/soat tezlikda bosib o‘tdi. Butun yo‘ldagi o‘rtacha tezlik?',40,5,'O‘rtacha tezlik jami masofa / jami vaqt; tezliklarning oddiy o‘rtachasi emas.',' km/soat'),
+    numeric('Ikki sonning nisbati '+p+':'+q+', yig‘indisi '+(p+q)*m+'. Katta son bilan kichik son ayirmasi qancha?',Math.abs(p-q)*m,1,'Bir ulush '+m+' ga teng.'),
+    numeric('Bir loyiha mablag‘ining 1/4 qismi sarflandi, qolganining 2/5 qismi ham sarflandi. Boshlang‘ich '+base+' tangadan qancha qoldi?',base*45/100,base/20,'Qolgan ulush 3/4 × 3/5 = 9/20.',' tanga'),
+    numeric('Geometrik ketma-ketlik '+n+', '+n*ratio+', '+n*ratio*ratio+', … . 6-hadni toping.',n*ratio**5,n*ratio,'Har bir keyingi had avvalgisidan '+ratio+' marta katta.'),
+    numeric('3 ta turli rang, 4 ta uslub va '+m+' ta o‘lchamdan bittadan tanlanadi. Rangning bir turi taqiqlangan bo‘lsa, nechta variant?',8*m,m,'Ko‘paytirish qoidasi: 2 × 4 × '+m+'.'),
+    numeric('Suv idishi 120 litr. Avval suvning 40% i olindi, keyin qolgan suvga 18 litr qo‘shildi. Idishdagi suv hajmi?',90,6,'120 ning 60% i 72, unga 18 qo‘shiladi.',' litr'),
+    ['Agar barcha rassomlar ijodkor, ba’zi ijodkorlar muhandis bo‘lsa, qaysi xulosa majburiy to‘g‘ri?','Barcha rassomlar ijodkor','Ba’zi rassomlar albatta muhandis','Barcha muhandislar rassom','Berilgan ma’lumotdan boshqa kesishmalar kafolatlanmaydi.'],
+    numeric('Bir guruhda '+n+' kishining o‘rtacha ko‘rsatkichi 76, yana '+n+' kishiniki 88. 4 ta yangi kishining o‘rtachasi 70. Barcha ko‘rsatkichlar yig‘indisi?',164*n+280,20,'Har guruhning o‘rtachasi uning kishilar soniga ko‘paytiriladi.')
+  ];
+}
+function difficultJob(job,r){
+  const n=4+r(6),m=3+r(5),k=6+r(5),base=200*(10+r(10)),a=10+r(5),b=3+r(5);
+  const rooms=n*m*2-4;
+  const rows=[
     [
-      ['Uzunligi '+n+' m, eni '+m+' m bo‘lgan polning yuzi qancha?',n*m+' m²',n+m+' m²',n*m+2+' m²','Yuza uzunlik va enning ko‘paytmasi. '+n+' × '+m+' = '+n*m+' m².'],
-      [n+' metr devorga har metr uchun '+k+' ta plitka kerak. Jami nechta?',n*k,n*k+2,n+k,'Har metrga bir xil sarflanadi. '+n+' × '+k+' = '+n*k+'.'],
-      ['Bo‘yoqning bir litri 5 m² ga yetadi. '+n*5+' m² devorni bir marta bo‘yash uchun necha litr kerak?',n,n+2,n*5,'Devor yuzini 5 ga bo‘lamiz. '+n*5+' ÷ 5 = '+n+' litr.'],
-      ['Rejada 1 sm haqiqiy 2 metrga teng. '+n+' sm amalda necha metr?',n*2,n,n*3,'Rejadagi uzunlikni 2 ga ko‘paytiramiz. '+n+' × 2 = '+n*2+' m.'],
-      ['Eni 4 m, balandligi '+m+' m devorda 2 m² eshik bor. Bo‘yaladigan yuza necha m²?',4*m-2,4*m,4*m+2,'Devor yuzidan eshik yuzini ayiramiz. 4 × '+m+' − 2 = '+(4*m-2)+' m².'],
-      ['Xona '+n+' × '+m+' m. To‘rtta devor bo‘ylab lentaning jami uzunligi necha metr?',2*(n+m),n+m,2*(n+m)+2,'Ikki uzun va ikki qisqa tomonni qo‘shamiz. 2 × ('+n+' + '+m+') = '+2*(n+m)+' m.']
+      numeric('Xona '+n+' × '+m+' m. Har qutida 1,5 m² plitka bor. 12% zahira bilan kamida nechta butun quti buyurtma qilasiz?',Math.ceil(n*m*1.12/1.5),1,'Yuza 1,12 ga ko‘paytiriladi, quti maydoniga bo‘linadi va yuqoriga yaxlitlanadi.'),
+      numeric('2 ta devorning har biri '+n+' × '+m+' m. 4 m² eshik-deraza ayriladi. Ikki qatlam bo‘yoq har litri 5 m² bo‘yasa, kamida necha butun litr kerak?',Math.ceil(rooms*2/5),1,'Avval sof yuza, keyin qatlamlar soni va sarf hisoblanadi.',' litr'),
+      numeric('Uzunligi '+n+' m, eni '+m+' m, qalinligi 0,15 m beton pol uchun 5% zaxira bilan necha litr beton kerak?',n*m*150*105/100,75,'m³ ni litrga aylantirish: 1 m³ = 1000 l.',' l'),
+      numeric('1:50 masshtabdagi rejada xona '+n+' sm × '+m+' sm. Haqiqiy polning yuzi necha dm²?',n*m*25,25,'1 sm = 0,5 m = 5 dm.',' dm²'),
+      numeric('Materialga '+base+' tanga ketadi. 12% narx oshishi va yana 5% zaxira qo‘shilsa, jami?',base*112*105/10000,base/20,'O‘zgarishlar ketma-ket ko‘paytiriladi.',' tanga'),
+      numeric('Bir brigada ishni '+n+' kunda, ikkinchisi '+2*n+' kunda tugatadi. Ular birga bir kunda ishning k/'+(2*n)+' qismini bajaradi. k ni toping.',3,1,'1/n +1/(2n) = 3/(2n).')
     ],
     [
-      [n+' ta buyurtmaning har biriga 2 tadan non kerak. Nechta non olasiz?',n*2,n*2+1,n,'Buyurtmalar sonini ikkiga ko‘paytiring. '+n+' × 2 = '+n*2+'.'],
-      ['Bir porsiyaga 100 g guruch ketadi. '+k+' porsiyaga necha gramm kerak?',k*100,k*10,k*100+100,'Guruch miqdori porsiyalar soniga mutanosib. '+k+' × 100 = '+k*100+' g.'],
-      ['Har bir krujkaga 250 ml sharbat sig‘adi. '+m+' litr necha krujka bo‘ladi?',m*4,m*2,m*5,'1 litr 1000 ml. Har litr 4 ta krujka, jami '+m*4+' ta.'],
-      ['Shirinlikni 14:10 da tayyorlay boshladingiz. 35 daqiqadan so‘ng soat necha bo‘ladi?','14:45','14:35','15:05','10 + 35 = 45 daqiqa. Soat 14:45 bo‘ladi.'],
-      ['Xamirga '+k*100+' g un kerak. '+n*50+' g un solindi. Yana necha gramm kerak?',k*100-n*50,k*100+n*50,k*100,'Kerakli miqdordan qo‘shilganini ayiring. '+k*100+' − '+n*50+' = '+(k*100-n*50)+' g.'],
-      ['Bir retsept 4 kishiga. 12 kishi uchun miqdorlarni necha marta oshirasiz?',3,2,4,'12 ni 4 ga bo‘ling. Har bir mahsulotdan 3 hissa kerak.']
+      numeric('8 porsiyaga '+k*80+' g mahsulot ketadi. 20 porsiya va 10% zaxira uchun necha gramm?',k*220,20,'20/8 × 1,1 = 2,75.',' g'),
+      numeric('Bir taomning tayyor massasi xom massasining 80% iga teng. '+n*800+' g tayyor taom uchun necha gramm xom mahsulot kerak?',n*1000,200,'Tayyor massa 0,8 ga bo‘linadi.',' g'),
+      numeric('Mahsulot narxi '+base+' tanga. 15% chegirma qo‘llanib, keyin 10% xizmat qo‘shildi. Jami?',base*935/1000,base/20,'0,85 × 1,10 = 0,935.',' tanga'),
+      numeric('3 ta pech har biri 18 daqiqada 4 porsiya qiladi. '+k*12+' porsiyani pishirish uchun kamida necha daqiqa kerak?',k*18,18,'Bir partiya 12 porsiya, partiyalar soni '+k+'.',' daqiqa'),
+      numeric('3:2 nisbatda xamir suyuqlik va un aralashmasi. Jami '+n*500+' g. Un (2 ulush) necha gramm?',n*200,100,'5 ulushdan 2 ulush.',' g'),
+      numeric('24 buyurtmaning 1/3 qismi salat, qolganining 3/4 qismi asosiy taom. Nechta asosiy taom?',12,2,'24−8 =16; 16 × 3/4 =12.')
     ],
     [
-      [n*m+' nafar o‘quvchini '+m+' ta teng guruhga ajratsangiz, har birida nechtadan o‘quvchi bo‘ladi?',n,n+1,n+3,'Jami sonni guruhlar soniga bo‘ling. '+n*m+' ÷ '+m+' = '+n+'.'],
-      ['Bir o‘quvchi 2 + 3 × 4 ni 20 deb hisoblabdi. Nimadan boshlaysiz?','Avval 3 × 4 ni hisoblaymiz','Avval 2 + 3 ni hisoblaymiz','20 to‘g‘ri deymiz','Ko‘paytirish avval bajariladi. 2 + 12 = 14.'],
-      ['«Bolalar bog‘da o‘ynadi» gapida kimlar haqida gap ketyapti?','Bolalar','Bog‘da','O‘ynadi','Ega «Kimlar?» savoliga javob beradi.'],
-      ['Har darsda '+n+' ta yangi so‘z berasiz. '+m+' darsda jami nechta yangi so‘z bo‘ladi?',n*m,n*m+1,n*m+3,'Har darsga teng miqdor olamiz. '+n+' × '+m+' = '+n*m+'.'],
-      ['Dars 45 daqiqa. Kirish 5, tushuntirish 15 daqiqa. Mashqqa qancha vaqt qoldi?','25 daqiqa','20 daqiqa','30 daqiqa','45 − 5 − 15 = 25 daqiqa.'],
-      ['Doskaga inglizcha «Men kitob o‘qiyman» gapini yozing.','I read a book.','I write a book.','I draw a tree.','Read — o‘qimoq. Write — yozmoq, draw — chizmoq.']
+      numeric('Imtihon bahosi 60% yozma ish va 40% loyiha. Ballar 85 hamda 95. Yakuniy ball?',89,2,'85×0,6 +95×0,4 =89.'),
+      numeric('Sinfda '+(n*4)+' o‘quvchi bor. 25% kelmadi, kelganlarning 1/3 qismi guruhda ishladi. Guruhda nechta?',n,2,'Kelganlar 3n, uchdan biri n ga teng.'),
+      numeric('5 ta darsning har biri 45 daqiqa. Oralarida 4 ta 7 daqiqalik tanaffus bor. Darslar 8:00 da boshlansa, jami necha daqiqada tugaydi?',253,7,'5×45+4×7.',' daqiqa'),
+      numeric('Sinfdagi '+n+' kishilik guruh o‘rtachasi 72, yana '+n+' kishilik guruh o‘rtachasi 90. Umumiy o‘rtacha?',81,3,'Guruhlar teng hajmda, o‘rtachalar o‘rtasi 81.'),
+      ['Barcha ishtirokchilar topshiriqni bajardi. Ba’zi topshiriq bajarganlar sertifikat olmadi. Qaysi xulosa aniq?','Sertifikat olmagan ayrim topshiriq bajarganlar bor','Barcha ishtirokchilar sertifikatsiz','Hech bir ishtirokchi bajarmadi','Faqat berilgan ma’lumotdan kafolatlangan xulosani tanlang.'],
+      numeric('30 o‘quvchining 18 nafari matematika, 15 nafari til to‘garagiga qatnashadi, 9 nafari ikkalasiga. Hech biriga qatnashmaydiganlar?',6,2,'30−(18+15−9)=6.')
     ],
     [
-      [n+' ta buyurtmaga har birida '+m+' ta quti bor. Jami nechta quti?',n*m,n+m,n*m+1,'Soni: '+n+' × '+m+' = '+n*m+'.'],
-      [k+' km yo‘lga borib yana qaytasiz. Jami masofa?',2*k,k,3*k,'Borish va qaytish masofasi teng. '+k+' × 2 = '+2*k+' km.'],
-      ['Yetkazish 10:20 da boshlandi. 35 daqiqa davom etdi. Qachon tugadi?','10:55','11:05','10:35','20 + 35 = 55 daqiqa.'],
-      ['3 ta manzil bor. Har birida '+n+' daqiqa to‘xtaysiz. Jami vaqt?',3*n,n+3,n*4,'Har bir to‘xtash vaqtini 3 ga ko‘paytiring.'],
-      ['Sizda '+k*10+' tanga bor. '+m*10+' tanga sarfladingiz. Qoldiq?',(k-m)*10,(k+m)*10,k*10,'Sarflangan summani ayiring.'],
-      ['Xaritada yo‘l ikki bo‘lak: '+n+' km va '+m+' km. Jami necha km?',n+m,n+m+1,n+m+2,'Ikki masofani qo‘shing.']
+      numeric('Yo‘lning birinchi yarmi 40 km/soat, ikkinchi yarmi 80 km/soat. Butun yo‘ldagi o‘rtacha tezlik qancha  km/soat (eng yaqin butun son)?',53,7,'Teng masofalarda 2/(1/40+1/80)=53,33.'),
+      numeric('Bir yo‘l '+n*60+' km. Uning 2/3 qismi 60 km/soat, qolgan qismi 30 km/soat. Jami necha daqiqa?',n*80,20,'Ikki bo‘lak uchun vaqtni alohida hisoblang.',' daqiqa'),
+      numeric('Yoqilg‘i nazariy sarfi 100 km ga 8 litr. '+n*50+' km yo‘lda 15% qo‘shimcha sarf bilan qancha litr?',n*4.6,2,'Masofa uchun asosiy sarf ×1,15.',' l'),
+      numeric('Yetkazma 2 soat davom etdi, 35 daqiqa to‘xtash bo‘ldi. Bosib o‘tilgan 85 km uchun real harakatdagi tezlik?',60,8,'Harakat vaqti 85 daqiqa=85/60 soat.',' km/soat'),
+      numeric('Buyurtma qiymati '+base+' tanga. Avval 12% xarajat ayriladi, qoldiqning 20% i jamg‘ariladi. Jamg‘arma necha tanga?',base*176/1000,base/20,'0,88 × 0,20 =0,176.',' tanga'),
+      numeric('4 ta manzil o‘rtacha '+m+' daqiqa. Yana 2 ta manzil 15 daqiqadan. Barcha 6 manzilning jami to‘xtash vaqti?',4*m+30,4,'4m + 2×15.',' daqiqa')
     ],
     [
-      [n+' qatorga '+m+' tadan ko‘chat eksangiz, jami nechta?',n*m,n+m,n*m+2,'Qatorlar sonini ko‘chatlar soniga ko‘paytiring.'],
-      ['Har bir ko‘chatga 2 litr suv. '+k+' ko‘chat uchun qancha?',k*2,k+2,k*3,'2 litrni ko‘chatlar soniga ko‘paytiring.'],
-      ['O‘simlik o‘sishi uchun nimalar zarur?','Yorug‘lik, suv va havo','Faqat qog‘oz','Faqat qorong‘ilik','Sog‘lom o‘simlik uchun suv, havo va yorug‘lik zarur.'],
-      ['Bog‘da '+k+' olma daraxti, '+n+' nok daraxti. Jami nechta?',k+n,k+n+1,k+n-1,'Daraxtlarni qo‘shing.'],
-      ['Gulzorning eni '+m+' m, uzunligi '+n+' m. Maydoni?',m*n,m*n+2,m*n+3,'Yuza uzunlik × en.'],
-      ['Sarg‘aygan quruq barglarni qayerga tashlash ma’qul?','Kompostga','Ariqqa','Ko‘chaga','Barglar kompostga foydali.']
+      numeric('Bog‘ '+n+' × '+m+' m. Maydonning 25% i yo‘lak uchun, qolgan har 2 m² uchun 1 ko‘chat. Ko‘pi bilan nechta ko‘chat joylashadi?',Math.floor(n*m*.75/2),1,'Maydonning 75% ini 2 ga bo‘lib pastga yaxlitlang.'),
+      numeric('120 litr suvning 15% i bug‘landi, qolganining 1/3 qismi sarflandi. Qancha litr qoldi?',68,6,'120×0,85×2/3=68.',' l'),
+      numeric('Hosil '+n*100+' kg edi. Birinchi yilda 20% oshib, ikkinchi yilda 10% kamaydi. Ikkinchi yil hosili?',n*108,10,'1,2 ×0,9=1,08.',' kg'),
+      numeric('1,5 m uzunlik, 2 m kenglik, 0,4 m chuqur gulzorga necha litr tuproq kerak?',1200,100,'1,5×2×0,4=1,2 m³ =1200 l.',' l'),
+      numeric('4 qatorning har biriga '+n+' ta, 3 qatorning har biriga '+m+' ta ko‘chat kerak. 10% zaxira bilan kamida nechta?',Math.ceil((4*n+3*m)*1.1),1,'Jami ko‘chat ×1,1, butun songa yuqoriga yaxlitlanadi.'),
+      numeric('Bir bog‘ga '+base+' tanga ajratilgan. 3/8 qismi suv tizimiga va qolganining 2/5 qismi ko‘chatga. Qoldiq?',base*375/1000,base/20,'Qolgan ulush 5/8 ×3/5=3/8.',' tanga')
     ],
     [
-      ['Dastur '+n+' ta faylni, har birini '+m+' soniyada tekshiradi. Jami vaqt?',n*m,n+m,n*m+1,'Jami vaqt fayllar soni × har birining vaqti.'],
-      ['Internetda xavfsiz parol qanday bo‘ladi?','Uzun va noyob','Hamma sayt uchun bitta','Faqat 1234','Har hisob uchun uzun, noyob parol tanlang.'],
-      ['Kodda '+k+' ta vazifa bor, '+m+' tasi tugadi. Nechta qoldi?',k-m,k+m,k,'Bajarilgan vazifalarni umumiydan ayiring.'],
-      ['Ikki sonni qo‘shadigan dasturga '+n+' va '+m+' berildi. Natija?',n+m,n*m,n+m+1,'Qo‘shish amali ikkala sonni jamlaydi.'],
-      ['Nega muhim faylning zaxira nusxasi foydali?','Yo‘qolsa tiklash uchun','Parolni hammaga berish uchun','Diskni buzish uchun','Zaxira nusxa ma’lumotni tiklashga yordam beradi.'],
-      ['Bir papkada '+k+' ta rasm, ikkinchisida 4 ta. Jami?',k+4,k*4,k+5,'Ikki papkadagi rasmlarni qo‘shing.']
+      numeric('Dastur ichma-ich ikkita siklda ishlaydi: tashqi '+n+' marta, ichki esa tashqi indeks 1 dan '+n+' gacha har safar shu indeks marta. Jami amal soni?',n*(n+1)/2,2,'1+2+…+n=n(n+1)/2.'),
+      ['Ikkilik sanoq tizimida 110101₂ soni o‘nlikda qancha?',53,51,55,'32+16+4+1=53.'],
+      numeric('8 MB hajmdagi fayl avval 25% siqildi, keyin qolgan hajm 50% ga siqildi. Yakuniy hajm?',3,1,'8×0,75×0,5=3.',' MB'),
+      ['x=true, y=false, z=true. (x AND y) OR (NOT y AND z) natijasi?','true','false','Aniqlanmaydi','Birinchi qism false, ikkinchi qism true.'],
+      numeric('Algoritm '+n+' element uchun har bir boshqa element bilan faqat bir marta juftlik yaratadi. Nechta turli juftlik?',n*(n-1)/2,1,'Takrorlanmaydigan juftliklar soni n(n−1)/2.'),
+      numeric('0 dan boshlanuvchi indeksda '+n+' × '+m+' matritsaning so‘nggi elementi tekis qator-bo‘yicha massivning qaysi indeksida?',n*m-1,1,'Jami elementlar soni n×m; oxirgi indeks jami−1.')
     ]
   ];
-  return sorted(items[job],r).map(row=>quiz(r,...row));
+  return rows[job]||rows[0];
 }
-const readings=[
-  ['Xaritadagi bo‘sh joy','Nihol kutubxonadan eski xarita topdi. Unda yangi ko‘prik yo‘q edi. U ko‘prikni chizib, xaritaning yangi nusxasini kutubxonaga qaytardi.',
-   ['Nihol xaritani qayerdan topdi?','Kutubxonadan','Bozordan','Ko‘prikdan','Nihol eski xaritani kutubxonada ko‘rgan.'],
-   ['Nega yangi nusxa tayyorladi?','Yangi ko‘prikni ko‘rsatish uchun','Daryoni o‘chirish uchun','Uy qurish uchun','Eski xaritada ko‘prik hali belgilanmagan edi.']],
-  ['Yashil bekat','Issiq yoz kuni Jamshid bekatda soya topolmadi. U mahalladoshlari bilan to‘rtta ko‘chat ekdi. Oradan bir necha yil o‘tib, bekatda odamlar daraxt soyasida kitob o‘qiy boshladi.',
-   ['Bekatda avval nima yetishmasdi?','Soya','Kitob','Yo‘l','Jamshid yozda soya topa olmagan edi.'],
-   ['Jamshidga kimlar ko‘maklashdi?','Mahalladoshlari','Mehmonlar','Haydovchilar','Ko‘chatlarni mahalladoshlari bilan birga ekdi.']],
-  ['Yo‘qolgan kalit','Oshpaz tongda novvoyxona kalitini topolmadi. Kecha un olib kelgan paytini esladi. Kalit tarozi yonida ekan. Endi eshik yoniga kichik ilgak o‘rnatdi.',
-   ['Kalit qayerdan topildi?','Tarozi yonidan','Pech ichidan','Eshikdan','Oshpaz un keltirganida uni tarozi yonida qoldirgan.'],
-   ['Ilgak nima uchun kerak?','Kalitning doimiy joyi bo‘lishi uchun','Unni tortish uchun','Eshikni ochish uchun','Keyingi safar kalitni qayerdan topishni biladi.']],
-  ['Yangi so‘z','Aziza avtobusda uchta yangi inglizcha so‘zni daftariga yozdi. Kechqurun ukasi bilan shu so‘zlardan uchta gap tuzdi. Ertasi kuni ularni daftarsiz ayta oldi.',
-   ['Aziza so‘zlarni nimaga yozdi?','Daftariga','Telefoniga','Doskaga','U avtobusda daftariga uchta so‘z yozdi.'],
-   ['Aziza so‘zlarni qanday takrorladi?','Gap tuzib','Rasm chizib','Film ko‘rib','U ukasi bilan har bir so‘zni gapda ishlatdi.']],
-  ['Tinch soat','Usta Aziz kunduzi tokcha yasadi. Qo‘shnisi kechasi ishlagani uchun tushdan keyin uxlar edi. Aziz shovqinli ishlarni ertalabga ko‘chirdi va bu paytda tokchani bo‘yadi.',
-   ['Qo‘shnisi qachon ishlaydi?','Kechasi','Ertalab','Tushlikda','Qo‘shni kechasi ishda bo‘ladi.'],
-   ['Nima uchun usta jadvalni o‘zgartirdi?','Qo‘shnisini uyg‘otmaslik uchun','Bo‘yoq topilmagani uchun','Tokcha singani uchun','Usta qo‘shnisining dam olishini hisobga oldi.']],
-  ['Yarmarka','Sinfdoshlar yarmarkada qog‘ozdan yasalgan qushlarni sotishdi. Tushgan tangalarga gullar olib, maktab hovlisiga ekishdi. Hovli bahorda ranglarga to‘ldi.',
-   ['Nimani sotishdi?','Qog‘oz qushlarni','Gullarni','Kitoblarni','O‘quvchilar qushlarni qog‘ozdan yasab sotishdi.'],
-   ['Gullarni qayerga ekishdi?','Maktab hovlisiga','Bozor yoniga','Xonadonga','Yarmarka daromadiga olingan gullar maktab hovlisiga ekildi.']],
-  ['Soat ustasi','Soatsoz shogirdiga uchta bir xil ko‘ringan g‘ildirak berdi. Shogird bittasida tish kamligini sanab bildi. Soat tuzalgach, usta uning sinchkovligini maqtadi.',
-   ['Shogird nechta g‘ildirakni tekshirdi?','Uchta','Ikkita','To‘rtta','Usta uchta g‘ildirak uzatdi.'],
-   ['Shogird farqni qanday topdi?','Tishlarni sanadi','Rangiga qaradi','Vaznini o‘lchadi','Bir g‘ildirakda tish kam edi.']]
+const advancedEnglish=[
+  ['If she ___ the evidence earlier, she would have changed her decision.','had seen','would see','has seen','Third conditional: if + past perfect.'],
+  ['Not only ___ the deadline, but he also improved the report.','did he meet','he met','has he meet','Inversion after not only.'],
+  ['By the time you arrive, the meeting ___.','will have finished','would finish','has been finished','Future perfect for completion before a future time.'],
+  ['I wish I ___ more carefully before signing the contract yesterday.','had read','read','would read','Past regret: wish + past perfect.'],
+  ['The book, ___ author lives abroad, won a prize.','whose','whom','which','Whose expresses possession.'],
+  ['Despite ___ on the project for weeks, they missed the deadline.','having worked','they worked','to work','Despite is followed by a noun or gerund.'],
+  ['He denied ___ the confidential document.','having copied','to copy','that copying','Deny takes a gerund.'],
+  ['Had I known about the delay, I ___ a different route.','would have taken','will take','had taken','Inverted third conditional.'],
+  ['The proposal is feasible. “Feasible” so‘zining eng yaqin ma’nosi?','possible to carry out','impossible to understand','already completed','Feasible means practicable.'],
+  ['“Mitigate the impact” iborasi nimani anglatadi?','reduce the harmful effect','increase the influence','ignore all consequences','Mitigate means reduce severity.'],
+  ['Choose the sentence with correct parallel structure.','She likes reading, hiking and swimming.','She likes reading, to hike and swimming.','She likes to read, hiking and swim.','Parallel verbs use consistent forms.'],
+  ['Hardly ___ the train left when the storm began.','had','did','was','Hardly had … when is standard inversion.'],
+  ['The research findings ___ that the original assumption was incomplete.','indicate','indicates','indicating','Plural subject findings takes indicate.'],
+  ['I would rather you ___ the file until the review is complete.','did not publish','do not published','will not publish','Would rather + past simple for another person’s present action.'],
+  ['“Although the results were promising, they were inconclusive.” Xulosa?','The evidence was not decisive.','The results proved the hypothesis.','The experiment was never conducted.','Inconclusive means not enough for a definite conclusion.']
 ];
+const advancedRead=[
+  ['Suv muammosi','Shaharda eski quvurlar 30% suvni yo‘qotar edi. Boshqaruv yangi quvurlar o‘rnatdi va aholi soni ham oshdi. Yangi yilda jami yetkazilgan suv ko‘paydi, biroq bir kishiga to‘g‘ri keladigan suv kamaydi. Boshqaruv faqat umumiy hajmni e’lon qildi. Mustaqil tahlilchi aholi sonini ham hisobga olish kerakligini aytdi.',
+    ['Yangi quvurlar samarasini baholash uchun qaysi qo‘shimcha ma’lumot eng zarur?','Aholi soni va yo‘qotilgan suv ulushi','Quvurlarning rangi','E’lon qilingan hisobot shrifti','Umumiy hajm bir kishiga to‘g‘ri keladigan hajmni o‘zi ko‘rsatmaydi.'],
+    ['Matndan qanday xulosa kafolatlanadi?','Umumiy hajm ortishi odam boshiga suv ortishini kafolatlamaydi','Yangi quvurlar mutlaqo foydasiz','Aholi soni kamaygan','Matnda jami va odam boshiga hajm turli yo‘nalishda o‘zgargan.']],
+  ['Yashil transport','Mahallada avtomobil o‘rniga velosiped yo‘lagi qurildi. Birinchi haftada velosipedchilar ko‘paydi, lekin yomg‘irli ikkinchi haftada son kamaydi. Ikki oy o‘tgach, odamlarning yarmidan ko‘pi qisqa masofaga velosipedda borishini aytdi. Tadqiqotchi natijani baholashda mavsum va masofa kabi omillarni alohida ko‘rdi.',
+    ['Bir haftalik pasayish nega loyiha muvaffaqiyatsizligini isbotlamaydi?','Ob-havo vaqtinchalik ta’sir qilishi mumkin','Velosipedlar yo‘qolgan','Har hafta aynan bir xil bo‘ladi','Tashqi omil qisqa muddatli sonlarga ta’sir qilishi mumkin.'],
+    ['Qaysi usul uzoq muddatli natijani yaxshiroq baholaydi?','Bir necha oy davomida bir xil sharoit va masofalarni solishtirish','Faqat eng yomg‘irli kunni tanlash','Faqat eng yaxshi bitta kunni hisoblash','Bir nechta davrni o‘lchash bir martalik o‘zgarishdan yaxshiroq.']],
+  ['Kutubxona tanlovi','Kutubxona 100 ta yangi kitob uchun bir xil budjet ajratdi. Birinchi taklif ko‘p arzon kitob oladi, lekin mavzular takrorlanadi. Ikkinchi taklif kamroq kitob oladi, ammo o‘quvchilarning eng ko‘p so‘ralgan barcha mavzularini qamrab oladi. Kutubxonachi tashrifchilar ehtiyojini asosiy mezon deb belgiladi.',
+    ['Kutubxonachi mezoniga qaysi taklif mos?','Ikkinchi, chunki mavzular ehtiyojni qamrab oladi','Birinchi, chunki son har doim muhimroq','Ikkala taklif bir xil','Belgilangan mezon son emas, ehtiyoj qamrovi.'],
+    ['Qaror uchun qanday qo‘shimcha o‘lchov foydali?','Mavzular kesimida kitob so‘rovlari va foydalanish','Muqova rangining o‘rtachasi','Do‘konning logotipi','Ehtiyojni o‘lchash eng ko‘p so‘ralgan mavzularni aniqlaydi.']]
+];
+function challengingCity(r){
+  const n=5+r(6),m=4+r(5);
+  return [
+    numeric('Mahallada '+n+' ta makonning har biriga '+m+' tadan chiroq rejalashtirilgan. 15% zaxira bilan kamida nechta chiroq xarid qilinadi?',Math.ceil(n*m*1.15),1,'Jami son 1,15 ga ko‘paytirilib yuqoriga yaxlitlanadi.'),
+    numeric('3000 tanga shahardagi 3 loyiha uchun 2:3:5 nisbatda ajratiladi. Ikkinchi loyiha ulushi?',900,150,'10 ulushdan 3 tasi.',' tanga'),
+    numeric('Aholi 1200 dan 1500 ga o‘sdi. Xizmat punktlari soni 6 dan 8 ga oshdi. Avvalgi har punktga to‘g‘ri kelgan aholi 200 edi. Yangi o‘rtacha?',187.5,12.5,'1500/8=187,5.'),
+    ['Qaysi chora yo‘l qurilishida eng adolatli qarorni beradi?','Xarajat, xavfsizlik va aholi ehtiyojini birga baholash','Faqat eng arzon variant','Faqat bitta kishining istagi','Ko‘p mezonli qaror turli tomonlarni hisobga oladi.'],
+    numeric('Shahar poligoni 700 tonna chiqindi qabul qiladi. 20% qayta ishlansa va qoldiqning 10% kompostga yuborilsa, poligonga necha tonna qoladi?',504,14,'700×0,8×0,9.',' tonna'),
+    numeric('Ikki avtobus 12 va 18 daqiqada bir keladi. Bir vaqtda kelgan bo‘lsa, qayta bir vaqtda necha daqiqadan so‘ng keladi?',36,6,'EKUK(12,18)=36.',' daqiqa')
+  ];
+}
+function challengingNature(r){
+  const n=4+r(7);
+  return [
+    numeric('Idish 240 litr suvni saqlaydi. 25% suv sug‘orishga, qolganining 2/5 qismi yuvishga sarflandi. Qancha litr qoldi?',108,12,'240×0,75×0,6=108.',' l'),
+    numeric('Bir uskunaning sarfi 100 kWh. Tejamkor model 15%, keyingi sozlash esa qolgan sarfdan yana 20% tejaydi. Yangi sarf?',68,5,'100×0,85×0,8.',' kWh'),
+    numeric('Bog‘dagi ko‘chatlar soni '+n*20+'. Birinchi yili 10% i quridi, ikkinchi yili qolganlarning 10% i quridi. Eng yaqin butun ko‘chat soni?',Math.round(n*20*.81),2,'0,9×0,9=0,81.'),
+    ['Tajriba: ikkita bir xil o‘simlikdan biri ko‘proq yorug‘lik oldi, lekin u ham ko‘proq sug‘orildi. Yorug‘lik ta’sirini aniq ajratish uchun nima qilish kerak?','Suvni teng qilib, faqat yorug‘likni o‘zgartirish','Ikkita shartni yana birga o‘zgartirish','Faqat eng baland o‘simlikni tanlash','Bitta mustaqil o‘zgaruvchi qolishi zarur.'],
+    numeric('60 kg chiqindining 40% i qog‘oz, qog‘ozning 75% i qayta ishlashga yaroqli. Qancha kg qog‘oz qayta ishlanadi?',18,3,'60×0,4×0,75=18.',' kg'),
+    numeric('12 ta quyosh paneli har biri 250 W quvvat beradi. 4 soat davomida ideal sharoitda energiya nechta kWh?',12,2,'12×250W×4h=12000Wh=12kWh.',' kWh')
+  ];
+}
+export const quizVersion='expert-v1';
 export function challenges(p,id){
-  const day=p.day,r=mix(day+id),serial=Math.floor(Date.parse(day)/86400000);
-  if(id==='math')return questions({date:day,grade:4+serial%3,subject:'math'}).slice(0,1);
-  if(id==='words')return questions({date:day,grade:1+serial%11,subject:'english'});
+  const r=mix(p.day+id+quizVersion),select=(rows,count)=>sorted(rows,r).slice(0,count).map(row=>quiz(r,...row));
+  if(id==='math')return select(difficultMath(r),1);
+  if(id==='words')return select(advancedEnglish,10);
   if(id==='read'){
-    const [title,passage,...items]=readings[serial%readings.length];
+    const [title,passage,...items]=advancedRead[r(advancedRead.length)];
     return items.map(row=>quiz(r,...row,title+'\n'+passage));
   }
-  if(id==='work')return practiceJob(p.job,r).slice(0,3);
-  if(jobId(id))return practiceJob(Number(id.slice(3)),r).slice(0,5);
-  if(id==='cityplan'){
-    const a=4+r(6),b=3+r(4);
-    return [
-      quiz(r,'Mahallaga '+a+' ta skameyka, maktabga '+b+' ta kerak. Jami nechta?',a+b,a+b+1,a+b+2,'Ikki sonni qo‘shing.'),
-      quiz(r,'Har bir ko‘chaga 3 ta chiroq. '+a+' ta ko‘chaga nechta?',a*3,a*3+1,a*3-1,'Ko‘chalar sonini 3 ga ko‘paytiring.'),
-      quiz(r,'Jamoat transportida navbat qanday saqlanadi?','Navbat bilan chiqish','Hamma bir vaqtda chiqish','Boshqalarni itarish','Xavfsiz va tartibli chiqish muhim.'),
-      quiz(r,'Shahar yo‘lagi '+a+' m, unga yana '+b+' m qo‘shildi. Yangi uzunligi?',a+b,a+b+2,a+b-1,'Uzunliklar qo‘shiladi.'),
-      quiz(r,'Kutubxonaga '+a+' to‘plam, har birida 10 tadan kitob keldi. Jami?',a*10,a*10+10,a*10-10,'To‘plamlar sonini 10 ga ko‘paytiring.'),
-      quiz(r,'Chiqindilarni qayerga tashlash kerak?','Belgilangan qutiga','Yo‘lga','Daraxt tagiga','Ko‘chani toza tutamiz.')
-    ].slice((a+b)%4,(a+b)%4+3);
-  }
-  if(id==='nature'){
-    const n=3+r(8);
-    return [
-      quiz(r,'Har kuni '+n+' litr suvni tejaysiz. 7 kunda qancha?',n*7,n*7+1,n*7-1,'Bir kunlik tejashni 7 ga ko‘paytiring.'),
-      quiz(r,'Qog‘ozni qayta ishlash uchun qayerga tashlaymiz?','Qog‘oz uchun alohida quti','Daryoga','Yo‘lga','Chiqindilarni turiga qarab ajratamiz.'),
-      quiz(r,'Xonadan chiqayotganda energiyani qanday tejaymiz?','Keraksiz chiroqni o‘chiramiz','Barcha chiroqlarni yoqamiz','Derazani yopib chiroqni yoqamiz','Keraksiz elektrni o‘chirish energiyani tejaydi.'),
-      quiz(r,'Bog‘dagi ko‘chatlarga qachon suv quyish ma’qul?','Salqin ertalab yoki kechqurun','Jazirama payti','Faqat qishda','Salqin paytda suv kam bug‘lanadi.'),
-      quiz(r,'Qayta foydalanishning misoli qaysi?','Matoli sumkadan qayta foydalanish','Har safar yangi paket olish','Paketni yo‘lga tashlash','Ko‘p marta ishlatiladigan buyum chiqindini kamaytiradi.'),
-      quiz(r,'Har biriga 2 litr suv ketadigan '+n+' ta ko‘chat uchun jami qancha?',n*2,n*2+2,n*2-1,'Ko‘chatlar sonini 2 ga ko‘paytiring.')
-    ].slice(n%4,n%4+3);
-  }
-  if(id==='duel')return questions({date:day,grade:5,subject:'daily'}).slice(0,5);
+  if(id==='work')return select(difficultJob(p.job,r),3);
+  if(jobId(id))return select(difficultJob(Number(id.slice(3)),r),5);
+  if(id==='duel')return select(difficultMath(r),5);
+  if(id==='cityplan')return select(challengingCity(r),3);
+  if(id==='nature')return select(challengingNature(r),3);
   return [];
 }
 const events=[
@@ -287,6 +317,7 @@ export function play(old,action,{day,opponent}){
       next.decision=action.pick;
       if(action.pick){next.trees++;next.xp+=20;next.cash+=100;return next}
     }else{
+      check(action.quizVersion===quizVersion,'Savollar yangilandi. O‘yinni qayta oching.');
       const quiz=challenges(p,id);
       check(quiz.length&&Array.isArray(answers)&&answers.length===quiz.length&&quiz.every((q,i)=>choice(answers[i])));
       const hits=quiz.reduce((n,q,i)=>n+(answers[i]===q.correct?1:0),0);
