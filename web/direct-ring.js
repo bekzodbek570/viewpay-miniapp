@@ -1,10 +1,52 @@
 const maxBytes=10*1024*1024;
 const patterns={
-  outgoing:{length:4,notes:[[0,.9,425]]},
-  incoming:{length:3,notes:[[0,.28,440],[.31,.28,554],[.62,.28,659],[.93,.36,554],[1.45,.28,440],[1.76,.28,554],[2.07,.42,659]]}
+  outgoing:{length:4,notes:[[0,.9,425]]}
 };
+// VibeGo's original polyphonic ringtone: a warm plucked synth, a soft
+// bass and bright bell over two major-seventh chords. No streamed music,
+// external requests or copyrighted recording. A clear pause separates repeats.
+const pitch=midi=>440*Math.pow(2,(midi-69)/12);
+function musicalRing(sampleRate){
+  const out=new Float32Array(Math.round(sampleRate*3));
+  const tau=2*Math.PI;
+  function voice(start,stop,note,level,style){
+    const from=Math.round(start*sampleRate),end=Math.min(out.length,Math.round(stop*sampleRate));
+    const hz=pitch(note),dur=(end-from)/sampleRate;
+    for(let i=from;i<end;i++){
+      const t=(i-from)/sampleRate,p=tau*hz*t;
+      const edge=Math.max(0,Math.min(1,t/.012,(dur-t)/.065));
+      let sample;
+      if(style==='bell'){
+        sample=(Math.sin(p+.32*Math.sin(p*2.01)*Math.exp(-t*7))+.22*Math.sin(p*2.004)+.07*Math.sin(p*3.013))*Math.exp(-t*5);
+      }else if(style==='bass'){
+        sample=(Math.sin(p)+.16*Math.sin(2*p))*Math.exp(-t*2.8);
+      }else{
+        sample=(Math.sin(p)+.40*Math.sin(p*1.003)+.14*Math.sin(2*p)+.055*Math.sin(3*p))*Math.exp(-t*2.6)/1.6;
+      }
+      out[i]+=level*edge*sample;
+    }
+  }
+  // Two flowing, distinct phrases with a brief syncopation and a final resolve.
+  const melody=[[0,76],[.23,79],[.48,83],[.76,81],[1.08,79],[1.44,74],[1.68,78],[1.92,81],[2.16,83],[2.34,79]];
+  for(const [t,n] of melody){
+    voice(t,Math.min(2.6,t+.47),n,.29,'bell');
+    voice(t+.008,Math.min(2.6,t+.36),n-12,.12,'pluck');
+    if(t+.14<2.6)voice(t+.14,Math.min(2.6,t+.45),n,.044,'bell');
+  }
+  // Gmaj7 then Dadd9, voiced in different octaves for clarity on phone speakers.
+  for(const [t,notes,bass,end] of [[0,[55,59,62,66],43,1.35],[1.44,[57,62,66,69],50,2.6]]){
+    voice(t,end,bass,.15,'bass');
+    notes.forEach((n,j)=>voice(t+j*.04,end,n,.065,'pluck'));
+    voice(t+.72,Math.min(end,t+1.16),bass+12,.075,'bass');
+  }
+  let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
+  const scale=peak>.78?.78/peak:1;
+  for(let i=0;i<out.length;i++)out[i]*=scale;
+  return out;
+}
 export function toneSamples(kind,sampleRate=22050){
-  const pattern=patterns[kind]||patterns.incoming,out=new Float32Array(Math.round(sampleRate*pattern.length));
+  if(kind!=='outgoing')return musicalRing(sampleRate);
+  const pattern=patterns.outgoing,out=new Float32Array(Math.round(sampleRate*pattern.length));
   for(const [start,duration,hz] of pattern.notes){
     const from=Math.round(start*sampleRate),length=Math.round(duration*sampleRate);
     for(let i=0;i<length&&from+i<out.length;i++){
@@ -97,9 +139,9 @@ export function createCallTones(scope,{contextFactory=()=>new (globalThis.AudioC
 }
 export function mountRingtoneSettings(root,tones){
   if(!root)return;
-  root.innerHTML='<h3>Qo‘ng‘iroq ovozi</h3><p id="vdRingLabel">Standart jiringlash</p><div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdRingPreview">▶ Eshitish</button><button type="button" class="vd-action" id="vdRingChoose">Telefondan tanlash</button><button type="button" class="vd-action" id="vdRingReset">Standartga qaytarish</button></div><input id="vdRingFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden><small>Audio faqat shu telefonda saqlanadi. 10 MB gacha.</small>';
+  root.innerHTML='<h3>Qo‘ng‘iroq ovozi</h3><p id="vdRingLabel">VibeGo · Original kuy</p><div class="vd-ring-buttons"><button type="button" class="vd-action" id="vdRingPreview">▶ Eshitish</button><button type="button" class="vd-action" id="vdRingChoose">Telefondan tanlash</button><button type="button" class="vd-action" id="vdRingReset">Standartga qaytarish</button></div><input id="vdRingFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" hidden><small>Audio faqat shu telefonda saqlanadi. 10 MB gacha.</small>';
   const get=id=>root.querySelector('#'+id),label=get('vdRingLabel'),file=get('vdRingFile');
-  const refresh=()=>label.textContent=tones.selected()||'Standart jiringlash';
+  const refresh=()=>label.textContent=tones.selected()||'VibeGo · Original kuy';
   tones.ready().then(refresh);
   get('vdRingPreview').onclick=()=>tones.start('preview');
   get('vdRingChoose').onclick=()=>{tones.stopPreview();file.click()};
