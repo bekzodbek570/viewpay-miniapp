@@ -244,3 +244,18 @@ body.w-home:is(.w-feed,.w-premium,.w-customize) #webTop{display:none!important}
 body.w-service:not(.w-home,.w-bot){--sub:44px}
 body.w-service:not(.w-home,.w-bot) #wSub #wSection{display:none!important}
 body.w-service:not(.w-home,.w-bot) #wSub #wBack{min-height:44px}
+
+/* Dark, high-contrast footer lettering on the light Samarqand homepage. */
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer,
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer :is(a,button,span){
+  color:#141414!important
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) footer .vibe-install-link{
+  border-color:#6b6257!important;background:#fffaf2d9!important
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wMobileNav a{
+  color:#141414!important
+}
+body.w-home:not(.w-feed,.w-premium,.w-customize):is(:not([data-scheme]),[data-scheme=samarqand]) #wMobileNav a[aria-current] svg{
+  color:#935408
+}
