@@ -18,10 +18,21 @@ export const layouts={grid:'Katak',large:'Yirik',list:'Ro‘yxat'};
 export const serviceNames=new Map(websiteServices.map(([key,name])=>[key,name]));
 // The order of the icons in the existing website sprite.
 export const icons='ai talaba tv music life videos translator dictionary school books weather namoz games guide suhbat nearby dating call usta rank serials stories reels settings'.split(' ');
+const firstServices=['life','videos','ai'];
+const secondaryServices=websiteOnlyServices.map(s=>s[0]);
+export const defaultWebsiteOrder=[...firstServices,...icons.filter(key=>!firstServices.includes(key)),...secondaryServices];
 export const orderFor=list=>{
-  const prior=Array.isArray(list)?list:[];
-  const newKeys=websiteOnlyServices.map(s=>s[0]).filter(key=>!prior.includes(key));
-  return [...new Set([...newKeys,...prior,...icons,...serviceNames.keys()])].filter(key=>serviceNames.has(key));
+  const prior=Array.isArray(list)?[...new Set(list)].filter(key=>serviceNames.has(key)):[];
+  if(!prior.length)return [...defaultWebsiteOrder];
+  // Old default layouts placed newly added utility buttons before the
+  // original icon order. Upgrade that default on existing devices, without
+  // resetting genuine manually arranged menus or their hidden/quick slots.
+  const original=prior.filter(key=>icons.includes(key));
+  const legacy=original.length===icons.length&&original.every((key,index)=>key===icons[index])&&
+    prior.slice(0,prior.indexOf(icons[0])).every(key=>secondaryServices.includes(key))&&
+    prior.slice(prior.indexOf(icons[0])).every(key=>icons.includes(key));
+  if(legacy)return [...defaultWebsiteOrder];
+  return [...new Set([...prior,...defaultWebsiteOrder])];
 };
 export const defaults=()=>({scheme:'samarqand',accent:'gold',layout:'grid',hero:true,order:orderFor([]),hidden:[],quick:['ai','talaba','tv','music']});
 export const isList=v=>Array.isArray(v)&&v.length<=serviceNames.size&&new Set(v).size===v.length&&v.every(key=>serviceNames.has(key));

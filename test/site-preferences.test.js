@@ -79,3 +79,20 @@ test('New Live icon preserves saved directory orders from before Live and Ramada
  }
  assert.equal(validatePatch({order:keys.filter(k=>k!=='call')}),false);
 });
+
+test('Website services start with Life, Films and AI; old default is migrated and custom order remains',async()=>{
+ const {icons,defaultWebsiteOrder}=await import('../web/preference-model.js');
+ const {websiteOnlyServices}=await import('../web/catalog.js');
+ const extra=websiteOnlyServices.map(s=>s[0]);
+ assert.deepEqual(defaultWebsiteOrder.slice(0,3),['life','videos','ai']);
+ assert.deepEqual(defaultWebsiteOrder.slice(-extra.length),extra);
+ assert.deepEqual(orderFor([...extra,...icons]),defaultWebsiteOrder);
+ assert.deepEqual(orderFor([...icons]),defaultWebsiteOrder);
+ const personal=['music','life','ai',...defaultWebsiteOrder.filter(k=>!['music','life','ai'].includes(k))];
+ assert.deepEqual(orderFor(personal),personal);
+ const {directoryPreview}=await import('../web/directory.js');
+ const html=directoryPreview('<main class="w-wrap"><div id="wShortcuts"></div><div id="wGrid" aria-live="polite"></div></main>');
+ const grid=html.split('id="wGrid"')[1];
+ assert.ok(grid.indexOf('Vibe Life')<grid.indexOf('Kino'));
+ assert.ok(grid.indexOf('Kino')<grid.indexOf('Reklama'));
+});
