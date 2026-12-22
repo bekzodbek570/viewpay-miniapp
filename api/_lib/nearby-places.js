@@ -102,7 +102,7 @@ export function createNearbyPlaces({fetcher=fetch,now=Date.now,geoKey=()=>proces
        const coords=search.lon.toFixed(4)+','+search.lat.toFixed(4);
        for(const [key,value] of Object.entries({apiKey:token,categories:geoCategories[search.category],filter:'circle:'+coords+','+search.radius,bias:'proximity:'+coords,limit:'60'}))url.searchParams.set(key,value);
        if(search.category==='halal')url.searchParams.set('conditions','halal');
-       const res=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000),redirect:'error'});
+       const res=await fetcher(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(16000),redirect:'error'});
        if(!res.ok){issue='http-'+(Number.isInteger(res.status)?res.status:0);throw Error();}
        issue='invalid-response';const json=await res.json();
        if(!Array.isArray(json?.features))throw Error();
@@ -114,7 +114,7 @@ export function createNearbyPlaces({fetcher=fetch,now=Date.now,geoKey=()=>proces
      if((cooldown.get(key)||0)>now())continue;
      let failure='network';
      try{
-       const res=await fetcher(new URL(endpoint),{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'VibeGo.uz/1.0 (public local places; https://vibego.uz/sayt/nearby)'},body:new URLSearchParams({data:query}).toString(),signal:AbortSignal.timeout(6800),redirect:'error'});
+       const res=await fetcher(new URL(endpoint),{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'VibeGo.uz/1.0 (public local places; https://vibego.uz/sayt/nearby)'},body:new URLSearchParams({data:query}).toString(),signal:AbortSignal.timeout(token?2800:6800),redirect:'error'});
        if(!res.ok){failure='http-'+(Number.isInteger(res.status)?res.status:0);throw Error();}
        failure='invalid-response';
        const json=await res.json();
