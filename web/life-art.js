@@ -116,6 +116,77 @@ export function scene(player,trees=0){
     })+tree(317,349,.77,1);
   return svg('0 0 640 404',art,'scene');
 }
+
+/* Continuous six-district plan: same player-owned assets, larger connected city. */
+export const cityDistricts=[
+  {id:'homes',name:'Turar joy',icon:'home',x:17,y:22},
+  {id:'center',name:'Shahar markazi',icon:'tower',x:50,y:22},
+  {id:'work',name:'Biznes hududi',icon:'hammer',x:83,y:22},
+  {id:'park',name:'Yashil hudud',icon:'tree',x:17,y:71},
+  {id:'culture',name:'Ilm va sport',icon:'book',x:50,y:71},
+  {id:'transport',name:'Transport',icon:'car',x:83,y:71}
+];
+export function cityAtlas(player,trees=0){
+  const has=id=>player?.assets?.includes(id), w=1440,h=1020;
+  const townColors=['#70c6a2','#83ba9b','#6ab3a4','#83c5b2','#8ebca0','#75b7c3'];
+  const rect=(x,y,width,height,fill,rx=0)=>`<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}" fill="${fill}"/>`;
+  const line=(d,stroke,width,dash='')=>`<path d="${d}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" fill="none"${dash?' stroke-dasharray="'+dash+'"':''}/>`;
+  let art=rect(0,0,w,h,'#58a78f')+rect(18,18,w-36,h-36,townColors[(player?.city||0)%townColors.length],32);
+  // Side streets, district blocks and the river join in one continuous map.
+  for(const [x,y,c] of [[35,36,'#9bcb91'],[515,36,'#a4ced0'],[995,36,'#b4ce9c'],[35,566,'#a5d58b'],[515,566,'#b8cdb5'],[995,566,'#9dbacb']]){
+    art+=rect(x,y,410,414,'#438e82',24)+rect(x+7,y+7,396,400,c,18);
+    art+=rect(x+18,y+28,374,14,'#efe0b3',5)+rect(x+18,y+365,374,16,'#efe0b3',5);
+  }
+  art+=line('M0 475H1440M0 542H1440','#317eae',55)+rect(0,475,w,67,'#367fb7');
+  art+=line('M0 494Q180 467 360 500T720 500T1080 500T1440 500','#9ddcec',3,'17 25')+
+    line('M0 525Q180 503 360 525T720 525T1080 525T1440 525','#70b8dd',2,'12 22');
+  for(const x of [235,720,1205]){art+=rect(x-34,424,68,155,'#e4d7b6',8)+rect(x-24,424,48,155,'#475971',5)+line(`M${x} 426V577`,'#f8e6a3',3,'12 12')+line(`M${x-32} 479V539M${x+32} 479V539`,'#f4eddd',4);}
+  for(const x of [480,960]){art+=line(`M${x} 0V442M${x} 568V1020`,'#d7e5cd',56)+line(`M${x} 0V442M${x} 568V1020`,'#43586e',42)+line(`M${x} 0V442M${x} 568V1020`,'#fff0ae',3,'15 18');}
+  for(const y of [265,795]){
+    art+=line(`M0 ${y}H1440`,'#e4dfc3',52)+line(`M0 ${y}H1440`,'#506279',38)+line(`M0 ${y}H1440`,'#ffeab1',3,'15 18');
+    for(const x of [480,960])art+=line(`M${x-30} ${y-26}h60m-60 12h60m-60 28h60m-60 12h60`,'#e9f4e7',3,'4 7');
+  }
+  for(const x of [235,720,1205]){
+    art+=line(`M${x} 282V442M${x} 570V778`,'#e3e3b5',36)+line(`M${x} 282V442M${x} 570V778`,'#53677b',25)+line(`M${x} 282V442M${x} 570V778`,'#fff0ae',2,'10 13');
+  }
+  const iconLot=(x,y)=>group(x,y,1,line('M-16 -2 0 -18 16 -2M-12 -4V13H12V-4','#f4edce',3)+line('M-32 24H32','#f4edce',3));
+  // The six areas have distinct architecture, with owned properties upgraded in place.
+  for(let i=0;i<3;i++){art+=cottage(110+i*112,172,.78,false)+cottage(100+i*112,389,.72,false);}
+  art+=rect(278,305,118,124,'#eed0a6',15)+rect(285,312,104,110,'#73bc9e',10);
+  art+=has('house')?cottage(339,410,.9,has('villa')):line('M295 326H379V413H295Z','#f4e3bf',4,'9 8')+iconLot(337,369);
+  art+=tree(397,412,.8,2)+tree(393,183,.8);
+  art+=tower(587,210,.85,5,1)+tower(707,198,.98,has('tower')?10:6,0)+tower(848,210,.85,5,0)+tower(595,395,.72,3,1)+tower(849,399,.78,5,0);
+  art+=oval(720,365,45,24,'#dfd0a6')+oval(720,365,35,17,'#378fae')+oval(720,361,24,12,'#8de1e0')+line('M720 359v-35','#efffff',5);
+  for(const [i,x,y] of [[0,1050,207],[1,1170,207],[2,1300,207],[3,1055,405],[4,1180,405],[5,1300,405]]){
+    art+=has('shop'+i)?oval(x,y,52,24,'#fcdb8f')+shop(x,y,.91,i):shop(x,y,.68,i);
+    if(has('shop'+i))art+=oval(x+26,y-80,8,8,'#86f9c0')+line(`M${x+22} ${y-80}l3 3 6-7`,'#18594e',2);
+  }
+  if(has('marketplace'))art+=shop(1397,392,.48,1);
+  // Parks share the player's planted-tree count and keep the existing garden screen.
+  art+=oval(140,697,85,42,'#e7d8af')+oval(140,697,71,32,'#59b996')+oval(140,697,43,17,'#47a9cf')+oval(140,693,27,12,'#b6f2ef');
+  art+=rect(278,646,120,105,'#dfd08c',22)+rect(291,662,94,72,'#b9d990',15);
+  for(let i=0;i<14;i++){const x=62+(i%7)*51,y=938-Math.floor(i/7)*65;art+=tree(x,y,.72+(i%3)*.07,i%3);}
+  for(let i=0;i<Math.min(24,Math.max(0,Number(trees)||0));i++){art+=tree(63+(i%8)*47,850+Math.floor(i/8)*45,.55,i%3);}
+  // Education/library, school, and the sports field.
+  art+=tower(610,750,.84,3,1)+tower(838,750,.85,has('library')?5:3,0);
+  art+=rect(553,859,330,116,'#e0c58f',36)+rect(568,871,300,91,'#58a977',25)+rect(583,882,270,69,'#438f72',9);
+  art+=line('M718 882V951M583 905H608V930H583M853 905H828V930H853','#e9f7d8',3)+oval(718,917,19,19,'#ffffff25');
+  if(has('stadium'))art+=line('M578 872H858Q883 872 883 911V932Q883 975 852 975H583Q553 975 553 941V908Q553 872 578 872','#7698ce',7);
+  // Station, garages, parking and vehicles.
+  art+=rect(1031,610,348,150,'#7595a2',18)+rect(1044,623,323,123,'#435b75',12);
+  for(let i=0;i<4;i++){art+=line(`M1050 ${641+i*29}H1360`,'#a6b0bd',3,'10 8');}
+  for(let i=0;i<3;i++)art+=car(1100+i*83,700,.8,['#f5cb6b','#77cef1','#f17e7e'][i]);
+  art+=shop(1070,941,.8,3)+tower(1320,948,.63,2,0);
+  if(has('garage'))art+=group(1205,948,.9,box(0,0,45,24,'#c7d7e8','#efc06e','#608ba9'));
+  if(has('car'))art+=car(1220,915,1,'#ff7463');
+  if(has('solar')){for(let i=0;i<4;i++)art+=group(1320+i%2*34,849+Math.floor(i/2)*24,.65,path('M-25 5 0-22 26-9 0 18Z','#244d88')+path('M-14 3 10-19M-4 9 21-14M-17-4 8 10','#9cddff'));}
+  for(let i=0;i<18;i++){const x=50+(i%9)*165,y=i<9?244:776;art+=post(x,y)+tree(x+27,y,.53,i%3);}
+  art+=`<g class="vl-cityTrafficA">${car(0,262,.6,'#ffbe61')}</g><g class="vl-cityTrafficB">${car(0,275,.63,'#7cbbe5')}</g><g class="vl-cityTrafficC">${car(0,795,.65,'#ed7978')}</g><g class="vl-cityTrafficD">${car(0,808,.65,'#f5d485')}</g>`;
+  const walker=(x,y,c)=>group(x,y,1,oval(0,0,6,3,'#25485c55')+path('M-3-15H3L5-6H-5Z',c)+oval(0,-19,4,4,'#ffd9a1')+line('M-2-6l-2 6m6-6 2 6','#29435a',2));
+  art+=`<g class="vl-cityWalkA">${walker(0,244,'#e99b59')}</g><g class="vl-cityWalkB">${walker(0,777,'#d58dc1')}</g><g class="vl-cityWalkC">${walker(0,828,'#4e8bd3')}</g>`;
+  return svg('0 0 1440 1020',art,'atlasScene');
+}
+
 // Four distinct gardens, rendered from local shapes and the player's verified tree count.
 export function gardenScene(kind,trees=0,player=null){
   if(kind==='mahalla')return scene(player,trees);

@@ -179,3 +179,50 @@ body:has(#life.page.active)::before{background:none!important}
 #life .vl-map[data-garden=river]{border:2px solid #54bfd1}
 #life .vl-map[data-garden=mountain]{border:2px solid #92b8ec}
 #life .vl-map[data-garden=botanical]{border:2px solid #e3a9d8}
+
+/* Large personal city, native touch panning and district shortcuts. */
+#life .vl-main:has(.vl-cityMap){display:flex;flex-direction:column;align-items:stretch}
+#life .vl-cityMap{display:flex;flex-direction:column;gap:10px;padding:12px;background:#102239;border:1px solid #3c5974;border-radius:22px;box-shadow:0 10px 24px #02051042}
+#life .vl-mapHeading,#life .vl-mapControls{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#life .vl-mapHeading .vl-text strong{font-size:clamp(18px,5vw,24px)}
+#life .vl-liveBadge{font-size:12px;color:#93f0c2;white-space:nowrap;padding:5px 9px;border:1px solid #398a7a;border-radius:20px;background:#143d39}
+#life .vl-cityViewport{height:clamp(330px,52dvh,520px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;border:1px solid #6bbaa5;border-radius:16px;background:#397d80;position:relative;scrollbar-width:thin;scrollbar-color:#b4d7b6 #32657c}
+#life .vl-cityViewport:focus-visible{outline:2px solid #ffdc90;outline-offset:3px}
+#life .vl-cityCanvas{position:relative;width:1000px;height:auto;min-width:100%;aspect-ratio:1440/1020;flex-shrink:0;isolation:isolate}
+#life .vl-atlasScene{width:100%;height:auto;display:block}
+#life .vl-cityCanvas .vl-pin{font-size:12px;min-height:33px;padding:6px 9px;white-space:nowrap}
+#life .vl-mapControls{justify-content:center;flex-wrap:wrap}
+#life .vl-mapControl{min-height:42px;width:auto;min-width:42px;padding:6px 12px;font-size:14px}
+#life .vl-mapZoomLabel{font-size:12px;min-width:46px;color:#b5c5df;text-align:center}
+#life .vl-districtTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#life .vl-district{padding:7px 3px;flex-direction:column;gap:3px;min-height:64px;font-size:12px;font-weight:650}
+#life .vl-district[aria-pressed=true]{border-color:#77efd3;background:#103d42;color:#8ef0d3}
+#life .vl-cityTrafficA{transform:translateX(220px)}
+#life .vl-cityTrafficB{transform:translateX(1100px)}
+#life .vl-cityTrafficC{transform:translateX(540px)}
+#life .vl-cityTrafficD{transform:translateX(870px)}
+@media(prefers-reduced-motion:no-preference){
+  #life .vl-cityTrafficA{animation:vl-crossCity 24s linear infinite}
+  #life .vl-cityTrafficB{animation:vl-crossCity 30s linear -8s infinite reverse}
+  #life .vl-cityTrafficC{animation:vl-crossCity 22s linear -7s infinite}
+  #life .vl-cityTrafficD{animation:vl-crossCity 34s linear -12s infinite reverse}
+}
+@keyframes vl-crossCity{from{transform:translateX(-40px)}to{transform:translateX(1480px)}}
+@media(min-width:800px){#life .vl-main:has(.vl-cityMap)>.vl-side{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:370px){#life .vl-cityMap{padding:8px}#life .vl-district{font-size:11px}}
+
+#life .vl-mapHeading{gap:6px;flex-wrap:wrap}
+#life .vl-renameCity{width:auto;min-height:33px;padding:5px 8px;font-size:12px;border-color:#58758b}
+#life .vl-field>.vl-input{letter-spacing:normal}
+
+#life .vl-cityWalkA{transform:translateX(120px)}
+#life .vl-cityWalkB{transform:translateX(820px)}
+#life .vl-cityWalkC{transform:translateX(75px)}
+@media(prefers-reduced-motion:no-preference){
+  #life .vl-cityWalkA{animation:vl-walkA 70s linear infinite alternate}
+  #life .vl-cityWalkB{animation:vl-walkB 50s linear infinite alternate}
+  #life .vl-cityWalkC{animation:vl-walkC 45s linear -12s infinite alternate}
+}
+@keyframes vl-walkA{from{transform:translateX(55px)}to{transform:translateX(440px)}}
+@keyframes vl-walkB{from{transform:translateX(524px)}to{transform:translateX(900px)}}
+@keyframes vl-walkC{from{transform:translateX(48px)}to{transform:translateX(420px)}}

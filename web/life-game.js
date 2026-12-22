@@ -56,9 +56,15 @@ export function project(trees){
 const valid=(list,index)=>Number.isInteger(index)&&index>=0&&index<list.length;
 export class RuleError extends Error{}
 const check=(condition,message='Tanlovni tekshiring.')=>{if(!condition)throw new RuleError(message)};
-export function createPlayer({face,city,job,name},day){
+export function normalizeCityName(value){
+    const normalized=typeof value==='string'?value.normalize('NFC').trim().replace(/ +/g,' '):'';
+    check(normalized.length>=2&&normalized.length<=32&&/^[\p{L}\p{N}][\p{L}\p{N} .’‘ʻ'\-]*$/u.test(normalized),'Shahar nomi 2–32 ta harf yoki raqam bo‘lsin.');
+    return normalized;
+  }
+  export function cityName(p){return p.cityName||cities[p.city][0];}
+  export function createPlayer({face,city,job,name,cityName:custom},day){
   check(Number.isInteger(face)&&face>=0&&face<6&&valid(cities,city)&&valid(professions,job)&&valid(names,name));
-  return {face,city,job,name,known:[job],assets:[],day,done:[],scores:{},cash:200,xp:0,trees:0,version:1};
+  return {face,city,cityName:custom==null?cities[city][0]:normalizeCityName(custom),job,name,known:[job],assets:[],day,done:[],scores:{},cash:200,xp:0,trees:0,version:1};
 }
 export function today(player,day){
   if(!player||player.day===day)return player;
@@ -235,20 +241,80 @@ function challengingNature(r){
     numeric('12 ta quyosh paneli har biri 250 W quvvat beradi. 4 soat davomida ideal sharoitda energiya nechta kWh?',12,2,'12×250W×4h=12000Wh=12kWh.',' kWh')
   ];
 }
-export const quizVersion='expert-v1';
+const expertMathMore=[
+ ['A ishni 12 soatda, B 18 soatda tugatadi. Ikkovi 3 soat ishlagach A ketdi. B qolgan ishni necha soatda tugatadi?',10.5,9,12,'3 soatda 5/12 ish; qolgan 7/12 × 18.'],
+ ['120 km yo‘lning uchdan birini 30, qolganini 60 km/soat tezlikda bosasiz. 20 daqiqa to‘xtashni ham hisobga olsak, o‘rtacha tezlik?',40,45,48,'Vaqt 40/30+80/60+1/3=3 soat.'],
+ ['Ikki musbat sonning ayirmasi 3, kvadratlarining ayirmasi 93. Katta son?',17,16,19,'Yig‘indi 93/3=31; katta son (31+3)/2.'],
+ ['5 qizil va 3 ko‘k to‘pdan qaytarmasdan ikkitasi olinadi. Turli rang chiqish ehtimoli?','15/28','3/7','5/8','Turli rang 5×3 juft; jami C(8,2)=28.'],
+ ['104 ta o‘yinchi: 62 tasi A, 53 tasi B, 41 tasi C. AB=29, AC=25, BC=21, uchalasida 12. Hech birini tanlamaganlar nechta?',11,9,13,'62+53+41−29−25−21+12=93.'],
+ ['Bir narx 20% oshdi, keyin 15% tushdi. Yakuniy narx 816 tanga. Boshlang‘ich narx?',800,780,840,'816/(1,20×0,85)=800.'],
+ ['0, 1, 2, 3, 4 raqamlaridan takrorlamay nechta to‘rt xonali juft son tuzish mumkin?',60,54,72,'Oxiri 0 bo‘lsa 4×3×2; oxiri 2 yoki 4 bo‘lsa 2×3×3×2.'],
+ ['4 ta kattalar va 3 ta bolalar chiptasi 106 tanga. 2 ta kattalar va 5 ta bolalar chiptasi 88 tanga. Kattalar chiptasi qancha?',19,17,21,'4a+3b=106, 2a+5b=88; b=10, a=19.'],
+ ['Muzqaymoq aralashmasida 30% shakar bor. 400 g aralashmaga qancha shakarsiz massa qo‘shilsa, shakar ulushi 16% bo‘ladi?','350 g','300 g','400 g','120 g shakar 750 g umumiy massaning 16 foizi.'],
+ ['A yo‘lak 11 daqiqada, B 16 daqiqada aylaniladi. Bir paytda start olishdi. Startga ikkinchi bor yana birga qaytishlari uchun qancha vaqt o‘tadi?','352 daqiqa','176 daqiqa','264 daqiqa','Birinchi birga qaytish EKUK=176; ikkinchisi 352.'],
+ ['18 sonning o‘rtachasi 47. Eng katta ikkita son chiqarilgach qolganlarning o‘rtachasi 44. Chiqarilgan sonlardan biri 69 bo‘lsa, ikkinchisi?',73,71,75,'18×47−16×44−69=73.'],
+ ['To‘rt usta 6 soatda 72 detal yasaydi. Ustalarning tezligi teng. 7 usta 8 soatda ishlasa, 14 detal tekshiruvdan o‘tmaydi. Nechta yaroqli detal qoladi?',154,146,168,'Bir usta bir soatda 3 detal; 7×8×3−14.'],
+ ['Uch sondan birinchisi ikkinchisidan 20% kichik, uchinchisi ikkinchisidan 25% katta. Ularning yig‘indisi 366. Katta va kichik son ayirmasi?',54,48,60,'0,8x+x+1,25x=366; x=120, farq 0,45x.'],
+ ['Ikki adolatli kubik tashlandi. Yig‘indi juft ekani ma’lum. Ikkala kubikda ham 4 dan katta son chiqish ehtimoli?','1/9','1/6','2/9','18 juft yig‘indili natijadan (5,5) va (6,6) mos.'],
+ ['70% suvli 500 g meva quritildi; suvdan boshqa modda o‘zgarmadi. Yakuniy ulush 40% suv bo‘lsa, necha gramm suv yo‘qoldi?',250,150,300,'Quruq modda 150 g; yakuniy massa 150/0,6=250 g.']
+];
+const expertJobsMore=[
+ [
+ ['18×12 m zalda 4×3 m sahnaga pol yotqizilmaydi. Qolganiga 8% zaxira kerak. Bir quti 2,4 m². Kamida nechta quti?',92,90,94,'(216−12)×1,08/2,4=91,8; yuqoriga yaxlitlanadi.'],
+ ['To‘rtta devorli 8×6 m xonaning bo‘yi 3 m, ochiq joylar 9 m². 2 qatlam surtish kerak. 1 chelak 23 m² ga yetadi. Kamida nechta chelak?',7,6,8,'(2(8+6)×3−9)×2 /23 = 150/23.'],
+ ['1:200 rejada 12×8 sm hovli chizilgan. Hovli chetlaridan ichkariga 2 m kenglikda yo‘lak ajratildi. Yo‘lakning maydoni?','144 m²','128 m²','160 m²','24×16−20×12=144.']
+ ],[
+ ['120 ta porsiyadan har biriga 90 g tayyor go‘sht kerak. Pishirishda xom go‘sht massasining 25% i yo‘qoladi. So‘ng 10% xom zaxira qo‘shiladi. Xarid?','15,84 kg','14,4 kg','14,85 kg','10,8/0,75×1,1=15,84.'],
+ ['10 litr 18% siropga 50% sirop qo‘shilib 30% aralashma qilinadi. Necha litr 50% sirop kerak?',6,5,7,'1,8+0,5x=0,3(10+x).'],
+ ['Har biri 5 ta porsiya oladigan 3 pechda 46 ta porsiya pishadi. Har partiya 14 daqiqa, partiyalar oralig‘ida 2 daqiqa qayta qizdirish bor. Dastlab pechlar tayyor. Jami?','62 daqiqa','56 daqiqa','64 daqiqa','4×14+3×2=62.']
+ ],[
+ ['Bir guruhda 18 o‘quvchining o‘rtachasi 72, ikkinchisida 12 o‘quvchiniki 87. 88 balli bitta o‘quvchi chiqib ketsa, qolgan o‘rtacha ball (0,1 gacha)?','77,7','77,5','79,5','(18×72+12×87−88)/29=77,655…'],
+ ['40 o‘quvchidan 24 tasi A, 18 tasi B to‘garagiga boradi. Hech biriga bormaydiganlar 7 ta. Faqat bitta to‘garakka boradiganlar nechta?',24,27,31,'Kamida bittasida 33; ikkalasida 9; faqat bittasida 24.'],
+ ['Yakuniy ballning 45% i yozma, 35% i loyiha, 20% i og‘zaki. Yozma 76, loyiha 88. Yakuniy 83 chiqishi uchun og‘zaki ball?',90,86,94,'(83−0,45×76−0,35×88)/0,2=90.']
+ ],[
+ ['240 km safarning 40% i 80 km/soat, qolgan qismi 60 km/soat tezlikda bosildi. 24 daqiqa kutish bilan o‘rtacha tezlik?','60 km/soat','65 km/soat','72 km/soat','96/80+144/60+0,4=4 soat.'],
+ ['Birinchi yo‘l 180 km, 100 km ga 8 litr. Ikkinchisi 165 km, lekin 100 km ga 9 litr. Ikkinchi yo‘l uchun sarf birinchidan qancha ko‘p?','0,45 l','0,9 l','1,05 l','165×0,09−180×0,08=0,45.'],
+ ['180 km oraliqdagi ikki mashina bir-biriga qarab yo‘lga chiqadi. Birinchisi 60 km/soat, ikkinchisi 90 km/soat, lekin 30 daqiqa kech chiqadi. Birinchi mashina start olganidan necha daqiqada uchrashishadi?',90,80,100,'Birinchi yolg‘iz 30 km; qolgan 150 km nisbiy 150 tezlikda 1 soat.']
+ ],[
+ ['30×20 m bog‘da ichkari cheti bo‘ylab 2 m keng yo‘lak bor. Qolgan maydonning 1/4 qismi favvora. Favvorasiz qolgan maydonda 4 m² ga bitta ko‘chat. Eng ko‘pi?',78,72,84,'(26×16)×3/4÷4=78.'],
+ ['400 ko‘chatdan avval 20% i quridi. Omon qolganlarning 15% i keyin almashtirildi. Hozirgi ko‘chatlarning nechtasi boshidagi asl ko‘chatlar?',272,260,280,'400×0,8×0,85=272.'],
+ ['360 litr idishdagi suvning 5/9 qismi ertalab sarflandi. Keyin qolganiga 90 litr qo‘shildi. Kechki sug‘orish oxirgi hajmning 36% ini oldi. Qoldiq?','160 l','150 l','170 l','(360×4/9+90)×0,64=160.']
+ ],[
+ ['Ikki siklda i=1…8, j=i…8. Faqat i+j juft bo‘lganda ish bajariladi. Amal soni?',20,16,24,'4 ta toq va 4 ta juft indeks uchun har birida 10 tadan i≤j juftlik.'],
+ ['A tuguni B va C dan oldin, B tuguni D dan oldin bajarilishi shart. A,B,C,D ning nechta tartibi barcha shartlarga mos?',3,4,6,'A birinchi. Qolgan uchlikning yarmida B D dan oldin.'],
+ ['12×15 matritsa qator bo‘yicha tekislandi. Qator va ustun 0 dan sanaladi. (7,11) elementidan 33 katak keyin qaysi koordinata?','(9,14)','(9,13)','(10,0)','7×15+11+33=149=9×15+14.']
+ ]
+];
+const expertCityMore=[
+ ['Uch mahallaga jami 8400 tanga 2:3:7 nisbatda bo‘lindi. Eng katta ulushning 18% i ko‘prikka ajratildi. Qolgan qismi?','4018 tanga','3920 tanga','4102 tanga','8400×7/12×0,82.'],
+ ['Markazda 600 kishi xizmatdan foydalanadi (qoniqish 82%), chekkada 400 kishi (62%). Yangi yil 800 markaz (78%) va 200 chekka (60%). Umumiy qoniqish necha foiz punktga o‘zgardi?','0,4 ga oshdi','0,4 ga kamaydi','3 ga kamaydi','Eski 74%; yangi 74,4%; farq +0,4 punkt.'],
+ ['Qishloq–Bozor 7 km, Qishloq–Bog‘ 4 km, Bog‘–Bozor 2 km, Bozor–Markaz 4 km, Bog‘–Markaz 9 km. Eng qisqa Qishloq–Markaz yo‘li qancha?','10 km','11 km','13 km','Qishloq–Bog‘–Bozor–Markaz: 4+2+4.'],
+ ['Bir ko‘chada oldin 40 hodisa va 20 ming safar, keyin 45 hodisa va 30 ming safar kuzatildi. Har ming safardagi hodisa darajasi necha foiz kamaydi?',25,12.5,33.3,'2 dan 1,5 ga; 0,5/2=25%.']
+];
+const expertNatureMore=[
+ ['Suvdagi tuz miqdori 2,4 kg va eritma 80 kg. Faqat suv bug‘lanadi. Tuz ulushi 5% bo‘lishi uchun necha kg suv bug‘lanishi kerak?',32,28,36,'2,4/0,05=48 kg yakuniy massa.'],
+ ['10 ta quyosh paneli har biri 320 W. 5 soat va 82% samaradorlikdan keyin akkumulyator olinadigan energiyaning 10% ini yo‘qotadi. Yaroqli energiya?','11,808 kWh','12,8 kWh','13,12 kWh','10×0,32×5×0,82×0,90.'],
+ ['Bog‘da 800 ta hasharot bor. Dastlab 50% ortdi, keyin o‘sha yangi sonning 1/3 qismi ko‘chdi. So‘ng qolganlarning 15% i kamaydi. Yakuniy son?',680,700,720,'800×1,5×2/3×0,85=680.'],
+ ['A hudud 30 gektarda 2,4 t/ga, B hudud 50 gektarda 3,2 t/ga beradi. B hosilining 10% i yo‘qolsa, jami qolgan hosilning gektariga o‘rtachasi?','2,7 t','2,8 t','2,9 t','(30×2,4+50×3,2×0,9)/80=2,7.']
+];
+export const quizVersion='expert-v2';
 export function challenges(p,id){
   const r=mix(p.day+id+quizVersion),select=(rows,count)=>sorted(rows,r).slice(0,count).map(row=>quiz(r,...row));
-  if(id==='math')return select(difficultMath(r),1);
+  const keep=(rows,indices)=>indices.map(i=>rows[i]);
+  const mixed=(fresh,prior,n)=>[...select(fresh,n-1),...select(prior,1)];
+  const math=()=>keep(difficultMath(r),[0,1,2,3,4,6,7,11]);
+  const work=j=>difficultJob(j,r).filter((_,i)=>!(j===2&&i===4)&&!(j===5&&i===3));
+  if(id==='math')return select([...expertMathMore,...math()],1);
   if(id==='words')return select(advancedEnglish,10);
   if(id==='read'){
     const [title,passage,...items]=advancedRead[r(advancedRead.length)];
     return items.map(row=>quiz(r,...row,title+'\n'+passage));
   }
-  if(id==='work')return select(difficultJob(p.job,r),3);
-  if(jobId(id))return select(difficultJob(Number(id.slice(3)),r),5);
-  if(id==='duel')return select(difficultMath(r),5);
-  if(id==='cityplan')return select(challengingCity(r),3);
-  if(id==='nature')return select(challengingNature(r),3);
+  if(id==='work')return mixed(expertJobsMore[p.job]||expertJobsMore[0],work(p.job),3);
+  if(jobId(id)){const j=Number(id.slice(3));return [...select(expertJobsMore[j]||expertJobsMore[0],3),...select(work(j),2)];}
+  if(id==='duel')return mixed(expertMathMore,math(),5);
+  if(id==='cityplan')return mixed(expertCityMore,keep(challengingCity(r),[0,2,4,5]),3);
+  if(id==='nature')return mixed(expertNatureMore,keep(challengingNature(r),[0,1,2,5]),3);
   return [];
 }
 const events=[
@@ -282,7 +348,9 @@ export function play(old,action,{day,opponent}){
   check(action.day===day&&action.version===p.version,'O‘yin yangilandi. Shaharga qaytib, sahifani yangilang.');
   const next={...p,version:p.version+1};
   const {type,id,answers}=action;
-  if(type==='buy'){
+  if(type==='rename-city'){
+    next.cityName=normalizeCityName(action.cityName);
+  }else if(type==='buy'){
     const item=market.find(m=>m.id===id);
     check(item&&!p.assets.includes(id),'Xaridni tekshiring.');
     check(!item.needs||p.assets.includes(item.needs),'Avval kerakli binoni oling.');

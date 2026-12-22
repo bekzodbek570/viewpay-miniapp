@@ -1,6 +1,6 @@
-import {icon,portrait,scene,gardenScene} from './life-art.js';
+import {icon,portrait,scene,gardenScene,cityAtlas,cityDistricts} from './life-art.js';
 import {cities,names,professions,tasks,market,lesson,project,challenges,boost,dayKey,eventOf,
-  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements,gardens,gardenCounts,gardenDone,quizVersion} from './life-game.js';
+  level,resultText,play,today,dailySolo,dailyBonus,bonusReady,achievements,gardens,gardenCounts,gardenDone,quizVersion,cityName,normalizeCityName} from './life-game.js';
 
 const el=(tag,cls,...nodes)=>{
   const element=document.createElement(tag);
@@ -156,6 +156,7 @@ export function createApp(root,auth){
 
   function intro(){
     const config={face:0,name:0,city:0,job:0};
+    const cityInput=el('input','input');cityInput.maxLength=32;cityInput.placeholder='Masalan, Toshkent yoki Namangan';cityInput.setAttribute('aria-label','Shahringiz nomi');cityInput.oninput=()=>cityInput.setCustomValidity('');
     const hero=box('poster',scene(),box('posterText',el('h1','wordmark','Vibe ',el('span','','Life')),
       el('p','','Bilimingiz bilan shahar quring.')));
     hero.querySelector('svg')?.setAttribute('preserveAspectRatio','xMidYMid slice');
@@ -173,10 +174,11 @@ export function createApp(root,auth){
     }),'face');
     options(roles,professions.map(j=>button('job',null,icon(j.icon),j.name)),'job');
     const fields=box('fields',picker('Taxallus',names,0,n=>config.name=n),
-      picker('O‘yin shahri',cities.map(c=>c[0]),0,n=>config.city=n));
-    const start=button('primary',()=>send({type:'start',...config},()=>home('Shaharga xush kelibsiz! Sizda 200 tanga bor.')),
+      picker('Reyting hududi',cities.map(c=>c[0]),0,n=>config.city=n));
+    const customCity=el('label','field','O‘z shahringizning nomi',cityInput);
+    const start=button('primary',()=>{let custom;try{custom=normalizeCityName(cityInput.value||cities[config.city][0]);cityInput.setCustomValidity('')}catch(e){cityInput.setCustomValidity(e.message);cityInput.reportValidity();return}send({type:'start',...config,cityName:custom},()=>home('Shaharga xush kelibsiz! Sizda 200 tanga bor.'));},
       'Hayotni boshlash →',coin(200,true));
-    const form=box('form',title('Qahramonni tanlang'),faces,fields,title('Birinchi kasbingiz · '+professions.length+' ta'),roles,
+    const form=box('form',title('Qahramonni tanlang'),faces,fields,customCity,title('Birinchi kasbingiz · '+professions.length+' ta'),roles,
       start,online?detail('Reytingda o‘yin shahri, avatar, taxallus va tajriba ko‘rinadi.'):guestNote(),
       detail('Tangalar faqat o‘yin ichida ishlaydi. Ularni pulga almashtirib bo‘lmaydi.'));
     page('intro',box('setup',hero,form));
@@ -197,17 +199,55 @@ export function createApp(root,auth){
   function shell(name,heading,...body){
     page(name,profile(),nav(name),el('h1','heading',heading),...body);
   }
+  function renameCity(){
+    const input=el('input','input');input.maxLength=32;input.value=cityName(p);input.autocomplete='off';input.oninput=()=>input.setCustomValidity('');
+    const save=action('Saqlash',()=>{try{const name=normalizeCityName(input.value);input.setCustomValidity('');send({type:'rename-city',cityName:name},()=>home('Shahar nomi saqlandi.'));}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});
+    page('namecity',profile(),box('panel',title('Shahar nomini o‘zgartirish'),detail('Bu nom sizning shaxsiy xaritangizda ko‘rinadi. Mulk va tangalaringiz saqlanadi.'),el('label','field','Shahringiz nomi',input),save,plain('Orqaga',home)));
+  }
   function map(){
-    const count=online?world?.trees??p.trees:p.trees;
-    const view=box('map',scene(p,count));
-    for(const [cls,label,ico,fn] of [
-      ['house',p.assets.includes('house')?'Uyim':'Uy olish','home',shop],
-      ['office','Ish','hammer',missions],
-      ['park','Bog‘','tree',park]]){
-      const pin=button('pin',()=>fn(),icon(ico),label);
-      pin.dataset.place=cls;view.append(pin);
+    const view=box('cityMap');
+    const canvas=box('cityCanvas',cityAtlas(p,p.trees));
+    const viewport=box('cityViewport',canvas);
+    viewport.tabIndex=0;
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label','Katta shahar xaritasi. Barmoq bilan suring yoki yo‘nalish tugmalaridan foydalaning.');
+    const labels={homes:p.assets.includes('house')?'Uyim':'Uy qurish',center:'Markaz',work:'Ish',park:'Bog‘',culture:'Ilm va sport',transport:'Transport'};
+    const actions={homes:()=>p.assets.includes('house')?collection():confirmBuy(market[0]),center:collection,work:missions,park,culture:shop,transport:shop};
+    for(const district of cityDistricts){
+      const pin=button('pin',actions[district.id],icon(district.icon),labels[district.id]);
+      pin.style.left=district.x+'%';pin.style.top=district.y+'%';canvas.append(pin);
     }
-    view.append(el('span','mapLabel','Vibe City'));
+    let zoom=1,selected='homes';
+    const zoomLabel=el('span','mapZoomLabel','100%');
+    const width=()=>Math.max(1,viewport.clientWidth);
+    const scaleWidth=()=>zoom===0?width():Math.max(width(),Math.round(1000*zoom));
+    function setZoom(value,center=null){
+      const original=canvas.offsetWidth||scaleWidth();
+      const xx=center?center.x/100:(viewport.scrollLeft+width()/2)/original;
+      const yy=center?center.y/100:(viewport.scrollTop+viewport.clientHeight/2)/(canvas.offsetHeight||original*1020/1440);
+      zoom=value;canvas.style.width=scaleWidth()+'px';
+      zoomLabel.textContent=zoom===0?'Umumiy':Math.round(zoom*100)+'%';
+      viewport.scrollLeft=xx*canvas.offsetWidth-width()/2;
+      viewport.scrollTop=yy*canvas.offsetHeight-viewport.clientHeight/2;
+    }
+    const districts=box('districtTabs');
+    function choose(d){
+      selected=d.id;
+      for(const b of districts.children)b.setAttribute('aria-pressed',String(b.dataset.district===selected));
+      setZoom(zoom===0?1:zoom,d);
+    }
+    for(const d of cityDistricts){
+      const b=button('district',()=>choose(d),icon(d.icon),d.name);b.dataset.district=d.id;
+      b.setAttribute('aria-pressed',String(d.id===selected));districts.append(b);
+    }
+    const overview=button('mapControl',()=>setZoom(0),'Butun shahar');
+    const closer=button('mapControl',()=>setZoom(zoom===0?1:Math.min(1.7,zoom+.25)),'+');
+    closer.setAttribute('aria-label','Xaritani yaqinlashtirish');
+    const farther=button('mapControl',()=>setZoom(zoom<=.75?0:zoom-.25),'−');
+    farther.setAttribute('aria-label','Xaritani uzoqlashtirish');
+    const header=box('mapHeading',box('text',el('strong','',cityName(p)),detail(alias+' shahri · '+p.assets.length+' ta mulk · '+p.trees+' ta ko‘chat')),button('renameCity',renameCity,'Nomini o‘zgartirish'),el('span','liveBadge','● Jonli'));
+    view.append(header,viewport,box('mapControls',overview,farther,zoomLabel,closer),districts,detail('Xaritani barmoq bilan suring. Binolar ustidagi tugmalarni bosib hududga kiring.'));
+    requestAnimationFrame(()=>{if(view.isConnected)choose(cityDistricts[0]);});
     return view;
   }
   function home(info=''){
@@ -220,15 +260,15 @@ export function createApp(root,auth){
       action('Kasblarni ko‘rish →',career);
     const heading=bonusReady(p)?'Kunlik mukofotingiz tayyor!':buy?'Birinchi uyingizga tanga yetadi!':!p.assets.includes('house')?
       'Uy olish uchun '+fmt(500-p.cash)+' tanga kerak':active?'Bugungi vazifalar':'Bugungi mashqlar tugadi';
-    const treeTotal=online?world?.trees??p.trees:p.trees;
+    const treeTotal=p.trees;
     const view=map();
     const card=box('focus',box('row',el('h2','',heading),el('b','count',solo.filter(t=>p.done.includes(t.id)).length+' / '+solo.length)),next);
-    const garden=button('line',park,pill('tree'),text('Vibe City bog‘i',project(treeTotal).title+' · '+treeTotal+' ta ko‘chat'),'›');
+    const garden=button('line',park,pill('tree'),text('Shahrim bog‘lari',project(treeTotal).title+' · '+treeTotal+' ta ko‘chat'),'›');
     const main=box('main',view,box('side',card,garden,button('line',()=>begin(daily.find(t=>t.id==='duel')),pill('duel'),
       text('Do‘st bilan bahs',p.rival!==undefined?resultText(p.duel,p.rival):'5 savol · 1 000 tanga'),'›'),
       button('line',collection,pill('rank'),text('Mening mulklarim va yutuqlarim',p.assets.length+' ta mulk · '+achievements(p).filter(a=>a.count>=a.goal).length+' ta nishon'),'›')));
     page('home',profile(),info?message(info):null,main,nav('home'),
-      box('hint',detail(cities[p.city][0]+' · '+p.xp+' tajriba · Tangalar faqat o‘yin uchun.')),
+      box('hint',detail(cityName(p)+' · '+p.xp+' tajriba · Tangalar faqat o‘yin uchun.')),
       !online?guestNote():null);
     // Defer the full world scan until players actually open the garden or leaderboard.
   }
@@ -407,27 +447,24 @@ function reward(task,old){
     if(typeof selected!=='string')selected='mahalla';
     const garden=gardens.find(g=>g.id===selected)||gardens[0];
     const counts=gardenCounts(p),mine=counts[garden.id],global=world?.gardens?.[garden.id];
-    const trees=online&&Number.isFinite(global)?global:mine,plan=project(trees),planted=p.done.includes(gardenDone(garden.id)),unlocked=p.xp>=garden.xp;
+    const trees=mine,plan=project(trees),planted=p.done.includes(gardenDone(garden.id)),unlocked=p.xp>=garden.xp;
     const tabs=box('gardenTabs',...gardens.map(g=>{
       const b=button('tab',()=>park(g.id),icon(g.icon),g.title);
       b.setAttribute('aria-pressed',String(g.id===garden.id));b.dataset.garden=g.id;return b;
     }));
-    const total=el('b','',trees+' / '+plan.goal),caption=el('span','',online&&Number.isFinite(global)?'Umumiy ko‘chatlar':'Ko‘chatlaringiz');
+    const total=el('b','',trees+' / '+plan.goal),caption=el('span','','Ko‘chatlaringiz');
     const progress=meter(plan.count,plan.size,'Bog‘ rivoji');
     const detailLine=detail('Keyingi bosqichga '+(plan.goal-trees)+' ta ko‘chat qoldi.');
     const visual=box('map',gardenScene(garden.id,trees,p));visual.dataset.garden=garden.id;
-    const messageLine=detail(online&&!world?'Umumiy bog‘ ma’lumotlari yuklanmoqda…':garden.description);
+    const messageLine=detail(online&&Number.isFinite(global)?'Barcha o‘yinchilarning umumiy natijasi: '+global+' ta ko‘chat.':garden.description);
     const grow=action(!unlocked?garden.xp+' tajribada ochiladi':planted?'Bugun bu bog‘da ko‘chat ekdingiz':'Ko‘chat ekish · +10 tajriba',
       ()=>send({type:'plant',garden:garden.id},()=>park(garden.id)));
     grow.disabled=!unlocked||planted;
-    page('park',title('Vibe City bog‘lari'),tabs,box('panel',visual,title(garden.title),detail(garden.description),
+    page('park',title(cityName(p)+' bog‘lari'),tabs,box('panel',visual,title(garden.title),detail(garden.description),
       box('row',caption,total),progress,detailLine,messageLine,grow,plain('Shaharga qaytish',home)));
     if(online&&!world)refreshWorld(error=>{
       if(error){messageLine.textContent='Umumiy natijani hozir olib bo‘lmadi.';return}
-      const count=world.gardens?.[garden.id]??mine,next=project(count);
-      caption.textContent='Umumiy ko‘chatlar';total.textContent=count+' / '+next.goal;
-      progress.max=next.size;progress.value=next.count;detailLine.textContent='Keyingi bosqichga '+(next.goal-count)+' ta ko‘chat qoldi.';
-      visual.replaceChildren(gardenScene(garden.id,count,p));messageLine.textContent='Siz bu bog‘da '+mine+' ta ko‘chat ekdingiz.';
+      const count=world.gardens?.[garden.id]??mine;messageLine.textContent='Barcha o‘yinchilarning umumiy natijasi: '+count+' ta ko‘chat.';
     });
   }
   function ranking(){
