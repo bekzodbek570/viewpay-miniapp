@@ -19,7 +19,7 @@ const categories={
  doctor:speakerTypes.flatMap(tag=>[tag+language,tag+speaks]),
  car:['["shop"="car_repair"]','["craft"="car_repair"]']
 };
-const geoCategories={food:'catering.restaurant.uzbek',hair:'service.beauty.hairdresser',mosque:'religion.place_of_worship.islam',halal:'commercial.supermarket,commercial.convenience,commercial.food_and_drink',doctor:'healthcare.clinic,healthcare.hospital',car:'service.vehicle.repair.car'};
+const geoCategories={food:'catering.restaurant.uzbek',hair:'service.beauty.hairdresser',mosque:'religion.place_of_worship.islam',halal:'commercial.supermarket,commercial.convenience,commercial.food_and_drink',doctor:'healthcare.clinic_or_praxis,healthcare.hospital',car:'service.vehicle.repair.car'};
 const tidy=(x,n=130)=>typeof x==='string'?x.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n):'';
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 export function distanceKm(a,b){
