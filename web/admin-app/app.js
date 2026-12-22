@@ -92,7 +92,7 @@ async function datingPage(target,token){
 }
 async function premiumPage(target,token){
   heading(target,'Premium va V Coin','Saytdagi amaldagi Premium tariflari. O‘zgarish foydalanuvchilarga ko‘rinadi.');
-  const {plans,revision}=await send('/api/site-premium','plans');if(token!==run)return;
+  const {plans,revision}=await send('/admin-app/api/premium','plans');if(token!==run)return;
   if(!Array.isArray(plans)||!plans.length)throw Error('Tariflar topilmadi.');
   const form=el('form'),inputs=plans.map(p=>{const f=field(form,p.months+' oy · V Coin','input','number');f.min='1';f.max='100000000';f.step='1';f.required=true;f.value=p.price;return f;});
   const submit=el('button','Tariflarni saqlash','gold');submit.type='submit';form.append(submit);target.append(form);
@@ -101,7 +101,7 @@ async function premiumPage(target,token){
       const prices=inputs.map(i=>Number(i.value));
       if(!prices.every(p=>Number.isSafeInteger(p)&&p>0&&p<=100000000))throw Error('Narxlarni tekshiring.');
       if(!confirm('Yangi Premium tariflari saqlansinmi?'))return;
-      await send('/api/site-premium','prices',{revision,prices});
+      await send('/admin-app/api/premium','prices',{revision,prices});
       if(n===run){await show('premium');status('Tariflar saqlandi.');}
     })();
   };
@@ -110,8 +110,8 @@ async function overviewPage(target,token){
   heading(target,'Umumiy holat','Saytning joriy holati va mavjud boshqaruv ma’lumotlari.');
   const requests=await Promise.allSettled([
     fetch('/health',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Health');return r.json();}),
-    send('/api/site-referrals','admin',{offset:0}),
-    send('/api/site-moderation','list',{offset:0,scope:'blocked'}),
+    send('/admin-app/api/referrals','admin',{offset:0}),
+    send('/admin-app/api/moderation','list',{offset:0,scope:'blocked'}),
   ]);
   if(token!==run)return;
   const [health,referrals,blocked]=requests.map(r=>r.status==='fulfilled'?r.value:null);
@@ -133,8 +133,8 @@ async function show(tab){
   const content=el('div');panel.replaceChildren(message,content);status('Yuklanmoqda…');
   try{
     if(tab==='overview')await overviewPage(content,token);
-    else if(tab==='safety'){const m=await import('/web/moderation.js');if(token===run)m.mountModerationPanel(content,account);}
-    else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true);}
+    else if(tab==='safety'){const m=await import('/web/moderation.js');if(token===run)m.mountModerationPanel(content,account,{endpoint:'/admin-app/api/moderation'});}
+    else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true,{endpoint:'/admin-app/api/referrals'});}
     else if(tab==='stories')await storyPage(content,token);
     else if(tab==='dating')await datingPage(content,token);
     else if(tab==='premium')await premiumPage(content,token);
@@ -143,6 +143,26 @@ async function show(tab){
 }
 for(const b of nav)b.onclick=()=>show(b.dataset.tab);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+async function setupGoogle(){
+  try{
+    const response=await fetch('/admin-app/api/google-config',{cache:'no-store'});
+    if(!response.ok)return;
+    const {config}=await response.json();if(!config)return;
+    const {initGoogleSignIn}=await import('/web/firebase-google.js');
+    const verifyGoogle=initGoogleSignIn(config);
+    const google=$('google');google.hidden=false;
+    google.onclick=async()=>{
+      google.disabled=true;$('access').textContent='Google hisobi tekshirilmoqda…';
+      try{
+        const idToken=await verifyGoogle();
+        const response=await fetch('/admin-app/api/google-session',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({idToken})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok)throw Error(data.error||'Google orqali kirib bo‘lmadi.');
+        await open();
+      }catch(e){$('access').textContent=e.message;}finally{google.disabled=false;}
+    };
+  }catch{$('access').textContent='Google kirishi yuklanmadi. Sahifani yangilang.';}
+}
 async function open(){
   try{
     const response=await fetch('/admin-app/api/session',{credentials:'same-origin',cache:'no-store'});
@@ -150,7 +170,7 @@ async function open(){
     if(!response.ok||!data.account){
       $('access').textContent=data.error||'Administrator hisobi tekshirilmadi.';
       $('signin').hidden=false;
-      if(response.status===403){$('signin').href='/sayt';$('signin').textContent='Saytga qaytish';}
+      void setupGoogle();
       return;
     }
     account=data.account;$('gate').hidden=true;$('workspace').hidden=false;

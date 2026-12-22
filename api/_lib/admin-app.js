@@ -1,3 +1,5 @@
+import {createAdminGoogleSession} from './admin-google-session.js';
+import {createFirebaseAuth} from './web-firebase.js';
 import {readFileSync} from 'node:fs';
 import stories from '../stories.js';
 import dating from '../dating.js';
@@ -8,7 +10,8 @@ const assets=new Map([['index.html','html'],['app.js','application/javascript'],
 const storyActions=new Set(['list','create','upload','delete','admin_details']);
 const datingActions=new Set(['admin_list','admin_hide','admin_spam','admin_delete','admin_premium_request','admin_premium_grant','admin_premium_revoke']);
 const allowedOrigin=new Set(['https://vibego.uz','https://www.vibego.uz']);
-export function installAdminApp(app,{login,storyHandler=stories,datingHandler=dating}){
+export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),legacy={},storyHandler=stories,datingHandler=dating}){
+  const admin=createAdminGoogleSession({open,firebase,owner});
   const files=new Map(Array.from(assets,([file,type])=>[file,{type,body:readFileSync(new URL(file,root),'utf8')}]));
   const png=JSON.parse(readFileSync(new URL('icons.json',root),'utf8'));
   for(const size of [192,512])files.set('icon-'+size+'.png',{type:'png',body:Buffer.from(png[size],'base64')});
@@ -17,7 +20,7 @@ export function installAdminApp(app,{login,storyHandler=stories,datingHandler=da
   app.get(['/admin-app/','/admin-app/:asset'],(req,res,next)=>{
     const {asset='index.html'}=req.params,file=files.get(asset);if(!file)return next();
     privateHeaders(res);
-    if(asset==='index.html')res.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    if(asset==='index.html')res.set('Content-Security-Policy',"default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; img-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     if(asset==='sw.js')res.set('Service-Worker-Allowed','/admin-app/');
     res.type(file.type).send(file.body);
   });
@@ -25,27 +28,47 @@ export function installAdminApp(app,{login,storyHandler=stories,datingHandler=da
   async function account(req,res){
     privateHeaders(res);
     try{
+      const dedicated=await admin.account(req);if(dedicated)return dedicated;
       const current=await login.account(req);
       if(!current){denied(res,401,'VibeGo hisobiga kiring.');return null;}
       if(String(current.initDataUnsafe?.user?.id)!==owner){denied(res);return null;}
       return current;
     }catch{denied(res,503,'Kirish xizmati vaqtincha ishlamayapti.');return null;}
   }
+  const fromAdmin=req=>allowedOrigin.has(req.get('origin'))&&req.get('sec-fetch-site')!=='cross-site';
+  app.get('/admin-app/api/google-config',(req,res)=>{
+    privateHeaders(res);
+    if(req.get('sec-fetch-site')==='cross-site')return denied(res);
+    res.json({config:admin.config()});
+  });
+  app.post('/admin-app/api/google-session',(req,res,next)=>{
+    privateHeaders(res);
+    if(!fromAdmin(req)||!req.is('application/json'))return denied(res);
+    return admin.start(req,res).catch(next);
+  });
   app.get('/admin-app/api/session',async(req,res)=>{
     if(req.get('sec-fetch-site')==='cross-site')return denied(privateHeaders(res));
     const a=await account(req,res);
     if(a)res.json({ok:true,account:{initData:a.initData,initDataUnsafe:{user:{id:owner}}}});
   });
-  for(const [name,actions,handler] of [['stories',storyActions,storyHandler],['dating',datingActions,datingHandler]]){
+  for(const [name,actions,handler] of [['stories',storyActions,storyHandler],['dating',datingActions,datingHandler],
+    ['moderation',new Set(['list','lookup','block','unblock','network-list','network-block','network-unblock','russia-exempt','russia-unexempt']),legacy.moderation],
+    ['referrals',new Set(['admin']),legacy.referrals],
+    ['premium',new Set(['plans','prices']),legacy.premium]
+  ]){
+    if(!handler)continue;
     app.post('/admin-app/api/'+name,async(req,res,next)=>{
       privateHeaders(res);
-      if(!allowedOrigin.has(req.get('origin'))||req.get('sec-fetch-site')==='cross-site')return denied(res);
+      if(!fromAdmin(req)||!req.is('application/json'))return denied(res);
       const a=await account(req,res);if(!a)return;
       const body=req.body;
       if(!body||!actions.has(body.action)||body.admin_action!==undefined||body.initData!==a.initData)return denied(res);
       if(name==='stories'&&body.action==='upload'&&!/^image\/(?:jpeg|png|webp)$|^video\/(?:mp4|webm)$/.test(body.mime_type||''))return denied(res,400,'Rasm yoki video turini tekshiring.');
       // This value comes exclusively from a server-verified owner session.
-      req.vibeAdminAppUser=a.initDataUnsafe.user;
+      req.vibeAdminAppUser={id:owner};
+      req.siteViewer={id:owner};
+      req.siteActive=()=>true;
+      delete body.initData;
       return Promise.resolve(handler(req,res)).catch(next);
     });
   }

@@ -175,9 +175,10 @@ export function installPortal(app,{openPreferences,openFeed,openPremium=openPref
   const nameEmoji=createNameEmoji(openPreferences||prepareRegistration,wallets.membership);
   app.post('/api/site-premium',wallets.handler);
   app.post('/api/site-premium-file',createPremiumExport(wallets.active));
-  app.post('/api/site-referrals',createReferralHandler(openPreferences||prepareRegistration));
+  const referrals=createReferralHandler(openPreferences||prepareRegistration);
+  app.post('/api/site-referrals',referrals);
   app.post('/api/site-moderation',moderation.handler);
-  installAdminApp(app,{login});
+  installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler}});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
   app.post('/api/site-feed',timeline.handler);

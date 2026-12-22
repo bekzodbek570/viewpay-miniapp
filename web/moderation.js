@@ -5,7 +5,7 @@ const country=v=>{if(typeof v!=='string'||! /^[A-Z]{2}$/.test(v))return 'Ma’lu
 const provider={google:'Google',telegram:'Telegram',email:'Email',passkey:'Kirish kaliti',website:'Sayt'};
 const signalText={shared_ip:'Bir IP manzildan bir nechta hisob',many_accounts:'Bir IP manzildan ko‘p hisob',rapid_requests:'Juda tez-tez so‘rov yuborilgan',high_activity:'Juda ko‘p faollik',frequent_ip_change:'IP tez-tez o‘zgargan',recently_created:'Yangi hisob',rate_limited:'So‘rovlar chegarasidan oshgan',multiple_ip:'Bir necha IP manzil',rapid_activity:'Tez-tez so‘rov'};
 const admin='8728511614';
-export function mountModerationPanel(page,account){
+export function mountModerationPanel(page,account,{endpoint='/api/site-moderation'}={}){
   page.replaceChildren();
   if(String(account?.initDataUnsafe?.user?.id)!==admin){page.append(el('p','Faqat administrator uchun.'));return;}
   const heading=el('h2','Ulangan foydalanuvchilar'),help=el('p','30 kungacha oxirgi IP, ulanish vaqti va taxminiy mamlakat. IP GPS emas va bir xil IP manzildan bir necha odam foydalanishi mumkin. Rossiya IP’si hozir yoki oxirgi 30 kunda ko‘ringan hisoblar uchun VPN/IP istisnosi amal qiladi. VPN tufayli mamlakat o‘zgarishi mumkin, bu VPNning aniq isboti emas. Spam va firibgarlik barcha mamlakatlarda alohida tekshiriladi.','w-mod-explain');
@@ -19,7 +19,7 @@ export function mountModerationPanel(page,account){
   page.append(heading,help,form,controls,status,cards,nav);
   let offset=0,loading=false,selected=null,scope='activity';
   async function request(action,extra={}){
-    const response=await fetch('/api/site-moderation',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,initData:account.initData})});
+    const response=await fetch(endpoint,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,initData:account.initData})});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'Ma’lumot olinmadi.');return result;
   }
   function line(label,value){const row=el('div','','w-mod-field');row.append(el('span',label),el('strong',value));return row}

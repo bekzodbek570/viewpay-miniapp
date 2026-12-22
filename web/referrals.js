@@ -4,7 +4,7 @@ const count=n=>new Intl.NumberFormat('uz-UZ').format(n);
 const date=value=>{const time=Date.parse(value);return Number.isFinite(time)?new Intl.DateTimeFormat('uz-UZ',{dateStyle:'medium',timeStyle:'short'}).format(time):'Sana saqlanmagan'};
 const source={google:'Google',email:'Email',passkey:'Kirish kaliti',website:'Sayt',telegram:'Telegram'};
 const prizes=[300000,200000,100000];
-export function mountReferralReport(page,account,admin=false){
+export function mountReferralReport(page,account,admin=false,{endpoint='/api/site-referrals'}={}){
   page.replaceChildren();
   const heading=node('h1',admin?'Admin paneli · Ro‘yxat va takliflar':'Do‘stlarni taklif qiling');
   const status=node('p','Yuklanmoqda…','w-ref-status');status.setAttribute('role','status');
@@ -12,7 +12,7 @@ export function mountReferralReport(page,account,admin=false){
   page.append(heading,status,content,refresh);
   let pageOffset=0,loading=false;
   async function request(action,offset=0){
-    const res=await fetch('/api/site-referrals',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+    const res=await fetch(endpoint,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,offset,initData:account?.initData})});
     const body=await res.json().catch(()=>({}));if(!res.ok||!body.ok)throw Error(body.error||'Ma’lumot olinmadi.');return body;
   }
