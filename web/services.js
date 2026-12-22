@@ -60,6 +60,7 @@ export function openService(id,user,signIn,router=null){
     }else{
       if(id==='music')document.querySelector('#music > .muted').textContent='Tilni tanlang va ijrochi yoki qo‘shiq nomini qidiring.';
       sharedGo(id);
+      if(id==='videos')import('./films.js').then(m=>m.mountFilms($('videos'))).catch(()=>{});
       const init={
         weather:()=>window.wxSetCountry('uz'),namoz:window.loadPrayer,
         books:window.loadBooks,music:window.renderMusicArtists,dating:window.datingInit,reels:window.loadReels,

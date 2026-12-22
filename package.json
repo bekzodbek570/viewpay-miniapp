@@ -23,7 +23,9 @@
     "wordnet-db": "3.1.14",
     "write-excel-file": "2.3.8",
     "ws": "^8.18.3",
-    "firebase-admin": "14.7.0"
+    "firebase-admin": "14.7.0",
+    "@aws-sdk/client-s3": "3.850.0",
+    "@aws-sdk/s3-request-presigner": "3.850.0"
   },
   "engines": {
     "node": "22.x"

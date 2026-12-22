@@ -1,3 +1,4 @@
+import {filmUploadOrigins} from './films-s3.js';
 import {createAdminGoogleSession} from './admin-google-session.js';
 import {createFirebaseAuth} from './web-firebase.js';
 import {readFileSync} from 'node:fs';
@@ -20,7 +21,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
   app.get(['/admin-app/','/admin-app/:asset'],(req,res,next)=>{
     const {asset='index.html'}=req.params,file=files.get(asset);if(!file)return next();
     privateHeaders(res);
-    if(asset==='index.html')res.set('Content-Security-Policy',"default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; img-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    if(asset==='index.html')res.set('Content-Security-Policy',"default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; img-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseapp.com https://apis.google.com " + filmUploadOrigins() + "; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     if(asset==='sw.js')res.set('Service-Worker-Allowed','/admin-app/');
     res.type(file.type).send(file.body);
   });
@@ -54,6 +55,7 @@ export function installAdminApp(app,{login,open,firebase=createFirebaseAuth(),le
   for(const [name,actions,handler] of [['stories',storyActions,storyHandler],['dating',datingActions,datingHandler],
     ['moderation',new Set(['list','lookup','block','unblock','network-list','network-block','network-unblock','russia-exempt','russia-unexempt']),legacy.moderation],
     ['referrals',new Set(['admin']),legacy.referrals],
+    ['films',new Set(['list','create','edit','prepare-upload','finish-upload','part-url','complete-multipart','cancel-upload','publish','hide','remove']),legacy.films],
     ['premium',new Set(['plans','prices']),legacy.premium]
   ]){
     if(!handler)continue;

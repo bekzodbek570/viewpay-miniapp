@@ -90,6 +90,121 @@ async function datingPage(target,token){
     target.append(row);
   }
 }
+let activeFilmUpload=null;
+const filmCategories=['O‘zbek kino','Tarjima kino','Multfilm','Hujjatli film','Boshqa'];
+async function fileFingerprint(file){
+ const sample=64*1024;
+ const first=new Uint8Array(await file.slice(0,sample).arrayBuffer());
+ const last=new Uint8Array(await file.slice(Math.max(0,file.size-sample)).arrayBuffer());
+ const combined=new Uint8Array(first.length+last.length);
+ combined.set(first);combined.set(last,first.length);
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',combined));
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+function directPut(url,body,signal,onProgress){
+ if(new URL(url).protocol!=='https:')return Promise.reject(Error('Yuklash manzili noto‘g‘ri.'));
+ return new Promise((resolve,reject)=>{
+   if(signal.aborted){reject(Error('Yuklash to‘xtatildi.'));return;}
+   const req=new XMLHttpRequest();
+   req.open('PUT',url);req.timeout=180000;
+   const cancel=()=>req.abort();signal.addEventListener('abort',cancel,{once:true});
+   const clean=()=>signal.removeEventListener('abort',cancel);
+   req.upload.onprogress=e=>onProgress(e.loaded);
+   req.onload=()=>{clean();if(req.status>=200&&req.status<300)resolve();else reject(Error(req.status===413?'Ombor bu fayl hajmini qabul qilmadi.':'Video qismi yuklanmadi. Qayta urinib ko‘ring.'));};
+   req.onerror=req.ontimeout=()=>{clean();reject(Error('Tarmoq uzildi. Xuddi shu faylni qayta tanlab davom eting.'));};
+   req.onabort=()=>{clean();reject(Error('Yuklash to‘xtatildi.'));};
+   req.send(body);
+ });
+}
+async function filmsPage(target,token){
+ heading(target,'Kinolar','Videoni telefondan yuklang. Qoralama faqat sizga ko‘rinadi.');
+ const data=await send('/admin-app/api/films','list');
+ if(token!==run)return;
+ const call=(action,body)=>send('/admin-app/api/films',action,body);
+ const cap=data.maxBytes>=1e9?'5 GB':'50 MB';
+ const quota=data.quotaBytes>=1e9?'20 GB':'200 MB';
+ const total=data.items.reduce((t,x)=>t+(x.bytes||x.pendingSize||0),0);
+ const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(1)+' MB';
+ target.append(el('p','MP4 · Bitta film '+cap+' gacha · Ajratilgan joy: '+bytes(total)+' / '+quota+'.'));
+ const eventLine=el('p');eventLine.setAttribute('role','status');target.append(eventLine);
+ const form=el('form'), name=el('input'), desc=el('textarea'), category=el('select');
+ name.required=true;name.maxLength=120;name.placeholder='Film nomi';name.setAttribute('aria-label','Film nomi');
+ desc.maxLength=700;desc.placeholder='Qisqa tavsif';desc.setAttribute('aria-label','Film tavsifi');
+ category.setAttribute('aria-label','Film turi');for(const c of filmCategories){const o=el('option',c);o.value=c;category.append(o);}
+ let editing=null;
+ const saveBtn=el('button','Qoralama yaratish');saveBtn.type='submit';form.append(name,desc,category,saveBtn);target.append(form);
+ form.onsubmit=async e=>{
+   e.preventDefault();saveBtn.disabled=true;
+   try{await call(editing?'edit':'create',{id:editing||undefined,title:name.value,description:desc.value,category:category.value});await show('films');}
+   catch(e){eventLine.textContent=e.message;}finally{saveBtn.disabled=false;}
+ };
+ for(const film of data.items){
+   const row=el('article');row.className='item';
+   const line=el('p');line.setAttribute('role','status');
+   row.append(el('h3',film.title),el('p',film.category+' · '+(film.published?'E’lon qilingan':'Qoralama')+(film.bytes?' · '+bytes(film.bytes):'')),el('p',film.description),line);
+   function action(label,fn){
+     return button(label,async ev=>{try{await fn();}catch(e){line.textContent=e.message;}});
+   }
+   row.append(action('Tahrirlash',()=>{editing=film.id;name.value=film.title;desc.value=film.description;category.value=film.category;saveBtn.textContent='O‘zgarishni saqlash';name.focus();}));
+   if(!film.bytes){
+     const file=el('input');file.type='file';file.accept='video/mp4,.mp4';file.setAttribute('aria-label','MP4 filmni tanlash');
+     const bar=el('progress');bar.max=100;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','Yuklash jarayoni');
+     const pause=action('Vaqtincha to‘xtatish',()=>{activeFilmUpload?.abort()});pause.hidden=true;
+     const upload=action(film.uploadPending?'Davom ettirish':'Videoni yuklash',async()=>{
+       if(activeFilmUpload)throw Error('Boshqa video yuklanmoqda.');
+       const selected=file.files[0];if(!selected)throw Error('Telefondan MP4 faylni tanlang.');
+       if(selected.size<=16||selected.size>data.maxBytes)throw Error('MP4 fayl '+cap+' dan oshmasin.');
+       const head=new Uint8Array(await selected.slice(0,12).arrayBuffer());
+       if(String.fromCharCode(...head.slice(4,8))!=='ftyp')throw Error('Fayl MP4 formatida emas.');
+       const control=new AbortController();activeFilmUpload=control;upload.disabled=true;pause.hidden=false;bar.hidden=false;
+       const progress=n=>{bar.value=Math.min(100,Math.floor(n/selected.size*100));line.textContent='Yuklanmoqda: '+bar.value+'%';};
+       try{
+         const plan=await call('prepare-upload',{id:film.id,bytes:selected.size,fingerprint:await fileFingerprint(selected)});
+         if(plan.mode==='multipart'){
+           if(!plan.completed){
+             const existing=new Set(plan.parts);
+             for(let offset=0,i=1;offset<selected.size;offset+=plan.partBytes,i++){
+               if(control.signal.aborted)throw Error('Yuklash to‘xtatildi. Shu MP4 bilan davom ettirishingiz mumkin.');
+               const last=Math.min(offset+plan.partBytes,selected.size);
+               if(existing.has(i)){progress(last);continue;}
+               const {url}=await call('part-url',{id:film.id,part:i});
+               await directPut(url,selected.slice(offset,last),control.signal,n=>progress(offset+n));
+               progress(last);
+             }
+           }
+           await call('complete-multipart',{id:film.id});
+         }else{
+           const formData=new FormData();formData.append('cacheControl','0');formData.append('',selected.slice(0,selected.size,'video/mp4'),'film.mp4');
+           await directPut(plan.url,formData,control.signal,progress);
+           await call('finish-upload',{id:film.id});
+         }
+         if(token===run)await show('films');
+       }finally{activeFilmUpload=null;upload.disabled=false;pause.hidden=true;}
+     });
+     row.append(file,upload,pause,bar);
+     if(film.uploadPending&&film.storage==='s3')row.append(action('Yuklashni bekor qilish',async()=>{
+       if(activeFilmUpload)throw Error('Avval yuklashni to‘xtating.');
+       if(!confirm('Yuklangan qismlar o‘chirilsinmi?'))return;
+       await call('cancel-upload',{id:film.id});await show('films');
+     }));
+     if(film.uploadPending&&film.storage!=='s3')row.append(action('Yuklangan faylni tekshirish',async()=>{await call('finish-upload',{id:film.id});await show('films');}));
+   }else if(!film.published){
+     const rights=el('input');rights.type='checkbox';
+     const label=el('label');label.append(rights,document.createTextNode(' Bu filmni tarqatish huquqim bor.'));
+     row.append(label,action('E’lon qilish',async()=>{
+       if(!rights.checked)throw Error('Tarqatish huquqini tasdiqlang.');
+       if(!confirm('Film VibeGo foydalanuvchilariga ko‘rinsinmi?'))return;
+       await call('publish',{id:film.id,rights:true});await show('films');
+     }));
+   }
+   if(film.published)row.append(action('Yashirish',async()=>{await call('hide',{id:film.id});await show('films');}));
+   else row.append(action('O‘chirish',async()=>{
+     if(!confirm('Qoralama va video butunlay o‘chirilsinmi?'))return;
+     await call('remove',{id:film.id});await show('films');
+   }));
+   target.append(row);
+ }
+}
 async function premiumPage(target,token){
   heading(target,'Premium va V Coin','Saytdagi amaldagi Premium tariflari. O‘zgarish foydalanuvchilarga ko‘rinadi.');
   const {plans,revision}=await send('/admin-app/api/premium','plans');if(token!==run)return;
@@ -137,6 +252,7 @@ async function show(tab){
     else if(tab==='referrals'){const m=await import('/web/referrals.js');if(token===run)m.mountReferralReport(content,account,true,{endpoint:'/admin-app/api/referrals'});}
     else if(tab==='stories')await storyPage(content,token);
     else if(tab==='dating')await datingPage(content,token);
+    else if(tab==='films')await filmsPage(content,token);
     else if(tab==='premium')await premiumPage(content,token);
     if(token===run)status('');
   }catch(e){if(token===run){status(e.message||'Bo‘lim ochilmadi.');content.append(button('Qayta urinish',()=>show(tab)));}}
