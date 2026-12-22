@@ -312,7 +312,7 @@ function nearSearch(button){
       '<link rel="modulepreload" href="'+staticUrl(file)+'">').join('')+'</head>');
     if(!id){
       const description='VibeGo.uz — o‘zbek tilidagi xizmatlar, ta’lim, Vibe Life o‘yini, muloqot va yaqin joylarni qidirish. VibeGo ilovasini telefoningizga o‘rnating.';
-      const seo='<link rel="canonical" href="'+canonicalHome+'"><meta name="description" content="'+description+'">'+
+      const seo='<meta name="google-site-verification" content="My0wIuL0yWAAlDtn-rOBg1zAQKZcIm8VFLSpAOU4boM"><link rel="canonical" href="'+canonicalHome+'"><meta name="description" content="'+description+'">'+
         '<meta property="og:type" content="website"><meta property="og:site_name" content="VibeGo">'+
         '<meta property="og:title" content="VibeGo.uz — Hammasi bir joyda!"><meta property="og:description" content="'+description+'">'+
         '<meta property="og:url" content="'+canonicalHome+'"><meta property="og:image" content="https://vibego.uz/web/pwa-512.png">'+
