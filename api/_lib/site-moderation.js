@@ -5,6 +5,8 @@ export const moderationAdmin='8728511614';
 const day=86400000, ttl=30*day, hour=3600000, prefix='moderation/activity/';
 const networkPrefix='moderation/ip-blocks/';
 const networkKey=ip=>networkPrefix+createHash('sha256').update(ip).digest('hex');
+const regionPath=id=>'moderation/russia-exempt/'+id;
+const autoRussia=(a,t)=>Boolean(a&&(a.country==='RU'&&Date.parse(a.lastSeen)>t-ttl||Number(a.russiaSeenAt)>t-ttl));
 const banPath=id=>'moderation/blocked/'+id, memberPath=id=>'members/'+id;
 const excluded=new BlockList();
 for(const [ip,bits] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.0.2.0',24],['192.168.0.0',16],['198.18.0.0',15],['198.51.100.0',24],['203.0.113.0',24],['224.0.0.0',3]])excluded.addSubnet(ip,bits,'ipv4');
@@ -36,7 +38,7 @@ const idOf=x=>String(x??''), iso=t=>new Date(t).toISOString();
 const validFile=x=>typeof x==='string'&&x.endsWith('.json')&&isMemberId(x.slice(0,-5));
 export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookupCountry=localCountry}){
   let onBlock=()=>{},cleaning=false,nextClean=0;
-  const activityWrites=new Map(), blockReads=new Map(), blockWrites=new Map(), cached=new Map(), sampled=new Map(), networkCache=new Map(), recentIps=new Map();
+  const activityWrites=new Map(), blockReads=new Map(), blockWrites=new Map(), cached=new Map(), sampled=new Map(), networkCache=new Map(), recentIps=new Map(), regionCache=new Map();
   function limit(map,key,value,max=5000){
     if(!map.has(key)&&map.size>=max)map.delete(map.keys().next().value);
     map.set(key,value);
@@ -88,8 +90,8 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
       ids.set(id,t);shared=ids.size;limit(recentIps,ip,ids);
     }
     const key=rateLimited?'rate':burst?'burst':'normal';
-    const due=!Number.isFinite(slot[key])||t-slot[key]>=(rateLimited?15000:burst?60000:300000)||(shared>=3&&!(slot.shared>=3));
-    limit(sampled,id,{...slot,windowStart,requests,shared,[key]:due?t:slot[key]});
+    const due=!Number.isFinite(slot[key])||t-slot[key]>=(rateLimited?15000:burst?60000:300000)||(shared>=3&&!(slot.shared>=3))||(!!ip&&ip!==slot.ip);
+    limit(sampled,id,{...slot,windowStart,requests,shared,ip,[key]:due?t:slot[key]});
     if(!due)return;
     void queue(activityWrites,id,async()=>{
       const {store}=await open(),prior=await store.get(prefix+id);
@@ -97,7 +99,15 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
       if(ip&&!country)try{const code=await lookupCountry(ip);if(/^[A-Z]{2}$/.test(code||''))country=code}catch{}
       const recent=Array.isArray(prior?.limited)?prior.limited.filter(v=>Number.isFinite(v)&&v>t-hour).slice(-9):[];
       if(rateLimited)recent.push(t);
-      await store.put(prefix+id,{ip,country,lastSeen:iso(t),name:name(user,'first_name','last_name'),provider:allowedProvider.has(provider)?provider:'website',limited:recent,burstAt:burst?t:prior?.burstAt||null,shared:shared>=3?shared:(prior?.ip===ip&&prior?.sharedAt>t-hour?prior.shared||0:0),sharedAt:shared>=3?t:prior?.ip===ip?prior?.sharedAt||null:null},true);
+      const previous=Date.parse(prior?.lastSeen)>t-ttl?prior?.lastKnownCountry||prior?.country:null;
+      const isChange=Boolean(previous&&country&&previous!==country);
+      const russiaSeenAt=country==='RU'?t:Math.max(Number(prior?.russiaSeenAt)||0,prior?.country==='RU'?Date.parse(prior.lastSeen)||0:0);
+      if(russiaSeenAt>t-ttl)limit(regionCache,id,{checkedUntil:t+30000,exemptUntil:russiaSeenAt+ttl});
+      await store.put(prefix+id,{ip,country,lastKnownCountry:country||previous||null,russiaSeenAt:russiaSeenAt>t-ttl?russiaSeenAt:null,
+        changeAt:isChange?t:prior?.changeAt>t-hour?prior.changeAt:null,
+        changeFrom:isChange?previous:prior?.changeAt>t-hour?prior.changeFrom:null,
+        changeTo:isChange?country:prior?.changeAt>t-hour?prior.changeTo:null,
+        lastSeen:iso(t),name:name(user,'first_name','last_name'),provider:allowedProvider.has(provider)?provider:'website',limited:recent,burstAt:burst?t:prior?.burstAt||null,shared:shared>=3?shared:(prior?.ip===ip&&prior?.sharedAt>t-hour?prior.shared||0:0),sharedAt:shared>=3?t:prior?.ip===ip?prior?.sharedAt||null:null},true);
     }).catch(()=>{});
     void cleanup();
   }
@@ -117,34 +127,52 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
     blockReads.set(id,run);
     try{return await run}finally{if(blockReads.get(id)===run)blockReads.delete(id)}
   }
+  // A Russian exit IP or previously observed Russian connection is a network-only exception.
+  // Never bypass an account ban or an actual abuse signal.
+  async function russiaException(store,id,ip){
+    const t=now(),key=idOf(id),cache=regionCache.get(key);
+    if(cache?.checkedUntil>t&&cache.exemptUntil>t)return true;
+    const [activity,manual]=await Promise.all([store.get(prefix+key),store.get(regionPath(key))]);
+    let country=null;
+    try{if(ip)country=await lookupCountry(ip);}catch{}
+    const exempt=Boolean(manual?.enabledAt||country==='RU'||autoRussia(activity,t));
+    const lastRussia=Math.max(Number(activity?.russiaSeenAt)||0,activity?.country==='RU'?Date.parse(activity.lastSeen)||0:0);
+    limit(regionCache,key,{checkedUntil:t+30000,exemptUntil:manual?.enabledAt?Number.MAX_SAFE_INTEGER:country==='RU'?t+300000:lastRussia+ttl});
+    return exempt;
+  }
   function isIpBlockedCached(req,id){
     if(idOf(id)===moderationAdmin)return false;
     const ip=edgeIp(req),hit=ip&&networkCache.get(ip);
-    return !!(hit&&hit.blockedUntil>now());
+    return !!(hit&&hit.blockedUntil>now()&&!(regionCache.get(idOf(id))?.exemptUntil>now()));
   }
   async function isIpBlocked(req,id,{fresh=false}={}){
     if(idOf(id)===moderationAdmin)return false;
     const ip=edgeIp(req);if(!ip)return false;
     const c=networkCache.get(ip);
-    if(!fresh&&c&&c.until>now())return c.blockedUntil>now();
+    if(!fresh&&c&&c.until>now()){
+      if(c.blockedUntil<=now())return false;
+      const {store}=await open();return !(await russiaException(store,id,ip));
+    }
     const {store}=await open(),val=await store.get(networkKey(ip)),blockedUntil=Date.parse(val?.until)||0;
     limit(networkCache,ip,{until:now()+(blockedUntil>now()?10000:3000),blockedUntil});
-    return blockedUntil>now();
+    return blockedUntil>now()&&!(await russiaException(store,id,ip));
   }
   async function info(store,id){
-    const [saved,p,ban]=await Promise.all([store.get(prefix+id),store.get(memberPath(id)),store.get(banPath(id))]);
+    const [saved,p,ban,manual]=await Promise.all([store.get(prefix+id),store.get(memberPath(id)),store.get(banPath(id)),store.get(regionPath(id))]);
     if(!saved&&!p&&!ban)return null;
     const a=Date.parse(saved?.lastSeen)>now()-ttl?saved:null;
     const count=(a?.limited||[]).filter(v=>v>now()-hour).length;
+    const vpnExempt=Boolean(manual?.enabledAt||autoRussia(a,now()));
     const signals=[];
     if(count>=3)signals.push('So‘nggi soatda so‘rov chegarasiga '+count+' marta yetgan');
     if(a?.burstAt>now()-hour)signals.push('Bir daqiqada kamida 120 ta so‘rov yuborgan');
-    if(a?.shared>=3&&a?.sharedAt>now()-hour)signals.push('Bir IP orqali '+a.shared+' ta hisob ko‘ringan (VPN yoki umumiy internet bo‘lishi mumkin)');
+    if(!vpnExempt&&a?.country&&a?.shared>=3&&a?.sharedAt>now()-hour)signals.push('Bir IP orqali '+a.shared+' ta hisob ko‘ringan (VPN yoki umumiy internet bo‘lishi mumkin)');
+    if(!vpnExempt&&a?.changeAt>now()-hour&&a?.changeFrom&&a?.changeTo)signals.push('IP mamlakati '+a.changeFrom+' dan '+a.changeTo+' ga o‘zgargan (VPN yoki safar bo‘lishi mumkin)');
     const network=a?.ip?await store.get(networkKey(a.ip)):null;
     return {id,name:name(p,'first','last')||tidy(a?.name,130)||'Vibe foydalanuvchisi',provider:a?.provider||p?.source||null,
       ip:a?.ip||null,country:a?.country||null,lastSeen:a?.lastSeen||null,registeredAt:p?.registeredAt||null,blocked:!!ban?.blockedAt,
       blockedAt:ban?.blockedAt||null,reason:ban?.reason||null,
-      networkBlockedUntil:Date.parse(network?.until)>now()?network.until:null,signals};
+      vpnExempt,manualRussia:Boolean(manual?.enabledAt),russiaSeenAt:a?.russiaSeenAt||null,networkBlockedUntil:!vpnExempt&&Date.parse(network?.until)>now()?network.until:null,signals};
   }
   async function handler(req,res){
     res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Robots-Tag','noindex');
@@ -172,12 +200,17 @@ export function createSiteModeration({open,now=Date.now,edgeIp=observedIp,lookup
         return res.json({ok:true,items:items.filter(x=>x&&(blocked?x.blocked:x.lastSeen)&&(!suspicious||x.signals.length)),next:entries.length===25?offset+25:null,limit:25});
       }
       const id=idOf(raw);
-      if(!['lookup','block','unblock','network-block'].includes(action)||!isMemberId(id))return fail(400,'Amal yoki ID noto‘g‘ri.');
+      if(!['lookup','block','unblock','network-block','russia-exempt','russia-unexempt'].includes(action)||!isMemberId(id))return fail(400,'Amal yoki ID noto‘g‘ri.');
       if(action!=='lookup'&&id===moderationAdmin)return fail(400,'Administrator hisobini bloklab bo‘lmaydi.');
       const item=await info(store,id);
       if(!item)return fail(404,'Foydalanuvchi topilmadi.');
       if(action==='lookup')return res.json({ok:true,item});
+      if(action==='russia-exempt'||action==='russia-unexempt'){
+        if(action==='russia-exempt')await store.put(regionPath(id),{enabledAt:iso(now())},true);else await store.remove(regionPath(id));
+        regionCache.delete(id);return res.json({ok:true,item:await info(store,id)});
+      }
       if(action==='network-block'){
+        if(item.vpnExempt)return fail(400,'Rossiya VPN istisnosi faol. Haqiqiy spam bo‘lsa hisobning o‘zini bloklang.');
         const ip=validIp(req.body.ip);
         if(!ip||ip!==item.ip)return fail(409,'IP manzil o‘zgargan. Ma’lumotni yangilang.');
         if(ip===edgeIp(req))return fail(400,'O‘zingizning joriy IP manzilingizni bloklab bo‘lmaydi.');

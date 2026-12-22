@@ -8,7 +8,7 @@ const admin='8728511614';
 export function mountModerationPanel(page,account){
   page.replaceChildren();
   if(String(account?.initDataUnsafe?.user?.id)!==admin){page.append(el('p','Faqat administrator uchun.'));return;}
-  const heading=el('h2','Ulangan foydalanuvchilar'),help=el('p','30 kungacha oxirgi IP, ulanish vaqti va taxminiy mamlakat. IP GPS emas va bir xil IP manzildan bir necha odam foydalanishi mumkin. VPN yoki umumiy internet IP’si bir nechta odamga tegishli bo‘lishi mumkin. Shubhali belgilar tekshirish uchun. Hisob doimiy, IP esa 24 soatga faqat sizning tasdig‘ingiz bilan bloklanadi.','w-mod-explain');
+  const heading=el('h2','Ulangan foydalanuvchilar'),help=el('p','30 kungacha oxirgi IP, ulanish vaqti va taxminiy mamlakat. IP GPS emas va bir xil IP manzildan bir necha odam foydalanishi mumkin. Rossiya IP’si hozir yoki oxirgi 30 kunda ko‘ringan hisoblar uchun VPN/IP istisnosi amal qiladi. VPN tufayli mamlakat o‘zgarishi mumkin, bu VPNning aniq isboti emas. Spam va firibgarlik barcha mamlakatlarda alohida tekshiriladi.','w-mod-explain');
   const status=el('p','Yuklanmoqda…','w-ref-status');status.setAttribute('role','status');
   const cards=el('div','','w-mod-rows'), controls=el('div','','w-mod-controls'),search=el('input');search.type='search';search.placeholder='Vibe ID bo‘yicha qidiring';search.setAttribute('aria-label','Foydalanuvchi Vibe ID');
   const form=el('form','','w-mod-search');form.append(search);
@@ -49,6 +49,8 @@ export function mountModerationPanel(page,account){
     details.append(line('Kirish usuli',provider[item.provider]||'Ma’lum emas'),line('Oxirgi faollik',date(item.lastSeen)),line('IP manzili',item.ip||'Saqlanmagan'),line('Mamlakat (taxminiy)',country(item.country)));
     if(item.registeredAt)details.append(line('Ro‘yxatdan o‘tgan',date(item.registeredAt)));
     card.append(details);
+    if(item.vpnExempt)card.append(el('div',item.manualRussia?'🇷🇺 Rossiya · admin VPN istisnosi':'🇷🇺 Rossiya · VPN/IP istisnosi faol','w-mod-signals'));
+    if(item.id!==admin){const b=make(item.manualRussia?'Rossiya istisnosini olib tashlash':'Rossiya VPN istisnosini belgilash',async()=>{if(!window.confirm(item.manualRussia?'Qo‘lda berilgan istisno olib tashlansinmi?':'Bu hisob Rossiyada ekanini bilsangiz, VPN/IP istisnosini berishni tasdiqlang. Spam uchun hisob bloklanishi mumkin.'))return;try{await request(item.manualRussia?'russia-unexempt':'russia-exempt',{id:item.id});await load(!!selected)}catch(e){status.textContent=e.message}});card.append(b)}
     const signals=Array.isArray(item.signals)?item.signals:[], flags=el('div','','w-mod-signals');
     if(signals.length){flags.append(el('b','Tekshirish belgilari'));for(const signal of signals)flags.append(el('span',signalText[signal]||String(signal)));}
     else flags.append(el('span','So‘rov cheklovi bo‘yicha spam signali yo‘q.'));
@@ -56,7 +58,7 @@ export function mountModerationPanel(page,account){
     if(item.blocked&&item.reason)card.append(el('p','Sabab: '+item.reason));
     if(item.id!==admin){const b=make(item.blocked?'Blokdan chiqarish':'Bloklash',()=>confirmChange(item,!item.blocked));if(!item.blocked)b.classList.add('w-mod-danger');card.append(b);}
     else card.append(el('small','Administrator hisobi'));
-    if(item.id!==admin&&item.ip){
+    if(item.id!==admin&&item.ip&&!item.vpnExempt){
       if(item.networkBlockedUntil)card.append(el('p','IP bloklangan: '+date(item.networkBlockedUntil)),make('IP blokini olib tashlash',()=>networkChange(item.ip,false,item.id)));
       else{const ipButton=make('IP’ni 24 soatga bloklash',()=>networkChange(item.ip,true,item.id));ipButton.classList.add('w-mod-danger');card.append(ipButton)}
     }

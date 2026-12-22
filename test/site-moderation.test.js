@@ -10,7 +10,7 @@ function fixture(){
     return [...records].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>({name:k.slice(prefix.length)+'.json',updatedAt:v.lastSeen||v.blockedAt})).sort((a,b)=>(asc?1:-1)*Date.parse(a.updatedAt)-(asc?1:-1)*Date.parse(b.updatedAt)).slice(offset,offset+limit);
   }};
   const open=async()=>({store});
-  const m=createSiteModeration({open,now:()=>time,edgeIp:req=>req.ip||'8.8.8.8',lookupCountry:async()=> 'US'});
+  const m=createSiteModeration({open,now:()=>time,edgeIp:req=>req.ip||'8.8.8.8',lookupCountry:async(ip)=>({'77.88.8.8':'RU','9.9.9.9':'UZ'})[ip]||'US'});
   function request(action,id,viewer=moderationAdmin,extra={}){
     const req={ip:'1.1.1.1',siteViewer:{id:viewer},siteActive:()=>true,body:{action,id,...extra}}, out={status:200,body:null};
     const res={setHeader(){},status(s){out.status=s;return this;},json(v){out.body=v;return this;}};
@@ -68,5 +68,32 @@ test('IP blocks are explicit, temporary, admin-exempt and do not replace account
     assert.equal(await f.m.isBlocked(known),true);
     assert.equal((await f.request('network-list')).body.blocks.length,0);
     assert.equal((await f.request('unblock',known)).body.item.blocked,false);
+  }finally{f.m.close();}
+});
+
+test('Russian users are exempt from VPN/network-only flags and bans; abuse account bans still work',async()=>{
+  const f=fixture(),ru='12345679',uz='12345680',manual='12345681';
+  try{
+    f.m.observe({ip:'77.88.8.8'}, {id:ru,first_name:'RU'},'google');await wait();await wait();
+    f.advance(1000);
+    f.m.observe({ip:'8.8.8.8'}, {id:ru,first_name:'RU'},'google');await wait();await wait();
+    f.m.observe({ip:'9.9.9.9'}, {id:uz,first_name:'UZ'},'google');await wait();await wait();
+    f.advance(1000);
+    f.m.observe({ip:'8.8.8.8'}, {id:uz,first_name:'UZ'},'google');await wait();await wait();
+    const r=(await f.request('lookup',ru)).body.item,u=(await f.request('lookup',uz)).body.item;
+    assert.equal(r.country,'US');assert.equal(r.vpnExempt,true);
+    assert.ok(!r.signals.some(x=>x.includes('IP mamlakati')));
+    assert.equal(u.vpnExempt,false);assert.ok(u.signals.some(x=>x.includes('IP mamlakati')));
+    assert.equal((await f.request('network-block',ru,moderationAdmin,{ip:'8.8.8.8'})).status,400);
+    assert.equal((await f.request('network-block',uz,moderationAdmin,{ip:'8.8.8.8'})).status,200);
+    assert.equal(await f.m.isIpBlocked({ip:'8.8.8.8'},ru),false);
+    assert.equal(await f.m.isIpBlocked({ip:'8.8.8.8'},uz),true);
+    assert.equal((await f.request('block',ru,moderationAdmin,{reason:'Haqiqiy spam'})).status,200);
+    assert.equal(await f.m.isBlocked(ru),true);
+    f.m.observe({ip:'8.8.8.8'}, {id:manual,first_name:'Manual'},'google');await wait();await wait();
+    assert.equal((await f.request('russia-exempt',manual)).body.item.manualRussia,true);
+    assert.equal(await f.m.isIpBlocked({ip:'8.8.8.8'},manual),false);
+    assert.equal((await f.request('russia-unexempt',manual)).body.item.manualRussia,false);
+    assert.equal(await f.m.isIpBlocked({ip:'8.8.8.8'},manual),true);
   }finally{f.m.close();}
 });
