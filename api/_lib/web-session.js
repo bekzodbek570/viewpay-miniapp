@@ -16,11 +16,11 @@ const flowCookie='__Host-vibe_passkey';
 const oauthCookie='__Host-vibe_oauth';
 const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
-const siteOnly=new Set(['serial-media','site-reels','voice','vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
+const siteOnly=new Set(['site-translate','serial-media','site-reels','voice','vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
 const independent=new Set(['profile','me','school','life','dating']);
 // Android bearer sessions are separate from browser cookies. No admin or
 // destructive account-management endpoints are exposed to the native client.
-const nativeAllowed=new Set(['site-live','site-reels','voice','dating','me','profile','site-preferences','site-feed','stories','site-premium','vibe-chat','site-support','site-referrals','school','ai','ai-chat','serial-media','life']);
+const nativeAllowed=new Set(['site-translate','site-live','site-reels','voice','dating','me','profile','site-preferences','site-feed','stories','site-premium','vibe-chat','site-support','site-referrals','school','ai','ai-chat','serial-media','life']);
 const nativeToken=req=>(req.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
 function fromNative(req){
   const host=req.get('host')||'';
@@ -46,7 +46,7 @@ function unseal(id,record){
   return session;
 }
 const telegramValid=(session,now)=>session.initData&&Number(new URLSearchParams(session.initData).get('auth_date'))*1000+86400000>now&&verifyTelegramInitData(session.initData)?.id===session.user.id;
-const allowed = new Set(['site-reels','me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-live','site-live-push',
+const allowed = new Set(['site-translate','site-reels','me','voice','nearby-members','profile','report','vibe-chat','site-preferences','site-feed','site-premium','site-premium-file','site-live','site-live-push',
   'dating','stories','serial-media','youtube','ai','ai-chat','talaba-export','media-promos','school','life','site-referrals','site-moderation','site-support']);
 const local = host => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
 function fromSite(req) {
@@ -439,7 +439,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       if(endpoint==='vibe-chat'&&!['connect','file-start','file-part','file-finish','file-abort','file-read'].includes(req.body.action))return res.status(403).json({error:'Android chat amali ruxsat etilmagan.'});
       if(endpoint==='profile'&&req.body.action!=='get')return res.status(403).json({error:'Bu profil amali hozircha mavjud emas.'});
       if(endpoint==='life'&&!['load','move','city','story'].includes(req.body.action))return res.status(403).json({error:'Android o‘yin amali ruxsat etilmagan.'});
-      if(endpoint==='serial-media'&&!['list','play'].includes(req.body.action))return res.status(403).json({error:'Faqat serialni ko‘rish mumkin.'});
+      if(endpoint==='serial-media'&&!['list','play','latest'].includes(req.body.action))return res.status(403).json({error:'Faqat serialni ko‘rish mumkin.'});
       if(endpoint==='school'&&!['questions','submit','board','explain'].includes(req.body.action))return res.status(403).json({error:'Android maktab amali ruxsat etilmagan.'});
       if(endpoint==='site-support'&&!['list','get','read','reply','create'].includes(req.body.action))return res.status(403).json({error:'Android murojaat amali ruxsat etilmagan.'});
       if(endpoint==='site-referrals'&&req.body.action!=='invite')return res.status(403).json({error:'Android ilovasida faqat shaxsiy taklif havolasi mavjud.'});
@@ -491,4 +491,5 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   }
   return {handle,nativeHandle,account,middleware,authCallback,providers:()=>{const options=providers.options(),f=firebase.config();return f?{...options,google:true,firebase:f}:options},close:()=>clearInterval(timer)};
 }
+
 

@@ -53,3 +53,15 @@ test('bounds, rate limit, and pagination',async()=>{
  const two=(await f.call(f.api.site,{action:'list',limit:2,offset:one.nextOffset},f.one)).body;
  assert.equal(new Set([...one.tickets,...two.tickets].map(t=>t.id)).size,4);
 });
+test('read receipt only follows authenticated administrator action and survives later user message',async()=>{
+ const f=fixture(),id=(await f.call(f.api.site,create,f.one)).body.ticket.id;
+ assert.equal((await f.call(f.api.site,{action:'get',id},f.one)).body.ticket.messages[0].readByAdmin,false);
+ await f.call(f.api.site,{action:'read',id},f.one);
+ assert.equal((await f.call(f.api.site,{action:'get',id},f.one)).body.ticket.messages[0].readByAdmin,false);
+ await f.call(f.api.admin,{action:'read',id},f.admin);
+ assert.equal((await f.call(f.api.site,{action:'get',id},f.one)).body.ticket.messages[0].readByAdmin,true);
+ const sent=await f.call(f.api.site,{action:'reply',id,text:'Yana savolim bor',readByAdmin:true},f.one);
+ assert.deepEqual(sent.body.ticket.messages.map(m=>m.readByAdmin),[true,false]);
+ await f.call(f.api.admin,{action:'reply',id,text:'Javob'},f.admin);
+ assert.equal((await f.call(f.api.site,{action:'get',id},f.one)).body.ticket.messages[1].readByAdmin,true);
+});

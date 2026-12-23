@@ -1,18 +1,61 @@
 import {createFilmBucket,partBytes} from './films-s3.js';
 import {randomBytes} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
+import {isIP} from 'node:net';
 const KEY='website/films/catalog-v1', MAX=50_000_000, QUOTA=200_000_000, COUNT=30;
 const categories=['O‘zbek kino','Tarjima kino','Multfilm','Hujjatli film','Boshqa'];
 const idOk=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
 const field=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
 const path=id=>'kinolar/'+id+'.mp4';
+const sectionKeys=['translated','uzbek','cartoon','youtube','english','masha','official'];
+const categorySections={'O‘zbek kino':'uzbek','Tarjima kino':'translated','Multfilm':'cartoon'};
+const defaults=()=>({enabled:true,carouselEnabled:true,categories:[...sectionKeys],carouselLimit:8});
+
+/** One global catalog configuration; never varies by reviewer, region or caller. */
+export function readFilmsConfig(raw=process.env.VIBEGO_FILMS_CONFIG){
+ if(raw===undefined||raw===null||raw==='')return defaults();
+ try{
+   const parsed=typeof raw==='string'?JSON.parse(raw):raw;
+   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Invalid config');
+   if(parsed.enabled!==undefined&&typeof parsed.enabled!=='boolean')throw Error('Invalid enabled');
+   if(parsed.carouselEnabled!==undefined&&typeof parsed.carouselEnabled!=='boolean')throw Error('Invalid carouselEnabled');
+   if(parsed.categories!==undefined&&(!Array.isArray(parsed.categories)||parsed.categories.some(k=>!sectionKeys.includes(k))))throw Error('Invalid categories');
+   if(parsed.carouselLimit!==undefined&&(!Number.isInteger(parsed.carouselLimit)||parsed.carouselLimit<1||parsed.carouselLimit>10))throw Error('Invalid limit');
+   const enabled=parsed.enabled??true;
+   return {enabled,carouselEnabled:enabled&&(parsed.carouselEnabled??true),categories:enabled?[...new Set(parsed.categories??sectionKeys)]:[],carouselLimit:parsed.carouselLimit??8};
+ }catch{
+   // Explicit malformed policy must never accidentally expose disabled content.
+   return {enabled:false,carouselEnabled:false,categories:[],carouselLimit:8};
+ }
+}
+function posterUrl(value){
+ if(typeof value!=='string')return '';
+ const raw=value.trim();
+ if(!raw||raw.length>2048||/[\x00-\x20\x7f\\]/.test(raw))return '';
+ if(raw.startsWith('/')){
+   // No arbitrary same-origin API calls, redirects or path traversal.
+   return /^\/(?:posters|images|assets|media)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp|avif)$/i.test(raw)?raw:'';
+ }
+ try{
+   const u=new URL(raw);
+   const host=u.hostname.replace(/\.$/,'').toLowerCase();
+   if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!host.includes('.')||isIP(host)||host.endsWith('.local')||host.endsWith('.localhost')||host.endsWith('.internal')||host==='localhost')return '';
+   return u.href;
+ }catch{return '';}
+}
+function filmYear(value){
+ if(typeof value==='string'&&/^\d{4}$/.test(value))value=Number(value);
+ return Number.isInteger(value)&&value>=1888&&value<=2100?value:null;
+}
+const filmCreated=value=>Number.isSafeInteger(value)&&value>0?value:0;
+
 function makeStorage(){
  const url=(process.env.SUPABASE_URL||'').trim().replace(/\/rest\/v1\/?$/i,'');
  const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)throw Error('Storage unavailable');
  return createClient(url,key,{auth:{persistSession:false}}).storage.from('vibe-serial-media');
 }
-export function createFilms({open,storage=makeStorage,bucket=createFilmBucket,now=Date.now}){
+export function createFilms({open,storage=makeStorage,bucket=createFilmBucket,now=Date.now,config=readFilmsConfig}){
  let disk;
  const media=()=>disk??=bucket();
  const limits=()=>media()?{maxBytes:5_000_000_000,quotaBytes:20_000_000_000,mode:'multipart'}:{maxBytes:MAX,quotaBytes:QUOTA,mode:'supabase'};
@@ -28,13 +71,17 @@ export function createFilms({open,storage=makeStorage,bucket=createFilmBucket,no
  const reply=(res,n,error)=>res.status(n).json({error});
  const protect=res=>res.set('Cache-Control','private, no-store');
  const owner=req=>String(req.vibeAdminAppUser?.id)==='8728511614';
- const listing=items=>items.map(({id,title,description,category})=>({id,title,description,category}));
+ const listing=items=>items.map(({id,title,description,category,posterUrl:poster,year,createdAt})=>({id,title,description,category,posterUrl:posterUrl(poster),year:filmYear(year),createdAt:filmCreated(createdAt)}));
  async function openPublic(req,res){
    protect(res);
    try{
+     const policy=readFilmsConfig(config());
+     const officialEnabled=policy.enabled&&policy.categories.includes('official');
+     if(!officialEnabled)return req.params?.id?reply(res,404,'Film topilmadi.'):res.json({items:[],config:policy});
      const {items}=await catalog();
-     const published=items.filter(x=>x.published&&x.bytes&&idOk(x.id));
-     if(!req.params.id)return res.json({items:listing(published)});
+     const published=items.filter(x=>x?.published===true&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&idOk(x.id)&&categories.includes(x.category)&&(!categorySections[x.category]||policy.categories.includes(categorySections[x.category])))
+       .sort((a,b)=>filmCreated(b.createdAt)-filmCreated(a.createdAt));
+     if(!req.params?.id)return res.json({items:listing(published),config:policy});
      const film=published.find(x=>x.id===req.params.id);
      if(!film)return reply(res,404,'Film topilmadi.');
      if(film.storage==='s3'){const disk=media();if(!disk)throw Error('Storage unavailable');return res.json({url:await disk.play(path(film.id))});}
@@ -49,7 +96,7 @@ export function createFilms({open,storage=makeStorage,bucket=createFilmBucket,no
    try{
      return await queue(async()=>{
        const {store,items}=await catalog(),body=req.body||{};
-       if(body.action==='list')return res.json({items:items.map(({id,title,description,category,published,bytes,storage,uploadUntil,pendingSize,uploadId})=>({id,title,description,category,published,bytes,storage,uploadPending:!!uploadId||uploadUntil>now(),pendingSize})),...limits()});
+       if(body.action==='list')return res.json({items:items.map(({id,title,description,category,published,bytes,storage,uploadUntil,pendingSize,uploadId,posterUrl:poster,year,createdAt})=>({id,title,description,category,published,bytes,storage,uploadPending:!!uploadId||uploadUntil>now(),pendingSize,posterUrl:posterUrl(poster),year:filmYear(year),createdAt:filmCreated(createdAt)})),...limits()});
        const item=idOk(body.id)?items.find(x=>x.id===body.id):null;
        if(body.action==='create'||body.action==='edit'){
          const title=field(body.title,120),description=field(body.description,700),category=body.category;
@@ -57,7 +104,14 @@ export function createFilms({open,storage=makeStorage,bucket=createFilmBucket,no
          if(body.action==='edit'&&!item)return reply(res,404,'Film topilmadi.');
          if(!item&&items.length>=COUNT)return reply(res,409,'Film soni limitiga yetildi.');
          const value=item||{id:randomBytes(16).toString('hex'),published:false,bytes:0,createdAt:now()};
+         // Older admin clients omit these fields: preserve existing metadata.
+         if(Object.hasOwn(body,'posterUrl')){
+           if(typeof body.posterUrl!=='string'||(body.posterUrl.trim()&&!posterUrl(body.posterUrl)))return reply(res,400,'Poster uchun to‘g‘ri HTTPS rasm havolasini kiriting.');
+         }
+         if(Object.hasOwn(body,'year')&&body.year!==null&&body.year!==''&&filmYear(body.year)===null)return reply(res,400,'Film yilini to‘g‘ri kiriting.');
          Object.assign(value,{title,description,category});
+         if(Object.hasOwn(body,'posterUrl'))value.posterUrl=posterUrl(body.posterUrl);
+         if(Object.hasOwn(body,'year'))value.year=filmYear(body.year);
          if(!item)items.unshift(value);
          await save(store,items);
          return res.json({ok:true,id:value.id});

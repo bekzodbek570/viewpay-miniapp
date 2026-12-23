@@ -7,6 +7,8 @@ import { createSiteLive } from "./api/_lib/site-live.js";
 import { createLivePush } from "./api/_lib/live-push.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
+import {createSerialMediaHandler} from "./api/_lib/serial-media.js";
+import siteTranslateHandler from "./api/site-translate.js";
 import { installPortal } from "./api/_lib/web-portal.js";
 import path from "path";
 import { verifyTelegramInitData } from "./api/telegram-auth.js";
@@ -62,6 +64,7 @@ const APP_URL =
 app.use("/api/youtube",express.json({limit:"16kb"}),express.urlencoded({extended:false,limit:"16kb"}));
 app.use("/api/ai-chat",express.json({limit:"12mb"}),express.urlencoded({extended:false,limit:"12mb"}));
 app.use("/api/ai",express.json({limit:"850kb"}),express.urlencoded({extended:false,limit:"850kb"}));
+app.use("/api/site-translate",express.json({limit:"64kb"}));
 app.use("/api/nearby-places",express.json({limit:"1kb"}));
 app.use("/api/site-ads",express.json({limit:"4kb"}));
 app.use("/api/site-support",express.json({limit:"8kb"}));
@@ -293,31 +296,16 @@ app.post("/api/vibe-chat", siteChat.connect);
 app.post("/api/dating", datingHandler);
 app.post("/api/stories", storiesHandler);
 // Read-only access for episodes uploaded before automatic publishing.
-app.post("/api/serial-media", async (req,res)=>{
- res.set("Cache-Control","private, no-store");
- const {initData,action,category,name}=req.body||{};
- const user=req.siteViewer||(typeof initData==="string"&&verifyInitData(initData));
- if(!user)return res.status(401).json({error:"Avval VibeGo yoki Telegram hisobiga kiring."});
- if(!["uz","tr","ru"].includes(category)||!["list","play"].includes(action))return res.sendStatus(400);
- try{
+app.post("/api/serial-media",createSerialMediaHandler({
+ authenticate:(req,initData)=>req.siteViewer||(typeof initData==="string"&&verifyInitData(initData)),
+ openFiles:async()=>{
   const {createClient}=await import("@supabase/supabase-js");
   const storage=createClient((SB||"").replace(/\/rest\/v1\/?$/,""),process.env.SUPABASE_SECRET_KEY||SB_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}}).storage;
-  const bucket="vibe-serial-media";
-  const files=storage.from(bucket);
-  const pattern=/^[a-f0-9]{32}-[a-zA-Z0-9_-]+\.mp4$/;
-  if(action==="play"){
-   if(typeof name!=="string"||name.length>440||!pattern.test(name))return res.sendStatus(400);
-   const {data,error}=await files.createSignedUrl(category+"/"+name,14400);
-   if(error||!data?.signedUrl)throw Error("play");
-   return res.json({url:data.signedUrl});
-  }
-  const {data,error}=await files.list(category,{limit:100,sortBy:{column:"created_at",order:"desc"}});
-  if(error)throw error;
-  return res.json({items:data.filter(f=>pattern.test(f.name)).map(f=>({name:f.name,title:Buffer.from(f.name.slice(33,-4),"base64url").toString()}))});
- }catch{
-  return res.status(503).json({error:"Video ombori bilan bog‘lanib bo‘lmadi."});
+  const files=storage.from("vibe-serial-media");
+  return {list:(category,options)=>files.list(category,options),createSignedUrl:(name,seconds)=>files.createSignedUrl(name,seconds)};
  }
-});
+}));
+app.post("/api/site-translate",siteTranslateHandler);
 
 app.post("/api/youtube", youtubeHandler);
 app.post("/api/ai", aiHandler);
@@ -471,3 +459,4 @@ const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
 });
 
 attachVoice(voiceHttp);
+

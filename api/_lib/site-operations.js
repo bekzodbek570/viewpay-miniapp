@@ -7,7 +7,7 @@ const metered=new Map([['home','Bosh sahifa'],...websiteServices.map(([key,label
 const controlled=new Map(websiteServices.filter(([key])=>!['support','settings','premium','invite'].includes(key)).map(([key,label])=>[key,label]));
 const targets={
  '/api/site-reels':'reels','/api/voice':'suhbat','/api/site-films':'videos','/api/youtube':'videos','/api/serial-media':'serials','/api/tv':'tv',
- '/api/dictionary':'dictionary','/api/ai':'ai','/api/ai-chat':'ai','/api/life':'life','/api/school':'school',
+ '/api/prayer-times':'namoz','/api/music/latest':'music','/api/dictionary':'dictionary','/api/site-translate':'translator','/api/ai':'ai','/api/ai-chat':'ai','/api/life':'life','/api/school':'school',
  '/api/talaba-export':'talaba','/api/vibe-chat':'call','/api/dating':'dating','/api/stories':'stories','/api/site-live':'live'
 };
 const localHost=new Set(['vibego.uz','www.vibego.uz']);
@@ -88,7 +88,7 @@ export function createSiteOperations({open,now=Date.now,secret=()=>process.env.V
    note(id,await registered(String(user?.initDataUnsafe?.user?.id||'')));
  }
  function routeGuard(req,res,next){
-   if(!(req.path==='/api/site-films'||req.path.startsWith('/api/site-films/')||req.siteAuthProvider||req.get('sec-fetch-site')==='same-origin'&&req.get('referer')?.startsWith('https://'+req.hostname+'/sayt')))return next();
+   if(!(req.path==='/api/site-films'||req.path.startsWith('/api/site-films/')||req.path==='/api/music/latest'||req.path==='/api/prayer-times'||req.siteAuthProvider||req.get('sec-fetch-site')==='same-origin'&&req.get('referer')?.startsWith('https://'+req.hostname+'/sayt')))return next();
    const route=req.path.startsWith('/api/site-films/')?'/api/site-films':req.path;
    const id=Object.hasOwn(targets,route)?targets[route]:null;
    if(!id)return next();
@@ -126,3 +126,4 @@ export function createSiteOperations({open,now=Date.now,secret=()=>process.env.V
  }
  return {disabled,manager,stats,routeGuard,openEvent,note,flush};
 }
+

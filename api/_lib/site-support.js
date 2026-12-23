@@ -8,8 +8,10 @@ const path=id=>'website/support/tickets/'+id;
 const clean=v=>typeof v==='string'?v.trim().replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''):'';
 function view(t,admin,list=false){
  const {id,category,status,createdAt,updatedAt,target,messages}=t;
+ const lastAdmin=messages.findLastIndex(m=>m.from==='admin');
+ const displayed=messages.map((m,i)=>m.from==='user'?{...m,readByAdmin:m.readByAdmin===true||t.unreadAdmin===false||i<lastAdmin}:m);
  return {id,category,status,createdAt,updatedAt,target,unread:admin?t.unreadAdmin:t.unreadUser,
-   messages:list?messages.slice(-1):messages,...(admin?{ownerId:t.ownerId}:{})};
+   messages:list?displayed.slice(-1):displayed,...(admin?{ownerId:t.ownerId}:{})};
 }
 export function createSiteSupport({open,now=Date.now}={}){
  const rates=new Map(),busy=new Map();
@@ -51,7 +53,7 @@ export function createSiteSupport({open,now=Date.now}={}){
      const {store}=await open();
      if(action==='create'){
        const stamp=new Date(now()).toISOString(), newId=scope+randomUUID().replaceAll('-','');
-       const t={id:newId,ownerId:owner,category:body.category,status:'open',createdAt:stamp,updatedAt:stamp,target,unreadAdmin:true,unreadUser:false,messages:[{from:'user',text,at:stamp}]};
+       const t={id:newId,ownerId:owner,category:body.category,status:'open',createdAt:stamp,updatedAt:stamp,target,unreadAdmin:true,unreadUser:false,messages:[{from:'user',text,at:stamp,readByAdmin:false}]};
        if(!await store.put(path(newId),t,false))throw Error();
        return res.status(201).json({ticket:view(t,false)});
      }
@@ -75,14 +77,16 @@ export function createSiteSupport({open,now=Date.now}={}){
        if(action==='read'){
          if(!t[mine])return res.json({ticket:view(t,admin)});
          t[mine]=false;
+         if(admin)for(const message of t.messages)if(message.from==='user')message.readByAdmin=true;
        }else if(action==='reply'){
          if(t.status!=='open')return fail(409,'Murojaat yopilgan.');
          if(t.messages.length>=20)return fail(409,'Bu suhbatdagi xabarlar soni cheklangan.');
-         t.messages.push({from:admin?'admin':'user',text,at:stamp});t[mine]=false;t[other]=true;t.updatedAt=stamp;
+         if(admin||t.unreadAdmin===false){for(const message of t.messages)if(message.from==='user')message.readByAdmin=true;}
+         t.messages.push({from:admin?'admin':'user',text,at:stamp,...(!admin?{readByAdmin:false}:{})});t[mine]=false;t[other]=true;t.updatedAt=stamp;
        }else{
          const status=action==='resolve'?'resolved':'open';
          if(t.status===status)return res.json({ticket:view(t,admin)});
-         t.status=status;t.unreadUser=true;t.unreadAdmin=false;t.updatedAt=stamp;
+         t.status=status;t.unreadUser=true;t.unreadAdmin=false;t.updatedAt=stamp;for(const message of t.messages)if(message.from==='user')message.readByAdmin=true;
        }
        if(!await store.put(path(id),t,true))throw Error();
        return res.json({ticket:view(t,admin)});

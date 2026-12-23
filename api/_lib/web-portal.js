@@ -12,12 +12,14 @@ import { createSitePreferences } from './site-preferences.js';
 import { createWebSessions } from './web-session.js';
 import { createReferralHandler } from './site-referrals.js';
 import { createRamadanHandler } from './ramadan-calendar.js';
+import {createPrayerTimesHandler} from './prayer-times.js';
 import { createNearbyPlaces,nearbyCities } from './nearby-places.js';
 import { createSiteOperations } from './site-operations.js';
 import { createSiteAds } from './site-ads.js';
 import { createSiteSupport } from './site-support.js';
 import { createAdminUsers } from './admin-users.js';
 import { createFilms } from './site-films.js';
+import {createLatestMusic} from './latest-music.js';
 import { createReels } from './site-reels.js';
 import { installAdminApp } from './admin-app.js';
 import { createSiteModeration } from './site-moderation.js';
@@ -235,6 +237,7 @@ function nearSearch(button){
   app.use(operations.routeGuard);
   app.post('/api/nearby-places',createNearbyPlaces());
   app.get('/api/ramadan',createRamadanHandler());
+  app.get('/api/prayer-times',createPrayerTimesHandler({open:openSessions}));
   app.post('/api/site-service-open',(req,res,next)=>operations.openEvent(req,res,login).catch(next));
   app.post('/api/site-support',support.site);
   const ads=createSiteAds({open:openSessions,disabled:operations.disabled});
@@ -250,6 +253,9 @@ function nearSearch(button){
   const films=createFilms({open:openSessions}),reels=createReels({open:openSessions});
   app.post('/api/site-reels',reels.handler);
   app.get(['/api/site-films','/api/site-films/:id'],films.openPublic);
+  const latestMusic=createLatestMusic({open:openSessions});
+  app.get('/api/music/latest',latestMusic.handler);
+  latestMusic.start();
   installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage,reels:reels.admin,users:createAdminUsers({open:openSessions}),serviceControls:operations.manager,stats:operations.stats,support:support.admin,ads:ads.admin}});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
@@ -360,6 +366,7 @@ function nearSearch(button){
   });
   return {nameEmoji:nameEmoji.get,sendLiveGift:wallets.sendLiveGift};
 }
+
 
 
 

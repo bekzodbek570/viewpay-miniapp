@@ -148,25 +148,27 @@ async function filmsPage(target,token){
  const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(1)+' MB';
  target.append(el('p','MP4 · Bitta film '+cap+' gacha · Ajratilgan joy: '+bytes(total)+' / '+quota+'.'));
  const eventLine=el('p');eventLine.setAttribute('role','status');target.append(eventLine);
- const form=el('form'), name=el('input'), desc=el('textarea'), category=el('select');
+ const form=el('form'), name=el('input'), desc=el('textarea'), category=el('select'), poster=el('input'), year=el('input');
  name.required=true;name.maxLength=120;name.placeholder='Film nomi';name.setAttribute('aria-label','Film nomi');
  desc.maxLength=700;desc.placeholder='Qisqa tavsif';desc.setAttribute('aria-label','Film tavsifi');
+ poster.type='text';poster.inputMode='url';poster.maxLength=2048;poster.placeholder='Poster rasmi (HTTPS havolasi, ixtiyoriy)';poster.setAttribute('aria-label','Film posteri havolasi');
+ year.type='number';year.inputMode='numeric';year.min=1888;year.max=2100;year.step=1;year.placeholder='Film yili (ixtiyoriy)';year.setAttribute('aria-label','Film yili');
  category.setAttribute('aria-label','Film turi');for(const c of filmCategories){const o=el('option',c);o.value=c;category.append(o);}
  let editing=null;
- const saveBtn=el('button','Qoralama yaratish');saveBtn.type='submit';form.append(name,desc,category,saveBtn);target.append(form);
+ const saveBtn=el('button','Qoralama yaratish');saveBtn.type='submit';form.append(name,desc,category,poster,year,saveBtn);target.append(form);
  form.onsubmit=async e=>{
    e.preventDefault();saveBtn.disabled=true;
-   try{await call(editing?'edit':'create',{id:editing||undefined,title:name.value,description:desc.value,category:category.value});await show('films');}
+   try{await call(editing?'edit':'create',{id:editing||undefined,title:name.value,description:desc.value,category:category.value,posterUrl:poster.value,year:year.value?Number(year.value):null});await show('films');}
    catch(e){eventLine.textContent=e.message;}finally{saveBtn.disabled=false;}
  };
  for(const film of data.items){
    const row=el('article');row.className='item';
    const line=el('p');line.setAttribute('role','status');
-   row.append(el('h3',film.title),el('p',film.category+' · '+(film.published?'E’lon qilingan':'Qoralama')+(film.bytes?' · '+bytes(film.bytes):'')),el('p',film.description),line);
+   row.append(el('h3',film.title),el('p',film.category+(film.year?' · '+film.year:'')+' · '+(film.published?'E’lon qilingan':'Qoralama')+(film.bytes?' · '+bytes(film.bytes):'')),el('p',film.description),line);
    function action(label,fn){
      return button(label,async ev=>{try{await fn();}catch(e){line.textContent=e.message;}});
    }
-   row.append(action('Tahrirlash',()=>{editing=film.id;name.value=film.title;desc.value=film.description;category.value=film.category;saveBtn.textContent='O‘zgarishni saqlash';name.focus();}));
+   row.append(action('Tahrirlash',()=>{editing=film.id;name.value=film.title;desc.value=film.description;category.value=film.category;poster.value=film.posterUrl||'';year.value=film.year??'';saveBtn.textContent='O‘zgarishni saqlash';name.focus();}));
    if(!film.bytes){
      const file=el('input');file.type='file';file.accept='video/mp4,.mp4';file.setAttribute('aria-label','MP4 filmni tanlash');
      const bar=el('progress');bar.max=100;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','Yuklash jarayoni');
@@ -505,3 +507,4 @@ async function open(){
   }catch{$('access').textContent='Ulanish uzildi. Sahifani yangilang.';}
 }
 void open();
+
