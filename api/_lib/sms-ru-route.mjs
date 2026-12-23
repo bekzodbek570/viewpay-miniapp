@@ -1,14 +1,15 @@
-import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto';
 import {createSmsRuTrial} from './sms-ru.mjs';
 const hash=value=>createHash('sha256').update(value).digest();
 const equals=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(hash(a),hash(b));
 // Closed transport trial only: never issues an existing VibeGo account credential.
-export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch,aeroEmail=process.env.SMS_AERO_EMAIL,aeroKey=process.env.SMS_AERO_API_KEY}={}){
+export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch,aeroEmail=process.env.SMS_AERO_EMAIL,aeroKey=process.env.SMS_AERO_API_KEY,aeroMax=process.env.SMS_AERO_TRIAL_MAX_RUB,aeroGrant=process.env.SMS_AERO_TRIAL_GRANT,aeroUntil=process.env.SMS_AERO_TRIAL_UNTIL}={}){
  apiId=String(apiId||'').trim();access=String(access||'').trim();ownerPhone=String(ownerPhone||'').replace(/[\s()\-]/g,'');
  if(/^[78]\d{10}$/.test(ownerPhone))ownerPhone='+7'+ownerPhone.slice(1);
  if(!/^[-_A-Za-z0-9]{43}$/.test(access))return null;
  if(!apiId||!/^\+7\d{10}$/.test(ownerPhone))return (req,res)=>{res.setHeader('Cache-Control','no-store');if(!equals(req.body?.access,access))return res.status(403).json({error:'Sinov ruxsati yo‘q.'});return res.status(503).json({error:!apiId?'SMS.RU API kalit sozlanmagan.':'Sinov raqami +7 va 10 raqam formatida emas.'});};
  const trial=createSmsRuTrial({apiId,ownerPhone,secret:access,now,fetchImpl});
+ let aeroActive=null,aeroBusy=false,aeroSpent=false;
  let session=null,sent=false,callState=null,callBusy=false,lastCall=-Infinity,lastPoll=-Infinity;
  const mask=ownerPhone.slice(0,2)+'•••••••'+ownerPhone.slice(-3);
  const verify=token=>session&&session.until>now()&&typeof token==='string'&&equals(session.digest,hash(token).toString('hex'));
@@ -22,6 +23,21 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
    if(!response.ok)throw Error('provider network');
    return response.json();
   }
+  async function aeroRequest(path,params={}){
+   if(!aeroEmail||!aeroKey||!['balance','sign/list','tariffs','sms/list','sms/send','sms/status'].includes(path))throw Error('Aero configuration');
+   const basic=Buffer.from(String(aeroEmail).trim()+':'+String(aeroKey).trim()).toString('base64');
+   const url=new URL('https://gate.smsaero.ru/v2/'+path);
+   const options={method:path==='sms/send'?'POST':'GET',headers:{Authorization:'Basic '+basic,Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error'};
+   if(path==='sms/send'){options.headers['Content-Type']='application/x-www-form-urlencoded';options.body=new URLSearchParams(params);}
+   else for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
+   const response=await fetchImpl(url.toString(),options);
+   if(!response.ok)throw Error('SMS Aero HTTP '+response.status);
+   const data=await response.json();if(data?.success!==true)throw Error('SMS Aero rejected request');return data.data;
+  }
+  const parseAmount=x=>typeof x==='number'&&Number.isFinite(x)?x:typeof x==='string'&&/^\d+(?:\.\d+)?$/.test(x)?Number(x):null;
+  const grantMax=parseAmount(aeroMax),grantTime=Date.parse(aeroUntil||''),grantTag=typeof aeroGrant==='string'&&/^[A-Z0-9]{6}$/.test(aeroGrant)?aeroGrant:null;
+  const grantValid=()=>grantTag&&grantMax!==null&&grantMax>0&&grantMax<=50&&Number.isFinite(grantTime)&&grantTime>now()&&grantTime-now()<=30*60000;
+  const aeroDigest=(id,value)=>createHmac('sha256',access).update(id+':'+value).digest('hex');
   function issueSession(){
    const token=randomBytes(32).toString('base64url');session={digest:hash(token).toString('hex'),until:now()+86400000};
    return res.json({ok:true,phoneVerified:true,scope:'owner-test-only',token,maskedPhone:mask});
@@ -31,16 +47,16 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
     if(phone!==ownerPhone)return res.status(403).json({error:'Sinov faqat sozlangan raqam uchun.'});
     if(!aeroEmail||!aeroKey)return res.json({ok:false,stage:'configuration',emailConfigured:!!aeroEmail,keyConfigured:!!aeroKey});
     const basic=Buffer.from(String(aeroEmail).trim()+':'+String(aeroKey).trim()).toString('base64');
-    async function aeroRead(path){
-     try{if(!['balance','sign/list','tariffs'].includes(path))throw Error('not read-only');const response=await fetchImpl('https://gate.smsaero.ru/v2/'+path,{method:'GET',headers:{Authorization:'Basic '+basic,Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error'});if(!response.ok)return {httpStatus:response.status};return await response.json();}catch{return {networkFailure:true};}
+    async function aeroRead(path,params={}){
+     try{if(!['balance','sign/list','tariffs','sms/testsend'].includes(path))throw Error('not read-only or simulated');const u=new URL('https://gate.smsaero.ru/v2/'+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);const response=await fetchImpl(u.toString(),{method:'GET',headers:{Authorization:'Basic '+basic,Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error'});if(!response.ok)return {httpStatus:response.status};return await response.json();}catch{return {networkFailure:true};}
     }
     const balance=await aeroRead('balance');
     if(balance.success!==true)return res.json({ok:false,stage:'authorization',httpStatus:balance.httpStatus||null,networkFailure:!!balance.networkFailure});
-    const [signs,tariffs]=await Promise.all([aeroRead('sign/list'),aeroRead('tariffs')]);
+    const [signs,tariffs,simulated]=await Promise.all([aeroRead('sign/list'),aeroRead('tariffs'),aeroRead('sms/testsend',{number:ownerPhone.slice(1),text:'VibeGo: тест интеграции',sign:'SMS Aero'})]);
     const entries=Array.isArray(signs.data)?signs.data:Object.values(signs.data||{}).filter(x=>x&&typeof x.name==='string');
     const safeSigns=entries.slice(0,20).filter(x=>typeof x.name==='string').map(x=>({name:x.name.slice(0,30),active:Number(x.status)===1||x.extendStatus==='active'}));
-    const amount=balance.data?.balance;
-    return res.json({ok:signs.success===true,stage:'read_only',balance:typeof amount==='number'&&Number.isFinite(amount)?amount:typeof amount==='string'&&/^\d+(?:\.\d+)?$/.test(amount)?Number(amount):null,signs:safeSigns,signCount:Number.isFinite(Number(signs.data?.totalCount))?Number(signs.data.totalCount):safeSigns.length,freeSignTariffs:Object.fromEntries(Object.entries(tariffs.data?.['FREE SIGN']||{}).filter(([k,v])=>['MEGAFON','MTS','BEELINE','t2','OTHER'].includes(k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0)),liveSendEnabled:false});
+    const amount=balance.data?.balance;const simulatedItem=Array.isArray(simulated.data)?simulated.data[0]:simulated.data;
+    return res.json({ok:signs.success===true,stage:'read_only',balance:typeof amount==='number'&&Number.isFinite(amount)?amount:typeof amount==='string'&&/^\d+(?:\.\d+)?$/.test(amount)?Number(amount):null,signs:safeSigns,signCount:Number.isFinite(Number(signs.data?.totalCount))?Number(signs.data.totalCount):safeSigns.length,freeSignTariffs:Object.fromEntries(Object.entries(tariffs.data?.['FREE SIGN']||{}).filter(([k,v])=>/^[A-Za-z0-9 _-]{1,30}$/.test(k)&&parseAmount(v)!==null&&parseAmount(v)>=0).map(([k,v])=>[k,parseAmount(v)])),tariffSuccess:tariffs.success===true,channels:Object.keys(tariffs.data||{}).filter(x=>/^[A-Za-z0-9 _-]{1,30}$/.test(x)).slice(0,20),simulation:{ok:simulated.success===true,simulatedCost:parseAmount(simulatedItem?.cost),httpStatus:simulated.httpStatus||null,networkFailure:!!simulated.networkFailure},liveSendEnabled:false});
    }
    if(op==='call_begin'){
     if(phone!==ownerPhone)return res.status(403).json({error:'Sinov faqat egasining raqami uchun.'});
@@ -87,13 +103,46 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
    }
    if(op==='begin'){
     if(phone!==ownerPhone)return res.status(403).json({error:'SMS yopiq sinovi faqat sozlangan raqam uchun.'});
+    if(aeroEmail&&aeroKey){
+     if(!grantValid())return res.status(503).json({error:'SMS Aero jonli sinovi hali ruxsatlanmagan.'});
+     if(aeroSpent||aeroBusy)return res.status(429).json({error:'Bir martalik SMS sinovi ishlatilgan.'});
+     aeroBusy=true;
+     try{
+      const [balance,rates,history]=await Promise.all([aeroRequest('balance'),aeroRequest('tariffs'),aeroRequest('sms/list',{number:ownerPhone.slice(1)})]);
+      const values=Object.values(rates?.['FREE SIGN']||{}).map(parseAmount);
+      const costCeiling=values.length&&values.every(v=>v!==null&&v>=0)?Math.max(...values):null;
+      const available=parseAmount(balance?.balance);
+      if(costCeiling===null||costCeiling>grantMax||available===null||available<costCeiling)return res.status(402).json({error:'Tasdiqlangan SMS xarajati limiti yetarli emas.'});
+      const previous=Object.values(history||{}).find(x=>x&&typeof x.text==='string'&&x.text.includes('VibeGo '+grantTag+':'));
+      if(previous)return res.status(429).json({error:'Bu SMS sinovi avval ishlatilgan.'});
+      if(!grantValid())return res.status(410).json({error:'SMS sinov ruxsati tugadi.'});
+      aeroSpent=true;
+      const otp=String(randomInt(100000,1000000)),id=randomBytes(32).toString('base64url');
+      const message='VibeGo '+grantTag+': код '+otp+'. Никому не сообщайте.';
+      const result=await aeroRequest('sms/send',{number:ownerPhone.slice(1),text:message,sign:'SMS Aero'});
+      const item=Array.isArray(result)?result[0]:result;
+      if(!item||!Number.isInteger(Number(item.id))||Number(item.id)<=0||![0,1,3,4,8].includes(Number(item.status)))return res.status(502).json({error:'SMS Aero yuborishni qabul qilmadi.'});
+      aeroActive={challenge:id,digest:aeroDigest(id,otp),smsId:Number(item.id),until:now()+600000,attempts:0};
+      return res.json({ok:true,challenge:id,expiresIn:600});
+     }catch{return res.status(502).json({error:'SMS Aero so‘rovini yakunlab bo‘lmadi. Takroriy jo‘natish bloklandi.'});}
+     finally{aeroBusy=false;}
+    }
     if(sent)return res.status(429).json({error:'Bir martalik SMS sinovi ishlatilgan.'});
     const result=await trial.begin({phone});sent=true;return res.json({ok:true,...result});
    }
+   if(op==='aero_status'){
+    if(!aeroActive||!equals(challenge,aeroActive.challenge))return res.status(401).json({error:'Sinov topilmadi.'});
+    const data=await aeroRequest('sms/status',{id:aeroActive.smsId});return res.json({ok:true,status:Number(data?.status),cost:parseAmount(data?.cost)});
+   }
    if(op==='finish'){
+    if(aeroActive&&equals(challenge,aeroActive.challenge)){
+     if(aeroActive.until<=now()||aeroActive.attempts>=5)return res.status(400).json({error:'Kod tasdiqlanmadi.'});
+     aeroActive.attempts++;if(typeof code!=='string'||!/^\d{6}$/.test(code)||!equals(aeroDigest(challenge,code),aeroActive.digest))return res.status(400).json({error:'Kod tasdiqlanmadi.'});
+     aeroActive=null;return issueSession();
+    }
+    if(aeroEmail&&aeroKey)return res.status(400).json({error:'Kod tasdiqlanmadi.'});
     trial.finish({challenge,code});
-    const token=randomBytes(32).toString('base64url');session={digest:hash(token).toString('hex'),until:now()+86400000};
-    return res.json({ok:true,phoneVerified:true,scope:'owner-test-only',token,maskedPhone:mask});
+    return issueSession();
    }
    if(op==='session'&&verify(token))return res.json({ok:true,phoneVerified:true,scope:'owner-test-only',maskedPhone:mask});
    if(op==='revoke'&&verify(token)){session=null;return res.json({ok:true});}
