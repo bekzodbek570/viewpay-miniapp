@@ -123,6 +123,20 @@ function directPut(url,body,signal,onProgress){
    req.send(body);
  });
 }
+async function reelsPage(target,token){
+ heading(target,'Reels','Yangi videolarni ko‘rib chiqing va faqat ruxsatli kontentni e’lon qiling.');
+ const data=await send('/admin-app/api/reels','list');if(token!==run)return;
+ target.append(el('p',Math.round(data.used/1000000)+' / '+Math.round(data.quota/1000000)+' MB','meta'));
+ if(!data.items.length)target.append(el('p','Hali videolar yo‘q.'));
+ for(const r of data.items){
+  const c=el('section',undefined,'card');c.append(el('h3',r.title),el('p',r.author+' · '+r.seconds+' s · '+r.status),el('p','Shikoyatlar: '+r.reports.length));
+  for(const reason of r.reports)c.append(el('p',reason,'meta'));
+  const viewer=el('video');viewer.controls=true;viewer.playsInline=true;viewer.hidden=true;viewer.style.maxWidth='100%';viewer.style.maxHeight='420px';c.append(viewer);
+  if(r.status!=='removing'){c.append(control('Videoni ko‘rish',async()=>{const p=await send('/admin-app/api/reels','play',{id:r.id});if(token!==run||!safeUrl(p.url))return;viewer.src=p.url;viewer.hidden=false;await viewer.play().catch(()=>{});}));
+   c.append(control(r.status==='published'?'Yashirish':'Tasdiqlash',async()=>{if(r.status!=='published'&&!confirm('Video kontenti va mualliflik huquqini tekshirdingizmi?'))return;await send('/admin-app/api/reels',r.status==='published'?'hide':'approve',{id:r.id});await show('reels');}));}
+  c.append(control('O‘chirish',async()=>{if(!confirm('Reels videosini o‘chirasizmi?'))return;await send('/admin-app/api/reels','remove',{id:r.id});await show('reels');}));target.append(c);
+ }
+}
 async function filmsPage(target,token){
  heading(target,'Kinolar','Videoni telefondan yuklang. Qoralama faqat sizga ko‘rinadi.');
  const data=await send('/admin-app/api/films','list');
@@ -449,6 +463,7 @@ async function show(tab){
     else if(tab==='support'){const m=await import('/web/support.js');if(token===run)await m.mountSupport(content,account,()=>{},{admin:true,isCurrent:()=>token===run,call:(action,extra)=>send('/admin-app/api/support',action,extra)});}
     else if(tab==='users')await usersPage(content,token);
     else if(tab==='films')await filmsPage(content,token);
+    else if(tab==='reels')await reelsPage(content,token);
     else if(tab==='premium')await premiumPage(content,token);
     if(token===run)status('');
   }catch(e){if(token===run){status(e.message||'Bo‘lim ochilmadi.');content.append(button('Qayta urinish',()=>show(tab)));}}

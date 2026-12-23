@@ -6,7 +6,7 @@ const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent',year:'nume
 const metered=new Map([['home','Bosh sahifa'],...websiteServices.map(([key,label])=>[key,label])]);
 const controlled=new Map(websiteServices.filter(([key])=>!['support','settings','premium','invite'].includes(key)).map(([key,label])=>[key,label]));
 const targets={
- '/api/site-films':'videos','/api/youtube':'videos','/api/serial-media':'serials','/api/tv':'tv',
+ '/api/site-reels':'reels','/api/voice':'suhbat','/api/site-films':'videos','/api/youtube':'videos','/api/serial-media':'serials','/api/tv':'tv',
  '/api/dictionary':'dictionary','/api/ai':'ai','/api/ai-chat':'ai','/api/life':'life','/api/school':'school',
  '/api/talaba-export':'talaba','/api/vibe-chat':'call','/api/dating':'dating','/api/stories':'stories','/api/site-live':'live'
 };

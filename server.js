@@ -76,6 +76,7 @@ app.use("/api/site-live-push",express.json({limit:"6kb"}));
 app.use("/api/stories",express.json({limit:"4300kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
 app.use("/api/site-feed",express.json({limit:"1450kb"}));
+app.use("/api/site-reels",express.json({limit:"5500kb"}));
 app.use("/api/site",express.json({limit:"18kb"}));
 app.use("/api/vibe-chat",express.json({limit:"4300kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));

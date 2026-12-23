@@ -1448,104 +1448,56 @@ async function loadPrayer(){
  }finally{clearTimeout(timeout)}
  try{prayerNotifyCheck()}catch(e){console.warn('Prayer notification',e)}
 }
-// Reels: vertikal video tasmasi. Server manzilini (VIDEO_FEED_URL) to‘ldirsangiz, videolar serverdan keladi.
-const REELS_API_URL='https://YOUR-PROJECT.supabase.co/functions/v1/reels';
-let reelsItems=[];
-async function loadReels(){
- if(REELS_API_URL.includes('YOUR-PROJECT')){renderReels();return}
- try{
-  const r=await fetch(REELS_API_URL);
-  const j=await r.json();
-  reelsItems=(j.items||[]).map(x=>({id:x.id,url:x.url,title:x.title||'',author:x.author||''}));
-  renderReels();
- }catch(e){renderReels();toast('Videolar yuklanmadi')}
+// Shared, moderated short-video catalog for website, Telegram and native Android.
+let reelsItems=[],reelMode='latest',reelTurn=0;
+async function reelApi(action,extra={}){const initData=await getTelegramInitData();const r=await fetch('/api/site-reels',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,initData,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error||'Reels ulanmadi.');return j;}
+function rlEl(tag,value,cls){const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n}
+async function loadReels(mode='latest'){
+ const turn=++reelTurn;reelMode=mode;const box=document.getElementById('reelsFeed');if(!box)return;box.replaceChildren(rlEl('div','Yuklanmoqda…','rl-empty'));
+ try{const j=await reelApi('list',{mode});if(turn!==reelTurn)return;reelsItems=j.items||[];renderReels();}catch(e){if(turn!==reelTurn)return;box.replaceChildren(rlEl('div',e.message||'Reels ulanmadi.','rl-empty'));}
 }
-function reelsAddLocal(input){
- Array.from(input.files||[]).forEach(f=>{
-  reelsItems.push({id:'l'+Date.now()+Math.random(),url:URL.createObjectURL(f),title:f.name.replace(/\.[^.]+$/,''),author:'siz'});
- });
- input.value='';
- renderReels();
+async function reelsUpload(file){
+ if(!file||file.size>4000000||file.type!=='video/mp4')return toast('MP4 video, 4 MB gacha tanlang.');
+ const title=prompt('Video nomi',file.name?.replace(/\.[^.]+$/,'')||'Yangi video');if(!title?.trim())return;
+ if(!confirm('Bu videoni joylash huquqingiz borligini tasdiqlaysizmi? Moderator tekshiruvidan keyin e’lon qilinadi.'))return;
+ try{const data=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=no;reader.readAsDataURL(file)});await reelApi('publish',{title:title.trim(),data,rights:true});toast('Video tekshiruvga yuborildi.');await loadReels('mine');}catch(e){toast(e.message||'Video yuklanmadi.');}
 }
+function reelsAddLocal(input){const file=input.files?.[0];input.value='';if(file)reelsUpload(file);}
 function renderReels(){
- const box=document.getElementById('reelsFeed');if(!box)return;
- box.innerHTML='';
- if(!reelsItems.length){
-  box.innerHTML='<div class="rl-empty"><p>Hali videolar yo‘q.<br>Pastdagi + tugmasi bilan video qo‘shing.</p></div>';
-  return;
+ const box=document.getElementById('reelsFeed');if(!box)return;if(window.reelsIO)window.reelsIO.disconnect();box.querySelectorAll('video').forEach(v=>v.pause());box.replaceChildren();
+ if(!reelsItems.length){box.append(rlEl('div',reelMode==='mine'?'Hali videolaringiz yo‘q. + tugmasidan MP4 yuklang.':reelMode==='saved'?'Saqlangan videolar yo‘q.':'Hali tasdiqlangan videolar yo‘q.','rl-empty'));return;}
+ for(const it of reelsItems){
+  const c=rlEl('article',null,'rl-item');const video=rlEl('video');video.playsInline=true;video.loop=true;video.muted=true;video.preload='none';c.append(video);
+  const info=rlEl('div',null,'rl-info');info.append(rlEl('b',it.author),rlEl('small',it.title),rlEl('p',it.status==='published'?it.seconds+' s':'Moderator tekshiruvida'));c.append(info);
+  const side=rlEl('div',null,'rl-side');const button=(text,fn)=>{const b=rlEl('button',text,'rl-btn');b.type='button';b.onclick=async ev=>{ev.stopPropagation();if(b.disabled)return;b.disabled=true;try{await fn(b);}catch(e){toast(e.message||'Amal bajarilmadi.');}finally{b.disabled=false;}};side.append(b);return b;};
+  let url=null,busy=false;
+  async function play(){if(busy)return;if(!url){busy=true;try{url=(await reelApi('play',{id:it.id})).url;if(c.isConnected)video.src=url;}finally{busy=false;}}if(c.isConnected)await video.play().catch(()=>{});}
+  button('▶',async()=>{if(video.paused)await play();else video.pause();});
+  if(it.status==='published'){
+   button((it.liked?'♥ ':'♡ ')+it.likes,async b=>{const x=(await reelApi('like',{id:it.id,active:!it.liked})).item;it.liked=x.liked;it.likes=x.likes;b.textContent=(it.liked?'♥ ':'♡ ')+it.likes;});
+   const comments=button('💬 '+it.comments,()=>vpOpenComments(it.id,c));comments.classList.add('rl-cmtcnt');
+   button(it.saved?'🔖':'♧',async b=>{const x=(await reelApi('save',{id:it.id,active:!it.saved})).item;it.saved=x.saved;b.textContent=it.saved?'🔖':'♧';if(reelMode==='saved'&&!it.saved)await loadReels('saved');});
+   button('↗',async()=>{const share={title:it.title,url:location.origin+'/sayt/reels'};if(navigator.share)await navigator.share(share);else await navigator.clipboard.writeText(share.url);});
+   button('⚑',async()=>{const reason=prompt('Shikoyat sababi');if(reason?.trim()){await reelApi('report',{id:it.id,reason});toast('Shikoyat yuborildi.');}});
+  }
+  if(it.mine)button('✕',async()=>{if(confirm('Videoni o‘chirasizmi?')){await reelApi('remove',{id:it.id});await loadReels(reelMode);}});
+  c.append(side);c.playReel=play;video.onclick=()=>{video.muted=!video.muted;play().catch(e=>toast(e.message));};box.append(c);
  }
- reelsItems.forEach(it=>{
-  const s=document.createElement('div');s.className='rl-item';
-  s.innerHTML='<video playsinline loop muted preload="metadata"></video>'+'<div class="rl-info"><div class="rl-user"><span class="rl-av">👤</span><b></b><span class="rl-follow">Obuna</span></div><small></small><div class="rl-tags"></div><div class="rl-sound">🎵 <span></span></div></div>'+'<div class="rl-disc"></div><div class="rl-side"><button type="button" class="rl-btn rl-like" aria-label="Yoqdi">❤️</button><span class="rl-cnt rl-likecnt">0</span>'+'<button type="button" class="rl-btn rl-comment" aria-label="Izoh">💬</button><span class="rl-cnt rl-cmtcnt">0</span>'+'<button type="button" class="rl-btn rl-save" aria-label="Saqlash">🔖</button><span class="rl-cnt rl-savecnt">Saqlash</span>'+'<button type="button" class="rl-btn rl-share" aria-label="Ulashish">↗</button><span class="rl-cnt">Ulashish</span></div>'+'<div class="rl-progress"><span></span></div>';
-  const v=s.querySelector('video');v.src=it.url;
-  s.querySelector('b').textContent='@'+(it.author||'foydalanuvchi');
-  s.querySelector('small').textContent=it.title;
-  s.querySelector('.rl-tags').textContent=(it.tags||'#vibego #video #uzbekistan');
-  s.querySelector('.rl-sound span').textContent=(it.author||'foydalanuvchi')+' · Original ovoz';
-  const lk=s.querySelector('.rl-like'),lc=s.querySelector('.rl-likecnt');let liked=false,likes=0;
-  lk.onclick=ev=>{ev.stopPropagation();liked=!liked;likes+=liked?1:-1;lk.classList.toggle('on',liked);lc.textContent=likes};
-  s.querySelector('.rl-comment').onclick=ev=>{ev.stopPropagation();vpOpenComments(it.id,s)};
-  const sv=s.querySelector('.rl-save'),svc=s.querySelector('.rl-savecnt');let saved=false;
-  sv.onclick=ev=>{ev.stopPropagation();saved=!saved;sv.classList.toggle('on',saved);svc.textContent=saved?'Saqlandi':'Saqlash'};
-  vpRefreshCmtCount(it.id,s);
-  v.addEventListener('timeupdate',()=>{const pr=s.querySelector('.rl-progress span');if(v.duration)pr.style.width=(v.currentTime/v.duration*100)+'%'});
-  s.querySelector('.rl-follow').onclick=ev=>{ev.stopPropagation();ev.currentTarget.textContent=ev.currentTarget.textContent==='Obuna'?'Obuna bo‘lingan':'Obuna'};
-  s.querySelector('.rl-share').onclick=ev=>{ev.stopPropagation();toast('Ulashish tez orada')};
-  s.onclick=()=>{v.muted=!v.muted;v.play().catch(()=>{})};
-  box.append(s);
- });
  observeReels();
 }
-// Izohlar: hozircha telefonda saqlanadi, serverga ulanganda umumiy bo‘ladi
 let vpCmtVideoId=null,vpCmtCard=null;
-function vpCmtKey(id){return 'vpCmt:'+id}
-function vpGetComments(id){try{return JSON.parse(localStorage.getItem(vpCmtKey(id))||'[]')}catch(e){return []}}
-function vpSaveComments(id,arr){try{localStorage.setItem(vpCmtKey(id),JSON.stringify(arr))}catch(e){}}
-function vpRefreshCmtCount(id,card){
- const c=card?.querySelector('.rl-cmtcnt');if(c)c.textContent=vpGetComments(id).length;
+async function vpOpenComments(id,card){vpCmtVideoId=id;vpCmtCard=card;document.getElementById('vpCmt').style.display='flex';await renderComments();}
+function vpCloseComments(){vpCmtVideoId=null;vpCmtCard=null;document.getElementById('vpCmt').style.display='none'}
+async function renderComments(){
+ const id=vpCmtVideoId,list=document.getElementById('vpCmtList');if(!id)return;list.replaceChildren(rlEl('div','Yuklanmoqda…','vp-cmt-empty'));
+ try{const {comments}=await reelApi('comments',{id});if(id!==vpCmtVideoId)return;list.replaceChildren();document.getElementById('vpCmtTitle').textContent='Izohlar ('+comments.length+')';const count=vpCmtCard?.querySelector('.rl-cmtcnt');if(count)count.textContent='💬 '+comments.length;
+ if(!comments.length)list.append(rlEl('div','Hali izoh yo‘q.','vp-cmt-empty'));
+ for(const c of comments){const row=rlEl('div',null,'vp-cmt'),b=rlEl('div',null,'vp-cmt-body');b.append(rlEl('b',c.name),rlEl('span',c.text));row.append(b);if(c.mine){const del=rlEl('button','✕');del.onclick=async()=>{try{await reelApi('remove-comment',{id,commentId:c.id});await renderComments();}catch(e){toast(e.message);}};row.append(del);}list.append(row);}
+ }catch(e){if(id===vpCmtVideoId)list.replaceChildren(rlEl('div',e.message,'vp-cmt-empty'));}
 }
-function vpOpenComments(id,card){
- vpCmtVideoId=id;vpCmtCard=card;
- document.getElementById('vpCmt').style.display='flex';
- renderComments();
- setTimeout(()=>document.getElementById('vpCmtInput').focus(),80);
-}
-function vpCloseComments(){document.getElementById('vpCmt').style.display='none'}
-function renderComments(){
- const list=document.getElementById('vpCmtList');list.innerHTML='';
- const arr=vpGetComments(vpCmtVideoId);
- document.getElementById('vpCmtTitle').textContent='Izohlar ('+arr.length+')';
- if(!arr.length){list.innerHTML='<div class="vp-cmt-empty">Hali izoh yo‘q. Birinchi bo‘lib yozing.</div>';return}
- arr.forEach(c=>{
-  const row=document.createElement('div');row.className='vp-cmt';
-  const av=document.createElement('span');av.className='vp-cmt-av';av.textContent='👤';
-  const body=document.createElement('div');body.className='vp-cmt-body';
-  const who=document.createElement('b');who.textContent=c.who||'Foydalanuvchi';
-  const txt=document.createElement('span');txt.textContent=c.text;
-  body.append(who,txt);row.append(av,body);list.append(row);
- });
-}
-function vpAddComment(){
- const inp=document.getElementById('vpCmtInput');
- const text=inp.value.trim();
- if(text.length<1)return toast('Izoh yozing');
- const arr=vpGetComments(vpCmtVideoId);
- arr.push({who:'siz',text,at:Date.now()});
- vpSaveComments(vpCmtVideoId,arr);
- inp.value='';
- renderComments();
- vpRefreshCmtCount(vpCmtVideoId,vpCmtCard);
-}
+async function vpAddComment(){const id=vpCmtVideoId,input=document.getElementById('vpCmtInput'),text=input.value.trim();if(!id||!text||text.length>180)return toast('1–180 belgili izoh yozing.');try{await reelApi('comment',{id,text});input.value='';await renderComments();}catch(e){toast(e.message);}}
 function observeReels(){
- const box=document.getElementById('reelsFeed');if(!box)return;
- if(window.reelsIO)window.reelsIO.disconnect();
- window.reelsIO=new IntersectionObserver(es=>{
-  es.forEach(e=>{
-   const v=e.target.querySelector('video');
-   if(e.isIntersecting&&e.intersectionRatio>=0.6){v.play().catch(()=>{})}else{v.pause()}
-  });
- },{root:box,threshold:[0.6]});
- box.querySelectorAll('.rl-item').forEach(el=>window.reelsIO.observe(el));
+ const box=document.getElementById('reelsFeed');if(!box)return;if(window.reelsIO)window.reelsIO.disconnect();window.reelsIO=new IntersectionObserver(es=>{for(const e of es){const v=e.target.querySelector('video');if(e.isIntersecting&&e.intersectionRatio>=0.6)e.target.playReel?.().catch(()=>{});else v?.pause();}},{root:box,threshold:[.6]});box.querySelectorAll('.rl-item').forEach(el=>window.reelsIO.observe(el));
 }
 // Gmail (Google) bilan kirish. Google Client ID ni to‘ldiring.
 const GOOGLE_CLIENT_ID='YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
@@ -1736,10 +1688,7 @@ function vpRecToggle(){
   document.getElementById('vpRecBtn').classList.remove('rec');
   const blob=new Blob(vpChunks,{type:vpRecorder.mimeType||'video/webm'});
   if(blob.size>0){
-   reelsItems.unshift({id:'c'+Date.now(),url:URL.createObjectURL(blob),title:'Yangi video',author:'siz'});
-   toast('Video saqlandi ✓');
-   vpCamClose();
-   go('reels');renderReels();
+   vpCamClose();go('reels');if(blob.type.startsWith('video/mp4'))reelsUpload(new File([blob],'video.mp4',{type:'video/mp4'}));else toast('4 MB gacha MP4 faylni galereyadan tanlang.');
   }
  };
  vpRecorder.start();
@@ -1832,7 +1781,7 @@ function vpOpenLang(){
  m.classList.add('open');
 }
 function vpCloseLang(){document.getElementById('vpLangModal')?.classList.remove('open')}
-function openReelsProfile(){
+function openReelsProfile(){go('reels');loadReels('mine');return;
  vpRequireLogin(()=>{go('reelsProfile');renderReelsProfile();renderGoogleRow();});
 }
 document.getElementById('ustaForm').addEventListener('input',()=>document.getElementById('ustaReady').hidden=true);
@@ -5116,7 +5065,7 @@ header .brand-ic{width:30px!important;height:34px!important;filter:drop-shadow(0
 
 <section class="page" id="tv" aria-label="Onlayn TV">Kanallar yuklanmoqda…</section>
 <section class="page" id="namoz"><div class="nm-top"><h1>🕌 Namoz vaqtlari</h1><p id="prayerDate">Shahringizni tanlang</p></div><input type="hidden" id="prayerCountry" value="uz"><div class="nm-countries" id="prayerCountryBtns"></div><select id="prayerCity" class="nm-city" onchange="loadPrayer()"></select><div class="qb-box"><div class="qb-arrow" id="qbArrow">🕋</div><div class="qb-txt"><b>Qibla yo‘nalishi</b><small id="qbText">Yoqing va telefonni tekis tuting</small></div><button type="button" class="qb-btn" id="qbBtn" onclick="qiblaStart()">Yoqish</button></div><button type="button" class="nm-notify" id="nmNotifyBtn" onclick="prayerNotifyToggle()">🔔 Namoz eslatmasi: o‘chiq</button><div id="prayerNext" aria-live="polite" class="nm-next"></div><div id="prayerBox" class="nm-grid"></div></section>
-<section class="page" id="reels"><div class="rl-head"><div class="rl-tabs"><span>Obunalar</span><b>Tavsiya</b><span>Yaqin</span></div><button type="button" class="rl-search" onclick="toast('Qidiruv tez orada')" aria-label="Qidirish">🔍</button></div><div id="reelsFeed" class="rl-feed"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="toast('Yaqin videolar tez orada')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" onclick="openReelsProfile()"><b>👤</b>Profil</button></nav><input id="reelsPick" type="file" accept="video/*" multiple hidden onchange="reelsAddLocal(this)"></section>
+<section class="page" id="reels"><div class="rl-head"><div class="rl-tabs"><button type="button" onclick="loadReels('saved')">Saqlangan</button><button type="button" onclick="loadReels('latest')">Tavsiya</button><button type="button" onclick="loadReels('mine')">Mening videolarim</button></div><button type="button" class="rl-search" onclick="loadReels(reelMode)" aria-label="Yangilash">↻</button></div><div id="reelsFeed" class="rl-feed"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="loadReels('latest')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="document.getElementById('reelsPick').click()" aria-label="MP4 video yuklash"><span>+</span></button><button type="button" onclick="loadReels('saved')"><b>🔖</b>Saqlangan</button><button type="button" onclick="loadReels('mine')"><b>👤</b>Videolarim</button></nav><input id="reelsPick" type="file" accept="video/mp4" hidden onchange="reelsAddLocal(this)"></section>
 <section class="page" id="reelsProfile"><div class="rp-top"><button type="button" class="rl-back" onclick="go('reels')" aria-label="Orqaga">←</button><div class="rp-icons"><button type="button" onclick="datingEditProfile()" aria-label="Tahrirlash">✏️</button><button type="button" onclick="vpOpenSupport()" aria-label="Yordam">💬</button><button type="button" onclick="vpOpenLang()" aria-label="Til">🌐</button></div></div><div class="rp-user"><div class="rp-av" id="rpAvatar">👤</div><div class="rp-meta"><b id="rpName">Foydalanuvchi</b><small id="rpHandle">@profil</small></div></div><div class="rp-stats"><div><b id="rpVideos">0</b><small>Videolar</small></div><div><b>0</b><small>Obunachi</small></div><div><b>0</b><small>Like</small></div></div><div id="rpGoogle" class="rp-google"></div><p class="rp-bio" id="rpBio">Bio qo‘shilmagan</p><div class="rp-btns"><button type="button" class="rp-btn" onclick="datingEditProfile()">Tahrirlash</button><button type="button" class="rp-btn" onclick="rpShare()">Ulashish</button></div><div class="rp-tabs"><button type="button" class="rp-tab on" data-t="videos" onclick="rpTab('videos',this)">▦</button><button type="button" class="rp-tab" data-t="private" onclick="rpTab('private',this)">🔒</button><button type="button" class="rp-tab" data-t="liked" onclick="rpTab('liked',this)">❤</button><button type="button" class="rp-tab" data-t="saved" onclick="rpTab('saved',this)">🔖</button></div><div id="rpGrid" class="rp-grid"></div><nav class="rl-nav"><button type="button" onclick="go('home')"><b>🏠</b>Bosh sahifa</button><button type="button" onclick="go('reels')"><b>🧭</b>Qiziqarli</button><button type="button" class="rl-plus" onclick="vpOpenCamera()" aria-label="Kamera"><span>+</span></button><button type="button" onclick="go('dating');datingTab('matches')"><b>💬</b>Xabarlar</button><button type="button" class="rp-active"><b>👤</b>Profil</button></nav></section>
 <div id="vpAuth" class="vp-modal vp-reg-wrap"><div class="vp-reg"><div class="vp-reg-top"><button type="button" class="vp-reg-ic" onclick="toast('Yordam: telefon raqami yoki Gmail bilan kiring')" aria-label="Yordam">?</button><button type="button" class="vp-reg-ic" onclick="vpAuthClose()" aria-label="Yopish">✕</button></div><h1 class="vp-reg-title" id="vpAuthTitle">VibeGo’da ro‘yxatdan o‘ting</h1><div id="vpAuthMethods" class="vp-reg-methods"><button type="button" class="vp-reg-main" onclick="vpPhoneStart()">📱 Telefon raqami bilan davom etish</button><div class="vp-reg-or"><span>yoki</span></div><button type="button" class="vp-reg-alt" onclick="vpGoogleSignIn()"><span class="vp-reg-g">G</span>Gmail bilan davom etish</button></div><div id="vpAuthPhone" style="display:none" class="vp-reg-methods"><p class="vp-reg-hint">Telefon raqamingizni kiriting. Unga 6 xonali kod yuboramiz.</p><input id="vpPhoneInput" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" class="vp-reg-input"><button type="button" class="vp-reg-main" onclick="vpPhoneSend()">Kod yuborish</button></div><div id="vpAuthCode" style="display:none" class="vp-reg-methods"><p class="vp-reg-hint">Telefoningizga kelgan 6 xonali kodni kiriting.</p><input id="vpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="------" class="vp-reg-input vp-reg-code"><button type="button" class="vp-reg-main" onclick="vpPhoneVerify()">Tasdiqlash</button></div><p class="vp-reg-legal">Davom etish orqali siz <a href="#" onclick="event.preventDefault();toast('Foydalanish shartlari tez orada')">Foydalanish shartlari</a> va <a href="#" onclick="event.preventDefault();toast('Maxfiylik siyosati tez orada')">Maxfiylik siyosati</a>ga rozilik bildirasiz.</p><div class="vp-reg-foot">Akkauntingiz bormi? <b onclick="vpAuthOpenLogin()">Kirish</b></div></div></div></div>
 <div id="vpPlus" class="vp-modal"><div class="vp-modal-box"><div class="vp-modal-head"><b>Yangi qo‘shish</b><button type="button" class="vp-modal-x" onclick="document.getElementById('vpPlus').classList.remove('open')" aria-label="Yopish">✕</button></div><div class="vp-auth-methods"><button type="button" class="vp-auth-btn" onclick="vpPickVideo()">🎞 Video yuklash</button><button type="button" class="vp-auth-btn" id="vpLiveBtn" onclick="vpLiveStart()">🔴 Jonli efir <small id="vpLiveNote" style="font-weight:400;color:#8a7f76"></small></button></div></div></div><div id="vpLive" style="display:none;position:fixed;inset:0;z-index:300;background:#000;color:#fff;flex-direction:column"><video id="vpLiveVideo" autoplay muted playsinline style="flex:1;width:100%;object-fit:cover;background:#000"></video><div style="padding:12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><input id="vpLiveTitle" maxlength="80" placeholder="Efir sarlavhasi" style="flex:1;border-radius:12px;border:0;padding:10px;font-size:14px"><button type="button" class="btn" style="background:#c5221f" onclick="vpLiveEnd()">Tugatish</button></div><div id="vpLiveStatus" style="padding:0 12px 14px;font-size:12px;color:#cfd8d3"></div></div>
