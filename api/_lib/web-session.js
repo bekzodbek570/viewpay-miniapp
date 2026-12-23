@@ -391,7 +391,9 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       if(active.provider!=='google'||!diditSandbox.enabled(active.user.id,active.diditSandboxOwner===true))return fail(403,'Didit sinovi faqat tasdiqlangan sinov hisobida mavjud.');
       if(!limit('didit-test:'+active.user.id,action==='didit-test-start'?5:15,60000))return fail(429,'Biroz kutib qayta urinib ko‘ring.');
       if(action==='didit-test-start'&&req.body?.consent!==true)return fail(400,'Sinovga rozilik bering.');
-      const result=action==='didit-test-start'?await diditSandbox.start(active.user.id,true,active.diditSandboxOwner===true):await diditSandbox.status(active.user.id,active.diditSandboxOwner===true);
+      const country=req.body?.country??null;
+      if(action==='didit-test-start'&&country!==null&&(typeof country!=='string'||!/^[A-Z]{3}$/.test(country)))return fail(400,'Davlat kodi noto‘g‘ri.');
+      const result=action==='didit-test-start'?await diditSandbox.start(active.user.id,true,active.diditSandboxOwner===true,country):await diditSandbox.status(active.user.id,active.diditSandboxOwner===true);
       return res.json({ok:true,sandbox:true,...result});
     }
     if(action==='identity-status'){
