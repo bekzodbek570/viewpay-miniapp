@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js';
 import {verifyTelegramInitData} from './telegram-auth.js';
 import {configuredProviders,experientialChat} from './_lib/experiential.js';
 import {createChannelStore} from './_lib/channel-store.js';
-import {today,dayKey,eventOf,play,RuleError,cities,names,gardenCounts,gardens} from '../web/life-game.js';
+import {today,dayKey,eventOf,play,RuleError,cities,names,gardenCounts,gardens,tasks,challenges,quizVersion,professions,market,lesson,bonusReady} from '../web/life-game.js';
 
 const secret=()=> (process.env.TELEGRAM_BOT_TOKEN||process.env.BOT_TOKEN||'').trim();
 const digest=(token,value)=>createHmac('sha256',token).update('vibe-life/v1/'+value).digest('hex');
@@ -131,7 +131,7 @@ export function makeLife({storage=connect,token=secret,clock=Date.now,generate=s
         const saved=key?await get(zone):{};
         const player=today(saved[key]||null,day);
         const snapshot=p=>({day,player:p,alias:p?alias(key,p):null,
-          code:p?.duel!==undefined?invite(t,day,key):null});
+          code:p?.duel!==undefined?invite(t,day,key):null,...(req.siteNative&&p?{nativeGame:{quizVersion,tasks:[...tasks(p),...professions.map((_,i)=>lesson(i)).filter((_,i)=>!p.known.includes(i))].map(task=>({...task,questions:challenges(p,task.id)})),market,gardens,bonusReady:bonusReady(p)}}:{})});
         if(action==='city')return {day,world:overview(await city(),key,player)};
         if(action==='load')return snapshot(player);
         if(!move||typeof move.type!=='string')throw new RuleError('Amal topilmadi.');

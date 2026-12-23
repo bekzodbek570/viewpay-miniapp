@@ -107,3 +107,10 @@ test('AI explanation only receives known incorrect answers and no profile data',
   assert.ok(prompts[0].includes(quiz[0].explanation));
   assert.doesNotMatch(prompts[0],/IGNORE_ME|PRIVATE|123456789/);
 });
+test('Native quiz uses the same canonical questions as the website; login and grade/subject checks apply',async()=>{
+ const {post}=fixture(),req={action:'questions',grade,subject:'daily',round:0,initData};
+ assert.equal((await post({...req,initData:''})).code,401);
+ assert.equal((await post({...req,grade:12})).code,400);
+ assert.equal((await post({...req,round:1})).code,400);
+ const res=await post(req);assert.equal(res.code,200);assert.deepEqual(res.data.questions,quiz);assert.equal(res.data.date,date);
+});

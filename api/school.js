@@ -77,7 +77,7 @@ export function makeSchool({storage=activeStore(),explain=aiExplain,clock=Date.n
     const fail=(status,error)=>res.status(status).json({error});
     if(req.method!=='POST')return fail(405,'POST kerak.');
     const {action,initData,date,grade,subject,round=0,answers,index,pick}=req.body||{};
-    if(!['submit','board','explain'].includes(action))return fail(400,'Amal topilmadi.');
+    if(!['submit','board','explain','questions'].includes(action))return fail(400,'Amal topilmadi.');
     const secret=token();
     const account=req.siteActive?.()?req.siteViewer:initData&&verifyTelegramInitData(initData,secret);
     if((action!=='board'||initData)&&!account)return fail(401,'Saytga qayta kiring yoki botni qayta oching.');
@@ -85,9 +85,12 @@ export function makeSchool({storage=activeStore(),explain=aiExplain,clock=Date.n
     const key=account?createHmac('sha256',secret).update('school/'+week+'/'+account.id).digest('hex').slice(0,16):null;
     const invalid=()=>fail(400,'Savol yoki javoblar mos kelmadi. Mashqni qayta oching.');
     if(action!=='board'){
-      if(date!==day)return fail(409,'Yangi kun boshlandi. Bugungi mashqni oching.');
+      if(action!=='questions'&&date!==day)return fail(409,'Yangi kun boshlandi. Bugungi mashqni oching.');
       if(!validGrade(grade)||!Number.isInteger(round)||round<0||round>1e6||(subject==='daily'&&round!==0)||
         !(subject==='daily'||available(grade).some(s=>s.id===subject)))return invalid();
+    }
+    if(action==='questions'){
+      return res.json({date:day,grade,subject,round,questions:questions({date:day,grade,subject,round})});
     }
     if(action==='explain'){
       if(!Number.isInteger(index)||index<0||index>=10||!choice(pick))return invalid();

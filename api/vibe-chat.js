@@ -5,6 +5,7 @@ import {createMessages,Notice,publicCard} from './_lib/direct-messages.js';
 import {createDirectPermissions} from './_lib/direct-permissions.js';
 import {createDirectSettings} from './_lib/direct-settings.js';
 import {createTurnIceProvider} from './_lib/call-turn.js';
+import {createNativePush} from './_lib/native-push.js';
 
 const emit=(client,data)=>{
   if(client?.ws.readyState===1&&client.active())client.ws.send(JSON.stringify(data));
@@ -13,7 +14,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
-export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider()}={}){
+export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider(),nativePush=createNativePush({open})}={}){
   const messages=createMessages(open),permissions=createDirectPermissions(open),preferences=createDirectSettings(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
@@ -59,6 +60,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const result=await messages.fileFinish(client.me,peer,nonce);
       const [sender,recipient]=await Promise.all([card(client.me),card(peer)]);
       broadcast(peer.id,{event:'message',packet:result,peer:sender});
+      if(!sockets(peer.id).some(s=>s.native))nativePush.notify(peer,'file').catch(()=>{});
       broadcast(client.me.id,{event:'message',packet:result,peer:recipient});
       return res.json({packet:result});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}finally{limit.active--}
@@ -84,7 +86,8 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
-    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','open','older','send','read-receipt','profile','ring','accept','end','relay'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
+    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','open','older','send','read-receipt','profile','ring','accept','end','relay','push-register','push-unregister'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
+    if(['push-register','push-unregister'].includes(q.action))return nativePush.register(c,q);
     if(q.action==='settings-get')return {settings:await preferences.get(me.owner)};
     if(q.action==='settings-save'){
       const settings=await preferences.patch(me.owner,q.patch);
@@ -181,6 +184,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(q.action==='send'){
         const [packet,sender,recipient]=await Promise.all([messages.send(me,peer,q.packet),card(me),card(peer)]);
         broadcast(peer.id,{event:'message',packet,peer:sender});
+        if(!sockets(peer.id).some(s=>s.native))nativePush.notify(peer).catch(()=>{});
         broadcast(me.id,{event:'message',packet,peer:recipient});
         return {packet};
       }

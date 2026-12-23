@@ -228,3 +228,9 @@ test('Previous quiz versions are rejected and experts see multi-step questions',
   assert.equal(challenges(p,'words').length,10);
   assert.ok(challenges(p,'duel').some(q=>/foiz|tanga|o‘rtacha|tenglama|ketma-ketlik|nisbat|son|[0-9]/i.test(q.prompt)));
 });
+
+test('Native game catalog shares website quizzes without modifying ordinary web response',async()=>{
+ const files=new Map();const api=makeLife({clock:()=>Date.parse(day),token:()=>token,storage:async()=>({get:async k=>files.get(k),put:async(k,v)=>files.set(k,structuredClone(v))})});
+ async function req(action,move,native){const response={code:200,setHeader(){},status(code){this.code=code;return this},json(obj){this.data=obj}};await api({method:'POST',body:{action,move},siteActive:()=>true,siteViewer:{id:'vibe_1234567890abcdef1234567890abcdef'},siteNative:native},response);return response;}
+ const a=await req('move',start,true);assert.equal(a.code,200);assert.equal(a.data.player.cash,200);assert.deepEqual(a.data.nativeGame.tasks.find(t=>t.id==='work').questions,challenges(a.data.player,'work'));assert.ok(a.data.nativeGame.market.length>0);const b=await req('load',null,false);assert.equal(b.data.nativeGame,undefined);assert.deepEqual(b.data.player,a.data.player);
+});
