@@ -71,6 +71,7 @@ app.use("/admin-app/api/dating",express.json({limit:"16kb"}));
 app.use("/admin-app/api",express.json({limit:"16kb"}));
 app.use("/api/site-premium",express.json({limit:"6kb"}));
 app.use("/api/site-live",express.json({limit:"4kb"}));
+app.use("/api/voice",express.json({limit:"16kb"}));
 app.use("/api/site-live-push",express.json({limit:"6kb"}));
 app.use("/api/stories",express.json({limit:"4300kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
@@ -216,105 +217,15 @@ app.get("/health", (req, res) => res.json({
 }));
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
-import {WebSocketServer} from 'ws';
-import {randomBytes as voiceRandom} from 'node:crypto';
-// Live mono audio relay. No audio is stored.
-const voiceRooms=new Map(Object.entries({
- uz:'O‘zbekiston',msk:'Moskva',dating:'Tanishuv',fun:'Hazil va kulgi',work:'Biznes suhbatlari'
-}).map(([id,title])=>[id,{id,title,fixed:true,members:new Map()}]));
-const voiceInfo=r=>({id:r.id,title:r.title,private:!!r.private,count:r.members.size});
-function voicePrune(){
- const now=Date.now();
- for(const [id,r] of voiceRooms){
-  for(const [key,m] of r.members)if(now-m.last>30000){m.socket?.terminate();r.members.delete(key)}
-  if(!r.fixed&&!r.members.size)voiceRooms.delete(id);
- }
-}
-setInterval(voicePrune,10000).unref();
-app.post('/api/voice',(req,res)=>{
- res.set('Cache-Control','private, no-store');
- const b=req.body||{};
- const fail=(status,error)=>res.status(status).json({error});
- if(b.action==='list'){
-  voicePrune();
-  return res.json({rooms:[...voiceRooms.values()].filter(r=>!r.private).map(voiceInfo)});
- }
- const u=typeof b.initData==='string'&&verifyInitData(b.initData);
- if(!u)return fail(401,'Botni Telegramdan qayta oching.');
- const uid=String(u.id);
- if(['join','create'].includes(b.action)){
-  voicePrune();
-  if(b.action==='create'){
-   const title=typeof b.title==='string'?b.title.trim().slice(0,40):'';
-   if(!title)return fail(400,'Xonaga nom bering.');
-   if(voiceRooms.size>=206)return fail(429,'Hozircha yangi xona ochib bo‘lmaydi.');
-   const id=voiceRandom(10).toString('hex');
-   voiceRooms.set(id,{id,title,private:b.private===true,members:new Map()});
-   b.room=id;
-  }
-  const r=voiceRooms.get(b.room);
-  if(!r)return fail(404,'Xona topilmadi yoki yopilgan.');
-  if(r.members.size>=6&&!r.members.has(uid))return fail(409,'Xonada 6 kishi bor. Boshqa xonani tanlang.');
-  for(const other of voiceRooms.values()){other.members.get(uid)?.socket?.terminate();other.members.delete(uid)}
-  const ticket=voiceRandom(24).toString("hex"),peer=voiceRandom(12).toString('hex');
-  r.members.set(uid,{peer,name:String(u.first_name||'Mehmon').slice(0,32),mic:false,last:Date.now(),ticket});
-  return res.json({room:voiceInfo(r),peer,ticket});
- }
- const r=voiceRooms.get(b.room),m=r?.members.get(uid);
- if(!m||m.peer!==b.peer||Date.now()-m.last>30000)return fail(410,'Xonaga qayta kiring.');
- if(b.action==='leave'){
-  m.socket?.terminate();r.members.delete(uid);voicePrune();return res.json({ok:true});
- }
- const all=[...r.members.values()];
- if(b.action!=='sync')return fail(400,'Noma’lum amal.');
- m.last=Date.now();
- return res.json({members:all.filter(p=>m.last-p.last<=30000).map(({peer,name,mic,socket})=>({peer,name,mic,online:socket?.readyState===1}))});
-});
-
+import {createVoiceRooms} from './api/_lib/voice-rooms.js';
+const voice=createVoiceRooms({verifyInitData});
+app.post('/api/voice',voice.handle);
 function attachVoice(server){
- const hub=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
   if(req.url==='/api/site-direct')return siteChat.upgrade(req,socket,head);
   if(req.url==='/api/site-live-stream')return siteLive.upgrade(req,socket,head);
   if(req.url!=='/api/voice-stream')return socket.destroy();
-  hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws));
- });
- hub.on('connection',ws=>{
-  let r,m,key,at=0,budget=16000;
-  const timer=setTimeout(()=>ws.terminate(),8000);
-  ws.on('error',()=>ws.terminate());
-  ws.on('close',()=>{
-   clearTimeout(timer);
-   if(m&&m.socket===ws){m.socket=null;m.mic=false}
-  });
-  ws.on('message',(buf,binary)=>{
-   if(!m){
-    if(binary)return ws.terminate();
-    let hello;
-    try{hello=JSON.parse(buf.toString())}catch{return ws.terminate()}
-    r=voiceRooms.get(hello?.room);
-    if(!r)return ws.terminate();
-    const pair=[...r.members].find(([,x])=>x.ticket===hello.ticket);
-    if(!pair||pair[1].socket)return ws.terminate();
-    [key,m]=pair;m.socket=ws;clearTimeout(timer);ws.send("ready");return;
-   }
-   if(r.members.get(key)!==m||Date.now()-m.last>30000)return ws.terminate();
-   if(!binary){
-    const cmd=buf.toString();
-    m.mic=cmd==='mic';
-    return;
-   }
-   if(!m.mic||!buf.length||buf.length%2)return;
-   const now=Date.now();
-   budget=Math.min(16000,budget+(now-at)*36);at=now;
-   if(budget<buf.length)return;
-   budget-=buf.length;
-   const packet=Buffer.concat([Buffer.from(m.peer,'hex'),buf]);
-   for(const dest of r.members.values()){
-    const out=dest.socket;
-    if(dest!==m&&out?.readyState===1&&out.bufferedAmount<48000&&now-dest.last<=30000)out.send(packet,{binary:true});
-   }
-  });
+  return voice.upgrade(req,socket,head);
  });
 }
 

@@ -22,6 +22,7 @@ test('native transfer code and token are one-use, scoped, separately revocable a
   assert.equal((await native('login',{code:pair.value.code})).code,401);
   assert.equal((await access('site-preferences',{action:'get'},token)).user.id,app.value.user.id);
   assert.equal((await access('profile',{action:'remove'},token)).code,403);
+  const voice=await access('voice',{action:'join',room:'uz'},token);assert.equal(voice.user.id,app.value.user.id);assert.equal(voice.socketActive({authorization:'Bearer '+token}),true);assert.equal(voice.socketActive({authorization:'Bearer '+'b'.repeat(43)}),false);assert.equal((await access('voice',{action:'admin'},token)).code,403);
   const chat=await access('vibe-chat',{action:'connect'},token);assert.equal(chat.user.id,app.value.user.id);
   assert.equal(chat.socketActive({authorization:'Bearer '+token}),true);
   assert.equal(chat.socketActive({authorization:'Bearer '+token,cookie:'x'}),false);
