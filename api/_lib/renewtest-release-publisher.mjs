@@ -1,10 +1,12 @@
-/** One-time operator publisher for exactly the preverified 3.1.1 (33) test APK.
+/** One-time per version operator publisher for preverified test APKs.
  * Default off; no general file upload, storage credentials, old-prefix writes,
  * public URLs, or browser session authorization. Register before parsers. */
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {createRenewtestS3Store,RENEWTEST_PACKAGE,RENEWTEST_SIGNER,RENEWTEST_PREFIX,RENEWTEST_MAX} from './renewtest-update-channel.mjs';
 
-const VERSION_CODE=33,VERSION_NAME='3.1.1-test',MAX_WINDOW=15*60_000,CLAIM='website/native-renewtest-publish/v1/33';
+const MAX_WINDOW=15*60_000,CLAIM_PREFIX='website/native-renewtest-publish/v1/';
+const version=v=>typeof v==='string'&&/^[1-9]\d{0,9}$/.test(v)&&Number(v)<=2147483647?Number(v):0;
+const etag=v=>typeof v==='string'&&/^"[a-fA-F0-9]{32,64}(?:-[1-9]\d{0,5})?"$/.test(v);
 const digest=v=>createHash('sha256').update(v).digest('hex');
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const bucketOk=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{2,62}$/.test(v);
@@ -14,8 +16,10 @@ const metadata=(env,now)=>{
  const exp=env.VIBEGO_RENEWTEST_PUBLISH_EXPIRES_AT,size=env.VIBEGO_RENEWTEST_PUBLISH_SIZE_BYTES,hash=env.VIBEGO_RENEWTEST_PUBLISH_SHA256,token=env.VIBEGO_RENEWTEST_PUBLISH_TOKEN_SHA256;
  if(typeof exp!=='string'||!/^\d{13}$/.test(exp)||Number(exp)<=now||Number(exp)-now>MAX_WINDOW||typeof size!=='string'||!/^[1-9]\d{0,7}$/.test(size)||Number(size)>RENEWTEST_MAX||!sha(hash)||!sha(token))return null;
  if(env.VIBEGO_NATIVE_UPDATE_BACKEND!=='s3'||!bucketOk(env.VIBEGO_NATIVE_UPDATE_BUCKET)||env.VIBEGO_NATIVE_UPDATE_BUCKET!==env.FILMS_S3_BUCKET)return null;
- const release={available:true,packageName:RENEWTEST_PACKAGE,signerSha256:RENEWTEST_SIGNER,versionCode:VERSION_CODE,versionName:VERSION_NAME,sizeBytes:Number(size),sha256:hash};
- return {release,expires:Number(exp),token};
+ const versionCode=version(env.VIBEGO_RENEWTEST_PUBLISH_VERSION_CODE),versionName=env.VIBEGO_RENEWTEST_PUBLISH_VERSION_NAME,previousCode=version(env.VIBEGO_RENEWTEST_PUBLISH_PREVIOUS_VERSION_CODE),previousHash=env.VIBEGO_RENEWTEST_PUBLISH_PREVIOUS_SHA256;
+ if(previousCode<33||versionCode<=previousCode||typeof versionName!=='string'||!/^[0-9]+\.[0-9]+\.[0-9]+-test$/.test(versionName)||versionName.length>70||!sha(previousHash)||previousHash===hash)return null;
+ const release={available:true,packageName:RENEWTEST_PACKAGE,signerSha256:RENEWTEST_SIGNER,versionCode,versionName,sizeBytes:Number(size),sha256:hash};
+ return {release,previous:{versionCode:previousCode,sha256:previousHash},expires:Number(exp),token};
 };
 function allowed(req,config){
  if(req.method!=='POST'||!config)return false;
@@ -52,7 +56,7 @@ export function createRenewtestPublishStore({bucket,send,anonymousProbe}){
  if(!bucketOk(bucket)||typeof send!=='function'||typeof anonymousProbe!=='function')throw Error('bad publish storage');
  const reader=createRenewtestS3Store({bucket,send,anonymousProbe});
  const key=name=>{
-  if(typeof name!=='string'||name!=='manifest.json'&&!/^33-[a-f0-9]{64}\.apk$/.test(name))throw Error('bad test publish key');
+  if(typeof name!=='string'||name!=='manifest.json'&&!(/^[1-9]\d{0,9}-[a-f0-9]{64}\.apk$/.test(name)||/^cas-probe-[1-9]\d{0,9}\.json$/.test(name)))throw Error('bad test publish key');
   return {Bucket:bucket,Key:RENEWTEST_PREFIX+name};
  };
  async function absent(name){
@@ -65,8 +69,41 @@ export function createRenewtestPublishStore({bucket,send,anonymousProbe}){
   // the condition, fail closed rather than retry with an overwrite.
   await send('PutObjectCommand',{...key(name),Body:bytes,ContentLength:bytes.length,ContentType:type,CacheControl:'private, no-store, no-transform',IfNoneMatch:'*'});
  }
+ async function previousPointer(previous){
+  await reader.verifyPrivate();
+  const p=key('manifest.json'),r=await send('GetObjectCommand',p);
+  try{
+   if(!etag(r.ETag)||!Number.isSafeInteger(r.ContentLength)||r.ContentLength<1||r.ContentLength>8192||r.ContentEncoding&&r.ContentEncoding!=='identity'||r.ContentType!=='application/json')throw Error('invalid current pointer');
+   let n=0;const chunks=[];
+   for await(const chunk of r.Body){const b=Buffer.from(chunk);n+=b.length;if(n>r.ContentLength)throw Error('oversized pointer');chunks.push(b);}
+   if(n!==r.ContentLength)throw Error('truncated pointer');
+   const j=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(j?.available!==true||j.packageName!==RENEWTEST_PACKAGE||j.signerSha256!==RENEWTEST_SIGNER||j.versionCode!==previous.versionCode||j.sha256!==previous.sha256||!Number.isSafeInteger(j.sizeBytes)||j.sizeBytes<1||j.sizeBytes>RENEWTEST_MAX||typeof j.versionName!=='string'||!j.versionName)throw Error('current predecessor mismatch');
+   if(await reader.info(apkName(j))!==j.sizeBytes)throw Error('predecessor missing or invalid');
+   return r.ETag;
+  }finally{r?.Body?.destroy?.();}
+ }
+ async function proveCas(release){
+  // Tiny dedicated marker uses identical bytes even if provider ignores bad
+  // condition. Never probe using the real pointer or any APK.
+  const name='cas-probe-'+release.versionCode+'.json',bytes=Buffer.from(JSON.stringify({versionCode:release.versionCode,sha256:release.sha256}));
+  await put(name,bytes,'application/json');
+  const p=key(name);
+  await anonymousProbe(name,p.Key);
+  const r=await send('HeadObjectCommand',p);
+  if(!etag(r.ETag)||r.ContentLength!==bytes.length)throw Error('probe ETag missing');
+  const wrong=r.ETag==='"00000000000000000000000000000000"'?'"11111111111111111111111111111111"':'"00000000000000000000000000000000"';
+  const args={...p,Body:bytes,ContentLength:bytes.length,ContentType:'application/json',CacheControl:'private, no-store, no-transform'};
+  try{await send('PutObjectCommand',{...args,IfMatch:wrong});}
+  catch(e){if(e?.$metadata?.httpStatusCode!==412)throw Error('conditional pointer support not proven');await send('PutObjectCommand',{...args,IfMatch:r.ETag});return;}
+  throw Error('provider ignored IfMatch');
+ }
  return {
-  async preflight(release){if(!await absent(apkName(release))||!await absent('manifest.json'))throw Error('test release already exists');},
+  async preflight(release,previous){
+   if(!await absent(apkName(release))||!await absent('cas-probe-'+release.versionCode+'.json'))throw Error('test release already exists');
+   return previousPointer(previous);
+  },
+  proveCas,
   async writeApk(release,bytes){
    const name=apkName(release);
    if(bytes.length!==release.sizeBytes||digest(bytes)!==release.sha256)throw Error('wrong test release bytes');
@@ -74,9 +111,11 @@ export function createRenewtestPublishStore({bucket,send,anonymousProbe}){
    if(await reader.info(name)!==release.sizeBytes)throw Error('private APK HEAD size mismatch');
    if(digest(await reader.read(name,RENEWTEST_MAX,release.sizeBytes))!==release.sha256)throw Error('private APK readback mismatch');
   },
-  async writeManifest(release){
+  async writeManifest(release,previous,expectedETag,stillAuthorized){
+   if(!etag(expectedETag)||await previousPointer(previous)!==expectedETag)throw Error('current pointer changed');
+   if(typeof stillAuthorized!=='function'||!stillAuthorized())throw Error('publish authorization expired before CAS');
    const bytes=Buffer.from(JSON.stringify(release));
-   await put('manifest.json',bytes,'application/json');
+   await send('PutObjectCommand',{...key('manifest.json'),Body:bytes,ContentLength:bytes.length,ContentType:'application/json',CacheControl:'private, no-store, no-transform',IfMatch:expectedETag});
    await reader.verifyPrivate();
    const stored=await reader.read('manifest.json',8192,bytes.length);
    if(!stored.equals(bytes))throw Error('private manifest readback mismatch');
@@ -109,12 +148,13 @@ export function createRenewtestReleasePublisher({env=process.env,now=Date.now,re
   if(busy)return fail(409);
   if(!ready()||typeof open!=='function')return fail(503);
   busy=true;
-  const stillAuthorized=()=>{const fresh=metadata(env,now());return !!fresh&&fresh.token===config.token&&fresh.expires===config.expires&&fresh.release.sha256===config.release.sha256&&fresh.release.sizeBytes===config.release.sizeBytes;};
+  const stillAuthorized=()=>{const fresh=metadata(env,now());return !!fresh&&fresh.token===config.token&&fresh.expires===config.expires&&JSON.stringify(fresh.release)===JSON.stringify(config.release)&&JSON.stringify(fresh.previous)===JSON.stringify(config.previous);};
   try{
    const {store}=await open();
-   if(await store.get(CLAIM))return fail(409);
+   const claimKey=CLAIM_PREFIX+config.release.versionCode;
+   if(await store.get(claimKey))return fail(409);
    const storage=await storeFactory();
-   await storage.preflight(config.release);
+   const pointerETag=await storage.preflight(config.release,config.previous);
    if(!stillAuthorized())return fail(403);
    const bytes=await readBody(req,config.release.sizeBytes,config.expires,now);
    if(digest(bytes)!==config.release.sha256)return fail(400);
@@ -122,15 +162,17 @@ export function createRenewtestReleasePublisher({env=process.env,now=Date.now,re
    // Existing Supabase private namespace's create-only write is the cross-replica
    // version lock. A failed/uncertain publish deliberately leaves the claim:
    // never overwrite or delete an existing release after an interrupted operation.
-   const claim={versionCode:VERSION_CODE,sha256:config.release.sha256,sizeBytes:config.release.sizeBytes,status:'claimed',at:now()};
-   if(!await store.put(CLAIM,claim,false))return fail(409);
+   const claim={versionCode:config.release.versionCode,previous:config.previous,sha256:config.release.sha256,sizeBytes:config.release.sizeBytes,status:'claimed',at:now()};
+   if(!await store.put(claimKey,claim,false))return fail(409);
+   if(!stillAuthorized())return fail(403);
+   await storage.proveCas(config.release);
    if(!stillAuthorized())return fail(403);
    await storage.writeApk(config.release,bytes);
    if(!stillAuthorized())return fail(403);
    // Only after full APK readback, exact hash/size and anonymous-denial proof.
-   await storage.writeManifest(config.release);
-   if(!await store.put(CLAIM,{...claim,status:'complete',completedAt:now()},true))throw Error('publisher checkpoint not saved');
-   return res.json({ok:true,versionCode:VERSION_CODE,versionName:VERSION_NAME,packageName:RENEWTEST_PACKAGE,signerSha256:RENEWTEST_SIGNER,sha256:config.release.sha256,sizeBytes:config.release.sizeBytes,verified:true});
+   await storage.writeManifest(config.release,config.previous,pointerETag,stillAuthorized);
+   if(!await store.put(claimKey,{...claim,status:'complete',completedAt:now()},true))throw Error('publisher checkpoint not saved');
+   return res.json({ok:true,versionCode:config.release.versionCode,versionName:config.release.versionName,packageName:RENEWTEST_PACKAGE,signerSha256:RENEWTEST_SIGNER,sha256:config.release.sha256,sizeBytes:config.release.sizeBytes,verified:true});
   }catch{return fail(503);}
   finally{busy=false;}
  };
