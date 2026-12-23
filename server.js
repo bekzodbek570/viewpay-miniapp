@@ -296,8 +296,8 @@ app.post("/api/stories", storiesHandler);
 app.post("/api/serial-media", async (req,res)=>{
  res.set("Cache-Control","private, no-store");
  const {initData,action,category,name}=req.body||{};
- const user=typeof initData==="string"&&verifyInitData(initData);
- if(!user)return res.status(401).json({error:"Botni Telegramdan qayta oching."});
+ const user=req.siteViewer||(typeof initData==="string"&&verifyInitData(initData));
+ if(!user)return res.status(401).json({error:"Avval VibeGo yoki Telegram hisobiga kiring."});
  if(!["uz","tr","ru"].includes(category)||!["list","play"].includes(action))return res.sendStatus(400);
  try{
   const {createClient}=await import("@supabase/supabase-js");

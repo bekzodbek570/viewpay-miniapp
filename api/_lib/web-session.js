@@ -15,7 +15,7 @@ const flowCookie='__Host-vibe_passkey';
 const oauthCookie='__Host-vibe_oauth';
 const readOAuth=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_oauth=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
 const readFlow=req=>(req.get('cookie')||'').match(/(?:^|;\s*)__Host-vibe_passkey=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
-const siteOnly=new Set(['site-reels','voice','vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
+const siteOnly=new Set(['serial-media','site-reels','voice','vibe-chat','site-preferences','site-feed','site-live','site-live-push','stories','site-premium','site-premium-file','site-referrals','site-moderation','site-support']);
 const independent=new Set(['profile','me','school','life','dating']);
 // Android bearer sessions are separate from browser cookies. No admin or
 // destructive account-management endpoints are exposed to the native client.

@@ -30,10 +30,10 @@ test('Standalone registration is independent of Telegram, but cannot use Telegra
   const done=await send('passkey-finish',{flow,response:{id:'proof'}},begin.headers['Set-Cookie'].split(';')[0]);
   assert.equal(done.code,200);assert.equal(done.value.account.standalone,true);assert.equal(done.value.account.initDataUnsafe.user.id,user.id);
   const cookie=done.headers['Set-Cookie'].split(';')[0],key=done.value.account.initData;
-  for(const endpoint of ['profile','me','vibe-chat','site-feed','site-preferences','site-premium','life','school','stories','site-live','site-live-push','dating']){
+  for(const endpoint of ['serial-media','profile','me','vibe-chat','site-feed','site-preferences','site-premium','life','school','stories','site-live','site-live-push','dating']){
     const check=await access(endpoint,key,cookie);assert.ok(check.allowed,endpoint);assert.deepEqual(check.q.siteViewer,user);assert.equal(check.q.body.initData,undefined);
   }
-  for(const endpoint of ['ai','media-promos','serial-media'])assert.equal((await access(endpoint,key,cookie)).r.code,403);
+  for(const endpoint of ['ai','media-promos'])assert.equal((await access(endpoint,key,cookie)).r.code,403);
   assert.equal((await access('vibe-chat',key,'')).r.code,401);
   assert.equal((await access('dating',key,'')).r.code,401);assert.equal((await access('dating','site:forged',cookie)).r.code,401);
   assert.equal((await access('stories',key,'')).r.code,401);assert.equal((await access('site-live',key,'')).r.code,401);assert.equal((await access('site-live-push',key,'')).r.code,401);

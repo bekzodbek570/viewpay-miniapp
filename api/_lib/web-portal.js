@@ -23,7 +23,7 @@ import { installAdminApp } from './admin-app.js';
 import { createSiteModeration } from './site-moderation.js';
 import { personalConnectionAvailable } from './personal-connection.js';
 import { websiteServices as services,fastRoutes } from '../../web/catalog.js';
-import { directoryPreview } from '../../web/directory.js';
+import { directoryPreview,nativeDirectoryManifest } from '../../web/directory.js';
 import { TELEGRAM_WEBHOOK_DOMAIN } from '../telegram-webhook-owner.js';
 
 const root=new URL('../../',import.meta.url);
@@ -253,6 +253,12 @@ function nearSearch(button){
   installAdminApp(app,{login,open:openSessions,legacy:{moderation:moderation.handler,referrals,premium:wallets.handler,films:films.manage,reels:reels.admin,users:createAdminUsers({open:openSessions}),serviceControls:operations.manager,stats:operations.stats,support:support.admin,ads:ads.admin}});
   app.post('/api/site-preferences',createSitePreferences(openPreferences,wallets.membership,nameEmoji));
   const timeline=createSiteFeed({open:openFeed,isPremium:wallets.active,nameEmoji:nameEmoji.get});
+  app.get('/api/native-ui',(_req,res)=>{
+    const icon='menu-icons-mobile.webp',hero='chorvoq-mobile.webp';
+    const asset=name=>'/web/'+name+'?v='+(imageHashes.get(name)||build);
+    res.set('Cache-Control','public, max-age=60').json({...nativeDirectoryManifest(),revision:build,
+      icons:asset(icon),hero:asset(hero),sprite:{width:1024,height:1536,crop:234},phase:{day:6,dusk:18,night:21}});
+  });
   app.post('/api/site-feed',timeline.handler);
   app.get('/api/site-feed/photo/:id',timeline.image);
   app.post('/api/site/:action',(req,res,next)=>login.handle(req,res).catch(next));

@@ -28,6 +28,12 @@ export function shortcutsFor(keys,bot=false){
   }
   return Array.isArray(keys)&&keys.length===4&&new Set(keys).size===4&&keys.every(k=>lookup.has(k))?[...keys]:[...defaults];
 }
+// The native app uses the very same public website catalog, without downloading executable code.
+export function nativeDirectoryManifest(){
+  return {schema:1,order:order.filter(k=>listed(k)),quick:[...defaults],categories:[...categories],
+    seriesCategories:[['uz','O‘zbek seriallari'],['tr','Turk seriallari'],['ru','Rus seriallari']],
+    services:websiteServices.filter(([k])=>listed(k)).map(([key,title,desc,category,accent,auth])=>({key,title,label:labels[key]||title,desc,category,accent,requiresLogin:!!auth,position:positions[key]||null}))};
+}
 function picture(key){
   const [x,y]=positions[key]||[];
   if(key==='ads')return '<span class="w-pic" aria-hidden="true">📣</span>';
