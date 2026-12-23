@@ -32,8 +32,13 @@ export function createDiditSandbox({open,now=Date.now,fetcher=(...args)=>fetch(.
      busy.add(id);
      try{
        const {store}=await open(),key=path(id),prior=await store.get(key);
-       if(prior?.sessionId&&prior.until>now()&&prior.workflow===c.workflow&&urlValid(prior.url))return {status:'started',url:prior.url,verified:false};
-       if(prior?.reservedUntil>now())return {status:'busy',verified:false};
+       if(prior?.sessionId&&prior.until>now()&&prior.workflow===c.workflow&&urlValid(prior.url)){
+         // The user explicitly tapped Start and consented to a new sandbox test.
+         // Reuse an unfinished session; start fresh only after a provider-confirmed terminal outcome.
+         let d;try{d=sandboxDecision(await api(c,encodeURIComponent(prior.sessionId)+'/decision/'),prior);}catch{return {status:'started',url:prior.url,verified:false};}
+         if(!['sandbox-approved','declined','expired','abandoned'].includes(d.status))return {status:'started',url:prior.url,verified:false};
+       }
+       if(!prior?.sessionId&&prior?.reservedUntil>now())return {status:'busy',verified:false};
        // Reserve before external POST. An uncertain timeout does not retry automatically.
        const vendor='vibego-test-'+randomBytes(24).toString('hex'),reserved={vendor,workflow:c.workflow,reservedUntil:now()+120000};
        if(!await store.put(key,reserved,!!prior))return {status:'busy',verified:false};
