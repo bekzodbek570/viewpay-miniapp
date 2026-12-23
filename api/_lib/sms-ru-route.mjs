@@ -3,7 +3,7 @@ import {createSmsRuTrial} from './sms-ru.mjs';
 const hash=value=>createHash('sha256').update(value).digest();
 const equals=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(hash(a),hash(b));
 // Closed transport trial only: never issues an existing VibeGo account credential.
-export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch,aeroEmail=process.env.SMS_AERO_EMAIL,aeroKey=process.env.SMS_AERO_API_KEY,aeroMax=process.env.SMS_AERO_TRIAL_MAX_RUB,aeroGrant=process.env.SMS_AERO_TRIAL_GRANT,aeroUntil=process.env.SMS_AERO_TRIAL_UNTIL}={}){
+export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch,aeroEmail=process.env.SMS_AERO_EMAIL,aeroKey=process.env.SMS_AERO_API_KEY,aeroMax=process.env.SMS_AERO_TRIAL_MAX_RUB,aeroGrant=process.env.SMS_AERO_TRIAL_GRANT,aeroUntil=process.env.SMS_AERO_TRIAL_UNTIL,aeroRecoveryOnly=process.env.SMS_AERO_TRIAL_RECOVERY_ONLY==='true'}={}){
  apiId=String(apiId||'').trim();access=String(access||'').trim();ownerPhone=String(ownerPhone||'').replace(/[\s()\-]/g,'');
  if(/^[78]\d{10}$/.test(ownerPhone))ownerPhone='+7'+ownerPhone.slice(1);
  if(!/^[-_A-Za-z0-9]{43}$/.test(access))return null;
@@ -107,9 +107,22 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
     if(phone!==ownerPhone)return res.status(403).json({error:'SMS yopiq sinovi faqat sozlangan raqam uchun.'});
     if(aeroEmail&&aeroKey){
      if(!grantValid())return res.status(503).json({error:'SMS Aero jonli sinovi hali ruxsatlanmagan.'});
+     if(aeroRecoveryOnly&&aeroActive&&aeroActive.until>now())return res.json({ok:true,challenge:aeroActive.challenge,expiresIn:Math.ceil((aeroActive.until-now())/1000),recovered:true});
      if(aeroSpent||aeroBusy)return res.status(429).json({error:'Bir martalik SMS sinovi ishlatilgan.'});
      aeroBusy=true;
      try{
+      if(aeroRecoveryOnly){
+       // Closed sandbox only; recover just the service's exact previous message, never resend or expose the OTP.
+       const history=await aeroRequest('sms/list',{number:ownerPhone.slice(1)});
+       const previous=Object.values(history||{}).filter(x=>x&&typeof x.text==='string'&&x.text.startsWith('VibeGo '+grantTag+':')&&String(x.number).replace(/^\+/,'')===ownerPhone.slice(1));
+       if(previous.length!==1)return res.status(409).json({error:'Avvalgi SMS topilmadi. Yangi SMS yuborilmadi.'});
+       const item=previous[0],created=Number(item.dateCreate)*1000,expires=created+600000;
+       const match=item.text.match(/^VibeGo ([A-Z0-9]{6}): код (\d{6})\. Никому не сообщайте\.$/);
+       if(!match||match[1]!==grantTag||!Number.isInteger(Number(item.id))||Number(item.id)<=0||![0,1,3,4,8].includes(Number(item.status))||!Number.isFinite(created)||created>now()||expires<=now())return res.status(410).json({error:'Avvalgi kod muddati tugagan. Yangi SMS yuborilmadi.'});
+       aeroSpent=true;const id=randomBytes(32).toString('base64url');
+       aeroActive={challenge:id,digest:aeroDigest(id,match[2]),smsId:Number(item.id),until:expires,attempts:0};
+       return res.json({ok:true,challenge:id,expiresIn:Math.floor((expires-now())/1000),recovered:true});
+      }
       const [balance,rates,history,operator]=await Promise.all([aeroRequest('balance'),aeroRequest('tariffs'),aeroRequest('sms/list',{number:ownerPhone.slice(1)}),aeroRequest('number/operator',{number:ownerPhone.slice(1)})]);
       const costCeiling=operatorPrice(rates,operator);
       const available=parseAmount(balance?.balance);
