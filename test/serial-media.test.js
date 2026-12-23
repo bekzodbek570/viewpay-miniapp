@@ -102,6 +102,14 @@ test('Real native session middleware allows authenticated latest/translation onl
   assert.equal(translate.continued,true);assert.equal(translate.q.siteViewer.id,user.id);assert.equal(translate.q.body.initData,undefined);
   assert.equal((await access('site-translate',{text:'x'},'X'.repeat(43))).out.code,401);
   assert.equal((await access('ai',{message:'hello'})).out.code,403);
+  const oldPrompt={messages:[{role:'user',content:'Quyidagi matnni O‘zbek tilidan Rus tiliga tarjima qil. Faqat tarjimani qaytar:\n\nsalom'}],initData:'forged'};
+  const old=await access('ai',oldPrompt);
+  assert.equal(old.continued,true);assert.equal(old.q.siteNative,true);assert.equal(old.q.siteViewer.id,user.id);
+  assert.deepEqual(old.q.vibeLegacyTranslation,{text:'salom',from:'uz',to:'ru'});
+  assert.equal(old.q.body.initData,undefined);
+  assert.equal((await access('ai',{messages:[{role:'user',content:'hello'}],vibeLegacyTranslation:{text:'hello',from:'en',to:'uz'}})).out.code,403);
+  assert.equal((await access('ai',oldPrompt,'X'.repeat(43))).out.code,401);
+
   assert.equal((await access('admin',{action:'list'})).out.code,403);
   await auth.nativeHandle(req('logout',{}, {authorization:'Bearer '+token},'/api/native/logout'),res());
   assert.equal((await access('serial-media',{action:'latest'})).out.code,401);

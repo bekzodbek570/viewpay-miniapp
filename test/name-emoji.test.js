@@ -40,7 +40,7 @@ function setup(){
 
 test('Name emoji selection requires an active registered Premium account and a curated symbol',async()=>{
   const {prefs,records,icons}=setup();
-  assert.equal(choices.size,30);
+  assert.equal(choices.size,80);
   const payload={emoji:'🔥',owner:a,premium:true};
   await prefs(null,'emoji',payload,403);
   await prefs(free,'emoji',payload,403);

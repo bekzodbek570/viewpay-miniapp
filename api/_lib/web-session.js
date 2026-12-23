@@ -7,6 +7,7 @@ import {createDiditSandbox} from './didit-sandbox.js';
 import {createIdentityGate,ensureNativeRegistration} from './native-identity-gate.js';
 import {prepareRegistration} from '../profile.js';
 import {createNativeUpdateChannel,createVerifiedGoogleOwnerGate} from './native-update-channel.mjs';
+import {legacyNativeTranslation} from '../site-translate.js';
 
 // Browser login survives deployment. The opaque cookie is never stored, and
 // the private record is encrypted with a key derived from the cookie itself.
@@ -430,7 +431,8 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       seen(req,s.user,s.provider||'website',res,'website');
       req.siteAuthProvider=s.provider||(s.initData?'telegram':'website');
       const linked=telegramValid(s,now());
-      if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak.'});
+      const legacyTranslation=endpoint==='ai'?legacyNativeTranslation(req.body):null;
+      if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint)&&!legacyTranslation)return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak.'});
       // Profile removal and wallet/admin actions are not part of this preview.
       if(endpoint==='site-live'&&req.body.action!=='connect')return res.status(403).json({error:'Android jonli efir amali ruxsat etilmagan.'});
       if(endpoint==='site-reels'&&!['list','publish','play','remove','like','save','comment','comments','remove-comment','report'].includes(req.body.action))return res.status(403).json({error:'Reels amali ruxsat etilmagan.'});
@@ -450,7 +452,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       req.siteSessionRef=sessionPath(token);req.siteSessionRevoke=()=>revoke(token);
       req.siteActive=(cookie=null)=>cookie===null&&sessions.get(token)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id));
       req.siteNative=true;req.siteSocketActive=headers=>!headers.cookie&&!headers.origin&&headers.authorization==='Bearer '+token&&req.siteActive();
-      if(siteOnly.has(endpoint)||independent.has(endpoint)){delete req.body.initData;}else {delete req.siteViewer;req.body.initData=s.initData;}
+      if(legacyTranslation){req.vibeLegacyTranslation=legacyTranslation;delete req.body.initData;}else if(siteOnly.has(endpoint)||independent.has(endpoint)){delete req.body.initData;}else {delete req.siteViewer;req.body.initData=s.initData;}
       return next();
     }
 

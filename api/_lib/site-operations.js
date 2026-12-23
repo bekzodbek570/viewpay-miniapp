@@ -89,7 +89,7 @@ export function createSiteOperations({open,now=Date.now,secret=()=>process.env.V
  }
  function routeGuard(req,res,next){
    if(!(req.path==='/api/site-films'||req.path.startsWith('/api/site-films/')||req.path==='/api/music/latest'||req.path==='/api/prayer-times'||req.siteAuthProvider||req.get('sec-fetch-site')==='same-origin'&&req.get('referer')?.startsWith('https://'+req.hostname+'/sayt')))return next();
-   const route=req.path.startsWith('/api/site-films/')?'/api/site-films':req.path;
+   const route=req.siteNative===true&&req.vibeLegacyTranslation?'/api/site-translate':req.path.startsWith('/api/site-films/')?'/api/site-films':req.path;
    const id=Object.hasOwn(targets,route)?targets[route]:null;
    if(!id)return next();
    return disabled(id).then(off=>off?res.status(503).json({error:'Bu xizmat saytda vaqtincha o‘chirilgan.'}):next()).catch(next);

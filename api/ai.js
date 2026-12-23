@@ -1,11 +1,13 @@
 import {allowAI,tooMany} from './_lib/request-security.js';
 import { DEEPSEEK_CHAT_MODEL, deepseekChat } from "./deepseek.js";
 import { verifyTelegramInitData } from "./telegram-auth.js";
+import siteTranslateHandler from "./site-translate.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
+  if(req.siteNative===true&&req.siteViewer?.id&&req.vibeLegacyTranslation){req.body=req.vibeLegacyTranslation;return siteTranslateHandler(req,res);}
   try {
     const account=verifyTelegramInitData(req.body?.initData);
     if (!account) {
