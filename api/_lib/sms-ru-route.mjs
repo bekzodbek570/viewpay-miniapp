@@ -36,11 +36,11 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
     }
     const balance=await aeroRead('balance');
     if(balance.success!==true)return res.json({ok:false,stage:'authorization',httpStatus:balance.httpStatus||null,networkFailure:!!balance.networkFailure});
-    const signs=await aeroRead('sign/list');
+    const [signs,tariffs]=await Promise.all([aeroRead('sign/list'),aeroRead('tariffs')]);
     const entries=Array.isArray(signs.data)?signs.data:Object.values(signs.data||{}).filter(x=>x&&typeof x.name==='string');
     const safeSigns=entries.slice(0,20).filter(x=>typeof x.name==='string').map(x=>({name:x.name.slice(0,30),active:Number(x.status)===1||x.extendStatus==='active'}));
     const amount=balance.data?.balance;
-    return res.json({ok:signs.success===true,stage:'read_only',balance:typeof amount==='number'&&Number.isFinite(amount)?amount:typeof amount==='string'&&/^\d+(?:\.\d+)?$/.test(amount)?Number(amount):null,signs:safeSigns,liveSendEnabled:false});
+    return res.json({ok:signs.success===true,stage:'read_only',balance:typeof amount==='number'&&Number.isFinite(amount)?amount:typeof amount==='string'&&/^\d+(?:\.\d+)?$/.test(amount)?Number(amount):null,signs:safeSigns,signCount:Number.isFinite(Number(signs.data?.totalCount))?Number(signs.data.totalCount):safeSigns.length,freeSignTariffs:Object.fromEntries(Object.entries(tariffs.data?.['FREE SIGN']||{}).filter(([k,v])=>['MEGAFON','MTS','BEELINE','t2','OTHER'].includes(k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0)),liveSendEnabled:false});
    }
    if(op==='call_begin'){
     if(phone!==ownerPhone)return res.status(403).json({error:'Sinov faqat egasining raqami uchun.'});
