@@ -79,16 +79,20 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     return marker?.emailHash===hash(expected);
   }
   async function membership(id){
-    if(!id)return {active:false,until:0};
+    if(!id)return {active:false,until:0,isAdmin:false,membershipTier:'free'};
+    // Canonical admin authority is independent of complimentary Premium.
+    // Callers pass the already-authenticated account or stored author ID.
+    const isAdmin=String(id)===String(adminId);
     const {store}=await open();
-    if(await ownerEntitlement(store,id))return {active:true,until:0,ownerPremium:true};
+    if(await ownerEntitlement(store,id))return {active:true,until:0,ownerPremium:true,isAdmin,membershipTier:isAdmin?'owner':'premium'};
     const cached=badges.get(String(id));
     let until=cached?.until||0;
     if(!cached||cached.expires<=now()){
       until=(await store.get(root+'accounts/'+id+'/state'))?.until||0;
       remember(id,until);
     }
-    return {active:until>now(),until};
+    const active=until>now();
+    return {active,until,isAdmin,membershipTier:active?'premium':'free'};
   }
   async function active(id){return (await membership(id)).active}
   function challenge(who,task,day){
@@ -381,7 +385,9 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
           row=await commit(store,who,row,{type:'premium',at,months:q.months,delta:-price,until},valid);
         });
       }else offer=await plan(store);
-      return {...row,tasks:available(row,day),active:ownerPremium||row.until>now(),...(ownerPremium?{ownerPremium:true}:{}),admin,...forSale(offer)};
+      const active=ownerPremium||row.until>now();
+      // Existing canonical admin boolean is the only source of OWNER authority.
+      return {...row,tasks:available(row,day),active,...(ownerPremium?{ownerPremium:true}:{}),admin,isAdmin:admin,membershipTier:admin?'owner':active?'premium':'free',...forSale(offer)};
     });
   }
   async function handler(req,res){
@@ -404,3 +410,4 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
   }
   return {handler,active,membership,sendLiveGift};
 }
+

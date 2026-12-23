@@ -79,7 +79,7 @@ export default async function handler(req, res) {
 
   if(req.siteViewer?.id&&req.siteActive?.()){
     const user=req.siteViewer;
-    return res.json({telegram_id:user.id,username:user.username||null,balance_uzs:null,referrals_count:0,referral_earnings:0,admin:false,standalone:true});
+    return res.json({telegram_id:user.id,username:user.username||null,balance_uzs:null,referrals_count:0,referral_earnings:0,admin:false,isAdmin:String(user.id)===ADMIN_ID,standalone:true});
   }
 
   if (!TELEGRAM_BOT_TOKEN || !SUPABASE_URL || !SUPABASE_KEY) {
@@ -179,7 +179,8 @@ export default async function handler(req, res) {
       balance_uzs: Number(data.balance || 0),
       referrals_count: Number(data.referrals_count || 0),
       referral_earnings: Number(data.referral_earnings || 0),
-      admin: isAdmin
+      admin: isAdmin,
+      isAdmin
     });
 
   } catch (error) {
@@ -189,3 +190,4 @@ export default async function handler(req, res) {
     });
   }
 }
+

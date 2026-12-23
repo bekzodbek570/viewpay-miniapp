@@ -113,7 +113,7 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
     // message data, login details, voter lists and reporter identities stay out.
     const out={id:row.id,name:row.name,body:row.body,created:row.created,edited:row.edited||null,
       image:row.image?'/api/site-feed/photo/'+row.id:null,mine:who===row.owner,
-      moderator:row.owner===adminId,likes:row.likes.length,liked:row.likes.includes(who),
+      moderator:row.owner===adminId,isAdmin:row.owner===adminId,likes:row.likes.length,liked:row.likes.includes(who),
       commentCount:row.comments.length};
     out.premium=await isPremium(row.owner).catch(()=>false);
     if(out.premium)out.emoji=await nameEmoji(row.owner);
@@ -122,7 +122,7 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
       const icons=new Map();
       for(const {owner} of row.comments)if(!icons.has(owner))icons.set(owner,nameEmoji(owner));
       out.comments=await Promise.all(row.comments.map(async c=>({id:c.id,name:c.name,body:c.body,created:c.created,emoji:await icons.get(c.owner),
-      canRemove:who===c.owner||who===row.owner||who===adminId,moderator:c.owner===adminId})));
+      canRemove:who===c.owner||who===row.owner||who===adminId,moderator:c.owner===adminId,isAdmin:c.owner===adminId})));
     }
     return out;
   }
@@ -305,3 +305,4 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
   }
   return {handler,image};
 }
+

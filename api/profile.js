@@ -100,7 +100,8 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       }
       if(req.method!=='POST')return fail(405,'Noto‘g‘ri so‘rov.');
       const body=req.body||{};
-      const user=req.siteActive?.()?req.siteViewer:verify(body.initData);
+      const authenticatedSite=req.siteActive?.()===true;
+      const user=authenticatedSite?req.siteViewer:verify(body.initData);
       if(!user?.id)return fail(401,'Telegram orqali qayta kiring.');
       const id=user.id,standalone=typeof id==='string'&&/^vibe_[a-f0-9]{32}$/.test(id);
       const key=recordKey(id);
@@ -126,7 +127,8 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       async function owner(profile){
         const registered=!!profile?.birthDate&&!dateError(profile.birthDate,today);
         const vibeId=registered?await optionalShortVibeId(shortIds,()=>shortIds.ensure(id)):null;
-        return res.json({ok:true,id,registered,...(vibeId?{vibeId}:{}),
+        if(authenticatedSite&&!req.siteActive())return fail(401,'Saytga qayta kiring.');
+        return res.json({ok:true,id,registered,isAdmin:String(id)==='8728511614',...(vibeId?{vibeId}:{}),
           first:profile?.first||'',last:profile?.last||'',photo:picture(profile?.photo_url),
           birthdayToday:registered&&profile.birthDate.slice(5)===today.slice(5)});
       }
@@ -159,4 +161,5 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
   };
 }
 export default createProfileHandler();
+
 

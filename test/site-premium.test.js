@@ -169,7 +169,7 @@ test('Premium colors, badge, photo limit and document exports use active server 
   records.set('direct/admin-owner/'+hash(googleOwner),{emailHash:hash(email)});
   records.set('direct/admin-owner/'+hash(otherGoogle),{emailHash:hash('wrong@example.invalid')});
   for(const id of [admin,googleOwner]){
-    assert.deepEqual(await service.membership(id),{active:true,until:0,ownerPremium:true});
+    assert.deepEqual(await service.membership(id),{active:true,until:0,ownerPremium:true,isAdmin:id===admin,membershipTier:id===admin?'owner':'premium'});
     const wallet=await send(id,'account');assert.equal(wallet.active,true);assert.equal(wallet.ownerPremium,true);assert.equal(wallet.balance,0);
     await send(id,'buy',buyer,409);assert.equal((await send(id,'account')).balance,0);
   }
@@ -180,3 +180,58 @@ test('Premium colors, badge, photo limit and document exports use active server 
   advance(365*86400000);assert.equal(await service.active(admin),true);assert.equal(await service.active(googleOwner),true);assert.equal(await service.active(user),false);
   records.delete('direct/admin-owner/'+hash(googleOwner));assert.equal(await service.active(googleOwner),false);
  });
+
+
+test('OWNER role metadata is canonical and separate from ordinary, purchased, and complimentary Google Premium',async()=>{
+ const email='owner@example.invalid',googleOwner='vibe_'+'b'.repeat(32);
+ const {send,service,records,open}=fixture(500,()=>email);
+ const hash=v=>createHash('sha256').update(v).digest('hex');
+ records.set('members/'+googleOwner,{birthDate:'2000-01-01'});
+ records.set('direct/admin-owner/'+hash(googleOwner),{emailHash:hash(email)});
+ const prefs=createSitePreferences(open,service.membership);
+ const spoof={id:admin,userId:admin,admin:true,isAdmin:true,ownerPremium:true,membershipTier:'owner',role:'owner'};
+ const free=await send(user,'account',spoof);
+ assert.equal(free.active,false);assert.equal(free.isAdmin,false);assert.equal(free.admin,false);assert.equal(free.membershipTier,'free');
+ const freePrefs=(await send(user,'get',spoof,200,prefs)).premium;
+ assert.equal(freePrefs.active,false);assert.equal(freePrefs.isAdmin,false);assert.equal(freePrefs.membershipTier,'free');
+ const paid=await send(user,'buy',{...buyer,...spoof});assert.equal(paid.active,true);assert.equal(paid.isAdmin,false);assert.equal(paid.membershipTier,'premium');assert.equal(paid.balance,200);
+ const paidPrefs=(await send(user,'get',spoof,200,prefs)).premium;
+ assert.equal(paidPrefs.active,true);assert.equal(paidPrefs.isAdmin,false);assert.equal(paidPrefs.membershipTier,'premium');
+ const complimentary=await send(googleOwner,'account',spoof);
+ assert.equal(complimentary.active,true);assert.equal(complimentary.ownerPremium,true);assert.equal(complimentary.isAdmin,false);assert.equal(complimentary.admin,false);assert.equal(complimentary.membershipTier,'premium');assert.equal(complimentary.balance,0);
+ assert.deepEqual((await send(googleOwner,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:false,membershipTier:'premium'});
+ const owner=await send(admin,'account',{...spoof,isAdmin:false});
+ assert.equal(owner.active,true);assert.equal(owner.ownerPremium,true);assert.equal(owner.isAdmin,true);assert.equal(owner.admin,true);assert.equal(owner.membershipTier,'owner');assert.equal(owner.balance,0);
+ assert.deepEqual((await send(admin,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:true,membershipTier:'owner'});
+ // Neither purchased nor complimentary entitlement grants privileged wallet actions.
+ for(const id of [user,googleOwner]){
+   await send(id,'prices',{prices:[1,1,1,1,1],revision:0,...spoof},403);
+   await send(id,'gift',{recipient:id,amount:99999,...spoof},403);
+ }
+ const ownerBalance=await send(admin,'account');assert.equal(ownerBalance.balance,0);
+ await send(admin,'gift',{recipient:admin,amount:99999,...spoof},403); // admin-app session still required
+ await send(admin,'account',{},401,service.handler,false);
+ await send(admin,'get',{},403,prefs,false);
+ const failingPrefs=createSitePreferences(open,async()=>{throw Error('unavailable')});
+ assert.deepEqual((await send(admin,'get',{},200,failingPrefs)).premium,{active:false,until:0,isAdmin:false,membershipTier:'free'});
+});
+
+test('Post and comment admin badges only reflect stored authenticated canonical author, never name/role payload or paid Premium',async()=>{
+ const {send,service,open}=fixture(500);
+ await send(user,'buy',buyer);
+ const handler=createSiteFeed({open,isPremium:service.active,adminId:admin}).handler;
+ const ordinary=await send(other,'publish',{name:'Administrator OWNER',body:'Not an owner',nonce:'1'.repeat(24),isAdmin:true,moderator:true,premium:true},200,handler);
+ assert.equal(ordinary.post.isAdmin,false);assert.equal(ordinary.post.premium,false);
+ const paid=await send(user,'publish',{name:'OWNER',body:'Purchased Premium',nonce:'2'.repeat(24),isAdmin:true,moderator:true},200,handler);
+ assert.equal(paid.post.isAdmin,false);assert.equal(paid.post.premium,true);
+ const owner=await send(admin,'publish',{name:'Admin',body:'Verified admin',nonce:'3'.repeat(24),isAdmin:false,moderator:false},200,handler);
+ assert.equal(owner.post.isAdmin,true);assert.equal(owner.post.moderator,true);assert.equal(owner.post.premium,true);
+ const commented=await send(user,'comment',{id:owner.post.id,name:'OWNER',body:'Paid comment',nonce:'4'.repeat(24),isAdmin:true},200,handler);
+ assert.equal(commented.post.comments[0].isAdmin,false);
+ const adminComment=await send(admin,'comment',{id:owner.post.id,name:'Admin',body:'Admin comment',nonce:'5'.repeat(24),isAdmin:false},200,handler);
+ assert.equal(adminComment.post.comments[1].isAdmin,true);
+ const list=await send(null,'list',{},200,handler);
+ assert.equal(list.posts.find(x=>x.id===owner.post.id).isAdmin,true);
+ assert.equal(list.posts.find(x=>x.id===paid.post.id).isAdmin,false);
+ assert.ok(!Object.hasOwn(list.posts[0],'owner'));assert.ok(!Object.hasOwn(list.posts[0],'ownerPremium'));
+});
