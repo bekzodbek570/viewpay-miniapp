@@ -32,6 +32,10 @@ test('native transfer code and token are one-use, scoped, separately revocable a
   assert.equal(chat.socketActive({authorization:'Bearer '+'b'.repeat(43)}),false);
   assert.equal((await access('vibe-chat',{action:'file-read'},token)).user.id,app.value.user.id);
   assert.equal((await access('vibe-chat',{action:'admin'},token)).code,403);
+  const live=await access('site-live',{action:'connect'},token);assert.equal(live.user.id,app.value.user.id);
+  assert.equal(live.socketActive({authorization:'Bearer '+token}),true);
+  assert.equal(live.socketActive({authorization:'Bearer '+'b'.repeat(43)}),false);
+  assert.equal((await access('site-live',{action:'start'},token)).code,403);
   assert.equal((await access('site-premium',{action:'gift'},token)).code,403);
   assert.equal((await access('ai',{messages:[]},token)).value.code,'TELEGRAM_REQUIRED');
   assert.equal((await access('ai-chat',{message:'test'},token)).value.code,'TELEGRAM_REQUIRED');
@@ -57,3 +61,4 @@ test('native transfer code and token are one-use, scoped, separately revocable a
   assert.equal((await native('login',{code:expire.value.code})).code,401);
  }finally{auth.close()}
 });
+

@@ -59,7 +59,7 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
     if(!req.siteActive())return res.status(403).json({error:'Saytga qayta kiring.'});
     if(tickets.size>=128)return res.status(503).json({error:'Jonli efir xizmati hozir band.'});
     const key=token();
-    tickets.set(key,{id,admin,name:safeName(req.siteViewer),active:req.siteActive,expires:now()+20000});
+    tickets.set(key,{id,admin,name:safeName(req.siteViewer),active:req.siteActive,native:req.siteNative===true,socketActive:req.siteSocketActive||null,expires:now()+20000});
     return res.json({ticket:key});
   }
   function send(client,message){
@@ -213,7 +213,9 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
   function upgrade(req,socket,head){
     const host=req.headers.host,origin=req.headers.origin;
     const local=/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host||'');
-    if(!req.headers.cookie||!origin||!(origin==='https://'+host||local&&origin==='http://'+host)||hub.clients.size>=limits.connections+12)return socket.destroy();
+    const native=/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization||'')&&!req.headers.cookie&&!origin&&(host==='vibego.uz'||host==='www.vibego.uz'||local);
+    const browser=!!req.headers.cookie&&!!origin&&(origin==='https://'+host||local&&origin==='http://'+host)&&!req.headers.authorization;
+    if((!native&&!browser)||hub.clients.size>=limits.connections+12)return socket.destroy();
     hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws,req));
   }
   hub.on('connection',(ws,req)=>{
@@ -228,7 +230,7 @@ export function createSiteLive({open=prepareRegistration,ownerId='8728511614',ow
       if(!q||typeof q!=='object'||Array.isArray(q))return ws.close(4008);
       if(!c){
         const ticket=validToken(q.ticket)&&tickets.get(q.ticket);
-        if(!ticket||ticket.expires<=now()||!safeActive(ticket,req.headers.cookie))return ws.close(4001);
+        if(!ticket||ticket.expires<=now()||!(ticket.native?ticket.socketActive?.(req.headers)===true:!!req.headers.cookie&&!req.headers.authorization&&safeActive(ticket,req.headers.cookie)))return ws.close(4001);
         tickets.delete(q.ticket);
         if(!ticket.admin&&clients.size>=limits.connections)return ws.close(4008);
         // Reserve one authenticated connection for the real owner even when
