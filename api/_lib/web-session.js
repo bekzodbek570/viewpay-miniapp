@@ -6,6 +6,7 @@ import {createFirebaseAuth} from './web-firebase.js';
 import {createDiditSandbox} from './didit-sandbox.js';
 import {createIdentityGate,ensureNativeRegistration} from './native-identity-gate.js';
 import {prepareRegistration} from '../profile.js';
+import {createNativeUpdateChannel,createVerifiedGoogleOwnerGate} from './native-update-channel.mjs';
 
 // Browser login survives deployment. The opaque cookie is never stored, and
 // the private record is encrypted with a key derived from the cookie itself.
@@ -67,6 +68,7 @@ function safeUser(u){
 }
 export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null}){
   const identityGate=createIdentityGate({open:openSessions,now});
+  const nativeUpdate=createNativeUpdateChannel({identityGate,ownerGate:createVerifiedGoogleOwnerGate({open:openSessions})});
   const diditSandbox=createDiditSandbox({open:openSessions,now});
   const pairs=new Map(),nativeFlows=new Map();
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
@@ -386,6 +388,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     }
     const token=nativeToken(req),active=await lookup(token);
     if(!active?.native||await blocked(req,active.user.id))return fail(401,'Ilovani qayta ulang.');
+    if(action==='update'||action==='update-download'){
+      if(!limit('native-update:'+action+':'+active.user.id,action==='update-download'?3:20,60_000))return fail(429,'Biroz kutib qayta urinib ko‘ring.');
+      return nativeUpdate(req,res,active,action,async()=>{const again=await lookup(token);return again?.native===true&&String(again.user?.id)===String(active.user.id)&&!await blocked(req,active.user.id);});
+    }
     if(action==='logout'){await revoke(token);return res.json({ok:true});}
     if(action==='didit-test-start'||action==='didit-test-status'){
       if(active.provider!=='google'||!diditSandbox.enabled(active.user.id,active.diditSandboxOwner===true))return fail(403,'Didit sinovi faqat tasdiqlangan sinov hisobida mavjud.');
