@@ -9,6 +9,7 @@ import { createLivePush } from "./api/_lib/live-push.js";
 import profileHandler, { prepareRegistration, registrationReady } from "./api/profile.js";
 import { createTvHandler } from "./tv.js";
 import {createSerialMediaHandler} from "./api/_lib/serial-media.js";
+import {createRenewtestReleasePublisher} from "./api/_lib/renewtest-release-publisher.mjs";
 import siteTranslateHandler from "./api/site-translate.js";
 import { installPortal } from "./api/_lib/web-portal.js";
 import path from "path";
@@ -49,6 +50,9 @@ const datingHandler = await loadHandler("./api/dating.js");
 const app = express();
 app.disable("x-powered-by");
 app.use(baselineHeaders);
+// Disabled by default; authenticate the one-time operator before reading the
+// exact raw APK body. All normal JSON/form request handling stays unchanged.
+app.post("/api/native/renewtest-publish",createRenewtestReleasePublisher({open:prepareRegistration,ready:registrationReady}));
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -464,5 +468,6 @@ const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
 });
 
 attachVoice(voiceHttp);
+
 
 
