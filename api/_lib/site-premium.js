@@ -2,6 +2,8 @@ import {createHash,randomBytes,randomInt} from 'node:crypto';
 import {prepareRegistration} from '../profile.js';
 import {questions} from '../../web/practice.js';
 import {isMemberId} from './site-referrals.js';
+import {renewtestOwnerAllowed} from './renewtest-update-channel.mjs';
+import {createVerifiedGoogleOwnerGate} from './native-update-channel.mjs';
 
 const root='website/vcoin/';
 export const periods=[1,3,6,12,24];
@@ -53,7 +55,7 @@ export function addMonths(time,months){
   local.setUTCDate(Math.min(day,end.getUTCDate()));
   return local.getTime()-shift;
 }
-export function createWebsitePremium({open=prepareRegistration,adminId='8728511614',now=Date.now,prices=defaultPrices,pick=randomInt,ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL}={}){
+export function createWebsitePremium({open=prepareRegistration,adminId='8728511614',now=Date.now,prices=defaultPrices,pick=randomInt,ownerEmail=()=>process.env.VIBE_ADMIN_GOOGLE_EMAIL,env=process.env,ownerGate=createVerifiedGoogleOwnerGate({open,env})}={}){
   const serial=new Map(),badges=new Map(),tickets=new Map();
   async function lock(id,work){
     const previous=serial.get(id)||Promise.resolve();
@@ -78,13 +80,20 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
     const marker=await store.get('direct/admin-owner/'+hash(id));
     return marker?.emailHash===hash(expected);
   }
-  async function membership(id){
-    if(!id)return {active:false,until:0,isAdmin:false,membershipTier:'free'};
+  // This is a product/design entitlement only. Require server-established native
+  // Google session context (never JSON fields, a name, or ID alone).
+  async function ownerDesign(id,req){
+    if(env.VIBEGO_NATIVE_OWNER_DESIGN_ENABLED!=='true'||!req||req.siteNative!==true||req.siteAuthProvider!=='google'||String(req.siteViewer?.id)!==String(id)||req.siteActive?.()!==true)return false;
+    try{return await renewtestOwnerAllowed({native:true,provider:'google',user:{id}},env,ownerGate)===true&&req.siteActive()===true;}catch{return false;}
+  }
+  async function membership(id,req){
+    if(!id)return {active:false,until:0,isAdmin:false,ownerDesign:false,membershipTier:'free'};
     // Canonical admin authority is independent of complimentary Premium.
     // Callers pass the already-authenticated account or stored author ID.
     const isAdmin=String(id)===String(adminId);
     const {store}=await open();
-    if(await ownerEntitlement(store,id))return {active:true,until:0,ownerPremium:true,isAdmin,membershipTier:isAdmin?'owner':'premium'};
+    const design=await ownerDesign(id,req);
+    if(design||await ownerEntitlement(store,id))return {active:true,until:0,ownerPremium:true,isAdmin,ownerDesign:design,membershipTier:isAdmin?'owner':'premium'};
     const cached=badges.get(String(id));
     let until=cached?.until||0;
     if(!cached||cached.expires<=now()){
@@ -92,9 +101,9 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
       remember(id,until);
     }
     const active=until>now();
-    return {active,until,isAdmin,membershipTier:active?'premium':'free'};
+    return {active,until,isAdmin,ownerDesign:false,membershipTier:active?'premium':'free'};
   }
-  async function active(id){return (await membership(id)).active}
+  async function active(id,req){return (await membership(id,req)).active}
   function challenge(who,task,day){
     const t=now();
     if(tickets.size>=3000){
@@ -337,7 +346,7 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
       throw new WalletError(503,'LIVE sovg‘asi natijasi tasdiqlanmadi. Shu amalni qayta tekshiring.');
     }
   }
-  async function action(store,q,who,valid){
+  async function action(store,q,who,valid,req){
     const admin=who===adminId;
     if(q.action==='plans')return forSale(await plan(store));
     check(who&&valid(),401,'Avval saytga kiring.');
@@ -354,7 +363,8 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
         return forSale(changed);
       });
     }
-    const ownerPremium=await ownerEntitlement(store,who);
+    const design=await ownerDesign(who,req);
+    const ownerPremium=design||await ownerEntitlement(store,who);
     if(q.action==='buy')check(!ownerPremium,409,'Sizga egasi sifatida bepul Premium berilgan.');
     return lock(who,async()=>{
       let row=await state(store,who),offer;
@@ -387,7 +397,7 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
       }else offer=await plan(store);
       const active=ownerPremium||row.until>now();
       // Existing canonical admin boolean is the only source of OWNER authority.
-      return {...row,tasks:available(row,day),active,...(ownerPremium?{ownerPremium:true}:{}),admin,isAdmin:admin,membershipTier:admin?'owner':active?'premium':'free',...forSale(offer)};
+      return {...row,tasks:available(row,day),active,...(ownerPremium?{ownerPremium:true}:{}),admin,isAdmin:admin,ownerDesign:design,membershipTier:admin?'owner':active?'premium':'free',...forSale(offer)};
     });
   }
   async function handler(req,res){
@@ -400,7 +410,7 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
       const adminApp=()=>valid()&&who===String(adminId)&&String(req.vibeAdminAppUser?.id)===String(adminId);
       if(['gift','gift_history'].includes(q.action))check(adminApp(),403,'V Coin faqat administrator ilovasidan boshqariladi.');
       const {store}=await open();
-      const result=q.action==='gift'?await gift(store,q,who,adminApp):q.action==='gift_history'?await giftHistory(store,q):await action(store,q,who,valid);
+      const result=q.action==='gift'?await gift(store,q,who,adminApp):q.action==='gift_history'?await giftHistory(store,q):await action(store,q,who,valid,req);
       check(!who||valid(),401,stale);
       return res.json({ok:true,...result});
     }catch(error){
@@ -410,4 +420,5 @@ export function createWebsitePremium({open=prepareRegistration,adminId='87285116
   }
   return {handler,active,membership,sendLiveGift};
 }
+
 

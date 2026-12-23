@@ -165,11 +165,11 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
       return post;
     })),next};
   }
-  async function publish(store,who,q,active){
+  async function publish(store,who,q,active,req){
     const name=author(q.name),body=input(q.body??'',1600);
     const photos=q.photos??(q.photo==null?[]:[q.photo]);
     check(Array.isArray(photos)&&photos.length<=4&&photos.every(v=>typeof v==='string'),'4 tagacha rasm tanlang.');
-    if(photos.length>1)check(await isPremium(who),'Bir nechta rasm uchun Premium kerak.',403);
+    if(photos.length>1)check(await isPremium(who,req),'Bir nechta rasm uchun Premium kerak.',403);
     const images=photos.map(photoData);
     check(body||images.length,'Matn yozing yoki surat tanlang.');
     check(validId(q.nonce));
@@ -279,7 +279,7 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
       const {store}=await open();
       if(mutate)check((await store.get('members/'+who))?.birthDate,'Avval ro‘yxatdan o‘ting.',403);
       const result=q.action==='list'?await listing(store,who,q)
-        :q.action==='publish'?await publish(store,who,q,req.siteActive)
+        :q.action==='publish'?await publish(store,who,q,req.siteActive,req)
         :await detail(store,who,q,req.siteActive);
       return res.json({ok:true,admin:who===adminId,...result});
     }catch(e){

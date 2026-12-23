@@ -13,21 +13,21 @@ export function createNameEmoji(open,membership){
     pending.catch(()=>{if(cache.get(key)?.pending===pending)cache.delete(key)});
     return pending;
   }
-  async function get(id){
+  async function get(id,req){
     if(!id)return null;
     try{
       const emoji=(await entries(bucket(id)))[id];
-      return choices.has(emoji)&&(await membership(id)).active?emoji:null;
+      return choices.has(emoji)&&(await membership(id,req)).active?emoji:null;
     }catch{return null}
   }
-  async function set(id,emoji,valid){
+  async function set(id,emoji,valid,req){
     if(!id||(emoji!==null&&!choices.has(emoji)))return false;
     const key=bucket(id),previous=writes.get(key)||Promise.resolve();
     const update=previous.catch(()=>{}).then(async()=>{
       const {store}=await open();
       const names={...await store.get(key)};
       if(emoji===null)delete names[id];else names[id]=emoji;
-      if(!(await membership(id)).active||!valid())return false;
+      if(!(await membership(id,req)).active||!valid())return false;
       try{
         if(!await store.put(key,names,true))throw Error('Name emoji save unavailable');
         return true;
@@ -38,3 +38,4 @@ export function createNameEmoji(open,membership){
   }
   return {get,set};
 }
+

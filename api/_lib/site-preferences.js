@@ -4,7 +4,7 @@ import {validatePatch,premiumAccents} from '../../web/preference-model.js';
 
 // This namespace belongs to the website only. Profile edits here must never
 // update members/, the Telegram profile, or the legacy public directory.
-export function createSitePreferences(open=prepareRegistration,membership=async()=>({active:false,until:0,isAdmin:false,membershipTier:'free'}),nameEmoji=null){
+export function createSitePreferences(open=prepareRegistration,membership=async()=>({active:false,until:0,isAdmin:false,ownerDesign:false,membershipTier:'free'}),nameEmoji=null){
   const writes=new Map();
   async function save(store,key,changes,active){
     const previous=writes.get(key)||Promise.resolve();
@@ -40,17 +40,17 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
     const key='website/preferences/'+viewer.id;
     try{
       const {store}=await open();
-      const premiumPromise=membership(viewer.id).then(value=>({
-        ...value,isAdmin:value?.isAdmin===true,
+      const premiumPromise=membership(viewer.id,req).then(value=>({
+        ...value,isAdmin:value?.isAdmin===true,ownerDesign:value?.ownerDesign===true&&value?.active===true&&value?.ownerPremium===true,
         membershipTier:value?.isAdmin===true&&value?.active===true&&value?.ownerPremium===true?'owner':value?.active===true?'premium':'free',
-      })).catch(()=>({active:false,until:0,isAdmin:false,membershipTier:'free'}));
+      })).catch(()=>({active:false,until:0,isAdmin:false,ownerDesign:false,membershipTier:'free'}));
       const [premium,initialSettings]=action==='get'?await Promise.all([premiumPromise,store.get(key)]):[await premiumPromise,null];
       if(action==='emoji'){
         if(!nameEmoji||!premium.active)return fail(403,'Emoji tanlash uchun faol Premium kerak.');
         const {emoji}=req.body;
         if(emoji!==null&&!choices.has(emoji))return fail(400,'Ro‘yxatdan emoji tanlang.');
         if(!(await store.get('members/'+viewer.id))?.birthDate)return fail(403,'Ro‘yxatdan o‘ting.');
-        if(!await nameEmoji.set(viewer.id,emoji,req.siteActive))return fail(403,'Premium holatini qayta tekshiring.');
+        if(!await nameEmoji.set(viewer.id,emoji,req.siteActive,req))return fail(403,'Premium holatini qayta tekshiring.');
         if(!req.siteActive())return fail(401,'Saytga qayta kiring.');
         return res.json({ok:true,emoji,premium});
       }
@@ -63,10 +63,11 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
       }else settings=initialSettings||{};
       if(!settings||!req.siteActive())return fail(401,'Saytga qayta kiring.');
       if(!premium.active&&premiumAccents.includes(settings.accent))settings={...settings,accent:'gold'};
-      const emoji=premium.active&&nameEmoji?await nameEmoji.get(viewer.id):null;
+      const emoji=premium.active&&nameEmoji?await nameEmoji.get(viewer.id,req):null;
       if(!req.siteActive())return fail(401,'Saytga qayta kiring.');
       return res.json({ok:true,settings,premium,emoji});
     }catch{return fail(503,'Sozlamalar xizmati javob bermadi. Qayta urinib ko‘ring.')}
   };
 }
+
 
