@@ -17,7 +17,7 @@ const siteOnly=new Set(['voice','vibe-chat','site-preferences','site-feed','site
 const independent=new Set(['profile','me','school','life','dating']);
 // Android bearer sessions are separate from browser cookies. No admin or
 // destructive account-management endpoints are exposed to the native client.
-const nativeAllowed=new Set(['voice','me','profile','site-preferences','site-feed','stories','site-premium','vibe-chat','site-support','site-referrals','school','ai','ai-chat','serial-media','life']);
+const nativeAllowed=new Set(['voice','dating','me','profile','site-preferences','site-feed','stories','site-premium','vibe-chat','site-support','site-referrals','school','ai','ai-chat','serial-media','life']);
 const nativeToken=req=>(req.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
 function fromNative(req){
   const host=req.get('host')||'';
@@ -340,6 +340,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const linked=telegramValid(s,now());
       if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak.'});
       // Profile removal and wallet/admin actions are not part of this preview.
+      if(endpoint==='dating'&&(Object.hasOwn(req.body,'admin_action')||!['own_profile','profile','discover','intro','intro_list','intro_accept','like','matches','chat','read_match','visibility','bookmark','block','preferences','heartbeat'].includes(req.body.action)))return res.status(403).json({error:'Tanishuv amali ruxsat etilmagan.'});
       if(endpoint==='voice'&&!['list','join','create','leave','sync'].includes(req.body.action))return res.status(403).json({error:'Ovozli xona amali ruxsat etilmagan.'});
       if(endpoint==='vibe-chat'&&!['connect','file-start','file-part','file-finish','file-abort','file-read'].includes(req.body.action))return res.status(403).json({error:'Android chat amali ruxsat etilmagan.'});
       if(endpoint==='profile'&&req.body.action!=='get')return res.status(403).json({error:'Bu profil amali hozircha mavjud emas.'});

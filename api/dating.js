@@ -38,8 +38,9 @@ export default async function handler(req,res) {
     if(!botToken||!base||!serviceKey) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
     let user=String(req.vibeAdminAppUser?.id)===ADMIN_ID?req.vibeAdminAppUser:validateTelegram(body.initData,botToken);
     if(!user&&req.siteViewer?.id&&req.siteActive?.()){
-      const id=await datingSiteIdentity(String(req.siteViewer.id));
-      if(id)user={id,username:"",standalone:true};
+      const viewerId=String(req.siteViewer.id);
+      const id=req.siteNative&&/^\d+$/.test(viewerId)?viewerId:await datingSiteIdentity(viewerId);
+      if(id)user={id,username:String(req.siteViewer.username||""),standalone:!/^\d+$/.test(id)};
     }
     if(!user?.id) return res.status(401).json({error:"Telegram tekshiruvi xato. Mini App'ni qayta oching."});
     const me=String(user.id), admin=me===ADMIN_ID;
@@ -61,6 +62,21 @@ export default async function handler(req,res) {
     const readProfileKey=key=>{if(String(key||"").startsWith("v2.")){try{const buf=Buffer.from(String(key).slice(3),"base64url");if(buf.length>110||buf.length<=28)return null;const dec=crypto.createDecipheriv("aes-256-gcm",profileKeySecret,buf.subarray(0,12));dec.setAuthTag(buf.subarray(12,28));return Buffer.concat([dec.update(buf.subarray(28)),dec.final()]).toString("utf8")}catch{return null}}const [payload,sig]=String(key||"").split(".");if(!payload||!sig)return null;const expected=crypto.createHmac("sha256",botToken).update(payload).digest("base64url");const a=Buffer.from(sig),b=Buffer.from(expected);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return null;try{return Buffer.from(payload,"base64url").toString()}catch{return null}};
     const pair=(a,b)=>a<b?[a,b]:[b,a];
     const action=String(body.admin_action||body.action||"");
+    if(req.siteNative){
+      if(Object.hasOwn(body,"admin_action")||action.startsWith("admin_"))return res.status(403).json({error:"Tanishuv admin amali ruxsat etilmagan."});
+      if(action==="profile"){
+        const p=body.profile||{},old=(await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=profile_for,owner_consent,age,birth_date`))[0];
+        if(!old){
+          const birth=String(p.birth_date||""),date=new Date(birth+"T00:00:00Z");
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==birth)return res.status(400).json({error:"Haqiqiy tug‘ilgan sanani kiriting."});
+          const now=new Date(),age=now.getUTCFullYear()-date.getUTCFullYear()-(now.toISOString().slice(5,10)<birth.slice(5,10)?1:0);
+          if(age<18||age>99||Number(p.age)!==age||p.profile_for!=="self"||p.owner_consent!==true)return res.status(403).json({error:"18 yoshdan katta shaxsning o‘z roziligi kerak."});
+        }else if(!Number.isInteger(Number(old.age))||Number(old.age)<18||Number(old.age)>99)return res.status(403).json({error:"18+ profil kerak."});
+      }else if(action!=="own_profile"){
+        const p=(await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=age,is_spam`))[0];
+        if(!p||!Number.isInteger(Number(p.age))||Number(p.age)<18||Number(p.age)>99||p.is_spam)return res.status(403).json({error:"18+ faol profil kerak."});
+      }
+    }
 
     // ADMIN: faqat Telegram ID 8728511614 uchun server tomonda ruxsat.
     if(["admin_list","admin_hide","admin_spam","admin_delete","admin_premium_request","admin_premium_grant","admin_premium_revoke"].includes(action)){
@@ -186,7 +202,7 @@ export default async function handler(req,res) {
         education:String(p.education||"").slice(0,60),occupation:String(p.occupation||"").slice(0,60),religion:String(p.religion||"").slice(0,40),madhhab:String(p.madhhab||"").slice(0,40),prayer:String(p.prayer||"").slice(0,40),hijab:String(p.hijab||"").slice(0,40),interests:String(p.interests||"").slice(0,1200)};
       if(!["self","relative"].includes(profileRecord.profile_for))return res.status(400).json({error:"Profil kim uchun ekanini tanlang"});
       if(profileRecord.profile_for==="relative"&&!profileRecord.owner_consent)return res.status(403).json({error:"Qarindoshingizning roziligi kerak"});
-      if(!oldProfile.length&&profileRecord.birth_date){const birth=new Date(profileRecord.birth_date);const exactAge=Math.floor((Date.now()-birth.getTime())/31557600000);if(Number.isNaN(birth.getTime())||exactAge<18||exactAge>99)return res.status(400).json({error:"Tug‘ilgan sana bo‘yicha yosh 18+ bo‘lishi kerak"});}
+      if(!oldProfile.length&&profileRecord.birth_date){const birth=new Date(profileRecord.birth_date);const now=new Date(),date=Number.isFinite(birth.getTime())?birth.toISOString().slice(0,10):"";const exactAge=now.getUTCFullYear()-birth.getUTCFullYear()-(now.toISOString().slice(5,10)<date.slice(5,10)?1:0);if(Number.isNaN(birth.getTime())||exactAge<18||exactAge>99)return res.status(400).json({error:"Tug‘ilgan sana bo‘yicha yosh 18+ bo‘lishi kerak"});}
       if(typeof p.photo_url==="string"&&p.photo_url.startsWith("data:image/jpeg;base64,")&&p.photo_url.length<=250000){
         const encoded=p.photo_url.slice(23),bytes=Buffer.from(encoded,"base64");
         if(bytes.length>100&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217&&bytes.toString("base64")===encoded)profileRecord.photo_url=p.photo_url;
@@ -200,6 +216,7 @@ export default async function handler(req,res) {
       const mineRows=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=telegram_id,gender,looking_for`),mine=mineRows[0];
       if(!mine)return res.status(400).json({error:"Avval profilingizni saqlang"});
       const params=new URLSearchParams({select:"telegram_id,display_name,age,gender,city,bio,looking_for,is_premium,premium_until,last_seen,photo_url,family_status,height_cm,weight_kg,children_count,education,occupation,religion,madhhab,prayer,hijab,interests,profile_for",is_active:"eq.true",is_spam:"eq.false",telegram_id:`neq.${me}`,limit:"100",order:"last_seen.desc.nullslast"});
+      if(req.siteNative){const offset=Number(body.offset||0);if(!Number.isInteger(offset)||offset<0||offset>1000)return res.status(400).json({error:"Sahifa noto‘g‘ri"});params.set("limit","20");params.set("offset",String(offset));}
       if(requestedGender==="male"||requestedGender==="female")params.set("gender",`eq.${requestedGender}`);
       if(city){const safeCity=city.replace(/[,*()]/g,"");params.set("city",`ilike.*${safeCity}*`)}
       const preferences=await datingPreferences.get(me);
@@ -222,7 +239,7 @@ export default async function handler(req,res) {
         const soughtByMe=mine.looking_for==="any"||(mine.looking_for==="men"&&p.gender==="male")||(mine.looking_for==="women"&&p.gender==="female");
         return seeks&&soughtByMe&&!preferences.blocked.includes(String(p.telegram_id))&&!candidatePrefs.get(String(p.telegram_id))?.blocked.includes(me);
       }).map(p=>({profile_key:makeProfileKey(p.telegram_id),display_name:p.display_name,age:p.age,gender:p.gender,city:p.city,bio:p.bio,photo_url:matchBy.has(String(p.telegram_id))?p.photo_url||"":"",photo_unlocked:matchBy.has(String(p.telegram_id)),matched:matchBy.has(String(p.telegram_id)),match_id:matchBy.get(String(p.telegram_id))||null,has_photo:!!p.photo_url,extra:publicDatingExtra(candidatePrefs.get(String(p.telegram_id))?.extra),family_status:p.family_status,height_cm:p.height_cm,weight_kg:p.weight_kg,children_count:p.children_count,education:p.education,occupation:p.occupation,religion:p.religion,madhhab:p.madhhab,prayer:p.prayer,hijab:p.hijab,interests:p.interests,profile_for:p.profile_for,is_admin:String(p.telegram_id)===ADMIN_ID,is_premium:String(p.telegram_id)===ADMIN_ID||!!p.is_premium&&(!p.premium_until||Date.parse(p.premium_until)>Date.now()),is_online:candidatePrefs.get(String(p.telegram_id))?.settings.showOnline!==false&&!!p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<90000),last_seen:candidatePrefs.get(String(p.telegram_id))?.settings.showLastSeen!==false?p.last_seen||null:null}));
-      return res.status(200).json({success:true,count:compatible.length,profiles:compatible});
+      return res.status(200).json({success:true,count:compatible.length,profiles:compatible,...(req.siteNative?{has_more:profiles.length===20&&Number(body.offset||0)<1000}: {})});
     }
 
     if(action==="intro"||action==="intro_list"||action==="intro_accept"){
@@ -317,6 +334,6 @@ export default async function handler(req,res) {
     return res.status(400).json({error:"Tanishuv amali topilmadi"});
   } catch(error) {
     console.error("Dating API:",error);
-    return res.status(500).json({error:error.message||"Tanishuv serverida xato"});
+    return res.status(500).json({error:req.siteNative?"Tanishuv serverida xato":error.message||"Tanishuv serverida xato"});
   }
 }
