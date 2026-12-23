@@ -1,0 +1,32 @@
+name: Dating V3 isolated PostgreSQL concurrency
+on:
+  push:
+    branches: [test/dating-v3-parallel-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-parallel:
+    if: github.ref == 'refs/heads/test/dating-v3-parallel-20261223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture_admin
+          POSTGRES_PASSWORD: fixture-only-not-a-secret
+          POSTGRES_DB: fixture
+        options: >-
+          --health-cmd "pg_isready -U fixture_admin -d fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parallel transactions and isolated cleanup
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash test-only/dating-v3/parallel.sh

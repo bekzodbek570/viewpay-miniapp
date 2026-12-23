@@ -3,6 +3,7 @@ name: Build ViewPay Ultra APK
 on:
   workflow_dispatch:
   push:
+    branches: [main]
 
 jobs:
   build:
