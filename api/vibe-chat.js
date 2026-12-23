@@ -4,6 +4,7 @@ import {prepareRegistration} from './profile.js';
 import {createMessages,Notice,publicCard} from './_lib/direct-messages.js';
 import {createDirectPermissions} from './_lib/direct-permissions.js';
 import {createDirectSettings} from './_lib/direct-settings.js';
+import {createShortVibeIds,optionalShortVibeId} from './_lib/short-vibe-id.js';
 import {createTurnIceProvider} from './_lib/call-turn.js';
 import {createNativePush} from './_lib/native-push.js';
 
@@ -14,7 +15,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
-export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider(),nativePush=createNativePush({open})}={}){
+export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider(),nativePush=createNativePush({open}),shortIds=createShortVibeIds(open)}={}){
   const messages=createMessages(open),permissions=createDirectPermissions(open),preferences=createDirectSettings(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
@@ -29,10 +30,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     if(req.body?.action!=='connect')return res.status(400).json({error:'Sahifani yangilang.'});
     try{
       const me=await messages.enroll(req.siteViewer,req.body.publicKey);
+      const vibeId=await optionalShortVibeId(shortIds,()=>shortIds.bindDevice(me,{native:req.siteNative===true}));
       if(!req.siteActive())return res.status(401).json({error:'Saytga qayta kiring.'});
       const ticket=randomBytes(32).toString('base64url');
       tickets.set(ticket,{me,active:req.siteActive,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,native:req.siteNative===true,socketActive:req.siteSocketActive,expires:Date.now()+30000});
-      return res.json({ticket,me:publicCard(me)});
+      return res.json({ticket,me:{...publicCard(me),...(vibeId?{vibeId}:{})}});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}
   }
   async function fileAction(req,res){
@@ -86,7 +88,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
-    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','open','older','send','read-receipt','profile','ring','accept','end','relay','push-register','push-unregister'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
+    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','find-vibe-id','open','older','send','read-receipt','profile','ring','accept','end','relay','push-register','push-unregister'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
     if(['push-register','push-unregister'].includes(q.action))return nativePush.register(c,q);
     if(q.action==='settings-get')return {settings:await preferences.get(me.owner)};
     if(q.action==='settings-save'){
@@ -125,6 +127,16 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       for(const client of sockets(me.id))client.me=saved;
       for(const group of online.values())for(const client of group)if(client.peers.has(me.id))client.peers.set(me.id,saved);
       return {profile:await messages.getProfile(saved)};
+    }
+    if(q.action==='find-vibe-id'){
+      if(!shortIds.enabled()||!c.active())throw new Notice('Bu qidiruv hozir mavjud emas.');
+      let target;try{target=await shortIds.lookup(me,q.vibeId);}catch{throw new Notice('Qidiruvni keyinroq takrorlang.');}
+      if(!target)return {id:null,vibeId:null};
+      if(!c.active())throw new Notice('Qayta ulaning.');
+      c.shortDiscovered??=new Set();
+      if(c.shortDiscovered.size>=100)c.shortDiscovered.clear();
+      c.shortDiscovered.add(target.id);
+      return target;
     }
     if(q.action==='find-handle'){
       const id=String(me.owner),now=Date.now();let limit=lookupLimits.get(id);
@@ -171,7 +183,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(q.action==='open'){
         c.watching=peer.id;
-        const [data,profile,permission]=await Promise.all([messages.history(me,peer),card(peer),permissions.state(me,peer),messages.remember(me,peer)]);
+        // Never gate the caller's own existing encrypted history on the optional short ID.
+        // Preserve long-ID opens exactly. A newly short-discovered, empty, unapproved
+        // conversation does not create an inbox item before the existing consent gate.
+        const [data,profile,permission]=await Promise.all([messages.history(me,peer),card(peer),permissions.state(me,peer)]);
+        if(!c.shortDiscovered?.has(peer.id)||permission==='allowed'||data.items.length||data.older!==null)await messages.remember(me,peer);
         return {...data,peer:profile,permission,...(permission==='allowed'?await messages.readReceipts(me,peer).catch(()=>({myRead:null,peerRead:null})):{})};
       }
       if(q.action==='older')return messages.history(me,peer,q.part);
@@ -314,4 +330,5 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   clean.unref();
   return {connect,upgrade,close(){clearInterval(clean);for(const ws of hub.clients)ws.terminate();hub.close()}};
 }
+
 

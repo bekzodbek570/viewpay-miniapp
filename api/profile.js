@@ -1,6 +1,7 @@
 // Registration records are private and separate from the legacy public list.
 import { randomUUID } from 'node:crypto';
 import {markRegistrationChannel} from './_lib/admin-users.js';
+import {createShortVibeIds,optionalShortVibeId} from './_lib/short-vibe-id.js';
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegramInitData } from './telegram-auth.js';
 import { createChannelStore } from './_lib/channel-store.js';
@@ -87,7 +88,7 @@ const storage=source();
 export const registrationReady=storage.ready;
 export const prepareRegistration=storage.open;
 
-export function createProfileHandler({open=storage.open,verify=verifyTelegramInitData,now=Date.now}={}){
+export function createProfileHandler({open=storage.open,verify=verifyTelegramInitData,now=Date.now,shortIds=createShortVibeIds(open)}={}){
   return async function profile(req,res){
     res.setHeader('Cache-Control','private, no-store');
     const fail=(status,error)=>res.status(status).json({error});
@@ -122,9 +123,10 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       }
       const saved=await store.get(key);
       // The response never includes the date, year or age, even on an owner read.
-      function owner(profile){
+      async function owner(profile){
         const registered=!!profile?.birthDate&&!dateError(profile.birthDate,today);
-        return res.json({ok:true,id,registered,
+        const vibeId=registered?await optionalShortVibeId(shortIds,()=>shortIds.ensure(id)):null;
+        return res.json({ok:true,id,registered,...(vibeId?{vibeId}:{}),
           first:profile?.first||'',last:profile?.last||'',photo:picture(profile?.photo_url),
           birthdayToday:registered&&profile.birthDate.slice(5)===today.slice(5)});
       }
@@ -157,3 +159,4 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
   };
 }
 export default createProfileHandler();
+

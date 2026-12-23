@@ -1,6 +1,7 @@
 import express from "express";
 import {createSmsRuTrialRoute} from "./api/_lib/sms-ru-route.mjs";
 import {startPrivateBackups,backupReady} from "./api/_lib/private-backup.js";
+import {createShortIdMigrationWorker} from "./api/_lib/short-id-migration.js";
 import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
 import { createSiteChat } from "./api/vibe-chat.js";
 import { createSiteLive } from "./api/_lib/site-live.js";
@@ -450,7 +451,9 @@ app.use(safeErrors);
 const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   console.log("VibeGo.uz server running on port " + PORT + " (Node " + process.versions.node + ")");
-  prepareRegistration().catch(() => console.warn("[Profil] Private storage check failed"));
+  prepareRegistration().then(()=>{
+    if(registrationReady())createShortIdMigrationWorker({open:prepareRegistration}).start();
+  }).catch(() => console.warn("[Profil] Private storage check failed"));
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));
   startDaily();
@@ -459,4 +462,5 @@ const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
 });
 
 attachVoice(voiceHttp);
+
 

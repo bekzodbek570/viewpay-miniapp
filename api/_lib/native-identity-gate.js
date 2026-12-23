@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {createShortVibeIds,optionalShortVibeId} from './short-vibe-id.js';
 import {dateError,calendarDay} from '../../web/birth-date.js';
 // Provider-reviewed records only. No public endpoint accepts a verification result,
 // passport number, face template or selfie. A contracted provider adapter must
@@ -27,9 +28,12 @@ export function createIdentityGate({open,now=Date.now,enabled=()=>process.env.VI
 
 // Create the private account registration using the consented verified fields,
 // without touching the old Telegram directory or overwriting an existing record.
-export async function ensureNativeRegistration(open,id,identity,now=Date.now()){
+export async function ensureNativeRegistration(open,id,identity,now=Date.now(),shortIds=createShortVibeIds(open)){
  const {store}=await open(),key='members/'+String(id);
- if(await store.get(key))return true;
+ if(await store.get(key)){await optionalShortVibeId(shortIds,()=>shortIds.ensure(id));return true;}
  const record={first:identity.first_name,last:identity.last_name,birthDate:identity.birthDate,photo_url:null,source:'myid',registeredVia:'website',registeredAt:new Date(now).toISOString()};
- return await store.put(key,record,false)||!!(await store.get(key));
+ const registered=await store.put(key,record,false)||!!(await store.get(key));
+ if(registered)await optionalShortVibeId(shortIds,()=>shortIds.ensure(id));
+ return registered;
 }
+

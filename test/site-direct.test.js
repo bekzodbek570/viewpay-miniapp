@@ -429,3 +429,87 @@ test('Android text and encrypted audio relay interoperate with website chat with
   assert.ok((await android.ask('settings-save',{patch:{allowRequests:false}})).error);
   await android.ask('end',{id});assert.equal((await web.next(q=>q.event==='ended')).id,id);
 });
+
+test('Short account Vibe ID exact native lookup opens request, blocks first message until accepted',async t=>{
+ const {createShortVibeIds}=await import('../api/_lib/short-vibe-id.js');
+ const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
+ const {open}=storage();const shortIds=createShortVibeIds(open,{enabled:()=>true,secret:()=>'fixture-only'});
+ const chat=createSiteChat({open,shortIds});
+ const auths=new Map([['Bearer '+'a'.repeat(43),1],['Bearer '+'b'.repeat(43),2],['Bearer '+'c'.repeat(43),3]]);
+ const server=createServer(async(req,res)=>{
+  const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
+  const id=auths.get(req.headers.authorization);
+  req.siteViewer=id?{id}:null;req.siteActive=()=>!!id;req.siteNative=true;req.siteSessionRef=req.headers.authorization;
+  req.siteSocketActive=h=>!!id&&h.authorization===req.headers.authorization&&!h.origin&&!h.cookie;
+  res.status=code=>(res.statusCode=code,res);res.json=x=>res.end(JSON.stringify(x));await chat.connect(req,res);
+ });
+ server.on('upgrade',(req,socket,head)=>chat.upgrade(req,socket,head));
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+ t.after(()=>{chat.close();server.close()});
+ const devices=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
+ async function connect(device,authorization){
+  const reply=await (await fetch(url,{method:'POST',headers:{authorization,'content-type':'application/json'},body:JSON.stringify({action:'connect',publicKey:device.publicKey})})).json();
+  assert.match(reply.me.vibeId,/^VG-[1-9]\d{5}$/);assert.equal(reply.me.id,device.id);
+  const ws=new WebSocket(url.replace('http','ws'),{headers:{authorization}});t.after(()=>ws.terminate());const queue=[],waiters=[];
+  ws.on('message',data=>{const q=JSON.parse(data),i=waiters.findIndex(x=>x.filter(q));if(i>=0)waiters.splice(i,1)[0].resolve(q);else queue.push(q)});
+  const next=filter=>new Promise((resolve,reject)=>{const i=queue.findIndex(filter);if(i>=0)return resolve(queue.splice(i,1)[0]);const timer=setTimeout(()=>reject(Error('Missing message')),4000);waiters.push({filter,resolve:q=>{clearTimeout(timer);resolve(q)}})});
+  let seq=0;const ask=async(action,extra={})=>{const n=++seq;ws.send(JSON.stringify({seq:n,action,...extra}));return await next(q=>q.seq===n);};
+  await new Promise(r=>ws.once('open',r));ws.send(JSON.stringify({ticket:reply.ticket}));await next(q=>q.event==='ready');return {ask,next,vibeId:reply.me.vibeId};
+ }
+ const [a,b,c]=devices;const [alice,bob,third]=await Promise.all(devices.map((d,i)=>connect(d,[...auths.keys()][i])));
+ assert.notEqual(alice.vibeId,bob.vibeId);
+ // 3.0.7 still opens the original long device ID with its existing inbox policy.
+ assert.equal((await alice.ask('open',{to:c.id})).result.permission,'none');
+ assert.ok((await alice.ask('contacts')).result.people.some(p=>p.id===c.id));
+ assert.deepEqual((await alice.ask('find-vibe-id',{vibeId:bob.vibeId.slice(0,5)})).result,{id:null,vibeId:null});
+ assert.deepEqual((await alice.ask('find-vibe-id',{vibeId:bob.vibeId.slice(3)})).result,{id:b.id,vibeId:bob.vibeId});
+ assert.equal((await alice.ask('open',{to:b.id})).result.permission,'none');
+ assert.equal((await alice.ask('contacts')).result.people.some(p=>p.id===b.id),false);
+ const keys=await channelKeys(a,b),otherKeys=await channelKeys(b,a);
+ assert.match((await alice.ask('send',{to:b.id,packet:await keys.seal('before')})).error,/ruxsat/);
+ assert.equal((await alice.ask('contact-invite',{to:b.id})).result.state,'pending');
+ assert.equal((await bob.ask('contact-requests')).result.requests[0].id,a.id);
+ assert.equal((await bob.ask('contact-accept',{to:a.id})).result.state,'allowed');
+ assert.ok((await alice.ask('send',{to:b.id,packet:await keys.seal('After acceptance')})).result.packet);
+ assert.equal(await otherKeys.read((await bob.next(q=>q.event==='message')).packet),'After acceptance');
+ assert.equal((await third.ask('contact-invite',{to:b.id})).result.state,'pending');
+ assert.equal((await bob.ask('contact-deny',{to:c.id})).result.state,'denied-by-me');
+ assert.match((await third.ask('send',{to:b.id,packet:await (await channelKeys(c,b)).seal('No')})).error,/ruxsat/);
+ // Revoke after accepted encrypted history exists: old owner-pair history and
+ // older pages remain readable, while new sends are still denied.
+ const archive=createMessages(open),am=await archive.enroll({id:1},a.publicKey),bm=await archive.enroll({id:2},b.publicKey);
+ for(let i=0;i<14;i++)await archive.send(am,bm,await keys.seal('History '+i));
+ assert.equal((await bob.ask('contact-revoke',{to:a.id})).result.state,'denied-by-me');
+ const reopened=(await alice.ask('open',{to:b.id})).result;
+ assert.equal(reopened.permission,'denied');assert.equal(reopened.older,0);
+ assert.equal(await keys.read(reopened.items[0]),'History 13');
+ const older=(await alice.ask('older',{to:b.id,part:0})).result;
+ assert.equal(older.items.length,14);assert.equal(await keys.read(older.items[0]),'After acceptance');
+ assert.match((await alice.ask('send',{to:b.id,packet:await keys.seal('Denied')})).error,/ruxsat/);
+});
+
+test('Enabled short-ID provider failure does not break legacy HTTP ticket or authenticated WebSocket open',async t=>{
+ const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
+ const {open}=storage(),shortIds={enabled:()=>true,bindDevice:async()=>{throw Error('provider offline')},lookup:async()=>{throw Error('provider offline')}};
+ const chat=createSiteChat({open,shortIds});
+ const [a,b]=await Promise.all([generateDevice(),generateDevice()]);
+ const messages=createMessages(open);await messages.enroll({id:2},b.publicKey);
+ const auth='Bearer '+'d'.repeat(43);
+ const server=createServer(async(req,res)=>{
+  const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
+  req.siteViewer=req.headers.authorization===auth?{id:1}:null;req.siteNative=true;req.siteActive=()=>!!req.siteViewer;req.siteSessionRef=auth;req.siteSocketActive=h=>h.authorization===auth&&!h.origin&&!h.cookie;
+  res.status=n=>(res.statusCode=n,res);res.json=x=>res.end(JSON.stringify(x));await chat.connect(req,res);
+ });
+ server.on('upgrade',(req,socket,head)=>chat.upgrade(req,socket,head));
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+ t.after(()=>{chat.close();server.close()});
+ const response=await fetch(url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({action:'connect',publicKey:a.publicKey})});
+ assert.equal(response.status,200);const result=await response.json();assert.equal(result.me.id,a.id);assert.equal(result.me.vibeId,undefined);
+ const ws=new WebSocket(url.replace('http','ws'),{headers:{authorization:auth}});t.after(()=>ws.terminate());
+ let queue=[],waiters=[];ws.on('message',data=>{const q=JSON.parse(data),i=waiters.findIndex(x=>x.filter(q));if(i>=0)waiters.splice(i,1)[0].resolve(q);else queue.push(q)});
+ const next=filter=>new Promise((resolve,reject)=>{const i=queue.findIndex(filter);if(i>=0)return resolve(queue.splice(i,1)[0]);const timer=setTimeout(()=>reject(Error('Missing message')),4000);waiters.push({filter,resolve:q=>{clearTimeout(timer);resolve(q)}})});
+ await new Promise(r=>ws.once('open',r));ws.send(JSON.stringify({ticket:result.ticket}));await next(q=>q.event==='ready');
+ ws.send(JSON.stringify({seq:1,action:'open',to:b.id}));assert.equal((await next(q=>q.seq===1)).result.permission,'none');
+ ws.send(JSON.stringify({seq:2,action:'contacts'}));assert.ok((await next(q=>q.seq===2)).result.people.some(p=>p.id===b.id));
+ ws.send(JSON.stringify({seq:3,action:'find-vibe-id',vibeId:'VG-123456'}));assert.match((await next(q=>q.seq===3)).error,/takrorlang/);
+});
