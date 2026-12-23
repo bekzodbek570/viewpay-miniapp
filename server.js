@@ -214,7 +214,9 @@ async function startChannelSchedule() {
 }
 
 // Health
+let shortIdMigrationWorker=null;
 app.get("/health", (req, res) => res.json({
+  shortIdMigrationState:shortIdMigrationWorker?.status()||"waiting",
   ok: true,
   registrationReady: registrationReady(),
   backupReady: backupReady(),
@@ -452,7 +454,7 @@ const PORT = process.env.PORT || 3000;
 const voiceHttp=app.listen(PORT, "0.0.0.0", () => {
   console.log("VibeGo.uz server running on port " + PORT + " (Node " + process.versions.node + ")");
   prepareRegistration().then(()=>{
-    if(registrationReady())createShortIdMigrationWorker({open:prepareRegistration}).start();
+    if(registrationReady()){shortIdMigrationWorker=createShortIdMigrationWorker({open:prepareRegistration});shortIdMigrationWorker.start();}
   }).catch(() => console.warn("[Profil] Private storage check failed"));
   configureTelegram();
   startChannelSchedule().catch(() => console.warn("[Kanal] Scheduler startup failed"));

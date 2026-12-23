@@ -26,7 +26,7 @@ export function createShortIdMigrationWorker({
  schedule=setTimeout,unschedule=clearTimeout,log=console,
 }={}){
  if(typeof open!=='function'||!Number.isSafeInteger(batchSize)||batchSize<3||batchSize>20)throw Error('Invalid migration worker');
- let timer=null,inFlight=null,started=false,stopped=false,dryState=initial(),preflightDone=false;
+ let timer=null,inFlight=null,started=false,stopped=false,dryState=initial(),preflightDone=false,lastStatus="waiting";
  const overlap=Math.min(2,batchSize-1);
  const active=m=>!stopped&&mode()===m&&validMode(m)&&(m==='dry-run'||enabled());
  const out=(message)=>{log?.info?.('[short-id migration]',message);return message;};
@@ -75,7 +75,7 @@ export function createShortIdMigrationWorker({
  }
  function step(){
   if(inFlight)return inFlight;
-  inFlight=run().finally(()=>{inFlight=null;});
+  inFlight=run().then(result=>{lastStatus=result.status;return result;}).finally(()=>{inFlight=null;});
   return inFlight;
  }
  function queue(delay){
@@ -89,5 +89,5 @@ export function createShortIdMigrationWorker({
  }
  function start(){if(started||!active(mode()))return false;started=true;queue(initialDelayMs);return true;}
  function stop(){stopped=true;if(timer!==null){unschedule(timer);timer=null;}}
- return {start,stop,step};
+ return {start,stop,step,status:()=>active(mode())?lastStatus:"disabled"};
 }
