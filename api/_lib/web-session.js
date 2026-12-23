@@ -3,6 +3,8 @@ import { verifyTelegramInitData } from '../telegram-auth.js';
 import {createPasskeys,passkeyOrigin} from './web-identity.js';
 import {createProviders} from './web-providers.js';
 import {createFirebaseAuth} from './web-firebase.js';
+import {createDiditSandbox} from './didit-sandbox.js';
+import {createIdentityGate,ensureNativeRegistration} from './native-identity-gate.js';
 import {prepareRegistration} from '../profile.js';
 
 // Browser login survives deployment. The opaque cookie is never stored, and
@@ -64,7 +66,9 @@ function safeUser(u){
   return user;
 }
 export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null}){
-  const pairs=new Map();
+  const identityGate=createIdentityGate({open:openSessions,now});
+  const diditSandbox=createDiditSandbox({open:openSessions,now});
+  const pairs=new Map(),nativeFlows=new Map();
   const codes = new Map(), sessions = new Map(), limits = new Map(), issued = new Map(), revoked = new Map(), lookups = new Map();
   const blockedMessage='Hisobingiz administrator tomonidan bloklangan.';
   const blocked=(req,id,fresh=false)=>moderation?Promise.all([moderation.isBlocked(String(id),{fresh}),moderation.isIpBlocked?.(req,String(id),{fresh})||false]).then(values=>values.some(Boolean)):Promise.resolve(false);
@@ -88,7 +92,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
   }
   function prune(){
     const t=now();passkeys.prune?.();providers.prune?.();
-    for(const entries of [codes,pairs,sessions,limits,issued,revoked]){
+    for(const entries of [codes,pairs,nativeFlows,sessions,limits,issued,revoked]){
       for(const [key,v] of entries) if(v.until<=t) entries.delete(key);
     }
   }
@@ -176,6 +180,23 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       catch{return fail(503,'Kirish xizmati vaqtincha ishlamayapti.')}
     }
     const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
+    if(action==='native-authorize'){
+      if(!passkeyOrigin(req)||req.get('host')!=='vibego.uz'||!firebase.config())return fail(403,'VibeGo.uz manzilidan kiring.');
+      const flow=typeof req.body?.flow==='string'?req.body.flow:'',row=nativeFlows.get(flow);
+      if(!row||row.until<=now()||row.authorized||row.busy)return fail(409,'Kirish oynasi eskirgan. Ilovadan qayta boshlang.');
+      if(!limit('native-google-auth:'+ip,8,600000)||!limit('native-google-auth:all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
+      row.busy=true;
+      try{
+        const verified=await firebase.identity(req.body?.idToken);
+        const sandboxOwnerEmail=String(process.env.VIBE_DIDIT_SANDBOX_ALLOWED_EMAIL||'').trim().toLowerCase();
+        if(process.env.VIBE_DIDIT_SANDBOX_ENABLED==='true'&&process.env.VIBE_MYID_LIVE_ENABLED!=='true'&&(!sandboxOwnerEmail||String(verified.email||'').toLowerCase()!==sandboxOwnerEmail))return fail(403,'Bu yopiq Android sinovi faqat egasining hisobiga ruxsat etilgan.');
+        const user=await firebase.resolve(verified,null);
+        if(nativeFlows.get(flow)!==row||row.until<=now())return fail(409,'Kirish muddati tugadi.');
+        if(await blocked(req,user.id,true))return fail(403,blockedMessage);
+        if(nativeFlows.get(flow)!==row||row.until<=now())return fail(409,'Kirish muddati tugadi.');
+        row.authorized={user,email:typeof verified.email==='string'?verified.email.slice(0,128):''};return res.json({ok:true});
+      }catch{return fail(401,'Google orqali kirish tasdiqlanmadi.');}finally{row.busy=false;}
+    }
     if(action==='auth-firebase'){
       if(!passkeyOrigin(req)||req.get('host')!=='vibego.uz')return fail(403,'VibeGo.uz manzilidan kiring.');
       if(!firebase.config())return fail(503,'Google orqali kirish yoqilmagan.');
@@ -297,6 +318,37 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     const fail=(status,error)=>res.status(status).json({error});
     if(!fromNative(req))return fail(403,'Ilova manzilini tekshiring.');
     const {action}=req.params;
+    const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
+    if(action==='google-start'){
+      if(!firebase.config())return fail(503,'Google orqali kirish yoqilmagan.');
+      const challenge=req.body?.challenge;
+      if(typeof challenge!=='string'||!/^[a-f0-9]{64}$/.test(challenge))return fail(400,'Kirish kodi noto‘g‘ri.');
+      if(!limit('native-google-start:'+ip,8,600000)||!limit('native-google-start:all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
+      for(const [key,row] of nativeFlows)if(row.until<=now())nativeFlows.delete(key);
+      if(nativeFlows.size>=2000)return fail(503,'Kirish xizmati hozir band.');
+      const flow=randomBytes(24).toString('base64url');nativeFlows.set(flow,{challenge,until:now()+300000,authorized:null,busy:false});
+      return res.json({ok:true,flow,seconds:300,url:'https://vibego.uz/sayt/android-login?flow='+flow});
+    }
+    if(['google-status','google-complete','google-cancel'].includes(action)){
+      const flow=req.body?.flow,verifier=req.body?.verifier,row=typeof flow==='string'&&/^[A-Za-z0-9_-]{32}$/.test(flow)?nativeFlows.get(flow):null;
+      if(!row||row.until<=now()||typeof verifier!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(verifier)||createHash('sha256').update(verifier).digest('hex')!==row.challenge)return fail(401,'Kirish muddati tugagan yoki kod xato.');
+      if(action==='google-cancel'){nativeFlows.delete(flow);return res.json({ok:true});}
+      if(!limit('native-google-status:'+flow,90,300000))return fail(429,'Biroz kutib qayta tekshiring.');
+      if(!row.authorized)return res.json({ok:true,pending:true});
+      const {user,email}=row.authorized;
+      if(action==='google-status')return res.json({ok:true,pending:false,user:safeUser(user),email});
+      if(req.body?.confirm!==true)return fail(400,'Google hisobini tasdiqlang.');
+      nativeFlows.delete(flow);
+      if(await blocked(req,user.id,true))return fail(403,blockedMessage);
+      const id=randomBytes(32).toString('base64url'),key='site:'+randomBytes(24).toString('base64url');
+      const sandboxEmail=String(process.env.VIBE_DIDIT_SANDBOX_ALLOWED_EMAIL||'').trim().toLowerCase();
+      const value={user,provider:'google',initData:null,until:now()+sessionTTL,key,native:true,identityRequired:true,diditSandboxOwner:!!sandboxEmail&&String(email||'').toLowerCase()===sandboxEmail};
+      const {store}=await openSessions();cleanExpired(store);
+      if(!await store.put(sessionPath(id),seal(id,value),false))throw Error('Native session conflict');
+      if(sessions.size>=5000)sessions.delete(sessions.keys().next().value);
+      sessions.set(id,value);seen(req,value.user,'google',res,'website');
+      return res.json({ok:true,token:id,user:safeUser(user),googleVerified:true,identityRequired:true});
+    }
     if(action==='login'){
       const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
       if(!limit('native-login:'+ip,15)||!limit('native-login-all',300))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
@@ -320,7 +372,20 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     const token=nativeToken(req),active=await lookup(token);
     if(!active?.native||await blocked(req,active.user.id))return fail(401,'Ilovani qayta ulang.');
     if(action==='logout'){await revoke(token);return res.json({ok:true});}
-    if(action==='account')return res.json({ok:true,user:active.user});
+    if(action==='didit-test-start'||action==='didit-test-status'){
+      if(active.provider!=='google'||!diditSandbox.enabled(active.user.id,active.diditSandboxOwner===true))return fail(403,'Didit sinovi faqat tasdiqlangan sinov hisobida mavjud.');
+      if(!limit('didit-test:'+active.user.id,action==='didit-test-start'?5:15,60000))return fail(429,'Biroz kutib qayta urinib ko‘ring.');
+      if(action==='didit-test-start'&&req.body?.consent!==true)return fail(400,'Sinovga rozilik bering.');
+      const result=action==='didit-test-start'?await diditSandbox.start(active.user.id,true,active.diditSandboxOwner===true):await diditSandbox.status(active.user.id,active.diditSandboxOwner===true);
+      return res.json({ok:true,sandbox:true,...result});
+    }
+    if(action==='identity-status'){
+      if(active.provider!=='google')return fail(403,'Avval Google hisob orqali kiring.');
+      const result=await identityGate(active.user.id);
+      if(result.verified&&!await ensureNativeRegistration(openSessions,active.user.id,result.identity,now()).catch(()=>false))return fail(503,'Tasdiqlangan profilni saqlab bo‘lmadi.');
+      return res.json({ok:true,...result,diditSandbox:diditSandbox.enabled(active.user.id,active.diditSandboxOwner===true)});
+    }
+    if(action==='account')return res.json({ok:true,user:safeUser(active.user),googleVerified:active.provider==='google',identityRequired:active.identityRequired===true});
     return res.sendStatus(404);
   }
   async function middleware(req,res,next){
@@ -335,6 +400,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const s=await lookup(token);
       if(!s?.native)return res.status(401).json({code:'NATIVE_SESSION_EXPIRED',error:'Ilovani qayta ulang.'});
       if(await blocked(req,s.user.id)){sessions.delete(token);return res.status(403).json({code:'ACCOUNT_BLOCKED',error:blockedMessage});}
+      if(s.identityRequired){
+        const check=await identityGate(s.user.id);
+        if(!check.verified)return res.status(403).json({code:'IDENTITY_REQUIRED',error:'Shaxsni rasmiy tasdiqlash talab qilinadi.'});
+      }
       seen(req,s.user,s.provider||'website',res,'website');
       req.siteAuthProvider=s.provider||(s.initData?'telegram':'website');
       const linked=telegramValid(s,now());
