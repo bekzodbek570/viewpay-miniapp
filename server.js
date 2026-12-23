@@ -1,4 +1,5 @@
 import express from "express";
+import {createSmsRuTrialRoute} from "./api/_lib/sms-ru-route.mjs";
 import {startPrivateBackups,backupReady} from "./api/_lib/private-backup.js";
 import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
 import { createSiteChat } from "./api/vibe-chat.js";
@@ -78,6 +79,8 @@ app.use("/api/site-premium-file",express.json({limit:"650kb"}));
 app.use("/api/site-feed",express.json({limit:"1450kb"}));
 app.use("/api/site-reels",express.json({limit:"5500kb"}));
 app.use("/api/site",express.json({limit:"18kb"}));
+const smsRuTrial=createSmsRuTrialRoute({apiId:process.env.SMS_RU_API_ID,ownerPhone:process.env.SMS_RU_TEST_PHONE,access:process.env.SMS_RU_TRIAL_ACCESS});
+app.post("/api/native-sms-trial",express.json({limit:"1kb"}),smsRuTrial||((_req,res)=>res.status(404).json({error:"Sinov yopiq."})));
 app.use("/api/vibe-chat",express.json({limit:"4300kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));
 app.use("/api/life",express.json({limit:"18kb"}));
