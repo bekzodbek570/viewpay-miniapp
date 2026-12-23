@@ -17,7 +17,7 @@ const siteOnly=new Set(['vibe-chat','site-preferences','site-feed','site-live','
 const independent=new Set(['profile','me','school','life','dating']);
 // Android bearer sessions are separate from browser cookies. No admin or
 // destructive account-management endpoints are exposed to the native client.
-const nativeAllowed=new Set(['me','profile','site-preferences','site-feed','stories','site-premium']);
+const nativeAllowed=new Set(['me','profile','site-preferences','site-feed','stories','site-premium','vibe-chat']);
 const nativeToken=req=>(req.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
 function fromNative(req){
   const host=req.get('host')||'';
@@ -340,6 +340,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const linked=telegramValid(s,now());
       if(!linked&&!siteOnly.has(endpoint)&&!independent.has(endpoint))return res.status(403).json({code:'TELEGRAM_REQUIRED',error:'Bu xizmat uchun Telegram hisobidan kirish kerak.'});
       // Profile removal and wallet/admin actions are not part of this preview.
+      if(endpoint==='vibe-chat'&&!['connect','file-start','file-part','file-finish','file-abort','file-read'].includes(req.body.action))return res.status(403).json({error:'Android chat amali ruxsat etilmagan.'});
       if(endpoint==='profile'&&req.body.action!=='get')return res.status(403).json({error:'Bu profil amali hozircha mavjud emas.'});
       if(endpoint==='site-premium'&&!['account','plans'].includes(req.body.action))return res.status(403).json({error:'Hamyon hozircha faqat o‘qish uchun.'});
       if(endpoint==='stories'&&!['list','publish','view','like','comment'].includes(req.body.action))return res.status(403).json({error:'Bu hikoya amali hozircha mavjud emas.'});
@@ -347,6 +348,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       req.siteViewer=s.user;
       req.siteSessionRef=sessionPath(token);req.siteSessionRevoke=()=>revoke(token);
       req.siteActive=(cookie=null)=>cookie===null&&sessions.get(token)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id));
+      req.siteNative=true;req.siteSocketActive=headers=>!headers.cookie&&!headers.origin&&headers.authorization==='Bearer '+token&&req.siteActive();
       if(siteOnly.has(endpoint)||independent.has(endpoint)){delete req.body.initData;}else {delete req.siteViewer;req.body.initData=s.initData;}
       return next();
     }

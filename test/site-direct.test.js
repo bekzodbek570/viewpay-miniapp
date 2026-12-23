@@ -347,3 +347,85 @@ test('Opt-in taxallus is unique, exact and case-insensitive; changes remove old 
   assert.equal(await m.findHandle(bob,'newname'),null);
 });
 
+
+test('Native WebSocket requires the exact bearer used to issue its one-use ticket',async t=>{
+  const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
+  const auth='Bearer '+'a'.repeat(43),other='Bearer '+'b'.repeat(43);
+  const chat=createSiteChat({open:storage().open});let active=true;
+  const server=createServer(async(req,res)=>{
+    const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
+    req.siteViewer=req.headers.authorization===auth?{id:1}:null;req.siteActive=()=>active&&req.headers.authorization===auth;req.siteNative=true;
+    req.siteSocketActive=h=>active&&h.authorization===auth&&!h.cookie&&!h.origin;
+    res.status=code=>(res.statusCode=code,res);res.json=x=>res.end(JSON.stringify(x));
+    await chat.connect(req,res);
+  });
+  server.on('upgrade',(req,socket,head)=>chat.upgrade(req,socket,head));
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+  t.after(()=>{chat.close();server.close()});
+  const device=await generateDevice(),issue=async()=>await (await fetch(url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({action:'connect',publicKey:device.publicKey})})).json();
+  const ticket=(await issue()).ticket;
+  async function socket(headers,ticket){
+    const ws=new WebSocket(url.replace('http','ws'),{headers});t.after(()=>ws.terminate());
+    await new Promise((ok,fail)=>{ws.once('open',ok);ws.once('error',fail)});ws.send(JSON.stringify({ticket}));return ws;
+  }
+  const bad=await socket({authorization:other},ticket);
+  assert.equal(await new Promise(r=>bad.once('close',r)),4001);
+  const good=await socket({authorization:auth},ticket);
+  assert.equal(await new Promise(r=>good.once('message',x=>r(JSON.parse(x).event))),'ready');
+  good.send(JSON.stringify({seq:1,action:'contacts'}));
+  assert.deepEqual(await new Promise(r=>good.once('message',x=>r(JSON.parse(x)))),{seq:1,result:{people:[]}});
+  const replay=await socket({authorization:auth},ticket);assert.equal(await new Promise(r=>replay.once('close',r)),4001);
+  active=false;good.send(JSON.stringify({seq:2,action:'contacts'}));assert.equal(await new Promise(r=>good.once('close',r)),4001);
+});
+
+test('Android text and encrypted audio relay interoperate with website chat without exposing another member',async t=>{
+  const {createServer}=await import('node:http'),{default:WebSocket}=await import('ws');
+  const auth='Bearer '+'a'.repeat(43),chat=createSiteChat({open:storage().open});
+  const server=createServer(async(req,res)=>{
+    const chunks=[];for await(const chunk of req)chunks.push(chunk);req.body=JSON.parse(Buffer.concat(chunks));
+    const native=req.headers.authorization===auth,cookie=req.headers.cookie,id=native?1:Number(cookie?.match(/^uid=(\d+)/)?.[1]);
+    req.siteViewer=id?{id}:null;req.siteActive=v=>!!id&&(native?v==null:v==null||v===cookie);
+    if(native){req.siteNative=true;req.siteSessionRef='native-test';req.siteSocketActive=h=>h.authorization===auth&&!h.cookie&&!h.origin;}
+    res.status=code=>(res.statusCode=code,res);res.json=x=>res.end(JSON.stringify(x));await chat.connect(req,res);
+  });
+  server.on('upgrade',(req,socket,head)=>chat.upgrade(req,socket,head));
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+  t.after(()=>{chat.close();server.close()});
+  const [a,b]=await Promise.all([generateDevice(),generateDevice()]);
+  async function connect(device,headers){
+    const {ticket}=await (await fetch(url,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({action:'connect',publicKey:device.publicKey})})).json();
+    const ws=new WebSocket(url.replace('http','ws'),{headers});t.after(()=>ws.terminate());const queue=[],waiters=[];
+    ws.on('message',(data,binary)=>{const q=binary?{binary:data}:JSON.parse(data),i=waiters.findIndex(x=>x.filter(q));if(i>=0)waiters.splice(i,1)[0].resolve(q);else queue.push(q)});
+    const next=filter=>new Promise((resolve,reject)=>{const i=queue.findIndex(filter);if(i>=0)return resolve(queue.splice(i,1)[0]);const timer=setTimeout(()=>reject(Error('Missing message')),4000);waiters.push({filter,resolve:q=>{clearTimeout(timer);resolve(q)}})});
+    let seq=0;const ask=async(action,extra={})=>{const n=++seq;ws.send(JSON.stringify({seq:n,action,...extra}));return await next(q=>q.seq===n);};
+    await new Promise(r=>ws.once('open',r));ws.send(JSON.stringify({ticket}));await next(q=>q.event==='ready');return {ws,ask,next};
+  }
+  const android=await connect(a,{authorization:auth}),web=await connect(b,{cookie:'uid=2',origin:url});
+  assert.equal((await android.ask('open',{to:b.id})).result.permission,'none');
+  assert.equal((await android.ask('contact-invite',{to:b.id})).result.state,'pending');
+  assert.equal((await web.ask('contact-accept',{to:a.id})).result.state,'allowed');
+  const keys=await channelKeys(a,b),webKeys=await channelKeys(b,a),clear='Android matni';
+  const sent=await android.ask('send',{to:b.id,packet:await keys.seal(clear)});
+  assert.equal(await webKeys.read((await web.next(q=>q.event==='message')).packet),clear);
+  assert.ok(sent.result.packet);
+  const file=async(data)=>await(await fetch(url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({deviceId:a.id,to:b.id,...data})})).json();
+  const raw=new Uint8Array([5,12,16,24]),fileId=randomUUID(),packet=await keys.seal('file metadata');
+  const begin=await file({action:'file-start',packet,size:raw.length});assert.equal(begin.count,1);
+  const piece=await keys.sealBytes(raw,'attachment/'+fileId+'/0');
+  await file({action:'file-part',nonce:packet.nonce,index:0,file:piece});
+  const done=await file({action:'file-finish',nonce:packet.nonce});assert.equal(done.packet.nonce,packet.nonce);
+  const read=await file({action:'file-read',from:a.id,nonce:packet.nonce,index:0});
+  assert.deepEqual(new Uint8Array(await keys.readBytes(read.file,'attachment/'+fileId+'/0')),raw);
+
+  assert.equal((await web.ask('read-receipt',{to:a.id,nonce:sent.result.packet.nonce})).result.receipt.nonce,sent.result.packet.nonce);
+  assert.equal((await android.next(q=>q.event==='read-receipt')).receipt.nonce,sent.result.packet.nonce);
+  const ring=await android.ask('ring',{to:b.id,kind:'audio'}),id=ring.result.id;
+  assert.equal((await web.next(q=>q.event==='ring')).id,id);
+  await web.ask('accept',{id});await android.next(q=>q.event==='accepted');
+  await android.ask('relay',{id});await web.next(q=>q.event==='relay');
+  const am=await mediaKeys(a,b,id),bm=await mediaKeys(b,a,id),payload=new Uint8Array(1280);payload[0]=42;
+  android.ws.send(await am.encode(1,payload),{binary:true});
+  assert.deepEqual(new Uint8Array((await bm.decode((await web.next(q=>q.binary)).binary)).content),payload);
+  assert.ok((await android.ask('settings-save',{patch:{allowRequests:false}})).error);
+  await android.ask('end',{id});assert.equal((await web.next(q=>q.event==='ended')).id,id);
+});

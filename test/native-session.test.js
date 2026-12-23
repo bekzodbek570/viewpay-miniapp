@@ -11,7 +11,7 @@ test('native transfer code and token are one-use, scoped, separately revocable a
  const res=()=>({code:200,set(){},status(n){this.code=n;return this},setHeader(k,v){if(k==='Set-Cookie')this.cookie=v},json(v){this.value=v;return this}});
  const site=async(action,body,headers={})=>auth.handle(makeReq(action,body,{origin:'https://vibego.uz',...headers}),res());
  const native=async(action,body,headers={})=>auth.nativeHandle(makeReq(action,body,headers,'/api/native/'+action),res());
- const access=async(endpoint,body,token)=>{const r=makeReq(endpoint,body,{authorization:'Bearer '+token}),out=res();await auth.middleware(r,out,()=>{out.user=r.siteViewer;out.active=r.siteActive;});return out;};
+ const access=async(endpoint,body,token)=>{const r=makeReq(endpoint,body,{authorization:'Bearer '+token}),out=res();await auth.middleware(r,out,()=>{out.user=r.siteViewer;out.active=r.siteActive;out.socketActive=r.siteSocketActive;});return out;};
  try{
   const log=await site('auth-firebase',{idToken:'fake-test'});
   assert.equal(log.code,200);assert.ok(log.cookie);const cookie=log.cookie.split(';')[0],key=log.value.account.initData;
@@ -22,6 +22,13 @@ test('native transfer code and token are one-use, scoped, separately revocable a
   assert.equal((await native('login',{code:pair.value.code})).code,401);
   assert.equal((await access('site-preferences',{action:'get'},token)).user.id,app.value.user.id);
   assert.equal((await access('profile',{action:'remove'},token)).code,403);
+  const chat=await access('vibe-chat',{action:'connect'},token);assert.equal(chat.user.id,app.value.user.id);
+  assert.equal(chat.socketActive({authorization:'Bearer '+token}),true);
+  assert.equal(chat.socketActive({authorization:'Bearer '+token,cookie:'x'}),false);
+  assert.equal(chat.socketActive({authorization:'Bearer '+token,origin:'https://vibego.uz'}),false);
+  assert.equal(chat.socketActive({authorization:'Bearer '+'b'.repeat(43)}),false);
+  assert.equal((await access('vibe-chat',{action:'file-read'},token)).user.id,app.value.user.id);
+  assert.equal((await access('vibe-chat',{action:'admin'},token)).code,403);
   assert.equal((await access('site-premium',{action:'gift'},token)).code,403);
   assert.equal((await access('admin',{action:'list'},token)).code,403);
   assert.equal((await access('stories',{action:'admin_details'},token)).code,403);

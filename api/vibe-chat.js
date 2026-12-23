@@ -30,13 +30,13 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const me=await messages.enroll(req.siteViewer,req.body.publicKey);
       if(!req.siteActive())return res.status(401).json({error:'Saytga qayta kiring.'});
       const ticket=randomBytes(32).toString('base64url');
-      tickets.set(ticket,{me,active:req.siteActive,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,expires:Date.now()+30000});
+      tickets.set(ticket,{me,active:req.siteActive,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,native:req.siteNative===true,socketActive:req.siteSocketActive,expires:Date.now()+30000});
       return res.json({ticket,me:publicCard(me)});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}
   }
   async function fileAction(req,res){
     const {action,deviceId,to,packet,file,from,nonce,size,index}=req.body;
-    const client=sockets(deviceId).find(c=>c.me.owner===String(req.siteViewer.id)&&c.active(req.headers.cookie));
+    const client=sockets(deviceId).find(c=>c.me.owner===String(req.siteViewer.id)&&(req.siteNative?c.native&&c.sessionRef===req.siteSessionRef&&req.siteSocketActive?.(req.headers)&&c.active():!c.native&&c.active(req.headers.cookie)));
     if(!client)return res.status(403).json({error:'Chatga qayta ulaning.'});
     const now=Date.now(),id=client.me.owner;
     let limit=fileLimits.get(id);
@@ -66,7 +66,8 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   function upgrade(req,socket,head){
     const host=req.headers.host,origin=req.headers.origin;
     const local=/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host);
-    if(!req.headers.cookie||!origin||!(origin==='https://'+host||local&&origin==='http://'+host))return socket.destroy();
+    const native=!req.headers.cookie&&!origin&&(/^(vibego\.uz|www\.vibego\.uz)$/.test(host)||local)&&/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization||'');
+    if(!native&&(!req.headers.cookie||!origin||!(origin==='https://'+host||local&&origin==='http://'+host)))return socket.destroy();
     hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws,req));
   }
   function finish(call,reason){
@@ -83,6 +84,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
+    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','open','older','send','read-receipt','profile','ring','accept','end','relay'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
     if(q.action==='settings-get')return {settings:await preferences.get(me.owner)};
     if(q.action==='settings-save'){
       const settings=await preferences.patch(me.owner,q.patch);
@@ -276,11 +278,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       if(!q||typeof q!=='object')return ws.terminate();
       if(!c){
         const login=tickets.get(q.ticket);
-        if(!login||login.expires<Date.now()||!login.active(req.headers.cookie))return ws.close(4001);
+        if(!login||login.expires<Date.now()||!(login.native?login.socketActive?.(req.headers):login.active(req.headers.cookie)&&!!req.headers.cookie))return ws.close(4001);
         tickets.delete(q.ticket);clearTimeout(timeout);
         const ua=String(req.headers['user-agent']||'');
         const platform=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iPhone / iPad':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Brauzer';
-        c={me:login.me,ws,active:login.active,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
+        c={me:login.me,ws,native:login.native,active:login.active,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
         if(!online.has(c.me.id))online.set(c.me.id,new Set());
         online.get(c.me.id).add(c);emit(c,{event:'ready',me:publicCard(c.me)});presence(c.me.id);
         return;
