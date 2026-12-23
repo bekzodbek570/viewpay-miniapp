@@ -3,7 +3,7 @@ import {createSmsRuTrial} from './sms-ru.mjs';
 const hash=value=>createHash('sha256').update(value).digest();
 const equals=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual(hash(a),hash(b));
 // Closed transport trial only: never issues an existing VibeGo account credential.
-export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch}={}){
+export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetchImpl=fetch,aeroEmail=process.env.SMS_AERO_EMAIL,aeroKey=process.env.SMS_AERO_API_KEY}={}){
  apiId=String(apiId||'').trim();access=String(access||'').trim();ownerPhone=String(ownerPhone||'').replace(/[\s()\-]/g,'');
  if(/^[78]\d{10}$/.test(ownerPhone))ownerPhone='+7'+ownerPhone.slice(1);
  if(!/^[-_A-Za-z0-9]{43}$/.test(access))return null;
@@ -27,6 +27,21 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
    return res.json({ok:true,phoneVerified:true,scope:'owner-test-only',token,maskedPhone:mask});
   }
   try{
+   if(op==='aero_diagnose'){
+    if(phone!==ownerPhone)return res.status(403).json({error:'Sinov faqat sozlangan raqam uchun.'});
+    if(!aeroEmail||!aeroKey)return res.json({ok:false,stage:'configuration',emailConfigured:!!aeroEmail,keyConfigured:!!aeroKey});
+    const basic=Buffer.from(String(aeroEmail).trim()+':'+String(aeroKey).trim()).toString('base64');
+    async function aeroRead(path){
+     try{if(!['balance','sign/list','tariffs'].includes(path))throw Error('not read-only');const response=await fetchImpl('https://gate.smsaero.ru/v2/'+path,{method:'GET',headers:{Authorization:'Basic '+basic,Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error'});if(!response.ok)return {httpStatus:response.status};return await response.json();}catch{return {networkFailure:true};}
+    }
+    const balance=await aeroRead('balance');
+    if(balance.success!==true)return res.json({ok:false,stage:'authorization',httpStatus:balance.httpStatus||null,networkFailure:!!balance.networkFailure});
+    const signs=await aeroRead('sign/list');
+    const entries=Array.isArray(signs.data)?signs.data:Object.values(signs.data||{}).filter(x=>x&&typeof x.name==='string');
+    const safeSigns=entries.slice(0,20).filter(x=>typeof x.name==='string').map(x=>({name:x.name.slice(0,30),active:Number(x.status)===1||x.extendStatus==='active'}));
+    const amount=balance.data?.balance;
+    return res.json({ok:signs.success===true,stage:'read_only',balance:typeof amount==='number'&&Number.isFinite(amount)?amount:typeof amount==='string'&&/^\d+(?:\.\d+)?$/.test(amount)?Number(amount):null,signs:safeSigns,liveSendEnabled:false});
+   }
    if(op==='call_begin'){
     if(phone!==ownerPhone)return res.status(403).json({error:'Sinov faqat egasining raqami uchun.'});
     if(callBusy)return res.status(429).json({error:'So‘rov bajarilmoqda.'});
