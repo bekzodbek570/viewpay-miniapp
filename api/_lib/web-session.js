@@ -437,9 +437,9 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       if(endpoint==='school'&&!['questions','submit','board','explain'].includes(req.body.action))return res.status(403).json({error:'Android maktab amali ruxsat etilmagan.'});
       if(endpoint==='site-support'&&!['list','get','read','reply','create'].includes(req.body.action))return res.status(403).json({error:'Android murojaat amali ruxsat etilmagan.'});
       if(endpoint==='site-referrals'&&req.body.action!=='invite')return res.status(403).json({error:'Android ilovasida faqat shaxsiy taklif havolasi mavjud.'});
-      if(endpoint==='site-premium'&&!['account','plans'].includes(req.body.action))return res.status(403).json({error:'Hamyon hozircha faqat o‘qish uchun.'});
+      if(endpoint==='site-premium'&&!['account','plans','quiz','submit','buy'].includes(req.body.action))return res.status(403).json({error:'Hamyonning bu amali Android uchun ruxsat etilmagan.'});
       if(endpoint==='stories'&&!['list','publish','view','like','comment'].includes(req.body.action))return res.status(403).json({error:'Bu hikoya amali hozircha mavjud emas.'});
-      if(endpoint==='site-feed'&&(!['list','one','publish','like','comment'].includes(req.body.action)||(req.body.action==='list'&&req.body.tab!=null&&!['latest','mine'].includes(req.body.tab))))return res.status(403).json({error:'Bu lenta amali hozircha mavjud emas.'});
+      if(endpoint==='site-feed'&&(!['list','one','publish','like','comment','edit','remove','removeComment','report'].includes(req.body.action)||(req.body.action==='list'&&req.body.tab!=null&&!['latest','mine'].includes(req.body.tab))))return res.status(403).json({error:'Bu lenta amali hozircha mavjud emas.'});
       req.siteViewer=s.user;
       req.siteSessionRef=sessionPath(token);req.siteSessionRevoke=()=>revoke(token);
       req.siteActive=(cookie=null)=>cookie===null&&sessions.get(token)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id));
