@@ -61,13 +61,17 @@ export function createSmsRuTrialRoute({apiId,ownerPhone,access,now=Date.now,fetc
     }
     function numeric(value){return typeof value==='number'&&Number.isFinite(value)?value:typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value)?Number(value):null;}
     const free=await read('my/free');if(free.status_code!==100)return res.json({ok:false,stage:'quota',providerCode:numeric(free.status_code),httpStatus:numeric(free.httpStatus),networkFailure:!!free.networkFailure});
-    const total=numeric(free.total_free),used=numeric(free.used_today);
-    if(total===null||used===null||used>=total)return res.json({ok:false,stage:'quota_exhausted',total,used});
+    const total=numeric(free.total_free);let used=numeric(free.used_today);
+    const rawUsedType=free.used_today===null?'null':typeof free.used_today;
+    if(used===null){
+     try{const response=await fetchImpl('https://sms.ru/my/free',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({api_id:apiId}),signal:AbortSignal.timeout(10000),redirect:'error'});if(response.ok){const lines=(await response.text()).trim().split(/\r?\n/);if(lines.length===3&&lines[0]==='100'&&numeric(lines[1])===total)used=numeric(lines[2]);}}catch{}
+    }
     const owner=ownerPhone.slice(1),msg='VibeGo kodi: 000000. Kodni hech kimga bermang.';
     const quote=await read('sms/cost',{to:owner,msg,ttl:'5'});const entry=quote.sms?.[owner];
-    return res.json({ok:quote.status_code===100&&entry?.status_code===100&&numeric(entry?.cost)===0&&numeric(entry?.sms)===1,stage:'price',providerCode:numeric(quote.status_code),recipientCode:numeric(entry?.status_code),cost:numeric(entry?.cost),parts:numeric(entry?.sms),total,used,httpStatus:numeric(quote.httpStatus),networkFailure:!!quote.networkFailure});
+    return res.json({ok:quote.status_code===100&&entry?.status_code===100&&numeric(entry?.cost)===0&&numeric(entry?.sms)===1&&total!==null&&used!==null&&used<total,stage:'price',providerCode:numeric(quote.status_code),recipientCode:numeric(entry?.status_code),cost:numeric(entry?.cost),parts:numeric(entry?.sms),total,used,rawUsedType,httpStatus:numeric(quote.httpStatus),networkFailure:!!quote.networkFailure});
    }
    if(op==='begin'){
+    if(phone!==ownerPhone)return res.status(403).json({error:'SMS yopiq sinovi faqat sozlangan raqam uchun.'});
     if(sent)return res.status(429).json({error:'Bir martalik SMS sinovi ishlatilgan.'});
     const result=await trial.begin({phone});sent=true;return res.json({ok:true,...result});
    }
