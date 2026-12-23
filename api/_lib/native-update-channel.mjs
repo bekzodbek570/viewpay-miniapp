@@ -128,9 +128,18 @@ export function createNativeUpdateChannel({env=process.env,identityGate,ownerGat
   const downloading=action==='update-download';
   if(downloading&&inFlight)return fail(429);
   if(downloading)inFlight=true;
-  let releaseOnSocket=false,released=false;
+  let releaseOnSocket=false,released=false,workDone=false,socketEnded=false;
   const unlock=()=>{if(!released){released=true;inFlight=false;}};
+  const gone=()=>socketEnded||res.destroyed===true||res.closed===true||res.writableFinished===true;
+  // Register before any awaited storage operation. A client may disconnect
+  // while the manifest or object is being read, before send() is called.
+  // Keep the single-download bound until storage processing has settled too.
+  const onSocketEnd=()=>{socketEnded=true;if(workDone&&downloading)unlock();};
+  if(downloading&&typeof res.once==='function'){
+   res.once('finish',onSocketEnd);res.once('close',onSocketEnd);
+  }
   try{
+   if(downloading&&gone())return;
    if(!owner&&(!useVerifiedGoogle||typeof ownerGate!=='function'||!await ownerGate(active.user.id)))return fail(403);
    if(!await sessionActive())return fail(401);
    if(active.identityRequired===true){
@@ -151,9 +160,13 @@ export function createNativeUpdateChannel({env=process.env,identityGate,ownerGat
    const bytes=await store.read(name,MAX,release.sizeBytes);
    if(bytes.length!==release.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==release.sha256)throw Error('checksum mismatch');
    if(!await sessionActive())return fail(401);
+   if(gone()||res.writableEnded===true)return;
    res.set('Content-Type','application/vnd.android.package-archive');res.set('Content-Length',String(bytes.length));res.set('Content-Disposition','attachment; filename="VibeGo.apk"');
-   if(typeof res.once==='function'){res.once('finish',unlock);res.once('close',unlock);releaseOnSocket=true;}
+   res.set('Cache-Control','private, no-store, no-transform');res.set('Content-Encoding','identity');
+   if(typeof res.once==='function')releaseOnSocket=true;
    return res.send(bytes);
-  }catch{releaseOnSocket=false;return fail(503)}finally{if(downloading&&!releaseOnSocket)unlock();}
+  }catch{releaseOnSocket=false;if(!gone()&&!res.headersSent)return fail(503)}finally{
+   workDone=true;if(downloading&&(!releaseOnSocket||gone()))unlock();
+  }
  };
 }

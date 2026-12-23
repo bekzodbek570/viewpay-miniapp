@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {EventEmitter} from 'node:events';
 import {createNativeUpdateChannel,createSupabaseReleaseStore,createS3ReleaseStore,PACKAGE,SIGNER,DOWNLOAD,PREFIX,MAX} from '../api/_lib/native-update-channel.mjs';
 function response(){return {code:200,heads:{},body:null,set(k,v){this.heads[k]=v;return this;},status(c){this.code=c;return this;},json(x){this.body=x;return this;},send(x){this.body=x;return this;}}}
 const owner={native:true,user:{id:'fixture-owner'}},bucket='authorized-test-private';
@@ -149,4 +150,30 @@ test('actual native handler opens disabled-release baseline only to verified exi
   const r=await native('update',body,own);assert.equal(r.code,200);assert.deepEqual(r.value,{ok:true,available:false});
   records.delete('direct/admin-owner/'+hash('fixture-owner'));assert.equal((await native('update',body,own)).code,403);
  }finally{auth.close();for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k]}}
+});
+
+
+test('disconnect during storage read releases download slot only after work settles',async()=>{
+ let start,releaseRead;const started=new Promise(r=>start=r),gate=new Promise(r=>releaseRead=r);
+ let reads=0;
+ const h=createNativeUpdateChannel({env,storeFactory:()=>({verifyPrivate:async()=>{},info:async()=>b.length,read:async n=>{
+  if(n==='manifest.json')return Buffer.from(JSON.stringify(release));
+  if(++reads===1){start();await gate;}return b;
+ }})});
+ const r=Object.assign(new EventEmitter(),response());
+ const first=h({body:{packageName:PACKAGE,versionCode:24,sha256:hash}},r,owner,'update-download');
+ await started;r.destroyed=true;r.emit('close');
+ assert.equal((await invoke(h,'update-download',24,owner,hash)).code,429);
+ releaseRead();await first;assert.equal(r.body,null);
+ const next=await invoke(h,'update-download',24,owner,hash);assert.equal(next.code,200);assert.deepEqual(next.body,b);
+ assert.equal(next.heads['Content-Length'],String(b.length));assert.equal(next.heads['Content-Encoding'],'identity');assert.match(next.heads['Cache-Control'],/no-transform/);
+});
+
+test('open response retains download slot until finish; already closed request never locks it',async()=>{
+ const {handler:h}=fixture();const req={body:{packageName:PACKAGE,versionCode:24,sha256:hash}};
+ const closed=Object.assign(new EventEmitter(),response(),{destroyed:true});
+ await h(req,closed,owner,'update-download');assert.equal(closed.body,null);
+ const r=Object.assign(new EventEmitter(),response());await h(req,r,owner,'update-download');assert.deepEqual(r.body,b);
+ assert.equal((await invoke(h,'update-download',24,owner,hash)).code,429);
+ r.emit('finish');assert.deepEqual((await invoke(h,'update-download',24,owner,hash)).body,b);
 });
