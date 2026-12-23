@@ -15,7 +15,8 @@ async function verifyOfficial(token,projectId){
   const app=getApps().find(v=>v.name===name)||initializeApp({projectId},name);
   return getAuth(app).verifyIdToken(token);
 }
-export function createFirebaseAuth({config=firebasePublicConfig,verify=verifyOfficial,now=Date.now,open=prepareRegistration}={}){
+async function verifyGoogleOfficial(token,audience){const {OAuth2Client}=await import('google-auth-library');return (await new OAuth2Client().verifyIdToken({idToken:token,audience})).getPayload();}
+export function createFirebaseAuth({config=firebasePublicConfig,verify=verifyOfficial,verifyGoogle=verifyGoogleOfficial,now=Date.now,open=prepareRegistration}={}){
   async function identity(token){
     const cfg=config();
     if(!cfg||typeof token!=='string'||token.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token))throw Error('Invalid credentials');
@@ -23,6 +24,14 @@ export function createFirebaseAuth({config=firebasePublicConfig,verify=verifyOff
     if(c?.aud!==cfg.projectId||c.iss!=='https://securetoken.google.com/'+cfg.projectId||typeof c.sub!=='string'||!c.sub||!Number.isSafeInteger(c.exp)||c.exp<=t||!Number.isSafeInteger(c.auth_time)||c.auth_time>t+30||c.auth_time<t-300||c.email_verified!==true||!text(c.email)||c.firebase?.sign_in_provider!=='google.com'||!Array.isArray(subjects)||subjects.length!==1||typeof subjects[0]!=='string'||!/^\d{1,100}$/.test(subjects[0]))throw Error('Invalid credentials');
     const hash=createHash('sha256').update('vibego/firebase/google/v1\0'+subjects[0]).digest('hex');
     const names=text(c.name).split(/\s+/u);
+    return {email:text(c.email).toLowerCase(),path:'website/identity/firebase-google/'+hash,user:{id:'vibe_'+hash.slice(0,32),first_name:text(c.given_name)||names[0]||'VibeGo',last_name:text(c.family_name)||names.slice(1).join(' ')}};
+  }
+  function nativeClientId(){const id=trim(process.env.VIBE_AUTH_GOOGLE_WEB_CLIENT_ID);return /^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)?id:null;}
+  async function nativeIdentity(token,nonce){
+    const audience=nativeClientId();if(!config()||!audience||typeof token!=='string'||token.length>8192||!/^[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token)||! /^[a-f0-9]{64}$/.test(nonce))throw Error('Invalid credentials');
+    const c=await verifyGoogle(token,audience),t=Math.floor(now()/1000);
+    if(!c||c.aud!==audience||!['accounts.google.com','https://accounts.google.com'].includes(c.iss)||c.nonce!==nonce||c.email_verified!==true||!text(c.email)||typeof c.sub!=='string'||!/^\d{1,100}$/.test(c.sub)||!Number.isSafeInteger(c.iat)||c.iat<t-300||c.iat>t+30||!Number.isSafeInteger(c.exp)||c.exp<=t)throw Error('Invalid credentials');
+    const hash=createHash('sha256').update('vibego/firebase/google/v1\0'+c.sub).digest('hex'),names=text(c.name).split(/\s+/u);
     return {email:text(c.email).toLowerCase(),path:'website/identity/firebase-google/'+hash,user:{id:'vibe_'+hash.slice(0,32),first_name:text(c.given_name)||names[0]||'VibeGo',last_name:text(c.family_name)||names.slice(1).join(' ')}};
   }
   async function resolve(verified,owner=null){
@@ -45,5 +54,5 @@ export function createFirebaseAuth({config=firebasePublicConfig,verify=verifyOff
     }
     return mapping.user;
   }
-  return {config,identity,resolve};
+  return {config,identity,nativeClientId,nativeIdentity,resolve};
 }

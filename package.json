@@ -26,7 +26,8 @@
     "web-push": "3.6.7",
     "wordnet-db": "3.1.14",
     "write-excel-file": "2.3.8",
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "google-auth-library": "11.4.1"
   },
   "engines": {
     "node": "22.x"

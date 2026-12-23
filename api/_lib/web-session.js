@@ -183,7 +183,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(action==='native-authorize'){
       if(!passkeyOrigin(req)||req.get('host')!=='vibego.uz'||!firebase.config())return fail(403,'VibeGo.uz manzilidan kiring.');
       const flow=typeof req.body?.flow==='string'?req.body.flow:'',row=nativeFlows.get(flow);
-      if(!row||row.until<=now()||row.authorized||row.busy)return fail(409,'Kirish oynasi eskirgan. Ilovadan qayta boshlang.');
+      if(!row||row.native||row.until<=now()||row.authorized||row.busy)return fail(409,'Kirish oynasi eskirgan. Ilovadan qayta boshlang.');
       if(!limit('native-google-auth:'+ip,8,600000)||!limit('native-google-auth:all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
       row.busy=true;
       try{
@@ -319,21 +319,36 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
     if(!fromNative(req))return fail(403,'Ilova manzilini tekshiring.');
     const {action}=req.params;
     const ip=(req.get('x-real-ip')||req.ip||'').slice(0,90);
-    if(action==='google-start'){
+    if(action==='google-start'||action==='google-native-start'){
       if(!firebase.config())return fail(503,'Google orqali kirish yoqilmagan.');
+      const nativeClient=action==='google-native-start'?firebase.nativeClientId?.():null;
+      if(action==='google-native-start'&&!nativeClient)return fail(503,'Android Google kirishi hali sozlanmagan.');
       const challenge=req.body?.challenge;
       if(typeof challenge!=='string'||!/^[a-f0-9]{64}$/.test(challenge))return fail(400,'Kirish kodi noto‘g‘ri.');
       if(!limit('native-google-start:'+ip,8,600000)||!limit('native-google-start:all',120))return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
       for(const [key,row] of nativeFlows)if(row.until<=now())nativeFlows.delete(key);
       if(nativeFlows.size>=2000)return fail(503,'Kirish xizmati hozir band.');
-      const flow=randomBytes(24).toString('base64url');nativeFlows.set(flow,{challenge,until:now()+300000,authorized:null,busy:false});
+      const flow=randomBytes(24).toString('base64url');nativeFlows.set(flow,{challenge,until:now()+300000,authorized:null,busy:false,native:!!nativeClient});
+      if(nativeClient)return res.json({ok:true,flow,seconds:300,clientId:nativeClient});
       return res.json({ok:true,flow,seconds:300,url:'https://vibego.uz/sayt/android-login?flow='+flow});
     }
-    if(['google-status','google-complete','google-cancel'].includes(action)){
+    if(['google-status','google-complete','google-cancel','google-native-authorize'].includes(action)){
       const flow=req.body?.flow,verifier=req.body?.verifier,row=typeof flow==='string'&&/^[A-Za-z0-9_-]{32}$/.test(flow)?nativeFlows.get(flow):null;
       if(!row||row.until<=now()||typeof verifier!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(verifier)||createHash('sha256').update(verifier).digest('hex')!==row.challenge)return fail(401,'Kirish muddati tugagan yoki kod xato.');
       if(action==='google-cancel'){nativeFlows.delete(flow);return res.json({ok:true});}
       if(!limit('native-google-status:'+flow,90,300000))return fail(429,'Biroz kutib qayta tekshiring.');
+      if(action==='google-native-authorize'){
+        if(!row.native||row.busy||row.authorized)return fail(409,'Android tasdiqlovi qayta ishlatilmaydi.');
+        row.busy=true;try{
+          const verified=await firebase.nativeIdentity(req.body?.idToken,row.challenge);
+          const ownerEmail=String(process.env.VIBE_DIDIT_SANDBOX_ALLOWED_EMAIL||'').trim().toLowerCase();
+          if(process.env.VIBE_DIDIT_SANDBOX_ENABLED==='true'&&process.env.VIBE_MYID_LIVE_ENABLED!=='true'&&(!ownerEmail||String(verified.email||'').toLowerCase()!==ownerEmail))return fail(403,'Bu yopiq Android sinovi faqat egasining hisobiga ruxsat etilgan.');
+          const user=await firebase.resolve(verified,null);if(nativeFlows.get(flow)!==row||row.until<=now())return fail(409,'Kirish muddati tugadi.');
+          if(await blocked(req,user.id,true))return fail(403,blockedMessage);
+          if(nativeFlows.get(flow)!==row||row.until<=now())return fail(409,'Kirish muddati tugadi.');
+          row.authorized={user,email:verified.email};return res.json({ok:true,user:safeUser(user)});
+        }catch{return fail(401,'Google orqali kirish tasdiqlanmadi.');}finally{row.busy=false;}
+      }
       if(!row.authorized)return res.json({ok:true,pending:true});
       const {user,email}=row.authorized;
       if(action==='google-status')return res.json({ok:true,pending:false,user:safeUser(user),email});
