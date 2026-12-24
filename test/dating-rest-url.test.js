@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import handler,{datingRestBase} from '../api/dating.js';
 
 test('normalizes both project URLs and REST URLs',()=>{
@@ -51,7 +52,8 @@ test('native dating validates adult consent, rejects admin override and uses the
   assert.equal((await exec({action:'own_profile',admin_action:'admin_list'})).code,403);
   assert.equal((await exec({action:'discover'})).code,403);
   const now=new Date(),adult=now.getUTCFullYear()-25+'-01-01',minor=now.getUTCFullYear()-15+'-01-01';
-  const base={display_name:'Test',age:25,gender:'male',city:'Toshkent',looking_for:'women',birth_date:adult,profile_for:'self',owner_consent:true};
+  const photo_url='data:image/jpeg;base64,'+(await sharp({create:{width:32,height:32,channels:3,background:'#112233'}}).jpeg().toBuffer()).toString('base64');
+  const base={display_name:'Test',age:25,gender:'male',city:'Toshkent',looking_for:'women',birth_date:adult,profile_for:'self',owner_consent:true,photo_url};
   assert.equal((await exec({action:'profile',profile:{...base,birth_date:minor,age:15}})).code,403);
   assert.equal((await exec({action:'profile',profile:{...base,birth_date:'not-a-date'}})).code,400);
   assert.equal((await exec({action:'profile',profile:{...base,owner_consent:false}})).code,403);

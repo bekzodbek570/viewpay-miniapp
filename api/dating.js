@@ -3,7 +3,9 @@ import {safeJpegData, ImageRejected, ImageBusy} from "./_lib/safe-jpeg.js";
 import { datingPreferences, datingDefaults, datingSiteIdentity, normalizeDatingExtra, publicDatingExtra } from "./_lib/dating-preferences.js";
 
 const ownProfileFields=["display_name","age","gender","city","bio","looking_for","photo_url","family_status","height_cm","weight_kg","children_count","education","occupation","religion","madhhab","prayer","hijab","interests","language","marriage_timing","country","region","district","birthplace","birth_date","profile_for","owner_consent","is_active","is_spam","is_premium","premium_until"];
-export const ownDatingDTO=profile=>profile?Object.fromEntries(ownProfileFields.filter(k=>Object.hasOwn(profile,k)&&(["string","number","boolean"].includes(typeof profile[k])||profile[k]===null)).map(k=>[k,profile[k]])):null;
+// Ordinary dating profiles have no official identity/marital verification.
+const unverified=()=>({verification_status:"unverified",identity_verified:false,marital_status_verified:false});
+export const ownDatingDTO=profile=>profile?{...Object.fromEntries(ownProfileFields.filter(k=>Object.hasOwn(profile,k)&&(["string","number","boolean"].includes(typeof profile[k])||profile[k]===null)).map(k=>[k,profile[k]])),...unverified()}:null;
 function scalar(value){return ["string","number","boolean"].includes(typeof value)?value:null}
 function storedPhoto(value){
   if(typeof value!=="string"||value.length>250000)return "";
@@ -15,7 +17,7 @@ function storedPhoto(value){
 }
 export function publicDatingDTO(p,{profileKey,matchedId=null,prefs={},now=Date.now(),adminId="8728511614"}={}){
   const photo=storedPhoto(p.photo_url),id=String(p.telegram_id),matched=(typeof matchedId==="string"&&matchedId.length>0)||Number.isSafeInteger(matchedId);
-  const out={profile_key:profileKey,photo_url:matched?photo:"",photo_unlocked:matched,matched,match_id:matched?scalar(matchedId):null,has_photo:!!photo,
+  const out={...unverified(),profile_key:profileKey,photo_url:matched?photo:"",photo_unlocked:matched,matched,match_id:matched?scalar(matchedId):null,has_photo:!!photo,
     extra:publicDatingExtra(prefs.extra),is_admin:id===adminId,is_premium:id===adminId||p.is_premium===true&&(!p.premium_until||Date.parse(p.premium_until)>now),
     is_online:prefs.settings?.showOnline!==false&&!!p.last_seen&&now-Date.parse(p.last_seen)<90000,
     last_seen:prefs.settings?.showLastSeen!==false?scalar(p.last_seen):null};
@@ -59,7 +61,7 @@ export default async function handler(req,res) {
     const botToken=process.env.TELEGRAM_BOT_TOKEN||process.env.BOT_TOKEN, base=datingRestBase(process.env.SUPABASE_URL);
     const serviceKey=[process.env.SUPABASE_SECRET_KEY,process.env.SUPABASE_SERVICE_KEY,process.env.SUPABASE_SERVICE_ROLE_KEY].map(key=>key?.trim()).find(Boolean);
     if(!botToken||!base||!serviceKey) return res.status(500).json({error:"Server sozlamalari yetishmaydi"});
-    let user=String(req.vibeAdminAppUser?.id)===ADMIN_ID?req.vibeAdminAppUser:validateTelegram(body.initData,botToken);
+    let user=req.siteNative?null:(String(req.vibeAdminAppUser?.id)===ADMIN_ID?req.vibeAdminAppUser:validateTelegram(body.initData,botToken));
     if(!user&&req.siteViewer?.id&&req.siteActive?.()){
       const viewerId=String(req.siteViewer.id);
       const id=req.siteNative&&/^\d+$/.test(viewerId)?viewerId:await datingSiteIdentity(viewerId);
@@ -83,6 +85,16 @@ export default async function handler(req,res) {
     const readProfileKey=key=>{if(String(key||"").startsWith("v2.")){try{const buf=Buffer.from(String(key).slice(3),"base64url");if(buf.length>110||buf.length<=28)return null;const dec=crypto.createDecipheriv("aes-256-gcm",profileKeySecret,buf.subarray(0,12));dec.setAuthTag(buf.subarray(12,28));return Buffer.concat([dec.update(buf.subarray(28)),dec.final()]).toString("utf8")}catch{return null}}const [payload,sig]=String(key||"").split(".");if(!payload||!sig)return null;const expected=crypto.createHmac("sha256",botToken).update(payload).digest("base64url");const a=Buffer.from(sig),b=Buffer.from(expected);if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return null;try{return Buffer.from(payload,"base64url").toString()}catch{return null}};
     const pair=(a,b)=>a<b?[a,b]:[b,a];
     const action=String(body.admin_action||body.action||"");
+    if(action.startsWith("verification_"))return res.status(403).json({code:"DATING_VERIFICATION_UNAVAILABLE",error:"Selfi yoki biometrik tasdiqlash bu versiyada mavjud emas."});
+    if(action==="profile"){
+      const p=body.profile;
+      if(!p||typeof p!=="object"||Array.isArray(p))return res.status(400).json({error:"Profil ma’lumotlarini tekshiring."});
+      // Never process or persist selfie, face template, or biometric claims.
+      const biometric=["selfie","faceSelfie","selfie_data","face_template","face_descriptor","face_embedding","biometric_data","upload_consent"];
+      if(biometric.some(key=>Object.hasOwn(body,key)||Object.hasOwn(p,key)))return res.status(400).json({code:"BIOMETRIC_NOT_ACCEPTED",error:"Bu versiyada faqat oddiy profil rasmi yuboriladi, selfi yubormang."});
+      if(Object.hasOwn(body,"profile_data_consent")&&body.profile_data_consent!==true)return res.status(403).json({code:"PROFILE_CONSENT_REQUIRED",error:"Anketa ma’lumotlarini saqlashga rozilik kerak."});
+    }
+
     if(req.siteNative){
       if(Object.hasOwn(body,"admin_action")||action.startsWith("admin_"))return res.status(403).json({error:"Tanishuv admin amali ruxsat etilmagan."});
       if(action==="profile"){
@@ -154,9 +166,9 @@ export default async function handler(req,res) {
 
     if(action==="own_profile"){
       const rows=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=*`);
-      const p=rows[0];if(!p)return res.json({success:true,profile:null});
+      const p=rows[0];if(!p)return res.json({success:true,profile:null,...unverified()});
       const safe=ownDatingDTO(p);
-      return res.json({success:true,profile:safe,is_admin:admin,free_intro:!await datingPreferences.claimed(me)});
+      return res.json({success:true,profile:safe,...unverified(),is_admin:admin,free_intro:!await datingPreferences.claimed(me)});
     }
     if(["preferences","bookmark","block","read_match","visibility","profile_extra"].includes(action)){
       const own=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=telegram_id,is_spam,is_active`);
@@ -210,6 +222,16 @@ export default async function handler(req,res) {
       if(!["any","men","women"].includes(looking))return res.status(400).json({error:"Tanlov noto'g'ri"});
       if(bio.length>300)return res.status(400).json({error:"Tarjimai hol 300 belgidan oshmasligi kerak"});
       const oldProfile=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=is_spam,is_active,photo_url,gender,age,birth_date,profile_for,owner_consent`);
+      if(req.siteNative&&!oldProfile.length){
+        const birth=String(p.birth_date||""),date=new Date(birth+"T00:00:00Z");
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==birth)return res.status(400).json({error:"Haqiqiy tug‘ilgan sanani kiriting."});
+        const now=new Date(),exactAge=now.getUTCFullYear()-date.getUTCFullYear()-(now.toISOString().slice(5,10)<birth.slice(5,10)?1:0);
+        if(exactAge<18||exactAge>99||age!==exactAge||p.profile_for!=="self"||p.owner_consent!==true)return res.status(403).json({error:"18 yoshdan katta shaxsning o‘z roziligi kerak."});
+        if(typeof p.photo_url!=="string"||!p.photo_url)return res.status(400).json({code:"PHOTO_REQUIRED",error:"Oddiy profil rasmini tanlang."});
+        // Current enrollment does not request religious data. Do not collect
+        // additional sensitive fields without a separate consent path.
+        if(["religion","madhhab","prayer","hijab"].some(k=>p[k]!=null&&String(p[k]).trim()!==""))return res.status(400).json({code:"SENSITIVE_FIELDS_NOT_ACCEPTED",error:"Bu anketada diniy ma’lumotlar so‘ralmaydi."});
+      }
       if(!oldProfile.length&&gender!=="male")return res.status(403).json({error:"Hozircha faqat erkaklar profil ochishi mumkin"});
       if(oldProfile[0]&&(oldProfile[0].gender!==gender||oldProfile[0].age!==age))return res.status(403).json({error:"Yosh va jinsni o‘zgartirish uchun adminga murojaat qiling"});
       if(oldProfile[0]?.is_spam)return res.status(403).json({error:"Profilingiz spam sababli bloklangan"});
@@ -231,8 +253,21 @@ export default async function handler(req,res) {
           throw error;
         }
       }
-      const saved=await db("dating_profiles?on_conflict=telegram_id","POST",profileRecord,"resolution=merge-duplicates,return=representation");
-      return res.status(200).json({success:true,profile:ownDatingDTO(saved[0])});
+      let saved;
+      if(!oldProfile.length){
+        saved=await db("dating_profiles?on_conflict=telegram_id","POST",profileRecord,"resolution=ignore-duplicates,return=representation");
+        if(!Array.isArray(saved)||!saved.length)return res.status(409).json({code:"PROFILE_SAVE_CONFLICT",error:"Profil saqlangani tasdiqlanmadi. Qayta tekshirib urinib ko‘ring."});
+      }else{
+        const {telegram_id,age:immutableAge,gender:immutableGender,birth_date,profile_for,owner_consent,is_active,...patch}=profileRecord;
+        // Preserve admin visibility, consent and immutable identity fields.
+        // A concurrent delete or block cannot recreate or reactivate a profile.
+        if(!Object.hasOwn(p,"photo_url")||p.photo_url==="")delete patch.photo_url;
+        const spam=oldProfile[0].is_spam==null?"is.null":"eq.false";
+        saved=await db(`dating_profiles?telegram_id=eq.${enc(me)}&age=eq.${age}&gender=eq.${gender}&is_spam=${spam}`,"PATCH",patch,"return=representation");
+        if(!Array.isArray(saved)||!saved.length)return res.status(409).json({code:"PROFILE_SAVE_CONFLICT",error:"Profil o‘zgardi. Qayta tekshirib urinib ko‘ring."});
+      }
+      if(String(saved[0]?.telegram_id)!==me)return res.status(502).json({code:"PROFILE_SAVE_UNCONFIRMED",error:"Profil saqlangani tasdiqlanmadi. Qayta urinib ko‘ring."});
+      return res.status(200).json({success:true,profile:ownDatingDTO(saved[0]),...unverified()});
     }
 
     if(action==="discover"){
