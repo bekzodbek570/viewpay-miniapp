@@ -1,3 +1,4 @@
+import {safeJpegData, ImageRejected, ImageBusy} from "./safe-jpeg.js";
 import {choices} from '../../web/name-emoji.js';
 import {prepareRegistration} from '../profile.js';
 import {validatePatch,premiumAccents} from '../../web/preference-model.js';
@@ -26,15 +27,17 @@ export function createSitePreferences(open=prepareRegistration,membership=async(
     const fail=(status,error)=>res.status(status).json({error});
     const viewer=req.siteViewer;
     if(!viewer?.id||!req.siteActive?.())return fail(403,'Avval saytga kiring.');
-    const {action,patch}=req.body||{};
+    const {action}=req.body||{};
+    let patch=req.body?.patch;
     if(!['get','save','emoji'].includes(action))return fail(400,'Noma’lum amal.');
     if(action==='save'){
       if(!validatePatch(patch))return fail(400,'Ism, rasm yoki menyu sozlamalarini tekshiring.');
       if(patch.photo){
-        const encoded=patch.photo.slice('data:image/jpeg;base64,'.length);
-        const file=Buffer.from(encoded,'base64');
-        if(file.length<50||file.toString('base64')!==encoded||file.at(-2)!==255||file.at(-1)!==217)
-          return fail(400,'Rasmni qayta tanlang.');
+        try{patch={...patch,photo:await safeJpegData(patch.photo,174999)}}catch(error){
+          if(error instanceof ImageBusy)return fail(503,error.message);
+          if(error instanceof ImageRejected)return fail(400,error.message);
+          return fail(503,'Rasm xizmati javob bermadi.');
+        }
       }
     }
     const key='website/preferences/'+viewer.id;

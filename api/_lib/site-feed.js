@@ -1,5 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {prepareRegistration} from '../profile.js';
+import {safeJpegData,ImageBusy} from './safe-jpeg.js';
 
 const root='website/feed/';
 const token=()=>randomBytes(12).toString('hex');
@@ -26,27 +27,10 @@ function author(s){
   return name;
 }
 // Uploads are canvas-encoded still JPEGs only. Check both file and frame bounds.
-function photoData(data){
-  if(data==null)return null;
-  const message='Suratni qayta tanlang.';
-  check(typeof data==='string'&&data.length<=348000&&data.startsWith('data:image/jpeg;base64,'),message);
-  const base64=data.slice(23),bytes=Buffer.from(base64,'base64');
-  check(bytes.length>100&&bytes.toString('base64')===base64&&bytes.readUInt16BE()===0xffd8&&bytes.readUInt16BE(bytes.length-2)===0xffd9,message);
-  let frame=false;
-  for(let i=2;i+4<bytes.length;){
-    check(bytes[i]===255,message);
-    const type=bytes[i+1],length=bytes.readUInt16BE(i+2);
-    check(length>=2&&i+2+length<=bytes.length,message);
-    if(type===0xc0||type===0xc2){
-      check(length>=8,message);
-      const h=bytes.readUInt16BE(i+5),w=bytes.readUInt16BE(i+7);
-      check(h>0&&w>0&&h<=1600&&w<=1600,message);
-      frame=true;
-    }
-    if(type===0xda&&frame)return base64;
-    i+=length+2;
-  }
-  throw new FeedError(400,message);
+async function photoData(data){
+ if(data==null)return null;
+ try{return (await safeJpegData(data,348000,1600)).slice(23)}
+ catch(e){throw new FeedError(e instanceof ImageBusy?503:400,e instanceof ImageBusy?e.message:'Suratni qayta tanlang.')}
 }
 
 export function createSiteFeed({open=prepareRegistration,isPremium=async()=>false,nameEmoji=async()=>null,adminId='8728511614',now=Date.now}={}){
@@ -170,7 +154,7 @@ export function createSiteFeed({open=prepareRegistration,isPremium=async()=>fals
     const photos=q.photos??(q.photo==null?[]:[q.photo]);
     check(Array.isArray(photos)&&photos.length<=4&&photos.every(v=>typeof v==='string'),'4 tagacha rasm tanlang.');
     if(photos.length>1)check(await isPremium(who,req),'Bir nechta rasm uchun Premium kerak.',403);
-    const images=photos.map(photoData);
+    const images=await Promise.all(photos.map(photoData));
     check(body||images.length,'Matn yozing yoki surat tanlang.');
     check(validId(q.nonce));
     return lock('index',async()=>{

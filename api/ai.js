@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     });
     return res.status(200).json({ answer });
   } catch (error) {
-    console.error("[AI] So‘rov bajarilmadi:", error.message);
-    return res.status(500).json({ error: error.message || "AI so‘rovi bajarilmadi." });
+    console.error("[AI] So‘rov bajarilmadi:");
+    return res.status(500).json({ error: "AI so‘rovi bajarilmadi." });
   }
 }

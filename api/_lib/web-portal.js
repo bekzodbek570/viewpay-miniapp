@@ -49,9 +49,9 @@ function privatePage(res){
   res.set('X-Frame-Options','DENY');
   res.set('Content-Security-Policy',"object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
 }
-export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences,openSessions=prepareRegistration}={}){
+export function installPortal(app,{openPreferences,openFeed,openPremium=openPreferences,openSessions=prepareRegistration,sharedRate=null}={}){
   const moderation=createSiteModeration({open:openSessions});
-  const login=createWebSessions({member:canEnterSite,openSessions,moderation});
+  const login=createWebSessions({member:canEnterSite,openSessions,moderation,sharedRate});
   // Start loading the website during HTML transfer, not after parsing the
   // service UI. Static representations are bounded by the route allowlist.
   const compressed=new Map();
@@ -234,6 +234,7 @@ function nearSearch(button){
   });
   const operations=createSiteOperations({open:openSessions}), support=createSiteSupport({open:openSessions});
   app.use((req,res,next)=>login.middleware(req,res,next).catch(next));
+  if(sharedRate)app.use((req,res,next)=>sharedRate.authenticated(req,res,next).catch(next));
   app.use(operations.routeGuard);
   app.post('/api/nearby-places',createNearbyPlaces());
   app.get('/api/ramadan',createRamadanHandler());

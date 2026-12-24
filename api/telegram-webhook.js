@@ -41,5 +41,5 @@ export default async function telegramWebhook(req,res){
       return res.status(200).send("ok");
     }
     return res.status(200).send("ok");
-  }catch(e){console.error("Telegram webhook:",e);return res.status(200).send("ok");}
+  }catch(e){console.error("Telegram webhook:");return res.status(200).send("ok");}
 }

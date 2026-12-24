@@ -98,10 +98,7 @@ async function cleanExpired() {
       .remove(paths);
 
     if (storageError) {
-      console.error(
-        "Expired story media cleanup:",
-        storageError.message
-      );
+      console.error("Expired story media cleanup failed");
     }
   }
 
@@ -585,7 +582,7 @@ export default async function handler(req, res) {
       error: "Noma’lum amal"
     });
   } catch (error) {
-    console.error("Stories API:", error);
+    console.error("Stories API:");
 
     return res.status(error.storyStatus||400).json({
       error: error.storyStatus?error.message:"Hikoya xizmati vaqtincha ishlamayapti. Qayta urinib ko‘ring."

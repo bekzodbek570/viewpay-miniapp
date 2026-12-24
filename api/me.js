@@ -128,7 +128,7 @@ export default async function handler(req, res) {
         });
       }
     } catch (error) {
-      console.error("Telegram channel membership check failed:", error);
+      console.error("Telegram channel membership check failed:");
       return res.status(503).json({
         error: "Obunani tekshirib bo‘lmadi. Bot kanal administratori ekanini tekshiring.",
       });
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
       .from("users").select("country_code,country_name,tier")
       .eq("telegram_id", user.id).maybeSingle();
     if (previousUserError) {
-      console.error("Oldingi foydalanuvchi ma’lumotini olishda xato:", previousUserError);
+      console.error("Oldingi foydalanuvchi ma’lumotini olishda xato:");
       return res.status(500).json({ error: "Foydalanuvchi ma’lumoti olinmadi" });
     }
     const clientCountryCode = /^[A-Z]{2}$/.test(String(req.body?.countryCode || "").toUpperCase()) ? String(req.body.countryCode).toUpperCase() : null;
@@ -167,7 +167,7 @@ export default async function handler(req, res) {
       .single();
 
     if (error) {
-      console.error("Supabase xatosi:", error);
+      console.error("Supabase xatosi:");
       return res.status(500).json({
         error: "Ma'lumot saqlanmadi"
       });
@@ -184,7 +184,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("API xatosi:", error);
+    console.error("API xatosi:");
     return res.status(500).json({
       error: "Server ichki xatosi"
     });

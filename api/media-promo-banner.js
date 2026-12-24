@@ -13,7 +13,7 @@ export default async function handler(req, res) {
       .order("created_at", { ascending: false })
       .limit(6);
     if (error) {
-      console.error("automatic media promo:", error);
+      console.error("automatic media promo:");
       return res.status(500).json({ error: "Yangi kinolarni olishda xato" });
     }
     const items = (data || []).map(x => ({
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     }));
     return res.status(200).json({ success: true, automatic: true, items });
   } catch (e) {
-    console.error("automatic media promo error:", e);
+    console.error("automatic media promo error:");
     return res.status(500).json({ error: "Server xatosi" });
   }
 }

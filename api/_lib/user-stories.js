@@ -91,7 +91,7 @@ export function createUserStories({open=prepareRegistration,storage,now=Date.now
   }
   async function list(user){return lock(async()=>{
     const {store}=await open();let idx=await index(store);
-    if(idx.rows.some(r=>r.expires<=now())){try{idx=await cleanup(store,idx)}catch(e){console.warn('Story cleanup pending:',e?.message||'storage')}}
+    if(idx.rows.some(r=>r.expires<=now())){try{idx=await cleanup(store,idx)}catch(e){console.warn('Story cleanup pending:')}}
     await sweepOrphans(idx);
     const rows=idx.rows.filter(r=>r.expires>now());
     if(!rows.length)return [];

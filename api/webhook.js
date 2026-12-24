@@ -930,10 +930,10 @@ export default async function handler(req, res) {
           );
 
           if (error) {
-            console.error("Register user error:", error);
+            console.error("Register user error:");
           }
         } catch (e) {
-          console.error("Register exception:", e);
+          console.error("Register exception:");
         }
 
         if (m.chat.type === "private") {
@@ -950,10 +950,10 @@ export default async function handler(req, res) {
               );
 
             if (error) {
-              console.error("YouTube subscriber error:", error);
+              console.error("YouTube subscriber error:");
             }
           } catch (e) {
-            console.error("YouTube save exception:", e);
+            console.error("YouTube save exception:");
           }
         }
       } else {
@@ -991,7 +991,7 @@ export default async function handler(req, res) {
           return res.status(200).send("OK");
         }
       } catch (error) {
-        console.error("Subscription gate failed:", error);
+        console.error("Subscription gate failed:");
         if (privateMessage) {
           await send(u.message.chat.id, "❌ Obunani hozir tekshirib bo‘lmadi. Keyinroq urinib ko‘ring.");
         } else {
@@ -1079,9 +1079,9 @@ export default async function handler(req, res) {
             );
           })
           .catch((error) => {
-            console.error("AI design request failed:", error);
+            console.error("AI design request failed:");
             return send(chatId, `❌ AI yordamchi so‘rovni bajara olmadi: ${error.message}`)
-              .catch((sendError) => console.error("Could not notify admin about AI assistant failure:", sendError));
+              .catch((sendError) => console.error("Could not notify admin about AI assistant failure:"));
           })
           .finally(() => assistantJobs.delete(ADMIN_ID));
       }
@@ -1157,7 +1157,7 @@ export default async function handler(req, res) {
             await send(q.message.chat.id, "Draft bekor qilindi. Sayt yoki bot kodi o‘zgarmadi.");
           }
         } catch (error) {
-          console.error("AI design approval failed:", error);
+          console.error("AI design approval failed:");
           await tg("answerCallbackQuery", {
             callback_query_id: q.id,
             text: error.message || "Amal bajarilmadi.",
@@ -1202,7 +1202,7 @@ export default async function handler(req, res) {
           );
         }
       } catch (e) {
-        console.error("Subscription error:", e);
+        console.error("Subscription error:");
 
         await send(q.message.chat.id, "Ilovani ochishda xatolik. Qayta urinib ko‘ring.", subscriptionKeyboard());
       }
@@ -1218,7 +1218,7 @@ export default async function handler(req, res) {
 
     return res.status(200).send("OK");
   } catch (e) {
-    console.error("Webhook error:", e);
+    console.error("Webhook error:");
     if (!res.headersSent) return res.status(500).send("Webhook processing failed");
   }
 }

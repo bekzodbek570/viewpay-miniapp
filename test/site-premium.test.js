@@ -169,7 +169,7 @@ test('Premium colors, badge, photo limit and document exports use active server 
   records.set('direct/admin-owner/'+hash(googleOwner),{emailHash:hash(email)});
   records.set('direct/admin-owner/'+hash(otherGoogle),{emailHash:hash('wrong@example.invalid')});
   for(const id of [admin,googleOwner]){
-    assert.deepEqual(await service.membership(id),{active:true,until:0,ownerPremium:true,isAdmin:id===admin,membershipTier:id===admin?'owner':'premium'});
+    assert.deepEqual(await service.membership(id),{active:true,until:0,ownerPremium:true,isAdmin:id===admin,ownerDesign:false,membershipTier:id===admin?'owner':'premium'});
     const wallet=await send(id,'account');assert.equal(wallet.active,true);assert.equal(wallet.ownerPremium,true);assert.equal(wallet.balance,0);
     await send(id,'buy',buyer,409);assert.equal((await send(id,'account')).balance,0);
   }
@@ -199,10 +199,10 @@ test('OWNER role metadata is canonical and separate from ordinary, purchased, an
  assert.equal(paidPrefs.active,true);assert.equal(paidPrefs.isAdmin,false);assert.equal(paidPrefs.membershipTier,'premium');
  const complimentary=await send(googleOwner,'account',spoof);
  assert.equal(complimentary.active,true);assert.equal(complimentary.ownerPremium,true);assert.equal(complimentary.isAdmin,false);assert.equal(complimentary.admin,false);assert.equal(complimentary.membershipTier,'premium');assert.equal(complimentary.balance,0);
- assert.deepEqual((await send(googleOwner,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:false,membershipTier:'premium'});
+ assert.deepEqual((await send(googleOwner,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:false,ownerDesign:false,membershipTier:'premium'});
  const owner=await send(admin,'account',{...spoof,isAdmin:false});
  assert.equal(owner.active,true);assert.equal(owner.ownerPremium,true);assert.equal(owner.isAdmin,true);assert.equal(owner.admin,true);assert.equal(owner.membershipTier,'owner');assert.equal(owner.balance,0);
- assert.deepEqual((await send(admin,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:true,membershipTier:'owner'});
+ assert.deepEqual((await send(admin,'get',{},200,prefs)).premium,{active:true,until:0,ownerPremium:true,isAdmin:true,ownerDesign:false,membershipTier:'owner'});
  // Neither purchased nor complimentary entitlement grants privileged wallet actions.
  for(const id of [user,googleOwner]){
    await send(id,'prices',{prices:[1,1,1,1,1],revision:0,...spoof},403);
@@ -213,7 +213,7 @@ test('OWNER role metadata is canonical and separate from ordinary, purchased, an
  await send(admin,'account',{},401,service.handler,false);
  await send(admin,'get',{},403,prefs,false);
  const failingPrefs=createSitePreferences(open,async()=>{throw Error('unavailable')});
- assert.deepEqual((await send(admin,'get',{},200,failingPrefs)).premium,{active:false,until:0,isAdmin:false,membershipTier:'free'});
+ assert.deepEqual((await send(admin,'get',{},200,failingPrefs)).premium,{active:false,until:0,isAdmin:false,ownerDesign:false,membershipTier:'free'});
 });
 
 test('Post and comment admin badges only reflect stored authenticated canonical author, never name/role payload or paid Premium',async()=>{

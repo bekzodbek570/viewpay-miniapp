@@ -39,7 +39,7 @@ module.exports = async function handler(req, res) {
       .limit(limit);
 
     if (error) {
-      console.error("latest-movies Supabase error:", error);
+      console.error("latest-movies Supabase error:");
       return res.status(500).json({
         success: false,
         error: "Kontentlarni olishda xatolik"
@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
       items: data
     });
   } catch (error) {
-    console.error("latest-movies error:", error);
+    console.error("latest-movies error:");
 
     return res.status(500).json({
       success: false,

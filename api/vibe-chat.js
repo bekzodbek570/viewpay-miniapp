@@ -15,7 +15,7 @@ const safeError=e=>e instanceof Notice?e.message:'Xizmat javob bermadi. Qayta ur
 
 // A single-use ticket is issued only by the authenticated website. Neither
 // Telegram launches nor a user-supplied ID can open the signalling channel.
-export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider(),nativePush=createNativePush({open}),shortIds=createShortVibeIds(open)}={}){
+export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=async()=>null,turnIce=createTurnIceProvider(),nativePush=createNativePush({open}),shortIds=createShortVibeIds(open),sharedRate=null}={}){
   const messages=createMessages(open),permissions=createDirectPermissions(open),preferences=createDirectSettings(open);
   const tickets=new Map(),online=new Map(),calls=new Map(),fileLimits=new Map(),lookupLimits=new Map();
   const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:65536});
@@ -33,7 +33,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const vibeId=await optionalShortVibeId(shortIds,()=>shortIds.bindDevice(me,{native:req.siteNative===true}));
       if(!req.siteActive())return res.status(401).json({error:'Saytga qayta kiring.'});
       const ticket=randomBytes(32).toString('base64url');
-      tickets.set(ticket,{me,active:req.siteActive,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,native:req.siteNative===true,socketActive:req.siteSocketActive,expires:Date.now()+30000});
+      tickets.set(ticket,{me,active:req.siteActive,fresh:req.siteSessionFresh,sessionRef:req.siteSessionRef,revoke:req.siteSessionRevoke,native:req.siteNative===true,socketActive:req.siteSocketActive,expires:Date.now()+30000});
       return res.json({ticket,me:{...publicCard(me),...(vibeId?{vibeId}:{})}});
     }catch(error){return res.status(error instanceof Notice?400:503).json({error:safeError(error)})}
   }
@@ -300,9 +300,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
         const login=tickets.get(q.ticket);
         if(!login||login.expires<Date.now()||!(login.native?login.socketActive?.(req.headers):login.active(req.headers.cookie)&&!!req.headers.cookie))return ws.close(4001);
         tickets.delete(q.ticket);clearTimeout(timeout);
+        if(login.fresh&&!await login.fresh())return ws.close(4001);
+        if(ws.readyState!==1)return;
         const ua=String(req.headers['user-agent']||'');
         const platform=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iPhone / iPad':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Brauzer';
-        c={me:login.me,ws,native:login.native,active:login.active,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
+        c={me:login.me,ws,native:login.native,active:login.active,fresh:login.fresh,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
         if(!online.has(c.me.id))online.set(c.me.id,new Set());
         online.get(c.me.id).add(c);emit(c,{event:'ready',me:publicCard(c.me)});presence(c.me.id);
         return;
@@ -312,7 +314,14 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       credits=Math.min(80,credits+(now-last)/100);last=now;
       credits-=q.action==='signal'?0.25:q.action==='send'?4:2;
       if(credits<0||!Number.isSafeInteger(q.seq))return ws.close(4008);
-      try{const result=await handle(c,q);emit(c,{seq:q.seq,result})}
+      try{
+        if(q.action!=='signal'&&c.fresh&&!await c.fresh())return ws.close(4001);
+        if(q.action==='send'&&sharedRate){
+          const quota=await sharedRate.socketSend(c.me.owner);
+          if(!quota.allowed)return emit(c,{seq:q.seq,error:quota.unavailable?'Xavfsizlik tekshiruvi vaqtincha ishlamayapti.':'Birozdan keyin qayta urinib ko‘ring.'});
+        }
+        if(!c.active())return ws.close(4001);
+        const result=await handle(c,q);emit(c,{seq:q.seq,result})}
       catch(e){emit(c,{seq:q.seq,error:safeError(e)})}
     });
   });
@@ -323,6 +332,10 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     for(const [key,item] of tickets)if(item.expires<Date.now()||!item.active())tickets.delete(key);
     for(const group of online.values())for(const c of group){
       if(!c.active()){c.ws.close(4001);continue}
+      if(c.fresh&&!c.refreshing){
+        c.refreshing=true;
+        Promise.resolve().then(()=>c.fresh()).then(ok=>{if(!ok)c.ws.close(4001)},()=>c.ws.close(4001)).finally(()=>{c.refreshing=false});
+      }
       if(!c.alive){c.ws.terminate();continue}
       c.alive=false;c.ws.ping();
     }

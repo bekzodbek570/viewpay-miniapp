@@ -159,7 +159,7 @@ export default async function handler(req, res) {
     return json(res, 200, { reply });
   } catch (error) {
     if (error instanceof ExperientialError) return json(res, error.status, { error: error.message, code: error.code });
-    console.error("[AI chat] So‘rov bajarilmadi:", error.message);
-    return json(res, 500, { error: error.message || "AI so‘rovi bajarilmadi." });
+    console.error("[AI chat] So‘rov bajarilmadi:");
+    return json(res, 500, { error: "AI so‘rovi bajarilmadi." });
   }
 }

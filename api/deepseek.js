@@ -4,14 +4,6 @@ export const DEEPSEEK_CODING_MODEL = "deepseek-v4-pro";
 
 const ALLOWED_MODELS = new Set([DEEPSEEK_CHAT_MODEL, DEEPSEEK_CODING_MODEL]);
 
-function safeMessage(value, key) {
-  const message = String(value || "Noma’lum DeepSeek API xatosi")
-    .replaceAll(key, "[REDACTED]")
-    .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
-    .slice(0, 1000);
-  return message;
-}
-
 async function requestJson(path, options) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("Railway Variables’da DEEPSEEK_API_KEY sozlanmagan.");
@@ -27,22 +19,14 @@ async function requestJson(path, options) {
       signal: options.signal || AbortSignal.timeout(90000),
     });
   } catch (error) {
-    const message = safeMessage(error.message, key);
-    console.error("[DeepSeek] Ulanish xatosi", { path, message });
+    console.error("[DeepSeek] Ulanish xatosi");
     throw new Error("DeepSeek API’ga ulanib bo‘lmadi. Keyinroq qayta urinib ko‘ring.");
   }
 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = safeMessage(result.error?.message || result.message, key);
-    const rawCode = result.error?.code || result.code;
-    console.error("[DeepSeek] API so‘rovi xatosi", {
-      path,
-      status: response.status,
-      code: rawCode == null ? null : safeMessage(rawCode, key),
-      message,
-    });
-    throw new Error(`DeepSeek API xatosi (${response.status}): ${message}`);
+    console.error("[DeepSeek] API so‘rovi xatosi", Number.isInteger(response.status) ? response.status : 500);
+    throw new Error(`DeepSeek API xatosi (${response.status}): So‘rov bajarilmadi.`);
   }
   return result;
 }

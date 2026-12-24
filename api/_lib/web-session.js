@@ -68,7 +68,7 @@ function safeUser(u){
   }
   return user;
 }
-export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null}){
+export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({now}),providers=createProviders({now}),openSessions=prepareRegistration,firebase=createFirebaseAuth({now,open:openSessions}),moderation=null,sharedRate=null}){
   const identityGate=createIdentityGate({open:openSessions,now});
   const nativeUpdate=createNativeUpdateChannel({identityGate,ownerGate:createVerifiedGoogleOwnerGate({open:openSessions})});
   const renewtestUpdate=createRenewtestUpdateChannel({identityGate,ownerGate:createVerifiedGoogleOwnerGate({open:openSessions})});
@@ -254,6 +254,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const sid=readCookie(req),active=await session(req);
       if(!active||active.key!==req.body?.key)return fail(403,'Avval sayt profilingizga kiring.');
       if(await blocked(req,active.user.id,true))return fail(403,blockedMessage);
+      if(sharedRate){
+        const quota=await sharedRate.authIssue(active.user.id,'native-pair');
+        if(!quota.allowed){if(quota.retryAfter)res.set('Retry-After',String(quota.retryAfter));return fail(quota.unavailable?503:429,'Birozdan keyin qayta urinib ko‘ring.');}
+      }
       if(!limit('native-pair:'+active.user.id,5,300000)||pairs.size>=2000)return fail(429,'Birozdan keyin qayta urinib ko‘ring.');
       for(const [code,row] of pairs)if(row.owner===String(active.user.id))pairs.delete(code);
       const code=randomBytes(8).toString('hex').toUpperCase();
@@ -268,6 +272,10 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const auth=Number(params.get('auth_date'))*1000;
       if(!user||Math.abs(now()-auth)>180000)return fail(401,'Botdagi kirish tugmasini qayta bosing.');
       try{if(await blocked(req,user.id))return fail(403,blockedMessage)}catch{return fail(503,'Kirish xizmati vaqtincha ishlamayapti.')}
+      if(sharedRate){
+        const quota=await sharedRate.authIssue(user.id,'telegram-code');
+        if(!quota.allowed){if(quota.retryAfter)res.set('Retry-After',String(quota.retryAfter));return fail(quota.unavailable?503:429,'Birozdan keyin qayta urinib ko‘ring.');}
+      }
       const fingerprint=user.id+'-'+auth;
       if(!limit('issue:'+user.id,5)||!limit('issueIp:'+ip,100)||codes.size>=2000||issued.size>=6000)
         return fail(429,'Bir daqiqadan so‘ng qayta urinib ko‘ring.');
@@ -455,6 +463,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       if(endpoint==='site-feed'&&(!['list','one','publish','like','comment','edit','remove','removeComment','report'].includes(req.body.action)||(req.body.action==='list'&&req.body.tab!=null&&!['latest','mine'].includes(req.body.tab))))return res.status(403).json({error:'Bu lenta amali hozircha mavjud emas.'});
       req.siteViewer=s.user;
       req.siteSessionRef=sessionPath(token);req.siteSessionRevoke=()=>revoke(token);
+      req.siteSessionFresh=async()=>{try{const value=await lookup(token);return value===s&&value.until>now()&&!await blocked(req,s.user.id,true)}catch{return false}};
       req.siteActive=(cookie=null)=>cookie===null&&sessions.get(token)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id));
       req.siteNative=true;req.siteSocketActive=headers=>!headers.cookie&&!headers.origin&&headers.authorization==='Bearer '+token&&req.siteActive();
       if(legacyTranslation){req.vibeLegacyTranslation=legacyTranslation;delete req.body.initData;}else if(siteOnly.has(endpoint)||independent.has(endpoint)){delete req.body.initData;}else {delete req.siteViewer;req.body.initData=s.initData;}
@@ -490,6 +499,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       const sid=readCookie(req);
       req.siteSessionRef=sessionPath(sid);
       req.siteSessionRevoke=()=>revoke(sid);
+      req.siteSessionFresh=async()=>{try{const value=await lookup(sid);return value===s&&value.until>now()&&!await blocked(req,s.user.id,true)}catch{return false}};
       req.siteActive=(cookie=null)=>sessions.get(sid)===s&&s.until>now()&&!moderation?.isBlockedCached?.(String(s.user.id))&&!moderation?.isIpBlockedCached?.(req,String(s.user.id))&&
         (cookie===null||readCookie({get:()=>cookie})===sid);
       delete req.body.initData;

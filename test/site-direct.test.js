@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,randomUUID} from 'node:crypto';
 import {generateDevice,identity,channelKeys,mediaKeys,parseCode,validCode,pretty} from '../web/direct-keys.js';
+import sharp from 'sharp';
 import {createMessages,publicCard,Notice,chunkSize,maxFileBytes} from '../api/_lib/direct-messages.js';
 import {createSiteChat} from '../api/vibe-chat.js';
 import {createChannelStore} from '../api/_lib/channel-store.js';
 
 globalThis.crypto??=webcrypto;
+const fixtureAvatar=async()=> 'data:image/jpeg;base64,'+(await sharp({create:{width:32,height:32,channels:3,background:'#334455'}}).jpeg().toBuffer()).toString('base64');
 function storage(){
   const data=new Map();
   for(let id=1;id<=3;id++)data.set('members/'+id,{first:'User',last:String(id),birthDate:'1999-02-01'});
@@ -189,8 +191,8 @@ test('Large encrypted attachments preserve bytes across chunks, are not stored i
 test('Profile photos are per Vibe device, survive re-enrollment, show to contacts and can be removed',async()=>{
   const m=createMessages(storage().open),[a,b]=await Promise.all([generateDevice(),generateDevice()]);
   const [alice,bob]=await Promise.all([m.enroll({id:1},a.publicKey),m.enroll({id:2},b.publicKey)]);
-  const avatar='data:image/jpeg;base64,/9j/AAAA';
-  const changed=await m.updateAvatar(alice,avatar);assert.equal(publicCard(changed).avatar,avatar);
+  const input=await fixtureAvatar();
+  const changed=await m.updateAvatar(alice,input), avatar=changed.avatar;assert.match(avatar,/^data:image\/jpeg;base64,/);assert.equal(publicCard(changed).avatar,avatar);
   assert.equal((await m.enroll({id:1},a.publicKey)).avatar,avatar);
   assert.equal((await m.resolve(bob,a.id)).avatar,avatar);
   await m.send(alice,bob,await (await channelKeys(a,b)).seal('Hello'));
@@ -231,7 +233,7 @@ test('Website-session HTTP uploads and realtime chat deliver a file and reject a
   const [a,b,c]=await Promise.all([generateDevice(),generateDevice(),generateDevice()]);
   const [alice,bob,other]=await Promise.all([connect(a,1),connect(b,2),connect(c,3)]);
   const ab=await channelKeys(a,b),ba=await channelKeys(b,a);
-  const avatar='data:image/jpeg;base64,/9j/AAAA';alice.ws.send(JSON.stringify({seq:1,action:'avatar',avatar}));assert.equal((await alice.next(q=>q.seq===1)).result.avatar,avatar);
+  const input=await fixtureAvatar();alice.ws.send(JSON.stringify({seq:1,action:'avatar',avatar:input}));const avatar=(await alice.next(q=>q.seq===1)).result.avatar;assert.match(avatar,/^data:image\/jpeg;base64,/);
   bob.ws.send(JSON.stringify({seq:2,action:'open',to:a.id}));assert.equal((await bob.next(q=>q.seq===2)).result.peer.avatar,avatar);
   const reopened=await connect(b,2,'other-device');reopened.ws.send(JSON.stringify({seq:101,action:'contacts'}));assert.deepEqual((await reopened.next(q=>q.seq===101)).result.people.map(x=>x.id),[a.id]);
   alice.ws.send(JSON.stringify({seq:102,action:'contacts'}));assert.deepEqual((await alice.next(q=>q.seq===102)).result.people,[]);

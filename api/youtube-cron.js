@@ -93,7 +93,7 @@ export default async function handler(req, res) {
         // Oldin saqlangan video bo‘lsa, qayta xabar yubormaymiz
         if (saved.status === 409) continue;
         if (!saved.ok) {
-          console.error("Supabase xatosi:", await saved.text());
+          console.error("Supabase xatosi:");
           continue;
         }
 
@@ -123,7 +123,7 @@ export default async function handler(req, res) {
         if (telegram.ok) {
           sent++;
         } else {
-          console.error("Telegram xatosi:", await telegram.text());
+          console.error("Telegram xatosi:");
         }
       }
     }
@@ -134,7 +134,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("YouTube cron failed");
     return res.status(500).json({ error: "Server xatosi" });
   }
 }

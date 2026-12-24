@@ -87,7 +87,7 @@ export default async function handler(req, res) {
     .limit(500);
 
   if (usersError) {
-    console.error("Users error:", usersError);
+    console.error("Users error:");
     return res.status(500).json({
       error: "Foydalanuvchilarni olishda xato"
     });
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
     .limit(100);
 
   if (activityError) {
-    console.error("Activity error:", activityError);
+    console.error("Activity error:");
     return res.status(500).json({
       error: "Faollik tarixini olishda xato"
     });

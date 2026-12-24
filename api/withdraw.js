@@ -97,7 +97,7 @@ export default async function handler(req, res) {
   );
 
   if (error) {
-    console.error("Withdraw error:", error);
+    console.error("Withdraw error:");
 
     return res.status(400).json({
       error: "Pul yechish so‘rovi bajarilmadi"

@@ -116,7 +116,7 @@ export function createProfileHandler({open=storage.open,verify=verifyTelegramIni
       const {store,legacy}=await open();
       if(action==='remove'){
         const existing=await store.get(key);
-        if(existing)await removeReferralMarker(store,id,existing);
+        await removeReferralMarker(store,id,existing);
         if(!standalone)await legacy.remove(id);
         await store.remove(key);
         if(['website','telegram'].includes(existing?.registeredVia))await store.remove('admin-users/registration-'+existing.registeredVia+'/'+id).catch(()=>{});

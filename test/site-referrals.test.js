@@ -38,7 +38,7 @@ test('Cannot self-refer, take another inviter, or count invalid referral',async(
  assert.equal((await claimRegistration(store,newcomer,'invalid')).referrer,null);
  await ensureReferralMarker(store,friend,{...profile,referrer:owner});assert.equal((await request(other,'invite')).data.count,0);
 });
-test('Deleted signups are removed from counts and cannot switch attribution',async()=>{
+test('Deleted signups erase incoming attribution and raw identity; new registration starts afresh',async()=>{
  const {store,records,request}=fixture();records.set('members/'+owner,profile);records.set('members/'+other,profile);
  const a=(await request(owner,'invite')).data.code,b=(await request(other,'invite')).data.code;
  const claim=await claimRegistration(store,newcomer,a);const p={...profile,...claim};
@@ -46,5 +46,15 @@ test('Deleted signups are removed from counts and cannot switch attribution',asy
  assert.equal((await request(owner,'invite')).data.count,1);
  await removeReferralMarker(store,newcomer,p);records.delete('members/'+newcomer);
  assert.equal((await request(owner,'invite')).data.count,0);
- assert.equal((await claimRegistration(store,newcomer,b)).referrer,owner);
+ assert.ok(![...records.keys()].some(k=>k.includes(newcomer)));
+ assert.equal((await claimRegistration(store,newcomer,b)).referrer,other);
+});
+
+test('Retry cleans an orphaned raw referral claim and its marker',async()=>{
+ const {store,records}=fixture();
+ records.set('referrals/claimed/'+friend,{referrer:owner});
+ records.set('referrals/joins/'+owner+'/'+friend,{registeredAt:'2026-12-22'});
+ await removeReferralMarker(store,friend,null);
+ await removeReferralMarker(store,friend,null);
+ assert.equal(records.size,0);
 });

@@ -52,7 +52,7 @@ async function encodePhoto(file){
     img.src=url;await img.decode();
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
     const edge=Math.max(img.naturalWidth,img.naturalHeight);
-    let scale=Math.min(1,1440/edge);
+    let scale=Math.min(1,1080/edge);
     for(let i=0;i<5;i++,scale*=.74){
       canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
       canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));

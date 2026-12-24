@@ -103,7 +103,7 @@ test("keeps API credentials out of DeepSeek error logs", async () => {
     );
     assert.equal(logs.length, 1);
     assert.doesNotMatch(logs[0], /test-secret-value/);
-    assert.match(logs[0], /\[REDACTED\]/);
+    assert.match(logs[0], /401/);
   } finally {
     globalThis.fetch = savedFetch;
     console.error = savedError;

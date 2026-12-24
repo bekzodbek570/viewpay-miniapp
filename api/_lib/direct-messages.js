@@ -1,4 +1,5 @@
 import {webcrypto} from 'node:crypto';
+import {safeJpegData, ImageBusy} from './safe-jpeg.js';
 import {identity,validCode} from '../../web/direct-keys.js';
 
 export class Notice extends Error{}
@@ -23,7 +24,7 @@ const validFileKey=key=>typeof key==='string'&&/^direct\/rooms\/[0-9A-HJKMNP-TV-
 export const publicCard=({id,name,publicKey,avatar})=>({...{id,name,publicKey},...(avatar?{avatar}:{})});
 function directProfile(p,own=false){
   const data=p?.details||{};
-  return {id:p.id,name:p.name,avatar:p.avatar||null,bio:data.bio||'',handle:data.handle||'',phone:own||data.showPhone?data.phone||'':'',birthday:own||data.showBirthday?data.birthday||'':'',...(own?{showPhone:!!data.showPhone,showBirthday:!!data.showBirthday}:{})};
+  return {id:p.id,name:p.name,avatar:p.avatar||null,bio:data.bio||'',handle:data.handle||'',phone:own||data.showPhone===true?data.phone||'':'',birthday:own||data.showBirthday===true?data.birthday||'':'',...(own?{showPhone:data.showPhone===true,showBirthday:data.showBirthday===true}:{})};
 }
 function profileDetails(input){
   const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
@@ -249,7 +250,10 @@ export function createMessages(open){
     });
   }
   async function updateAvatar(me,avatar){
-    if(avatar!==null&&!validAvatar(avatar))throw new Notice('Profil rasmi noto‘g‘ri.');
+    if(avatar!==null){
+      if(!validAvatar(avatar))throw new Notice('Profil rasmi noto‘g‘ri.');
+      try{avatar=await safeJpegData(avatar,20000)}catch(e){throw new Notice(e instanceof ImageBusy?e.message:'Profil rasmi noto‘g‘ri.');}
+    }
     const {store}=await open();
     return change(person(me.id),async()=>{
       const saved=await store.get(person(me.id));

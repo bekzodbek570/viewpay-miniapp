@@ -1,5 +1,28 @@
 import crypto from "crypto";
+import {safeJpegData, ImageRejected, ImageBusy} from "./_lib/safe-jpeg.js";
 import { datingPreferences, datingDefaults, datingSiteIdentity, normalizeDatingExtra, publicDatingExtra } from "./_lib/dating-preferences.js";
+
+const ownProfileFields=["display_name","age","gender","city","bio","looking_for","photo_url","family_status","height_cm","weight_kg","children_count","education","occupation","religion","madhhab","prayer","hijab","interests","language","marriage_timing","country","region","district","birthplace","birth_date","profile_for","owner_consent","is_active","is_spam","is_premium","premium_until"];
+export const ownDatingDTO=profile=>profile?Object.fromEntries(ownProfileFields.filter(k=>Object.hasOwn(profile,k)&&(["string","number","boolean"].includes(typeof profile[k])||profile[k]===null)).map(k=>[k,profile[k]])):null;
+function scalar(value){return ["string","number","boolean"].includes(typeof value)?value:null}
+function storedPhoto(value){
+  if(typeof value!=="string"||value.length>250000)return "";
+  if(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value))return value;
+  // Preserve bounded legacy HTTPS photo references, rejecting credentials,
+  // markup/control chars and any scriptable URL scheme.
+  if(/["'<>\s]/.test(value))return "";
+  try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password?url.href:""}catch{return ""}
+}
+export function publicDatingDTO(p,{profileKey,matchedId=null,prefs={},now=Date.now(),adminId="8728511614"}={}){
+  const photo=storedPhoto(p.photo_url),id=String(p.telegram_id),matched=(typeof matchedId==="string"&&matchedId.length>0)||Number.isSafeInteger(matchedId);
+  const out={profile_key:profileKey,photo_url:matched?photo:"",photo_unlocked:matched,matched,match_id:matched?scalar(matchedId):null,has_photo:!!photo,
+    extra:publicDatingExtra(prefs.extra),is_admin:id===adminId,is_premium:id===adminId||p.is_premium===true&&(!p.premium_until||Date.parse(p.premium_until)>now),
+    is_online:prefs.settings?.showOnline!==false&&!!p.last_seen&&now-Date.parse(p.last_seen)<90000,
+    last_seen:prefs.settings?.showLastSeen!==false?scalar(p.last_seen):null};
+  for(const key of ["display_name","age","gender","city","bio","family_status","height_cm","weight_kg","children_count","education","occupation","religion","madhhab","prayer","hijab","interests","profile_for"])out[key]=scalar(p[key]);
+  return out;
+}
+
 
 const ADMIN_ID = "8728511614";
 export function datingRestBase(value){
@@ -7,7 +30,7 @@ export function datingRestBase(value){
   if(!raw)return null;
   try{
     const url=new URL(raw);
-    if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)return null;
+    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return null;
     url.pathname=url.pathname.replace(/\/+$/,'').replace(/(?:\/rest\/v1)+$/i,'')+'/rest/v1';
     return url.href;
   }catch{return null;}
@@ -46,13 +69,11 @@ export default async function handler(req,res) {
     const me=String(user.id), admin=me===ADMIN_ID;
     const headers={apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,"Content-Type":"application/json"};
     async function db(path,method="GET",record,prefer){
-      const response=await fetch(`${base}/${path}`,{method,headers:{...headers,...(prefer?{Prefer:prefer}:{})},...(record!==undefined?{body:JSON.stringify(record)}:{})});
+      const response=await fetch(`${base}/${path}`,{method,signal:AbortSignal.timeout(7000),redirect:"error",headers:{...headers,...(prefer?{Prefer:prefer}:{})},...(record!==undefined?{body:JSON.stringify(record)}:{})});
       const raw=await response.text();
       if(!response.ok){
         console.error("Dating Supabase failure:",response.status);
-        let detail="";
-        try{const parsed=JSON.parse(raw);detail=String(parsed.message||parsed.details||parsed.hint||"").slice(0,240)}catch{}
-        throw new Error(detail?`Ma’lumotlar bazasi xatosi (${response.status}): ${detail}`:`Ma'lumotlar bazasi xatosi: ${response.status}`);
+        throw new Error("Dating storage unavailable");
       }
       if(!raw)return []; try{return JSON.parse(raw)}catch{return []}
     }
@@ -134,8 +155,7 @@ export default async function handler(req,res) {
     if(action==="own_profile"){
       const rows=await db(`dating_profiles?telegram_id=eq.${enc(me)}&select=*`);
       const p=rows[0];if(!p)return res.json({success:true,profile:null});
-      const fields=["display_name","age","gender","city","bio","looking_for","photo_url","family_status","height_cm","weight_kg","children_count","education","occupation","religion","madhhab","prayer","hijab","interests","language","marriage_timing","country","region","district","birthplace","birth_date","profile_for","owner_consent","is_active","is_spam","is_premium","premium_until"];
-      const safe=Object.fromEntries(fields.filter(k=>Object.hasOwn(p,k)).map(k=>[k,p[k]]));
+      const safe=ownDatingDTO(p);
       return res.json({success:true,profile:safe,is_admin:admin,free_intro:!await datingPreferences.claimed(me)});
     }
     if(["preferences","bookmark","block","read_match","visibility","profile_extra"].includes(action)){
@@ -203,12 +223,16 @@ export default async function handler(req,res) {
       if(!["self","relative"].includes(profileRecord.profile_for))return res.status(400).json({error:"Profil kim uchun ekanini tanlang"});
       if(profileRecord.profile_for==="relative"&&!profileRecord.owner_consent)return res.status(403).json({error:"Qarindoshingizning roziligi kerak"});
       if(!oldProfile.length&&profileRecord.birth_date){const birth=new Date(profileRecord.birth_date);const now=new Date(),date=Number.isFinite(birth.getTime())?birth.toISOString().slice(0,10):"";const exactAge=now.getUTCFullYear()-birth.getUTCFullYear()-(now.toISOString().slice(5,10)<date.slice(5,10)?1:0);if(Number.isNaN(birth.getTime())||exactAge<18||exactAge>99)return res.status(400).json({error:"Tug‘ilgan sana bo‘yicha yosh 18+ bo‘lishi kerak"});}
-      if(typeof p.photo_url==="string"&&p.photo_url.startsWith("data:image/jpeg;base64,")&&p.photo_url.length<=250000){
-        const encoded=p.photo_url.slice(23),bytes=Buffer.from(encoded,"base64");
-        if(bytes.length>100&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217&&bytes.toString("base64")===encoded)profileRecord.photo_url=p.photo_url;
+      if(Object.hasOwn(p,"photo_url")&&p.photo_url!==""){
+        try{profileRecord.photo_url=await safeJpegData(p.photo_url,250000)}
+        catch(error){
+          if(error instanceof ImageRejected)return res.status(400).json({error:error.message});
+          if(error instanceof ImageBusy)return res.status(503).json({error:error.message});
+          throw error;
+        }
       }
       const saved=await db("dating_profiles?on_conflict=telegram_id","POST",profileRecord,"resolution=merge-duplicates,return=representation");
-      const {telegram_id,telegram_username,...safe}=saved[0]||{};return res.status(200).json({success:true,profile:saved[0]?safe:null});
+      return res.status(200).json({success:true,profile:ownDatingDTO(saved[0])});
     }
 
     if(action==="discover"){
@@ -226,7 +250,7 @@ export default async function handler(req,res) {
       }
       const profiles=await db(`dating_profiles?${params.toString()}`);
       const matched=await db(`dating_matches?or=(user_one.eq.${enc(me)},user_two.eq.${enc(me)})&select=id,user_one,user_two&limit=200`);
-      const matchBy=new Map(matched.map(m=>[String(m.user_one)===me?String(m.user_two):String(m.user_one),m.id]));
+      const matchBy=new Map(matched.filter(m=>[String(m.user_one),String(m.user_two)].includes(me)).map(m=>[String(m.user_one)===me?String(m.user_two):String(m.user_one),m.id]));
       // Raw images are not delivered to unmatched viewers, not merely blurred by CSS.
       const candidatePrefs=new Map();
       for(let i=0;i<profiles.length;i+=8){
@@ -237,8 +261,8 @@ export default async function handler(req,res) {
       const compatible=profiles.filter(p=>{
         const seeks=p.looking_for==="any"||(p.looking_for==="men"&&mine.gender==="male")||(p.looking_for==="women"&&mine.gender==="female");
         const soughtByMe=mine.looking_for==="any"||(mine.looking_for==="men"&&p.gender==="male")||(mine.looking_for==="women"&&p.gender==="female");
-        return seeks&&soughtByMe&&!preferences.blocked.includes(String(p.telegram_id))&&!candidatePrefs.get(String(p.telegram_id))?.blocked.includes(me);
-      }).map(p=>({profile_key:makeProfileKey(p.telegram_id),display_name:p.display_name,age:p.age,gender:p.gender,city:p.city,bio:p.bio,photo_url:matchBy.has(String(p.telegram_id))?p.photo_url||"":"",photo_unlocked:matchBy.has(String(p.telegram_id)),matched:matchBy.has(String(p.telegram_id)),match_id:matchBy.get(String(p.telegram_id))||null,has_photo:!!p.photo_url,extra:publicDatingExtra(candidatePrefs.get(String(p.telegram_id))?.extra),family_status:p.family_status,height_cm:p.height_cm,weight_kg:p.weight_kg,children_count:p.children_count,education:p.education,occupation:p.occupation,religion:p.religion,madhhab:p.madhhab,prayer:p.prayer,hijab:p.hijab,interests:p.interests,profile_for:p.profile_for,is_admin:String(p.telegram_id)===ADMIN_ID,is_premium:String(p.telegram_id)===ADMIN_ID||!!p.is_premium&&(!p.premium_until||Date.parse(p.premium_until)>Date.now()),is_online:candidatePrefs.get(String(p.telegram_id))?.settings.showOnline!==false&&!!p.last_seen&&(Date.now()-new Date(p.last_seen).getTime()<90000),last_seen:candidatePrefs.get(String(p.telegram_id))?.settings.showLastSeen!==false?p.last_seen||null:null}));
+        return String(p.telegram_id)!==me&&seeks&&soughtByMe&&!preferences.blocked.includes(String(p.telegram_id))&&!candidatePrefs.get(String(p.telegram_id))?.blocked.includes(me);
+       }).map(p=>publicDatingDTO(p,{profileKey:makeProfileKey(p.telegram_id),matchedId:matchBy.get(String(p.telegram_id))??null,prefs:candidatePrefs.get(String(p.telegram_id)),adminId:ADMIN_ID}));
       return res.status(200).json({success:true,count:compatible.length,profiles:compatible,...(req.siteNative?{has_more:profiles.length===20&&Number(body.offset||0)<1000}: {})});
     }
 
@@ -291,7 +315,7 @@ export default async function handler(req,res) {
     }
 
     if(action==="matches"){
-      const rows=await db(`dating_matches?or=(user_one.eq.${enc(me)},user_two.eq.${enc(me)})&select=id,user_one,user_two&limit=100`);
+      const rows=(await db(`dating_matches?or=(user_one.eq.${enc(me)},user_two.eq.${enc(me)})&select=id,user_one,user_two&limit=100`)).filter(m=>[String(m.user_one),String(m.user_two)].includes(me));
       if(!rows.length)return res.status(200).json({success:true,matches:[]});
       const ids=[...new Set(rows.map(m=>String(m.user_one)===me?String(m.user_two):String(m.user_one)))];
       const inList="("+ids.map(id=>`"${id.replace(/"/g,"")}"`).join(",")+")";
@@ -323,7 +347,7 @@ export default async function handler(req,res) {
             method:"POST",headers:{"Content-Type":"application/json"},
             body:JSON.stringify({chat_id:other,text:`💬 ${senderName} sizga yangi xabar yubordi. VibeGo ichida ko‘ring.`})
           });
-        } catch(notifyError) { console.error("Telegram notification failed:",notifyError); }
+        } catch(notifyError) { console.error("Telegram notification failed",notifyError?.name||"Error"); }
       }
       const rowsMessages=await db(`dating_messages?match_id=eq.${enc(matchId)}&select=id,sender_id,message,timestamp&order=timestamp.asc&limit=100`);
       const messages=rowsMessages.map(m=>({id:m.id,is_mine:String(m.sender_id)===me,message:m.message,timestamp:m.timestamp}));
@@ -333,7 +357,7 @@ export default async function handler(req,res) {
     }
     return res.status(400).json({error:"Tanishuv amali topilmadi"});
   } catch(error) {
-    console.error("Dating API:",error);
-    return res.status(500).json({error:req.siteNative?"Tanishuv serverida xato":error.message||"Tanishuv serverida xato"});
+    console.error("Dating API failure",error?.name||"Error");
+    return res.status(500).json({error:"Tanishuv serverida xato"});
   }
 }

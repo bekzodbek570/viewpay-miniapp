@@ -44,11 +44,18 @@ export async function ensureReferralMarker(store,id,record){
   if(written.size>=10000)written.delete(written.values().next().value);written.add(path);
 }
 export async function removeReferralMarker(store,id,record){
-  id=String(id);if(!isMemberId(id)||!record)return;
-  // Keep the non-identifying fraud-prevention claim when a profile is
-  // removed so the same authenticated account cannot re-enter the contest.
-  await claimRegistration(store,id,null);
-  if(isMemberId(record.referrer)){const path=joinPath(record.referrer,id);seenFor(store).delete(path);await store.remove(path)}
+  id=String(id);if(!isMemberId(id))return;
+  // A raw account ID in a storage object name is personal data, not an
+  // anonymous fraud marker. Remove the incoming attribution on deletion.
+  // A retry also cleans orphaned claims even if the member profile is gone.
+  const claim=await store.get(claimPath(id));
+  const referrers=new Set([record?.referrer,claim?.referrer].filter(isMemberId));
+  for(const referrer of referrers){
+    const path=joinPath(referrer,id);
+    await store.remove(path);
+    seenFor(store).delete(path);
+  }
+  await store.remove(claimPath(id));
 }
 async function personalCode(store,id){
   let saved=await store.get(ownerPath(id));

@@ -3,6 +3,7 @@ import {createSmsRuTrialRoute} from "./api/_lib/sms-ru-route.mjs";
 import {startPrivateBackups,backupReady} from "./api/_lib/private-backup.js";
 import {createShortIdMigrationWorker} from "./api/_lib/short-id-migration.js";
 import {baselineHeaders,safeErrors} from "./api/_lib/request-security.js";
+import {createSharedRateLimiter} from "./api/_lib/shared-rate-limit.js";
 import { createSiteChat } from "./api/vibe-chat.js";
 import { createSiteLive } from "./api/_lib/site-live.js";
 import { createLivePush } from "./api/_lib/live-push.js";
@@ -29,7 +30,7 @@ async function loadHandler(file) {
     if (typeof mod.default !== "function") throw new Error("default export yo‘q");
     return mod.default;
   } catch (e) {
-    console.error("Handler yuklanmadi:", file, "-", e.message);
+    console.error("Handler yuklanmadi");
     return (req, res) => res.status(503).json({ error: "Bu xizmat hozir ishlamayapti" });
   }
 }
@@ -53,6 +54,10 @@ app.use(baselineHeaders);
 // Disabled by default; authenticate the one-time operator before reading the
 // exact raw APK body. All normal JSON/form request handling stays unchanged.
 app.post("/api/native/renewtest-publish",createRenewtestReleasePublisher({open:prepareRegistration,ready:registrationReady}));
+// First check is before body parsing, so oversized image floods cannot
+// repeatedly allocate request buffers before their shared quota is checked.
+const sharedRate=createSharedRateLimiter();
+app.use((req,res,next)=>sharedRate.edge(req,res,next).catch(next));
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -75,28 +80,33 @@ app.use("/api/site-ads",express.json({limit:"4kb"}));
 app.use("/api/site-support",express.json({limit:"8kb"}));
 app.use("/api/site-service-open",express.json({limit:"1kb"}));
 app.use("/api/site-moderation",express.json({limit:"6kb"}));
-app.use("/admin-app/api/stories",express.json({limit:"4300kb"}));
-app.use("/admin-app/api/dating",express.json({limit:"16kb"}));
+app.use("/admin-app/api/stories",express.json({limit:"4300kb"}),express.urlencoded({extended:true,limit:"4300kb"}));
+app.use("/admin-app/api/dating",express.json({limit:"16kb"}),express.urlencoded({extended:true,limit:"16kb"}));
 app.use("/admin-app/api",express.json({limit:"16kb"}));
 app.use("/api/site-premium",express.json({limit:"6kb"}));
 app.use("/api/site-live",express.json({limit:"4kb"}));
 app.use("/api/voice",express.json({limit:"16kb"}));
 app.use("/api/site-live-push",express.json({limit:"6kb"}));
-app.use("/api/stories",express.json({limit:"4300kb"}));
+app.use("/api/stories",express.json({limit:"4300kb"}),express.urlencoded({extended:true,limit:"4300kb"}));
 app.use("/api/site-premium-file",express.json({limit:"650kb"}));
-app.use("/api/site-feed",express.json({limit:"1450kb"}));
-app.use("/api/site-reels",express.json({limit:"5500kb"}));
-app.use("/api/site",express.json({limit:"18kb"}));
+app.use("/api/site-feed",express.json({limit:"1450kb"}),express.urlencoded({extended:true,limit:"1450kb"}));
+app.use("/api/site-reels",express.json({limit:"5500kb"}),express.urlencoded({extended:true,limit:"5500kb"}));
+app.use("/api/site",express.json({limit:"18kb"}),express.urlencoded({extended:true,limit:"18kb"}));
+app.use("/api/native",express.json({limit:"18kb"}),express.urlencoded({extended:true,limit:"18kb"}));
+app.use("/api/profile",express.json({limit:"512kb"}),express.urlencoded({extended:true,limit:"512kb"}));
+app.use("/api/dating",express.json({limit:"512kb"}),express.urlencoded({extended:true,limit:"512kb"}));
+app.use("/api/site-preferences",express.json({limit:"512kb"}),express.urlencoded({extended:true,limit:"512kb"}));
 const smsRuTrial=createSmsRuTrialRoute({apiId:process.env.SMS_RU_API_ID,ownerPhone:process.env.SMS_RU_TEST_PHONE,access:process.env.SMS_RU_TRIAL_ACCESS});
-app.post("/api/native-sms-trial",express.json({limit:"1kb"}),smsRuTrial||((_req,res)=>res.status(404).json({error:"Sinov yopiq."})));
-app.use("/api/vibe-chat",express.json({limit:"4300kb"}));
+app.post("/api/native-sms-trial",express.json({limit:"1kb"}),(req,res,next)=>sharedRate.credentials(req,res,next).catch(next),smsRuTrial||((_req,res)=>res.status(404).json({error:"Sinov yopiq."})));
+app.use("/api/vibe-chat",express.json({limit:"4300kb"}),express.urlencoded({extended:true,limit:"4300kb"}));
 app.use("/api/school",express.json({limit:"18kb"}));
 app.use("/api/life",express.json({limit:"18kb"}));
 app.use("/api/talaba-export",express.json({limit:"700kb"}));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
-const {nameEmoji,sendLiveGift} = installPortal(app);
-const siteChat = createSiteChat({nameEmoji});
+app.use((req,res,next)=>sharedRate.credentials(req,res,next).catch(next));
+const {nameEmoji,sendLiveGift} = installPortal(app,{sharedRate});
+const siteChat = createSiteChat({nameEmoji,sharedRate});
 const livePush = createLivePush();
 const siteLive = createSiteLive({sendLiveGift,onStart:stream=>livePush.notify(stream)});
 app.post("/api/site-live",siteLive.connect);
@@ -151,10 +161,10 @@ async function configureTelegram() {
       throw new Error(menuResult.description || "setChatMenuButton xatosi");
     }
 
-      console.log("Telegram webhook va bosh menyu bot konfiguratsiyasiga ulandi:", TELEGRAM_WEBHOOK_URL);
+      console.log("Telegram webhook configured");
       return;
     } catch (e) {
-      console.error(`Telegram sozlash urinishi ${attempt}/3 xatosi:`, e.message);
+      console.error("Telegram setup failed");
       if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
     }
   }
@@ -356,7 +366,7 @@ app.get("/design-preview/:number", async (req, res) => {
       .replace("<body>", `<body>${banner}`);
     res.type("html").send(previewHtml);
   } catch (e) {
-    console.error("Design preview error:", e.message);
+    console.error("Design preview error:");
     res.status(403).json({ error: "Preview ochilmadi yoki muddati tugagan." });
   }
 });
@@ -388,6 +398,9 @@ button{color:#85ecd8;background:none;border:1px solid #396676;margin-top:22px;cu
  try{if(navigator.share){await navigator.share({text:'VibeGo — yaqin o‘zbek oshxonalarini xaritadan toping.',url});return}
  await navigator.clipboard.writeText(url);this.textContent='Havola nusxalandi'}catch(e){if(e.name!=='AbortError')this.textContent=url}
 }</script></main></body></html>`));
+
+// Public privacy policy, available without signing in.
+app.get("/privacy", (_req,res)=>{res.setHeader("Cache-Control","no-cache");res.sendFile(path.join(__dirname,"privacy.html"));});
 
 // Faqat ruxsat etilgan ochiq fayllar (server.js, .env, api/ kodlari ochilmaydi)
 const PUBLIC_FILES = new Set(["books.json", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"]);

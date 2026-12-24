@@ -54,12 +54,12 @@ export default async function handler(req,res) {
     const result = await response.json().catch(()=>({}));
     if (!response.ok || !result.ok) {
       await db.from("media_promo_queue").update({status:"approved",updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","sending");
-      failed++; console.error("Media promo Telegram error:",result); continue;
+      failed++; console.error("Media promo Telegram error:"); continue;
     }
     const {error:updateError} = await db.from("media_promo_queue").update({
       status:"sent",sent_at:new Date().toISOString(),telegram_message_id:result.result?.message_id || null,updated_at:new Date().toISOString()
     }).eq("id",item.id).eq("status","sending");
-    if (updateError) { failed++; console.error("Media promo status update:",updateError); } else sent++;
+    if (updateError) { failed++; console.error("Media promo status update:"); } else sent++;
   }
   return res.status(200).json({success:true,sent,failed,checked:(items||[]).length});
 }

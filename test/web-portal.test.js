@@ -132,7 +132,8 @@ test('The web cookie and request key are bound together. Login is one-use and lo
   const res=await send('login',{code:code.toLowerCase().match(/.{4}/g).join(' ')});
   assert.equal(res.code,200);
   assert.doesNotMatch(JSON.stringify(res.value),/auth_date|hash=/);
-  assert.match(res.cookie,/; Secure; HttpOnly; SameSite=Strict/);
+  // Lax permits the top-level provider redirect; JSON writes still require same origin and the request key.
+  assert.match(res.cookie,/; Secure; HttpOnly; SameSite=Lax/);
   const cookie=res.cookie.split(';')[0];
   const key=res.value.account.initData;
   assert.equal(res.value.account.initDataUnsafe.user.id,12345);
@@ -300,7 +301,9 @@ test('Telegram and the website share one directory while preserving native launc
     for(const html of [bot,website,await (await get('/sayt/videos')).text()]){
       assert.ok(html.includes('aria-label="VibeGo.uz bosh sahifa"'));
       assert.equal(html.split(wordmark).length,2);
-      assert.ok(!/Vibe\.uz|https?:\/\/(?:www\.)?vibego\.uz/i.test(html));
+      // Canonical, OG and structured-data URLs identify the public site for search engines; they are not navigation.
+      const navigable=html.replace(/<link rel="canonical"[^>]*>/gi,'').replace(/<meta property="og:(?:url|image)"[^>]*>/gi,'').replace(/<script type="application\/ld\+json">[^<]*<\/script>/gi,'');
+      assert.ok(!/Vibe\.uz|https?:\/\/(?:www\.)?vibego\.uz/i.test(navigable));
     }
     assert.ok(website.includes('<title>VibeGo.uz — Hammasi bir joyda!</title>'));
     assert.ok(website.includes('VibeGo.uz saytiga kirish'));
