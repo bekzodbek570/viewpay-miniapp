@@ -78,7 +78,7 @@ function handle(req,res){
  if(b.action==='reaction'){
   if(!REACTIONS.has(b.emoji))return fail(400,'Noto‘g‘ri reaksiya.');
   if(m.reactionAt!==null&&at-m.reactionAt<1000)return fail(429,'Biroz kuting.');
-  m.reactionAt=at;m.reaction={id:r.reactionSeq=(r.reactionSeq||0)+1,emoji:b.emoji};return res.json({ok:true});
+  m.reactionAt=at;m.reaction={id:r.reactionSeq=(r.reactionSeq||0)+1,emoji:b.emoji};return res.json(b.voiceUi===1?{ok:true,reaction:m.reaction}:{ok:true});
  }
  if(b.action!=='sync')return fail(400,'Noma’lum amal.');
  m.last=at;

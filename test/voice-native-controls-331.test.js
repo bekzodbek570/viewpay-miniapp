@@ -35,7 +35,7 @@ test('real native login -> HTTP session middleware -> voice reactions, hand, ava
  async function connect(token,p){const ws=new WebSocket('ws://127.0.0.1:'+server.address().port+'/api/voice-stream',{headers:{authorization:'Bearer '+token}});sockets.push(ws);await once(ws,'open');const ready=once(ws,'message');ws.send(JSON.stringify({room:p.room.id,ticket:p.ticket}));assert.equal((await ready)[0].toString(),'ready');return ws;}
  const w=await connect(A,a);await connect(B,b);
  const member=async(token,p,peer,mode=1)=>(await post(token,req(p,'sync',{voiceUi:mode}))).body.members.find(m=>m.peer===peer);
- assert.equal((await post(A,req(a,'reaction',{emoji:'🔥'}))).status,200,'native middleware must admit reaction');assert.equal((await member(B,b,a.peer)).reaction.emoji,'🔥');
+ const ack=await post(A,req(a,'reaction',{emoji:'🔥',voiceUi:1}));assert.equal(ack.status,200,'native middleware must admit reaction');assert.equal(ack.body.ok,true);assert.equal(ack.body.reaction.emoji,'🔥');assert.ok(ack.body.reaction.id>0);assert.deepEqual((await member(B,b,a.peer)).reaction,ack.body.reaction);
  assert.equal((await post(A,req(a,'reaction',{emoji:'❤️'}))).status,429);now+=1001;
  assert.equal((await post(A,req(a,'reaction',{emoji:'bad'}))).status,400);
  for(const emoji of ['👏','❤️','👍','😂']){assert.equal((await post(A,req(a,'reaction',{emoji}))).status,200);assert.equal((await member(B,b,a.peer)).reaction.emoji,emoji);now+=1001;}
