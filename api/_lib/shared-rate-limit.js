@@ -95,14 +95,29 @@ const accountRules={
 };
 const status=(res,n,retry)=>{res.setHeader('Cache-Control','no-store');if(retry)res.setHeader('Retry-After',String(retry));return res.status(n).json({error:n===429?'Juda ko‘p so‘rov. Birozdan keyin qayta urinib ko‘ring.':'Xavfsizlik tekshiruvi vaqtincha ishlamayapti.'})};
 
-export function createSharedRateLimiter({url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_KEY,secret=process.env.VIBE_RATE_LIMIT_KEY,fetchImpl=fetch,
+export function createSharedRateLimiter({url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY,secret=process.env.VIBE_RATE_LIMIT_KEY,fetchImpl=fetch,
   trustedProxy=process.env.VIBE_RATE_TRUST_PROXY==='true',trustedHeader='x-real-ip',
   trustedPeers=String(process.env.VIBE_RATE_PROXY_PEERS||'').split(',').map(iptext).filter(Boolean),
   sharedProxy=!!process.env.RAILWAY_ENVIRONMENT_ID,
   verifyTelegram=verifyTelegramInitData}={}){
   let endpoint=null;
-  try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/')endpoint=new URL('/rest/v1/rpc/vibe_consume_rate_limits',u).href}catch{}
-  const ready=!!endpoint&&typeof key==='string'&&key.length>15&&typeof secret==='string'&&/^[A-Za-z0-9_-]{43}$/.test(secret);
+  try{
+    // Match the production storage client: a Supabase URL may already end
+    // in /rest/v1, including a trailing slash or whitespace.
+    const u=new URL(String(url||'').trim().replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,''));
+    if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/')endpoint=new URL('/rest/v1/rpc/vibe_consume_rate_limits',u).href;
+  }catch{}
+  key=typeof key==='string'?key.trim():'';
+  secret=typeof secret==='string'?secret.trim():'';
+  const ready=!!endpoint&&key.length>15&&/^[A-Za-z0-9_-]{43}$/.test(secret);
+  let loggedAt=0;
+  function diagnostic(reason){
+    if(Date.now()-loggedAt<60000)return;
+    loggedAt=Date.now();
+    // A fixed category only. Never record URL, credentials, IP or body.
+    console.warn('[shared-rate-limit]',reason);
+  }
+  if(!ready)diagnostic(!endpoint?'invalid-url':key.length<=15?'missing-service-key':'missing-rate-key');
   const digest=(scope,keyValue)=>createHmac('sha256',secret).update(scope+'\0'+keyValue).digest('hex');
   const rule=(scope,k,window,limit)=>({scope,key:digest(scope,k),window,limit});
   async function consume(specs){
@@ -110,12 +125,12 @@ export function createSharedRateLimiter({url=process.env.SUPABASE_URL,key=proces
     try{
       const p_rules=specs.map(s=>rule(...s));
       const response=await fetchImpl(endpoint,{method:'POST',headers:{'content-type':'application/json','apikey':key,'authorization':'Bearer '+key},body:JSON.stringify({p_rules}),signal:AbortSignal.timeout(3000),redirect:'error'});
-      if(!response.ok)return {unavailable:true};
+      if(!response.ok){diagnostic('rpc-http-'+String(response.status||'unknown'));return {unavailable:true}}
       const data=await response.json();
       if(data?.allowed===true&&data.retryAfter===0)return {allowed:true};
       if(data?.allowed===false&&Number.isInteger(data.retryAfter)&&data.retryAfter>=1&&data.retryAfter<=86400)return {allowed:false,retryAfter:data.retryAfter};
-      return {unavailable:true};
-    }catch{return {unavailable:true}}
+      diagnostic('invalid-rpc-response');return {unavailable:true};
+    }catch{diagnostic('rpc-transport');return {unavailable:true}}
   }
   // Keep simultaneous database checks bounded per replica, without storing IDs.
   let inFlight=0;

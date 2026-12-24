@@ -104,3 +104,8 @@ test('shared reverse proxy never groups all unverified users under one low IP qu
  await invoke(pinned.edge,req('/api/site-preferences',{},'10.0.0.1',{'x-real-ip':'198.51.100.99'}));
  assert.equal(rules[1].length,2);assert.equal(rules[1][1].scope,'content-ip');
 });
+
+test('production Supabase URL with /rest/v1/ is normalized just like the storage client',async()=>{
+ let n=0;const m=createSharedRateLimiter({...options,url:' https://db.example.test/rest/v1/ ',key:options.key+' ',secret:options.secret+' ',fetchImpl:async(url,opts)=>{assert.equal(url,'https://db.example.test/rest/v1/rpc/vibe_consume_rate_limits');assert.equal(opts.headers.apikey,options.key);n++;return {ok:true,json:async()=>({allowed:true,retryAfter:0})}}});
+ assert.equal(m.ready,true);assert.equal((await invoke(m.edge,req('/api/site-preferences'))).next,true);assert.equal(n,1);
+});
