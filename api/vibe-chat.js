@@ -289,7 +289,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     throw new Notice('Bu amalni bajarib bo‘lmadi.');
   }
   hub.on('connection',(ws,req)=>{
-    let c,credits=80,last=Date.now(),mediaTime=last,mediaBudget=180000;
+    let c,joining=false,credits=80,last=Date.now(),mediaTime=last,mediaBudget=180000;
     const timeout=setTimeout(()=>ws.terminate(),8000);timeout.unref();
     ws.on('error',()=>ws.terminate());
     ws.on('pong',()=>{if(c)c.alive=true});
@@ -323,11 +323,14 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       try{q=JSON.parse(raw.toString())}catch{return ws.terminate()}
       if(!q||typeof q!=='object')return ws.terminate();
       if(!c){
+        if(joining)return ws.close(4001);
         const login=tickets.get(q.ticket);
         if(!login||login.expires<Date.now()||!(login.native?login.socketActive?.(req.headers):login.active(req.headers.cookie)&&!!req.headers.cookie))return ws.close(4001);
-        tickets.delete(q.ticket);clearTimeout(timeout);
-        if(login.fresh&&!await login.fresh())return ws.close(4001);
+        tickets.delete(q.ticket);joining=true;
+        try{if(login.fresh&&!await login.fresh())return ws.close(4001)}catch{return ws.close(4001)}
         if(ws.readyState!==1)return;
+        if(!login.active())return ws.close(4001);
+        clearTimeout(timeout);
         const ua=String(req.headers['user-agent']||'');
         const platform=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iPhone / iPad':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Brauzer';
         c={me:login.me,ws,native:login.native,active:login.active,fresh:login.fresh,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
