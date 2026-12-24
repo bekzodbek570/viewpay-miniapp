@@ -1,3 +1,4 @@
+import {diyanet1448} from './ramadan-diyanet-1448.js';
 import {countryFor,ramadanMethodNames,ramadanCoordinates} from '../../web/ramadan-cities.js';
 const placeValid=s=>typeof s==='string'&&s.length>=2&&s.length<=75&&/^[\p{L}\p{M}][\p{L}\p{M}\s.'’‘-]*$/u.test(s);
 const time=s=>typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d(?:\s|$)/.test(s)?s.slice(0,5):null;
@@ -35,6 +36,14 @@ export function createRamadanHandler({fetcher=fetch,now=Date.now}={}){
   const cache=new Map(),pending=new Map();const ttl=12*3600000;
   return async (req,res)=>{
     let q;try{q=calendarQuery(req.query)}catch(e){return res.status(400).json({error:e.message});}
+    // Old Android builds hard-code the AlAdhan attribution; official data
+    // requires an explicit client version/opt-in that renders its provenance.
+    if(req.query.official==='1'&&req.query.country==='tr'&&q.year===1448&&Object.hasOwn(diyanet1448,q.city)){
+      const official=diyanet1448[q.city];
+      const rows=official.pairs.map(([imsak,iftar],i)=>({day:i+1,date:new Date(Date.UTC(2027,1,8+i)).toISOString().slice(0,10),imsak,fajr:imsak,iftar}));
+      res.set('Cache-Control','public, max-age=3600');
+      return res.json({country:q.country,city:q.city,regionLabel:q.regionLabel,year:q.year,method:q.method,methodName:'Diyanet rasmiy taqvimi',timezone:'Europe/Istanbul',rows,estimated:false,source:'Diyanet',sourceUrl:official.sourceUrl,location:q.coords});
+    }
     const key=JSON.stringify([q.country.toLowerCase(),q.city.toLowerCase(),q.year,q.method]);
     const old=cache.get(key);
     if(old&&old.until>now()){res.set('Cache-Control','public, max-age=3600');return res.json(old.data);}

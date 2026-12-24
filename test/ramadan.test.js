@@ -34,3 +34,22 @@ test('Public handler caches per city and country, and returns a clear error with
  assert.equal((await call({...q,city:'https://x'})).code,400);
  const failing=createRamadanHandler({fetcher:async()=>new Response('',{status:503})});assert.equal((await call(q,failing)).code,503);
 });
+
+test('Diyanet seven exact city official tables, legacy clients and unrelated countries retain fallback',async()=>{
+ const {diyanet1448}=await import('../api/_lib/ramadan-diyanet-1448.js');
+ assert.equal(Object.keys(diyanet1448).length,7);
+ let count=0;
+ const handler=createRamadanHandler({fetcher:async url=>{count++;return Response.json(payload({year:1448,method:Number(url.searchParams.get('method')),coords:[Number(url.searchParams.get('latitude')),Number(url.searchParams.get('longitude'))]}));}});
+ async function call(query){const o={code:200,body:null,set(){return this},status(x){this.code=x;return this},json(x){this.body=x;return this}};await handler({query},o);return o;}
+ for(const [city,official] of Object.entries(diyanet1448)){
+   const result=await call({country:'tr',city,year:'1448',official:'1'});
+   assert.equal(result.code,200);const d=result.body;
+   assert.equal(d.estimated,false);assert.equal(d.source,'Diyanet');assert.equal(d.sourceUrl,official.sourceUrl);
+   assert.equal(d.rows.length,29);assert.equal(d.rows[0].date,'2027-02-08');assert.equal(d.rows[28].date,'2027-03-08');
+   assert.deepEqual(d.rows.map(r=>[r.imsak,r.iftar]),official.pairs);assert.ok(d.rows.every(r=>r.fajr===r.imsak&&r.imsak<r.iftar));
+ }
+ assert.equal(count,0);
+ assert.equal((await call({country:'tr',city:'Istanbul',year:1448})).body.estimated,true);
+ assert.equal((await call({country:'uz',city:'Namangan',year:1448,official:'1'})).body.estimated,true);
+ assert.equal(count,2);
+});
