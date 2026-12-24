@@ -242,7 +242,8 @@ app.get("/health", (req, res) => res.json({
 
 // Profil: hamma uchun ro‘yxat (Telegram ID yo‘q)
 import {createVoiceRooms} from './api/_lib/voice-rooms.js';
-const voice=createVoiceRooms({verifyInitData});
+import {createVoiceAvatar} from './api/_lib/voice-avatar.js';
+const voice=createVoiceRooms({verifyInitData,avatarFor:createVoiceAvatar(prepareRegistration)});
 app.post('/api/voice',voice.handle);
 function attachVoice(server){
  server.on('upgrade',(req,socket,head)=>{
