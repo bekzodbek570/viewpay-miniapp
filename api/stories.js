@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { checkLaunch, launchMessage } from "./telegram-init.js";
-import {createUserStories,isUserStory} from "./_lib/user-stories.js";
+import {createUserStories,isUserStory,storyListForClient,storyListResponse} from "./_lib/user-stories.js";
 
 const ADMIN_ID = "8728511614";
 
@@ -147,7 +147,7 @@ export default async function handler(req, res) {
     if(action==='publish')return res.json(await userStories.publish(user,body,active));
     if(isUserStory(body.story_id))return res.json(await userStories.interact(user,action,body,active));
     if (action === "list") {
-      let legacy=[],personal=[],legacyUnavailable=false,personalUnavailable=false;
+      let legacy=[],personal=[],legacyUnavailable=false,personalUnavailable=false,mediaUnavailable=false;
       try{
       await cleanExpired();
       const { data: stories, error } = await database
@@ -201,9 +201,9 @@ export default async function handler(req, res) {
         return {...s,likes:(likes[s.id]||0)+extra.likes.length,liked:mine.has(s.id)||extra.likes.some(v=>v.telegram_id===user.id),viewed:viewed.has(s.id)||extra.views.some(v=>v.telegram_id===user.id),legacy:true};
       }));
       }catch(e){legacyUnavailable=true;console.warn('Old stories unavailable',e?.code||'storage')}
-      try{personal=await userStories.list(user)}catch(e){personalUnavailable=true;console.warn('User stories unavailable',e?.code||'storage')}
+      try{const snapshot=await storyListForClient(userStories,user,body);personal=snapshot.stories;mediaUnavailable=snapshot.mediaUnavailable===true}catch(e){personalUnavailable=true;console.warn('User stories unavailable',e?.code||'storage')}
       if(legacyUnavailable&&personalUnavailable)return res.status(503).json({error:'Hikoyalar vaqtincha yuklanmadi.'});
-      return res.status(200).json({stories:[...legacy,...personal].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),legacyUnavailable,personalUnavailable});
+      return res.status(200).json(storyListResponse(legacy,personal,legacyUnavailable,personalUnavailable,body,mediaUnavailable));
     }
     await cleanExpired();
     if (action === "upload") {

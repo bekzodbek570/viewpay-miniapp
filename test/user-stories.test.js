@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {createUserStories,decodeStoryMedia} from '../api/_lib/user-stories.js';
+import {createUserStories,decodeStoryMedia,storyListForClient,storyListResponse} from '../api/_lib/user-stories.js';
 
 const alice={id:'vibe_0123456789abcdef0123456789abcdef',name:'Ali'},bob={id:'70123456789',name:'Bob'},admin={id:'8728511614',name:'Admin'};
 const PNG='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRhwAAAAASUVORK5CYII=';
@@ -11,15 +11,15 @@ const MP4=Buffer.from('00000018667479706d703432000000006d703432','hex').toString
 const payload={mime_type:'image/png',base64:PNG,content:'Salom',nonce:'a'.repeat(32)};
 function fixture(){
   let time=Date.now();const records=new Map([alice,bob].map(u=>['members/'+u.id,{birthDate:'2000-09-10',first:'Name '+u.name,last:'Example'}]));
-  const files=new Map(),signed=[],buckets=[];let failWrite=false;
+  const files=new Map(),signed=[],buckets=[];let failWrite=false;const failSigning=new Set();
   const store={async get(k){return structuredClone(records.get(k)||null)},async put(k,v){if(failWrite&&k.endsWith('/index'))throw Error('offline');records.set(k,structuredClone(v));return true},async remove(k){records.delete(k)}};
   const storage={async listBuckets(){return {data:buckets}},async createBucket(name,opts){assert.equal(opts.public,false);assert.equal(opts.fileSizeLimit,3*1024*1024);buckets.push({name,public:false});return {}},from(name){assert.equal(name,'vibe-user-stories-private');return {
     async upload(path,data,opts){assert.equal(opts.upsert,false);assert.ok(!files.has(path));files.set(path,{data,mime:opts.contentType});return {}},
     async remove(paths){for(const p of paths)files.delete(p);return {}},
-    async createSignedUrl(path,expires){assert.ok(files.has(path));assert.ok(expires<=300);signed.push({path,expires});return {data:{signedUrl:'https://example.test/signed/'+path+'?expires='+expires}}}
+    async createSignedUrl(path,expires){if(failSigning.has(path))return {error:Error("temporary storage failure")};assert.ok(files.has(path));assert.ok(expires<=300);signed.push({path,expires});return {data:{signedUrl:'https://example.test/signed/'+path+'?expires='+expires}}}
   }}};
   const create=()=>createUserStories({open:async()=>({store}),storage:()=>storage,now:()=>time});
-  return {create,files,records,signed,advance:n=>time+=n,fail:()=>failWrite=true,recover:()=>failWrite=false};
+  return {create,files,records,signed,failSigning,advance:n=>time+=n,fail:()=>failWrite=true,recover:()=>failWrite=false};
 }
 const bad=code=>error=>error.storyStatus===code;
 
@@ -94,4 +94,35 @@ test('Profile exposes Story creator; selected media never auto-publishes and ord
   await ctx.openStoryCreator();assert.equal(get('storyCreate').classList.contains('open'),true);
   ctx.showStoryMedia({type:'video/mp4',size:20},'video');assert.equal(calls.length,0);assert.equal(get('storyPublishBar').classList.contains('open'),true);
   await ctx.publishStory();assert.equal(calls.length,1);assert.equal(calls[0].action,'publish');assert.match(calls[0].data.nonce,/^[a-f0-9]{32}$/);assert.equal(get('storyCreate').classList.contains('open'),false);
+});
+
+test('One failed signed URL preserves story identity and all healthy entries, then recovers without republishing',async()=>{
+  const f=fixture(),app=f.create();
+  const one=(await app.publish(alice,payload)).story,two=(await app.publish(bob,{...payload,nonce:'b'.repeat(32)})).story;
+  const file=[...f.files.keys()].find(k=>k.startsWith(one.id+'.'));f.failSigning.add(file);
+  const partial=await app.listSnapshot(alice);
+  assert.equal(partial.mediaUnavailable,true);assert.equal(partial.stories.length,2);await assert.rejects(app.list(alice),/Story media unavailable/);
+  const unavailable=partial.stories.find(r=>r.id===one.id);
+  assert.equal(unavailable.mine,true);assert.equal(unavailable.media_url,null);assert.equal(unavailable.mediaUnavailable,true);
+  assert.equal(partial.stories.find(r=>r.id===two.id).mine,false);
+  assert.ok(partial.stories.find(r=>r.id===two.id).media_url.startsWith('https://'));
+  assert.ok(!JSON.stringify(partial).includes(alice.id));assert.ok(!JSON.stringify(unavailable).includes(file));
+  f.failSigning.clear();const recovered=await app.listSnapshot(alice);
+  assert.equal(recovered.mediaUnavailable,false);assert.deepEqual(recovered.stories.map(r=>r.id),partial.stories.map(r=>r.id));
+  assert.ok(recovered.stories.every(r=>r.media_url));assert.equal(f.files.size,2);
+  await app.interact(alice,'delete',{story_id:one.id});assert.ok(!(await app.listSnapshot(alice)).stories.some(r=>r.id===one.id));
+  f.advance(48*60*60*1000+1);assert.deepEqual(await app.listSnapshot(alice),{stories:[],mediaUnavailable:false});
+});
+
+test('Only explicit version 1 opts into partial media snapshots; old web and Android response contract stays identical',async()=>{
+  const calls=[],user={id:'fixture'},legacy={id:1,created_at:'2026-12-20T00:00:00Z'},personal={id:'u_fixture',created_at:'2026-12-21T00:00:00Z'};
+  const stub={async list(x){assert.equal(x,user);calls.push('strict');return [personal]},async listSnapshot(x){assert.equal(x,user);calls.push('snapshot');return {stories:[personal],mediaUnavailable:true}}};
+  for(const body of [{},{nativeStorySnapshot:'1'},{nativeStorySnapshot:true},{nativeStorySnapshot:2}]){
+    assert.deepEqual(await storyListForClient(stub,user,body),{stories:[personal]});
+    assert.deepEqual(storyListResponse([legacy],[personal],false,false,body,true),{stories:[personal,legacy],legacyUnavailable:false,personalUnavailable:false});
+  }
+  const body={nativeStorySnapshot:1};
+  assert.deepEqual(await storyListForClient(stub,user,body),{stories:[personal],mediaUnavailable:true});
+  assert.deepEqual(storyListResponse([legacy],[personal],false,false,body,true),{stories:[personal,legacy],legacyUnavailable:false,personalUnavailable:false,mediaUnavailable:true});
+  assert.deepEqual(calls,['strict','strict','strict','strict','snapshot']);
 });

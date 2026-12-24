@@ -8,6 +8,18 @@ const types=new Map([['image/jpeg','jpg'],['image/png','png'],['image/webp','web
 const err=(code,message)=>Object.assign(Error(message),{storyStatus:code});
 const need=(ok,code,message)=>{if(!ok)throw err(code,message)};
 export const isUserStory=id=>typeof id==='string'&&idPattern.test(id);
+// Opt-in transport representation, not an authorization boundary. Handler
+// must authenticate before invoking this. Existing web clients remain strict.
+export async function storyListForClient(userStories,user,body){
+  if(body?.nativeStorySnapshot===1)return userStories.listSnapshot(user);
+  return {stories:await userStories.list(user)};
+}
+export function storyListResponse(legacy,personal,legacyUnavailable,personalUnavailable,body,mediaUnavailable){
+  const data={stories:[...legacy,...personal].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),legacyUnavailable,personalUnavailable};
+  if(body?.nativeStorySnapshot===1)data.mediaUnavailable=mediaUnavailable===true;
+  return data;
+}
+
 const cleanText=(v,n)=>String(v||'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,n);
 
 export function decodeStoryMedia(body){
@@ -89,16 +101,25 @@ export function createUserStories({open=prepareRegistration,storage,now=Date.now
     const {data,error}=await (await bucket()).createSignedUrl(r.media,ttl);
     if(error)throw error;return data.signedUrl;
   }
-  async function list(user){return lock(async()=>{
+  async function listSnapshot(user){return lock(async()=>{
     const {store}=await open();let idx=await index(store);
     if(idx.rows.some(r=>r.expires<=now())){try{idx=await cleanup(store,idx)}catch(e){console.warn('Story cleanup pending:')}}
     await sweepOrphans(idx);
     const rows=idx.rows.filter(r=>r.expires>now());
-    if(!rows.length)return [];
-    // One signed URL operation per bounded story. Never return an unsigned
-    // storage path or another account's identifier to the consumer.
-    return Promise.all(rows.map(async r=>publicRow(r,user,await signed(r))));
+    // A single signing failure is not deletion of this or other stories.
+    // Only return currently indexed, non-expired metadata; never raw paths
+    // or old signed URLs. Clients can show a retry placeholder.
+    const entries=await Promise.all(rows.map(async r=>{
+      try{
+        const url=await signed(r);
+        if(typeof url!=='string'||!url.startsWith('https://'))throw Error('Story signing failed');
+        return publicRow(r,user,url);
+      }catch{return {...publicRow(r,user,null),mediaUnavailable:true}}
+    }));
+    const stories=entries.filter((_,i)=>rows[i].expires>now());
+    return {stories,mediaUnavailable:stories.some(r=>r.mediaUnavailable===true)};
   })}
+  async function list(user){const snapshot=await listSnapshot(user);if(snapshot.mediaUnavailable)throw Error('Story media unavailable');return snapshot.stories}
   async function publish(user,body,active=()=>true){
     need(active(),401,'Saytga qayta kiring.');limit(user);
     const media=decodeStoryMedia(body),content=cleanText(body.content,3000);
@@ -183,5 +204,5 @@ export function createUserStories({open=prepareRegistration,storage,now=Date.now
     }else throw err(400,'Noma’lum amal.');
     need(active(),401,'Saytga qayta kiring.');await save(store,key,d);return {ok:true,liked:d.likes.some(v=>v.telegram_id===user.id),likes:d.likes.length};
   })}
-  return {list,publish,interact,legacyDetails,legacyRemove,legacyInteract};
+  return {list,listSnapshot,publish,interact,legacyDetails,legacyRemove,legacyInteract};
 }
