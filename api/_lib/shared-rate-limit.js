@@ -191,10 +191,14 @@ export function createSharedRateLimiter({url=process.env.SUPABASE_URL,key=proces
     const r=accountRules.message;
     return guarded([['message-global','all',r.window,r.global],['message-account',String(account),r.window,r.account]]);
   }
+  async function socketCall(account,recipient){
+    if(account==null||recipient==null||String(account).length>128||String(recipient).length>128)return {unavailable:true};
+    return guarded([['call-global','all',60,300],['call-sender',String(account),60,8],['call-recipient',String(recipient),60,20],['call-pair',JSON.stringify([String(account),String(recipient)]),60,4]]);
+  }
   async function authIssue(account,kind){
     if(!['native-pair','telegram-code'].includes(kind)||account==null||String(account).length>128)return {unavailable:true};
     const window=kind==='native-pair'?300:60;
     return guarded([[kind+'-global','all',window,200],[kind+'-account',String(account),window,5]]);
   }
-  return {edge,credentials,authenticated,socketSend,authIssue,ready};
+  return {edge,credentials,authenticated,socketSend,socketCall,authIssue,ready};
 }

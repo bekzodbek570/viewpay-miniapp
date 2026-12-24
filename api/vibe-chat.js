@@ -74,10 +74,18 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
     if(!native&&(!req.headers.cookie||!origin||!(origin==='https://'+host||local&&origin==='http://'+host)))return socket.destroy();
     hub.handleUpgrade(req,socket,head,ws=>hub.emit('connection',ws,req));
   }
+  // Only a scoped FCM token belonging to this exact recipient device is eligible.
+  const pushGate=()=>null;
+  function cancelRingPush(call){
+    if(!call.pushCapable)return;
+    void nativePush.notifyCall(call.peer,{id:call.id,expiresAt:Date.now()+60000},'call_end',pushGate(call)).catch(()=>{});
+  }
+  function ringEvent(call){return {event:'ring',id:call.id,kind:call.kind,peer:call.callerCard,expires_at:call.expiresAt};}
   function finish(call,reason){
     if(calls.get(call.caller.me.owner)!==call)return;
     clearTimeout(call.timer);
     calls.delete(call.caller.me.owner);calls.delete(call.peer.owner);
+    cancelRingPush(call);
     const event={event:'ended',id:call.id,reason};
     emit(call.caller,event);
     if(call.callee)emit(call.callee,event);else broadcast(call.peer.id,event);
@@ -88,8 +96,12 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
   }
   async function handle(c,q){
     const me=c.me;
-    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','find-vibe-id','open','older','send','read-receipt','profile','ring','accept','end','relay','push-register','push-unregister'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
+    if(c.native&&!['contacts','contact-requests','contact-invite','contact-accept','contact-deny','contact-revoke','find-handle','find-vibe-id','open','older','send','read-receipt','profile','ring','accept','end','relay','push-register','push-unregister','call-pending'].includes(q.action))throw new Notice('Bu amal Android sinovida hali mavjud emas.');
     if(['push-register','push-unregister'].includes(q.action))return nativePush.register(c,q);
+    if(q.action==='call-pending'){
+      const invite=calls.get(me.owner);
+      return {pending:invite&&invite.peer.id===me.id&&!invite.callee&&invite.expiresAt>Date.now()&&invite.caller.active()?ringEvent(invite):null};
+    }
     if(q.action==='settings-get')return {settings:await preferences.get(me.owner)};
     if(q.action==='settings-save'){
       const settings=await preferences.patch(me.owner,q.patch);
@@ -208,19 +220,33 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const caller=await card(me);
       if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
       if(calls.has(me.owner)||calls.has(peer.owner))throw new Notice('Hozir boshqa qo‘ng‘iroq davom etyapti.');
-      if(!sockets(peer.id).length)throw new Notice('Suhbatdosh hozir saytda emas. Xabar qoldirishingiz mumkin.');
       if(c.lastRing&&Date.now()-c.lastRing<2500)throw new Notice('Birozdan keyin qayta qo‘ng‘iroq qiling.');
       c.lastRing=Date.now();
-      const call={id:randomUUID(),caller:c,peer,kind:q.kind==='video'?'video':'audio'};
+      if(sharedRate){
+        const quota=await sharedRate.socketCall(me.owner,peer.owner);
+        if(!quota.allowed)throw new Notice(quota.unavailable?'Xavfsizlik tekshiruvi vaqtincha ishlamayapti.':'Birozdan keyin qayta qo‘ng‘iroq qiling.');
+      }
+      const pushCapable=typeof nativePush.hasCallDevice==='function'&&await nativePush.hasCallDevice(peer,null);
+      // These awaits may overlap with another call attempt, recheck before reserving.
+      if(!c.active()||c.ws.readyState!==1)throw new Notice('Qayta ulaning.');
+      if(calls.has(me.owner)||calls.has(peer.owner))throw new Notice('Hozir boshqa qo‘ng‘iroq davom etyapti.');
+      if(!sockets(peer.id).length&&!pushCapable)throw new Notice('Suhbatdosh hozir saytda emas. Xabar qoldirishingiz mumkin.');
+      const call={id:randomUUID(),caller:c,peer,callerCard:caller,pushCapable,expiresAt:Date.now()+ringMs,kind:q.kind==='video'?'video':'audio'};
       call.timer=setTimeout(()=>finish(call,'timeout'),ringMs);call.timer.unref();
       calls.set(me.owner,call);calls.set(peer.owner,call);
-      broadcast(peer.id,{event:'ring',id:call.id,kind:call.kind,peer:caller});
+      broadcast(peer.id,ringEvent(call));
+      if(pushCapable){
+        const current=()=>calls.get(me.owner)===call&&!call.callee&&c.active()&&c.ws.readyState===1;
+        // The callee may have no socket; successful FCM is a delivery request, not proof of ringing.
+        const push=nativePush.notifyCall(peer,{id:call.id,expiresAt:call.expiresAt},'call',pushGate(call),current).catch(()=>false);
+        void push.then(delivered=>{if(!delivered&&current()&&!sockets(peer.id).length)finish(call,'unreachable');});
+      }
       return {id:call.id};
     }
     const call=calls.get(me.owner);
     if(!call||call.id!==q.id)throw new Notice('Qo‘ng‘iroq tugagan.');
     if(q.action==='accept'&&call.peer.id===me.id&&!call.callee){
-      call.callee=c;clearTimeout(call.timer);
+      call.callee=c;clearTimeout(call.timer);cancelRingPush(call);
       for(const tab of sockets(me.id))if(tab!==c)emit(tab,{event:'ended',id:call.id,reason:'other'});
       emit(call.caller,{event:'accepted',id:call.id});return {};
     }
@@ -273,7 +299,7 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
       const group=online.get(c.me.id);
       group?.delete(c);if(!group?.size)online.delete(c.me.id);
       const call=calls.get(c.me.owner);
-      if(call&&(call.caller===c||call.callee===c||(!call.callee&&call.peer.id===c.me.id&&!group?.size)))finish(call,'disconnected');
+      if(call&&(call.caller===c||call.callee===c||(!call.callee&&!call.pushCapable&&call.peer.id===c.me.id&&!group?.size)))finish(call,'disconnected');
       presence(c.me.id);
     });
     ws.on('message',async(raw,binary)=>{
@@ -307,6 +333,11 @@ export function createSiteChat({open=prepareRegistration,ringMs=35000,nameEmoji=
         c={me:login.me,ws,native:login.native,active:login.active,fresh:login.fresh,peers:new Map(),alive:true,platform,connectedAt:Date.now(),connectionId:randomUUID(),sessionRef:login.sessionRef,revoke:login.revoke};
         if(!online.has(c.me.id))online.set(c.me.id,new Set());
         online.get(c.me.id).add(c);emit(c,{event:'ready',me:publicCard(c.me)});presence(c.me.id);
+        // A push may have woken a disconnected Android device. Replay only that
+        // device's still-live, unaccepted invite, after authenticated WS setup.
+        const invite=calls.get(c.me.owner);
+        if(invite&&invite.peer.id===c.me.id&&!invite.callee&&invite.expiresAt>Date.now()&&invite.caller.active())emit(c,ringEvent(invite));
+
         return;
       }
       if(!c.active())return ws.close(4001);

@@ -1,8 +1,10 @@
-import {randomBytes,createCipheriv,createDecipheriv} from 'node:crypto';
+import {randomBytes,createCipheriv,createDecipheriv,createHash} from 'node:crypto';
 import {validCode} from '../../web/direct-keys.js';
 import {Notice} from './direct-messages.js';
 const tokenOK=t=>typeof t==='string'&&t.length>=32&&t.length<=4096&&/^[A-Za-z0-9_:\-]+$/.test(t);
 const sessionOK=s=>typeof s==='string'&&/^website\/sessions\/[0-9a-f]{64}$/.test(s);
+const callIdOK=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id);
+const callScope=ref=>createHash('sha256').update('vibe-call-push:'+ref).digest('hex');
 const devicePath=id=>'direct/native-push/'+id;
 const storageKey=()=>{try{const k=Buffer.from(process.env.VIBE_NATIVE_PUSH_STORAGE_KEY||'','base64url');return k.length===32?k:null}catch{return null}};
 export function createNativePush({open,now=Date.now,key=storageKey,configured=()=>!!process.env.VIBE_NATIVE_FCM_SERVICE_ACCOUNT,send=null}={}){
@@ -34,18 +36,46 @@ export function createNativePush({open,now=Date.now,key=storageKey,configured=()
   if(old&&old.owner!==String(c.me.owner))throw new Notice('Qurilma hisobi mos kelmadi.');
   const session=await store.get(c.sessionRef);
   if(!session||session.until<=now()||!c.active())throw new Notice('Ilovaga qayta kiring.');
-  const data={owner:String(c.me.owner),sessionRef:c.sessionRef,expiresAt:session.until,...encrypt(q.token,c.me.id,c.sessionRef)};
+  const data={owner:String(c.me.owner),sessionRef:c.sessionRef,expiresAt:session.until,callPush:q.call_push===true,...encrypt(q.token,c.me.id,c.sessionRef)};
   if(!await store.put(path,data,true))throw Error('Cannot save push device');return {enabled:true};
  }
- async function notify(peer,kind='message'){
+ async function callDevice(peer,accountActive=null){
+  if(!enabled()||!validCode(peer?.id))return null;
+  try{
+   const {store}=await open(),path=devicePath(peer.id),row=await store.get(path);
+   if(!row||row.callPush!==true||row.owner!==String(peer.owner)||!sessionOK(row.sessionRef))return null;
+   const session=await store.get(row.sessionRef);
+   if(!session||row.expiresAt<=now()||session.until<=now())return null;
+   if(accountActive&&await accountActive(String(peer.owner))!==true)return null;
+   const token=decrypt(row,peer.id);
+   return tokenOK(token)?{store,path,row,token}:null;
+  }catch{return null;}
+ }
+ async function hasCallDevice(peer,accountActive=null){return !!await callDevice(peer,accountActive);}
+ async function notifyCall(peer,{id,expiresAt},kind='call',accountActive=null,stillCurrent=()=>true){
+  if(!['call','call_end'].includes(kind)||!callIdOK(id)||!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+120000)return false;
+  const target=await callDevice(peer,accountActive);if(!target)return false;
+  const {store,path,row,token}=target;
+  try{
+   const deliver=await sender();
+   // Revalidate registration and revocation after asynchronous credential setup.
+   const current=await callDevice(peer,accountActive);
+   if(!current||current.row.sessionRef!==row.sessionRef||current.row.box!==row.box||!stillCurrent()||expiresAt<=now())return false;
+   const ttl=Math.max(1,Math.min(60000,expiresAt-now()));
+   await deliver({token,android:{priority:'high',ttl},data:{kind,call_id:id,expires_at:String(expiresAt),recipient_scope:callScope(row.sessionRef)}});
+   return true;
+  }catch(e){if(e?.code==='messaging/registration-token-not-registered'){try{const current=await store.get(path);if(current?.box===row.box)await store.remove(path)}catch{}}return false;}
+ }
+ async function notify(peer,kind='message',accountActive=null){
   if(!enabled()||!validCode(peer?.id)||!['message','file'].includes(kind))return false;
   const {store}=await open(),path=devicePath(peer.id),row=await store.get(path);
   if(!row||row.owner!==String(peer.owner)||!sessionOK(row.sessionRef))return false;
   const session=await store.get(row.sessionRef);
   if(!session||row.expiresAt<=now()||session.until<=now()){return false;}
   try{const token=decrypt(row,peer.id);if(!tokenOK(token))return false;
-   const deliver=await sender();await deliver({token,notification:{title:'VibeGo',body:kind==='file'?'Yangi shifrlangan fayl keldi':'Yangi shifrlangan xabar keldi'},android:{priority:'high',ttl:300000,notification:{channelId:'vibego_messages',tag:'vibego-messages'}},data:{kind:'message'}});return true;
+   if(accountActive&&await accountActive(String(peer.owner))!==true)return false;
+   const deliver=await sender();if(accountActive&&await accountActive(String(peer.owner))!==true)return false;await deliver({token,notification:{title:'VibeGo',body:kind==='file'?'Yangi shifrlangan fayl keldi':'Yangi shifrlangan xabar keldi'},android:{priority:'high',ttl:300000,notification:{channelId:'vibego_messages',tag:'vibego-messages'}},data:{kind:'message'}});return true;
   }catch(e){if(e?.code==='messaging/registration-token-not-registered'){const current=await store.get(path);if(current?.box===row.box)await store.remove(path);}return false;}
  }
- return {register,notify,enabled};
+ return {register,notify,enabled,hasCallDevice,notifyCall};
 }

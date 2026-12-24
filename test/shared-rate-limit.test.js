@@ -86,6 +86,9 @@ test('shared PostgreSQL SQL migration + ACL + two independent middleware instanc
   assert.equal(auth.filter(x=>x.allowed).length,5);
   const ws=await Promise.all(Array.from({length:70},(_,i)=>(i%2?a:b).socketSend('fixture-chat')));
   assert.equal(ws.filter(x=>x.allowed).length,60);
+  const calls=await Promise.all(Array.from({length:9},(_,i)=>(i%2?a:b).socketCall('fixture-caller','fixture-callee')));
+  assert.equal(calls.filter(x=>x.allowed).length,4);
+  assert.equal((await a.socketCall('other-caller','fixture-callee')).allowed,true);
   await pg.exec('reset role');
   // Fixture-only move current row into a past bucket to simulate rollover.
   await pg.exec("update public.vibe_shared_rate_counters set bucket_start=bucket_start-window_seconds,expires_at=clock_timestamp()-interval '2 hours' where scope='fixture-global'");
