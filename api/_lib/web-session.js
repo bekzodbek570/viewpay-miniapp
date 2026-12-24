@@ -450,7 +450,7 @@ export function createWebSessions({member,now=Date.now,passkeys=createPasskeys({
       if(endpoint==='site-live'&&req.body.action!=='connect')return res.status(403).json({error:'Android jonli efir amali ruxsat etilmagan.'});
       if(endpoint==='site-reels'&&!['list','publish','play','remove','like','save','comment','comments','remove-comment','report'].includes(req.body.action))return res.status(403).json({error:'Reels amali ruxsat etilmagan.'});
       if(endpoint==='dating'&&(Object.hasOwn(req.body,'admin_action')||!['own_profile','profile','discover','intro','intro_list','intro_accept','like','matches','chat','read_match','visibility','bookmark','block','preferences','heartbeat'].includes(req.body.action)))return res.status(403).json({error:'Tanishuv amali ruxsat etilmagan.'});
-      if(endpoint==='voice'&&!['list','join','create','leave','sync'].includes(req.body.action))return res.status(403).json({error:'Ovozli xona amali ruxsat etilmagan.'});
+      if(endpoint==='voice'&&!['list','join','create','leave','sync','reaction','hand','avatar','stage-leave'].includes(req.body.action))return res.status(403).json({error:'Ovozli xona amali ruxsat etilmagan.'});
       if(endpoint==='vibe-chat'&&!['connect','file-start','file-part','file-finish','file-abort','file-read'].includes(req.body.action))return res.status(403).json({error:'Android chat amali ruxsat etilmagan.'});
       if(endpoint==='profile'&&req.body.action!=='get')return res.status(403).json({error:'Bu profil amali hozircha mavjud emas.'});
       if(endpoint==='life'&&!['load','move','city','story'].includes(req.body.action))return res.status(403).json({error:'Android o‘yin amali ruxsat etilmagan.'});
